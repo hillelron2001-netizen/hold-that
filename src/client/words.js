@@ -553,7 +553,8 @@ export const WORDS = {
     devs: { touch: 'Phone', key: 'Keyboard', pad: 'Controller', combo: 'Combos', voice: 'Voice' },
     padKeys: { start: 'Start from', standard: 'Standard', shooter: 'Shooter', press: 'Press a button…', acts: { 7: 'Fire', 6: 'Knife', 0: 'Push', 4: 'Grab', 5: 'Ropes, next squad', 2: 'Tuck', 11: 'Kick', 1: 'Use, Reload', 3: 'Grenade, Throw', 10: 'Last weapon, Hands' } },
     // the ready key maps for playing without a mouse (keys.js KEYBOARDS)
-    keyboards: { arrows: 'WASD and arrows', laptop: 'Laptop', lefty: 'Left-handed', left: 'Left hand only', right: 'Right hand only' },
+    keyboards: { arrows: 'WASD and arrows', laptop: 'Laptop', lefty: 'Left-handed keys', left: 'Left hand only', right: 'Right hand only' },
+    noMouse: { label: 'Play without a mouse', mouse: 'Mouse', back: 'Changed · put back', off: 'Not in use', turn: 'Turn speed', help: 'Aim help', helpTip: 'Helps up and down while you aim with keys.' },
     // the keyboard and the controller drawn (keydraw.js): the line over them
     draw: { idle: 'Press a key to see what it does. Click one to move it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press anything.', toKey: 'Now its new key.', toPad: 'Now its new button.', free: 'Choose what it does, below.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, movedTo: a => `${a.a ?? ''} is on ${a.k ?? ''} now.`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
     live: { go: 'Try it', done: 'Done', still: 'Freeze everyone', view: 'From behind', mouse: 'Click the room to aim', locked: 'Esc frees the mouse' },

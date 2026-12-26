@@ -43,12 +43,16 @@ function cap(k, S) {
   const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed);
   return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + '</button>';
 }
+// the numpad, drawn when a keyboard plays on it (more than a few keys). + and Enter are two rows high and 0 two keys wide (style.css); Num Lock is never a key of the game's
+const NUM = [1, 'NumpadDivide', 'NumpadMultiply', 'NumpadSubtract', 'Numpad7', 'Numpad8', 'Numpad9', 'NumpadAdd', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad1', 'Numpad2', 'Numpad3', 'NumpadEnter', 'Numpad0', 'NumpadDecimal'], NUM_FROM = 4;
+// S.mouse null: played without one, so it is drawn empty and crossed out
 // bound: every key in use, so one no drawing has (a key of another country's keyboard) still gets a cap of its own under the board
 export function keyboardHtml(S, bound = []) {
   const rows = MAIN.map((r, y) => '<div class="kr">' + r.map(k => cap(k, S)).join('') + '<i class="gap" style="--w:.35"></i>' + (SIDE[y].length ? SIDE[y].map(k => cap(k, S)).join('') : '<i class="gap" style="--w:3"></i>') + '</div>').join('');
-  const other = [...new Set(bound)].filter(c => c && !DRAWN.has(c)), M = S.mouse;
+  const num = new Set(bound.filter(c => NUM.includes(c))).size >= NUM_FROM, N = { ...S, keyName: c => S.keyName(c).replace(/^Num /, '') };
+  const other = [...new Set(bound)].filter(c => c && !DRAWN.has(c) && !(num && NUM.includes(c))), M = S.mouse;
   return '<div class="kb">' + rows + (other.length ? '<div class="kr more">' + other.map(c => cap([c, 1.5], S)).join('') + '</div>' : '') + '</div>'
-    + '<div class="ms" aria-hidden="true"><i data-mouse="0">' + icon(M[0].icon) + '</i><i data-mouse="1">' + icon(M[1].icon) + '</i><i data-mouse="2">' + icon(M[2].icon) + '</i><span>' + icon('look') + '</span></div>';
+    + (num ? '<div class="num">' + NUM.map(k => cap(k, N)).join('') + '</div>' : '') + (!M ? '<div class="ms off" aria-hidden="true"></div>' : '<div class="ms" aria-hidden="true"><i data-mouse="0">' + icon(M[0].icon) + '</i><i data-mouse="1">' + icon(M[1].icon) + '</i><i data-mouse="2">' + icon(M[2].icon) + '</i><span>' + icon('look') + '</span></div>');
 }
 
 /* the controller, from the front, its places in per cent of the drawing. The shoulders lie along its top edge */

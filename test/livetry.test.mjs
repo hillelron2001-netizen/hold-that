@@ -1,6 +1,6 @@
 // Settings, Keys: the drawn keyboard and controller (src/client/keydraw.js) and the player who tries them (src/client/livetry.js)
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { ACTIONS, PAD_ACTS } from '../src/client/keys.js';
+import { ACTIONS, KEYBOARDS, PAD_ACTS } from '../src/client/keys.js';
 import { DRAWN, FIXED_KEYS, PAD_AT, MAIN, keyboardHtml, padHtml, icon } from '../src/client/keydraw.js';
 import { pickModel, copyBattle, standIn, standOut, tend, TEND } from '../src/client/livetry.js';
 import { createWorld, step, stateHash, setCommand, emptyCommand } from '../src/sim/index.js';
@@ -16,6 +16,11 @@ test('every action has a symbol, and its first key, where it has one, is on the 
 test('a key the drawing does not have gets a cap of its own while something is on it, and names are escaped', () => {
   const h = keyboardHtml(S, ['KeyR', 'IntlBackslash']); assert.ok(h.includes('data-code="IntlBackslash"')); assert.ok(!keyboardHtml(S, ['KeyR']).includes('IntlBackslash')); assert.ok(h.includes('Reload &lt;b&gt;') && !h.includes('Reload <b>'));
   assert.match(h, /class="cap g1 sel" data-code="KeyR"/); assert.match(h, /class="cap none dead" data-code="Escape"/);
+});
+test('played without a mouse the drawing has none of its buttons, and the numpad is drawn for the keyboard that plays on it and for no other', () => {
+  const draw = n => { const b = Object.values(KEYBOARDS[n].keys); return [keyboardHtml({ ...S, mouse: null }, b), b]; };
+  for (const n in KEYBOARDS) { const [h, b] = draw(n); assert.ok(h.includes('class="ms off"') && !h.includes('data-mouse'), n); assert.equal(h.includes('class="num"'), n === 'right', n); for (const c of b) assert.equal(h.split(`data-code="${c}"`).length, 2, n + ' ' + c); }
+  assert.ok(keyboardHtml(S, ['KeyR', 'Numpad5']).includes('class="kr more"'), 'one numpad key by itself is a cap under the board'); assert.ok(keyboardHtml(S, []).includes('data-mouse="0"'));
 });
 test('the drawn controller has every button that can be changed', () => { for (const i of PAD_ACTS) assert.ok(PAD_AT[i], i); assert.equal(padHtml(S).match(/data-at=/g).length, Object.keys(PAD_AT).length); });
 
