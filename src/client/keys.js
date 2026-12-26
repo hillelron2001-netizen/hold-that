@@ -79,7 +79,7 @@ export const held = (keys, id) => latch.ids.includes(id) ? latch.on.has(id) : (k
 /* Playing without a mouse: whole key maps, the ready ones (setKeyboard), by name; their names are WORDS.set.keyboards. The first is what the setting starts with.
    toggles: what a press should turn on and the next press off, because one hand has no finger left to hold it.
    Which finger is on what decided the keys: whatever is held together is under different fingers, and the knife's key (held for the sights) is never under the finger that fires.
-   No Ctrl, Alt, system or F key (the browser's). Shift is only ever held (five taps open Sticky Keys), and never beside the numpad, whose keys it changes */
+   No Ctrl, Alt, system or F key (the browser's). Shift is only ever held (five taps open Sticky Keys), the right one never (held for eight seconds it opens Filter Keys), and none beside the numpad, whose keys it changes */
 export const KEYBOARDS = {
   // the left hand as it always was. The right: middle and ring on the arrows, index on Enter and ', thumb on /
   arrows: { toggles: [], keys: { ...DEFAULTS, lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', fire: 'Enter', blade: 'Slash', kick: 'Quote', lookSlow: 'KeyX', turnBack: 'KeyZ', levelView: 'KeyV',
@@ -87,13 +87,13 @@ export const KEYBOARDS = {
   // only keys every small keyboard has. The right hand: index J, middle I and K, ring L, little finger ; and P, thumb M
   laptop: { toggles: [], keys: { ...DEFAULTS, lookL: 'KeyJ', lookR: 'KeyL', lookU: 'KeyI', lookD: 'KeyK', fire: 'Semicolon', blade: 'KeyM', kick: 'KeyP', lookSlow: 'KeyX', turnBack: 'KeyZ', levelView: 'KeyV',
     throw: 'KeyR', detonate: 'KeyU', talk: 'KeyT', follow: 'Quote', hold: 'BracketLeft', gate: 'BracketRight', lock: 'Enter', watch: 'Slash', mute: 'Minus', mapRange: 'Equal', inspect: 'Backslash' } },
-  // the laptop's mirror. The right hand moves; the left looks: index F, middle E and D, ring S, little finger A and Q, thumb V
+  // the laptop's mirror. The right hand moves, its little finger on ; to hold on and run (never the right Shift: held for eight seconds it is Windows' own Filter Keys); the left looks: index F, middle E and D, ring S, little finger A and Q, thumb V
   lefty: { toggles: [], keys: {
-    forward: 'KeyI', back: 'KeyK', left: 'KeyJ', right: 'KeyL', push: 'Space', grab: 'ShiftRight', tuck: 'Comma', lineL: 'KeyU', lineR: 'KeyO', stow: 'BracketLeft',
+    forward: 'KeyI', back: 'KeyK', left: 'KeyJ', right: 'KeyL', push: 'Space', grab: 'Semicolon', tuck: 'Comma', lineL: 'KeyU', lineR: 'KeyO', stow: 'BracketLeft',
     lookL: 'KeyS', lookR: 'KeyF', lookU: 'KeyE', lookD: 'KeyD', fire: 'KeyA', blade: 'KeyV', kick: 'KeyQ', lookSlow: 'Period', turnBack: 'Slash', levelView: 'KeyM',
-    use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', throw: 'KeyY', last: 'Minus', nade: 'Semicolon', lay: 'Quote', detonate: 'Quote',
+    use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', throw: 'KeyY', last: 'Minus', nade: 'Quote', lay: 'KeyP', detonate: 'KeyP',
     follow: 'KeyZ', hold: 'KeyX', gate: 'KeyC', spread: 'KeyB', lock: 'KeyG', talk: 'KeyT', squad1: 'Digit1', squad2: 'Digit2', squad3: 'Digit3', squad4: 'Digit4', squad5: 'Digit5', squadAll: 'Digit6',
-    replay: 'KeyN', view: 'BracketRight', watch: 'Enter', ghost: 'KeyR', inspect: 'KeyW', film: 'Backslash', help: 'Tab', map: 'Backquote', mapRange: 'Equal', mute: 'KeyP', restart: 'Backspace' } },
+    replay: 'KeyN', view: 'BracketRight', watch: 'Enter', ghost: 'KeyR', inspect: 'KeyW', film: 'Delete', help: 'Tab', map: 'Backquote', mapRange: 'Equal', mute: 'Backslash', restart: 'Backspace' } },
   // little finger Tab, ring A and Q, middle W and S, index D, E, R and F, thumb Space and C. The hand rests on the look (WASD), so he looks every way and fires at once; a press of R walks on until the next, or until he steps back.
   // Given up: stepping aside and looking to that same side, and walking back while looking right. What a fight does not need lies under the other half
   left: { toggles: ['forward', 'lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: {
@@ -109,10 +109,22 @@ export const KEYBOARDS = {
     use: 'NumpadDivide', reload: 'NumpadDivide', throw: 'NumpadDivide', slot1: 'Insert', slot2: 'Home', slot3: 'PageUp', slot4: 'Delete', last: 'End', nade: 'PageDown',
     follow: 'BracketLeft', hold: 'BracketRight', gate: 'Semicolon', spread: 'Quote', watch: 'Equal', map: 'Minus' } },
 };
-// Playing without a mouse on or off: a ready keyboard is put on and the player's own map kept (keysMine), or, with null, his own comes back
+/* The mouse in the left hand (Settings, Left-handed): every key under the right one. What the mouse does stays on the mouse, so the look, fire, knife and kick are on no key here.
+   The hand rests on J K L ; as the left one does on A S D and Shift: index J and L's neighbours U H Y M N T, middle I K and the comma, ring L, O and the full stop, little finger ; P ' [ ] \ and /, thumb Space.
+   Held together, so under different fingers: forward or back (middle), aside (index, ring), hold on and run (little, at rest on ;), a rope (U index, O ring), push (thumb), tuck (M index).
+   Weapons 7 8 9 0 stand over the fingers. The far half has what a fight can wait for: the squads, the view, the card, the replay's friends */
+export const LEFT_MOUSE = 'mouseLeft';
+const READY_MAPS = { ...KEYBOARDS, [LEFT_MOUSE]: { toggles: [], keys: { ...DEFAULTS,
+  forward: 'KeyI', back: 'KeyK', left: 'KeyJ', right: 'KeyL', push: 'Space', grab: 'Semicolon', tuck: 'KeyM', lineL: 'KeyU', lineR: 'KeyO', stow: 'BracketLeft',
+  use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', last: 'KeyP', nade: 'Quote', lay: 'BracketRight', detonate: 'Backslash', throw: 'KeyT',
+  follow: 'Comma', hold: 'Period', gate: 'Slash', spread: 'KeyB', lock: 'KeyG', talk: 'KeyV', squad1: 'Digit1', squad2: 'Digit2', squad3: 'Digit3', squad4: 'Digit4', squad5: 'Digit5', squadAll: 'Digit6',
+  replay: 'KeyN', view: 'KeyC', watch: 'KeyW', ghost: 'KeyE', inspect: 'KeyX', film: 'KeyZ', help: 'Tab', map: 'Minus', mapRange: 'Equal', mute: 'KeyQ', restart: 'Backspace' } } };
+// the ready keyboard a player's settings ask for: one without a mouse, else the left-hander's with the mouse in his left hand, else null: his own keys
+export const readyFor = S => typeof S.noMouse === 'string' && Object.hasOwn(KEYBOARDS, S.noMouse) ? S.noMouse : S.lefty && S.mouseLeft ? LEFT_MOUSE : null;
+// A ready keyboard on or off: a ready keyboard is put on and the player's own map kept (keysMine), or, with null, his own comes back
 export function playKeys(name) {
-  if (name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; if (!store.get('keysMine', null)) store.set('keysMine', { v: KEYS_V, keys: { ...KEY } }); return setKeyboard(name); }
-  const m = ownKeys(); if (m && m.keys) { Object.assign(KEY, settleKeys(m.keys, m.v)); save(); store.set('keysMine', null); } else if (MOUSE_ACTIONS.some(id => KEY[id])) resetKeys(); return true; // (with the mouse already on there is nothing to give back, and nothing changes)
+  if (name) { if (!Object.hasOwn(READY_MAPS, name)) return false; if (!store.get('keysMine', null)) store.set('keysMine', { v: KEYS_V, keys: { ...KEY } }); return setKeyboard(name); }
+  const m = ownKeys(); if (m && m.keys) { Object.assign(KEY, settleKeys(m.keys, m.v)); save(); store.set('keysMine', null); } else if (MOUSE_ACTIONS.some(id => KEY[id]) || keyboardOf()) resetKeys(); return true; // (with the mouse already on there is nothing to give back, and nothing changes)
 }
 export const ownKeys = () => store.get('keysMine', null);
 // Default keys: the ordinary map, or, without a mouse, the ready keyboard he chose as it was made, his own map left where it is kept
@@ -120,8 +132,8 @@ export function defaultKeys(name) { if (!name || !setKeyboard(name)) resetKeys()
 // The keys of a setup brought from elsewhere (combos.js), with the ready keyboard they were made from, or none. An ordinary map is his own from now on, so one kept from before must not come back over it.
 // One made to play without a mouse goes on like a ready keyboard, his own kept (own: the one to keep, when a setup is taken back). The name of the keyboard he is on after it, or null
 export function bringKeys(keys, name, own = null) {
-  if (typeof name !== 'string' || !Object.hasOwn(KEYBOARDS, name) || !['lookL', 'lookR', 'fire'].every(id => keys[id])) name = null;
-  if (name) store.set('keysMine', own || ownKeys() || { v: KEYS_V, keys: { ...KEY } }); else { store.set('keysMine', null); keys = Object.fromEntries(Object.entries(keys).filter(([id]) => !MOUSE_ACTIONS.includes(id))); }
+  if (typeof name !== 'string' || !Object.hasOwn(READY_MAPS, name) || name !== LEFT_MOUSE && !['lookL', 'lookR', 'fire'].every(id => keys[id])) name = null;
+  if (name) store.set('keysMine', own || ownKeys() || { v: KEYS_V, keys: { ...KEY } }); else store.set('keysMine', null); if (!name || name === LEFT_MOUSE) keys = Object.fromEntries(Object.entries(keys).filter(([id]) => !MOUSE_ACTIONS.includes(id)));
   takeKeys(keys); return name;
 }
 /* Enter opens the chat and skips a step of the tutorial; a keyboard without a mouse may have it for something of the game's. A watcher and a ghost have no use for most of those, so there it talks, but for the keys they fly and look with;
@@ -129,9 +141,9 @@ export function bringKeys(keys, name, own = null) {
 const FLIES = ['forward', 'back', 'left', 'right', 'grab', 'lookL', 'lookR', 'lookU', 'lookD', 'lookSlow', 'turnBack', 'levelView'], UNTAUGHT = ['lock', 'watch'];
 export function enterDoes(code, what) { const on = actionsOn(code); return what === 'talk' ? !input.noMouse || !on.some(id => FLIES.includes(id)) : !on.some(id => !input.noMouse || !UNTAUGHT.includes(id)); }
 export const enterFor = what => ['Enter', 'NumpadEnter'].filter(c => enterDoes(c, what)).map(keyName)[0] || '';
-export function setKeyboard(name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; Object.assign(KEY, KEYBOARDS[name].keys); save(); return true; }
+export function setKeyboard(name) { if (!Object.hasOwn(READY_MAPS, name)) return false; Object.assign(KEY, READY_MAPS[name].keys); save(); return true; }
 // which of them a map is, key for key. Null: the ordinary one, or one somebody changed
-export const keyboardOf = (map = KEY) => Object.keys(KEYBOARDS).find(n => Object.keys(DEFAULTS).every(id => map[id] === KEYBOARDS[n].keys[id])) || null;
+export const keyboardOf = (map = KEY) => Object.keys(READY_MAPS).find(n => Object.keys(DEFAULTS).every(id => map[id] === READY_MAPS[n].keys[id])) || null;
 
 // a code as a person reads it
 export function keyName(code) {

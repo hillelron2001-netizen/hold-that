@@ -1,7 +1,7 @@
 // Playing without a mouse: the actions a mouse does, on no key in the ordinary map, and the ready key maps (src/client/keys.js KEYBOARDS).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { latch, playKeys, bringKeys, defaultKeys, ownKeys, enterDoes, enterFor, input, ACTIONS, KEY, KEYBOARDS, KEYS_V, MOUSE_ACTIONS, BROWSER_KEYS, settleKeys, setKeyboard, keyboardOf, rebind, resetKeys, actionsOn, actionsFor, keyName, held } from '../src/client/keys.js';
+import { latch, playKeys, bringKeys, defaultKeys, ownKeys, enterDoes, enterFor, input, ACTIONS, KEY, KEYBOARDS, LEFT_MOUSE, readyFor, KEYS_V, MOUSE_ACTIONS, BROWSER_KEYS, settleKeys, setKeyboard, keyboardOf, rebind, resetKeys, actionsOn, actionsFor, keyName, held } from '../src/client/keys.js';
 import { clash } from '../src/client/keyshare.js';
 import { WORDS, FIXED, say, keyCard, keyLabel } from '../src/client/words.js';
 
@@ -12,7 +12,7 @@ const TOGETHER = [['forward', 'grab', 'lookL', 'fire'], ['forward', 'grab', 'loo
 const FINGERS = {
   arrows: { Ll: 'ShiftLeft KeyZ', Lr: 'KeyQ KeyX', Lm: 'KeyW', Li: 'KeyE', Lt: 'Space', Rr: 'ArrowRight', Rm: 'ArrowLeft ArrowUp ArrowDown', Ri: 'Enter', Rt: 'Slash' },
   laptop: { Ll: 'ShiftLeft KeyZ', Lr: 'KeyQ KeyX', Lm: 'KeyW', Li: 'KeyE', Lt: 'Space', Rl: 'Semicolon', Rr: 'KeyL', Rm: 'KeyI KeyK', Ri: 'KeyJ', Rt: 'KeyM' },
-  lefty: { Rl: 'ShiftRight Slash', Rr: 'KeyO Period', Rm: 'KeyI', Ri: 'KeyU', Rt: 'Space', Ll: 'KeyA', Lr: 'KeyS', Lm: 'KeyE KeyD', Li: 'KeyF', Lt: 'KeyV' },
+  lefty: { Rl: 'Semicolon Slash', Rr: 'KeyO Period', Rm: 'KeyI', Ri: 'KeyU', Rt: 'Space', Ll: 'KeyA', Lr: 'KeyS', Lm: 'KeyE KeyD', Li: 'KeyF', Lt: 'KeyV' },
   left: { Ll: 'Tab', Lr: 'KeyA', Lm: 'KeyW KeyS', Li: 'KeyD', Lt: 'Space KeyC' },
   right: { Ri: 'Numpad4', Rm: 'Numpad8 Numpad5', Rr: 'Numpad6', Rl: 'NumpadEnter', Rt: 'Numpad0 NumpadDecimal' },
 };
@@ -21,8 +21,8 @@ test('every ready keyboard has a name and a key for every action, and two action
   assert.deepEqual(Object.keys(WORDS.set.keyboards), Object.keys(KEYBOARDS)); assert.equal(Object.keys(KEYBOARDS)[0], 'arrows');
   for (const [n, { keys }] of Object.entries(KEYBOARDS)) { assert.deepEqual(Object.keys(keys).sort(), [...ALL].sort(), n); for (const a of ALL) { assert.ok(keys[a], n + ' ' + a); for (const b of ALL) assert.ok(a === b || keys[a] !== keys[b] || !clash(a, b), `${n}: ${a} and ${b} on ${keys[a]}`); } }
 });
-test('no ready keyboard has a key of the browser\'s, Esc or an F key, and Shift is only for what is held, never beside the numpad', () => {
-  for (const [n, { keys, toggles }] of Object.entries(KEYBOARDS)) for (const [id, c] of Object.entries(keys)) { assert.ok(!BROWSER_KEYS.includes(c) && c !== 'Escape' && !/^F\d+$/.test(c), `${n} ${id} ${c}`); if (c.startsWith('Shift')) assert.ok(id === 'grab' && !toggles.includes(id) && n !== 'right', n + ' ' + id); }
+test('no ready keyboard has a key of the browser\'s, Esc or an F key, none holds the right Shift, which Windows takes after eight seconds, and Shift is only for what is held, never beside the numpad', () => {
+  for (const [n, { keys, toggles }] of Object.entries(KEYBOARDS)) for (const [id, c] of Object.entries(keys)) { assert.ok(!BROWSER_KEYS.includes(c) && c !== 'Escape' && !/^F\d+$/.test(c), `${n} ${id} ${c}`); assert.notEqual(c, 'ShiftRight', n + ' ' + id); if (c.startsWith('Shift')) assert.ok(id === 'grab' && !toggles.includes(id) && n !== 'right', n + ' ' + id); }
   for (const c of Object.values(KEYBOARDS.laptop.keys)) assert.ok(!/^(Numpad|Arrow|Page|Home|End|Insert|Delete)/.test(c), c);
 });
 test('what is held together is under different fingers, but for what a one-handed keyboard turns on with a press', () => {
@@ -78,3 +78,26 @@ test('the words name the keys that stand for the mouse while he plays without on
   try { setKeyboard('arrows'); input.noMouse = true; assert.deepEqual(lines(), ['Enter', 'hold /', '← ↑ ↓ →', 'Skip <kbd>Num Enter</kbd>']); assert.ok(keyCard({}).includes('turn round') && !keyCard({}).includes('LMB')); } finally { input.noMouse = false; resetKeys(); }
   assert.deepEqual(lines(), ['LMB', 'hold RMB', 'Mouse', 'Skip <kbd>Enter</kbd>']); assert.ok(!keyCard({}).includes('turn round'));
 });
+// the mouse in the left hand: the finger of the right hand on each key it has near
+const RIGHT = { index: 'KeyJ KeyH KeyU KeyY KeyN KeyM KeyT KeyB KeyG KeyV Digit7', middle: 'KeyI KeyK Comma Digit8', ring: 'KeyL KeyO Period Digit9', little: 'Semicolon KeyP Quote Slash BracketLeft BracketRight Backslash Minus Equal Digit0 Backspace', thumb: 'Space' };
+test('with the mouse in the left hand every action a mouse does not do has a key of its own that a small laptop has, and the mouse keeps the rest', () => stored(() => {
+  playKeys(LEFT_MOUSE); const codes = []; for (const id of ALL) { if (MOUSE_ACTIONS.includes(id)) { assert.equal(KEY[id], null, id); continue; } codes.push(KEY[id]); assert.match(KEY[id], /^(Key[A-Z]|Digit\d|Space|Tab|Semicolon|Quote|Comma|Period|Slash|BracketLeft|BracketRight|Backslash|Minus|Equal|Backspace)$/, id); }
+  assert.equal(new Set(codes).size, codes.length, 'no key twice'); assert.equal(keyboardOf(), LEFT_MOUSE); assert.deepEqual(settleKeys(JSON.parse(JSON.stringify(KEY)), KEYS_V), { ...KEY }, 'and it loads again as it is');
+}));
+test('with the mouse in the left hand what a fight needs is under the right hand, and what is held together is under different fingers', () => stored(() => {
+  playKeys(LEFT_MOUSE); const on = id => Object.keys(RIGHT).find(f => RIGHT[f].split(' ').includes(KEY[id]));
+  for (const id of ['forward', 'back', 'left', 'right', 'push', 'grab', 'tuck', 'lineL', 'lineR', 'stow', 'use', 'slot1', 'slot2', 'slot3', 'slot4', 'reload', 'last', 'nade', 'lay', 'detonate', 'throw', 'follow', 'hold', 'gate', 'spread', 'lock', 'talk']) assert.ok(on(id), id);
+  for (const set of [['forward', 'grab', 'left', 'push'], ['forward', 'grab', 'right', 'push'], ['back', 'grab', 'left', 'push'], ['back', 'grab', 'right', 'push'], ['forward', 'grab', 'lineL', 'lineR', 'push'], ['forward', 'grab', 'tuck', 'right', 'push'], ['forward', 'grab', 'reload'], ['forward', 'grab', 'use'], ['forward', 'right', 'use']]) assert.equal(new Set(set.map(on)).size, set.length, set.join());
+}));
+test('his own keys are kept while the mouse is in the left hand, through playing without a mouse and Default keys, and come back', () => stored(() => {
+  rebind('tuck', 'KeyM'); const mine = { ...KEY }; playKeys(LEFT_MOUSE); assert.equal(KEY.forward, 'KeyI'); assert.equal(KEY.tuck, 'KeyM'); playKeys('arrows'); playKeys(LEFT_MOUSE); rebind('nade', 'KeyF'); defaultKeys(LEFT_MOUSE); assert.equal(keyboardOf(), LEFT_MOUSE); playKeys(null); assert.deepEqual({ ...KEY }, mine);
+}));
+test('a setup made with the mouse in the left hand goes on with his own keys kept, and none of it is a key that looks or fires', () => stored(() => {
+  rebind('tuck', 'KeyX'); const mine = { ...KEY }; playKeys(LEFT_MOUSE); const left = { ...KEY }; playKeys(null); assert.equal(bringKeys({ ...left, fire: 'KeyF' }, LEFT_MOUSE), LEFT_MOUSE); assert.deepEqual({ ...KEY }, left); playKeys(null); assert.deepEqual({ ...KEY }, mine);
+}));
+test('which ready keyboard is on: one without a mouse before the left-hander\'s, and that one only for a left-hander', () => {
+  for (const [s, r] of [[{}, null], [{ lefty: 1 }, null], [{ mouseLeft: 1, lefty: 0 }, null], [{ lefty: 1, mouseLeft: 1 }, LEFT_MOUSE], [{ lefty: 1, mouseLeft: 1, noMouse: 'left' }, 'left'], [{ noMouse: 'toString' }, null], [{ noMouse: LEFT_MOUSE }, null]]) assert.equal(readyFor(s), r, JSON.stringify(s));
+});
+test('the hints and the key card name the keys under his right hand, and no name in the list for playing without a mouse says left-handed', () => stored(() => {
+  playKeys(LEFT_MOUSE); const card = keyCard({}); for (const c of ['I', 'J', 'K', 'L', 'LMB']) assert.ok(card.includes('<kbd>' + c + '</kbd>'), c); assert.ok(!/<kbd>[WASD]<\/kbd>/.test(card)); for (const n of Object.values(WORDS.set.keyboards)) assert.ok(!/left.?hand/i.test(n), n);
+}));

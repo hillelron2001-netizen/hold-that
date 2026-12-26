@@ -185,6 +185,11 @@ async function padChecks({ browser, url, check, watch = () => { }, shotsDir = pr
   const nextAt = await B(() => ({ mode: __holdthat.state.mode, at: document.activeElement.id }));
   await tap(BTN.B); await frames(page); const nextLeft = { mode: await mode(), at: await focus() };
   check('pad: after the training the end screen\'s Modes button opens Modes with Start lit, and B goes back from it to the title, with Play lit', nextUp.shown && nextUp.text === 'Modes' && nextAt.mode === 'modes' && nextAt.at === 'modesStart' && nextLeft.mode === 'title' && nextLeft.at === 'startBtn', { nextUp, nextAt, nextLeft });
+  // from the end of a battle in a room B is Menu, and the Credits' links and a text box are no stops of a pad's
+  await B(() => { const b = __holdthat; b.startBattle('duel'); b.skipIntro(); b.endBattle('time'); b.showEnd(); }); await until(() => __holdthat.state.mode === 'end', 30000); await wait(800);
+  await B(() => { __holdthat.state.online = true; window.__hit = []; window.__stop = e => { const t = e.target.closest('button'); if (t) window.__hit.push(t.id); e.stopImmediatePropagation(); }; addEventListener('click', __stop, true); }); await tap(BTN.B); const left = await B(() => { removeEventListener('click', __stop, true); __holdthat.state.online = false; return window.__hit; });
+  await toTitle(); await B(() => document.getElementById('creditsBtn').click()); await frames(page, 2); const stops = []; for (let i = 0; i < 6; i++) { await tap(BTN.UP); stops.push(await B(() => document.activeElement.tagName)); } await tap(BTN.B); const tells = await B(() => { const t = document.getElementById('tellBtn'); if (t.hidden) return null; t.click(); return true; }); await frames(page, 2); if (tells) { await tap(BTN.DOWN); stops.push(await B(() => document.activeElement.tagName)); await tap(BTN.B); }
+  check('pad: B at the end of a battle in a room is Menu, and a pad stops at no link of the Credits and at no text box', left.join() === 'menuBtn' && stops.every(t => t === 'BUTTON'), { left, stops, tells }); await toTitle();
 
   /* ---------- look ---------- */
   await enter(0); await B(() => { __holdthat.SET.padLook = 1; __holdthat.SET.sens = 1; __holdthat.SET.invert = 0; });

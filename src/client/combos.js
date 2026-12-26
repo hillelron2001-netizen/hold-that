@@ -36,14 +36,16 @@ export const READY = [
   { n: 'duck', i: 'tNade', c: [{ id: 'tNade' }, { id: 'tTuck' }] },
   // on the wall (wallwalk.js), where there is gravity. key: the keys it comes with, when nothing else of the player's has them
   // (Shift, Ctrl and C: a special, so that Shift and C are the regular moves' again. Ctrl is the browser's key and no move's, and may only be held for a combo: touchkeys.js)
-  { n: 'wall', i: 'tGrab', c: [{ id: 'xWall', h: MINE }], key: ['ShiftLeft', 'ControlLeft', 'KeyC'] },
+  { n: 'wall', i: 'tGrab', c: [{ id: 'xWall', h: MINE }], key: ['ShiftLeft', 'ControlLeft', 'KeyC'], left: ['Semicolon', 'KeyH'] },
   // the wall as the floor (wallview.js): only on a wall
-  { n: 'view', i: 'tScope', c: [{ id: 'xView', h: MINE }], key: ['ShiftLeft', 'KeyV'] },
+  { n: 'view', i: 'tScope', c: [{ id: 'xView', h: MINE }], key: ['ShiftLeft', 'KeyV'], left: ['Semicolon', 'Comma'] },
 ];
+// (left: the same under the right hand, for a player whose left has the mouse, keys.js LEFT_MOUSE: hold on, and one more finger. What is kept stays as it was, so the keys come back with his own)
+export const leftChord = key => { const s = key.join(), r = READY.find(q => q.key && q.key.join() === s); return r ? r.left : key; };
 // the wall press was Shift and C for a day (2026-12-26): one kept so moves to the keys it comes with now, unless something else of the player's has them
 export function wallMoved(groups) { const to = READY.find(r => r.n === 'wall').key; let n = 0; for (const g of groups) if (g.key && g.key.join() === 'ShiftLeft,KeyC' && g.c.length === 1 && g.c[0].id === 'xWall' && !groups.some(q => q.key && q.key.join() === to.join())) { g.key = [...to]; n++; } return n; }
 /* a setup as a code, to carry to another device or give to a friend: the keys, the controller, the phone's buttons and the combos. Read back, every part goes through its own cleaner (the caller's, for keys and pad), so a code can hold nothing else */
 const MARK = 'HT1.';
 export const setupCode = s => MARK + btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/, '');
 export function readSetup(text) { const t = String(text).replace(/\s+/g, ''); if (!t.startsWith(MARK) || t.length > 60000) return null; try { const v = JSON.parse(decodeURIComponent(escape(atob(t.slice(MARK.length))))); if (!v || typeof v !== 'object' || !['keys', 'pad', 'touch'].some(k => v[k] && typeof v[k] === 'object')) return null;
-  return { keys: v.keys && typeof v.keys === 'object' ? Object.fromEntries(Object.entries(v.keys).filter(([, c]) => typeof c === 'string' && c !== 'Escape' && /^[A-Z][A-Za-z0-9]{1,19}$/.test(c))) : null, pad: v.pad && typeof v.pad === 'object' ? v.pad : null, touch: cleanKeys(v.touch), mine: cleanMine(v.mine), ...(typeof v.noMouse === 'string' && Object.hasOwn(KEYBOARDS, v.noMouse) ? { noMouse: v.noMouse, ...(Number.isFinite(v.turnSpeed) ? { turnSpeed: Math.min(300, Math.max(60, v.turnSpeed)) } : {}), ...([0, 1].includes(v.keyAim) ? { keyAim: v.keyAim } : {}) } : {}) }; } catch (e) { return null; } }
+  return { keys: v.keys && typeof v.keys === 'object' ? Object.fromEntries(Object.entries(v.keys).filter(([, c]) => typeof c === 'string' && c !== 'Escape' && /^[A-Z][A-Za-z0-9]{1,19}$/.test(c))) : null, pad: v.pad && typeof v.pad === 'object' ? v.pad : null, touch: cleanKeys(v.touch), mine: cleanMine(v.mine), ...(v.mouseLeft === 1 && !v.noMouse ? { mouseLeft: 1 } : {}), ...(typeof v.noMouse === 'string' && Object.hasOwn(KEYBOARDS, v.noMouse) ? { noMouse: v.noMouse, ...(Number.isFinite(v.turnSpeed) ? { turnSpeed: Math.min(300, Math.max(60, v.turnSpeed)) } : {}), ...([0, 1].includes(v.keyAim) ? { keyAim: v.keyAim } : {}) } : {}) }; } catch (e) { return null; } }

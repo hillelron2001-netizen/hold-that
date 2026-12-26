@@ -26,7 +26,11 @@ export function cleanLayout(v) {
   const preset = v && PRESET_IDS.includes(v.preset) ? v.preset : 'standard'; if (!v || !v.own || typeof v.own !== 'object') return { preset, own: null };
   const own = {}; for (const id of PANELS) { const p = cleanPlace(v.own[id]); if (p) own[id] = p; } return { preset, own };
 }
-export const placesOf = v => { const l = cleanLayout(v); return l.own || PRESETS[l.preset]; };
+// left: a left-hander's. His gun and sword come up from the low left, where a right-hander's map stands, so what a ready layout hangs along the foot of the screen changes sides with them. An arrangement of his own stays where he put it
+let leftSide = false;
+// (the orders have no place of their own in standard, and stand low on the right, where the map has gone: over the rounds, then)
+const across = P => { const out = Object.fromEntries(Object.entries(P).map(([id, p]) => [id, p.ay === 1 && p.ax !== 0.5 ? { ...p, ax: 1 - p.ax, x: -p.x || 0 } : p])), o = out.orders, m = out.mapbox; if (o && o.ax == null && m && m.ax === 1 && m.ay === 1) out.orders = { ...o, ax: 0, ay: 1, x: 12, y: -104, s: 1 }; return out; };
+export const placesOf = (v, left = leftSide) => { const l = cleanLayout(v); return l.own || (left ? across(PRESETS[l.preset]) : PRESETS[l.preset]); };
 // a panel seen at r ({ left, top, width, height }, px) in a window W by H, hung from the point nearest its middle, and kept on the screen
 export function placeAt(r, W, H, s = 1) {
   const at = (c, n) => c < n / 3 ? 0 : c > n * 2 / 3 ? 1 : 0.5, left = Math.max(0, Math.min(Math.max(0, W - r.width), r.left)), top = Math.max(0, Math.min(Math.max(0, H - r.height), r.top)), ax = at(left + r.width / 2, W), ay = at(top + r.height / 2, H);
@@ -39,7 +43,8 @@ export const rectOf = (p, w, h, W, H) => ({ left: p.ax * W + p.x - p.ax * w * p.
 /* ---------- the page ---------- */
 const PROPS = ['position', 'left', 'top', 'right', 'bottom', 'margin', 'width', 'transform', 'transformOrigin'];
 // on: whether this screen takes a layout at all (a phone and a narrow window keep the one made for them)
-export function applyLayout(v, on, doc = document) {
+export function applyLayout(v, on, left = leftSide, doc = document) {
+  leftSide = !!left;
   const P = on ? placesOf(v) : {};
   for (const id of PANELS) { const el = doc.getElementById(id), p = P[id]; if (!el) continue; el.classList.toggle('hudoff', !!(p && p.off)); el.dataset.ax = p && p.ax != null ? p.ax : '';
     if (!p || p.ax == null) { for (const k of PROPS) el.style[k] = ''; continue; }
@@ -50,7 +55,7 @@ export function applyLayout(v, on, doc = document) {
 export function makeEditor({ get, set, names, changed }) {
   let on = false, lit = null, drag = null; const el = id => document.getElementById(id);
   // the first change makes the arrangement the player's own, and holds every panel where it is seen: the ones left alone do not slide into the gap
-  const own = () => { const v = cleanLayout(get()); if (v.own) return { preset: v.preset, own: { ...v.own } }; const P = PRESETS[v.preset], all = {}; for (const id of PANELS) if (!(P[id] && P[id].ax != null) && !seen(id).width) { if (P[id] && P[id].off) all[id] = { off: 1 }; } else all[id] = P[id] && P[id].ax != null ? { ...P[id] } : { ...placeAt(seen(id), innerWidth, innerHeight, 1), ...(P[id] && P[id].off ? { off: 1 } : {}) }; return { preset: v.preset, own: all }; };
+  const own = () => { const v = cleanLayout(get()); if (v.own) return { preset: v.preset, own: { ...v.own } }; const P = placesOf(v), all = {}; for (const id of PANELS) if (!(P[id] && P[id].ax != null) && !seen(id).width) { if (P[id] && P[id].off) all[id] = { off: 1 }; } else all[id] = P[id] && P[id].ax != null ? { ...P[id] } : { ...placeAt(seen(id), innerWidth, innerHeight, 1), ...(P[id] && P[id].off ? { off: 1 } : {}) }; return { preset: v.preset, own: all }; };
   const seen = id => { const r = el(id).getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
   const put = (id, p) => { const v = own(); if (p) v.own[id] = p; else delete v.own[id]; set(cleanLayout(v)); applyLayout(get(), true); changed(); };
   const placed = id => { const p = placesOf(get())[id]; return p && p.ax != null ? p : { ...placeAt(seen(id), innerWidth, innerHeight, 1), ...(p && p.off ? { off: 1 } : {}) }; };

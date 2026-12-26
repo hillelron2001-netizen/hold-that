@@ -1972,6 +1972,8 @@ body.live.touch #settings.overlay.open{inset:env(safe-area-inset-top,0px) 0 auto
 #keyboard .ms.off{background:none;box-shadow:inset 0 0 0 2px var(--dim);opacity:.5}#keyboard .ms.off::before{content:"";position:absolute;left:41px;top:22px;width:2px;height:26px;background:var(--dim)}#keyboard .ms.off::after{content:"";position:absolute;left:-30px;right:-30px;top:68px;height:2px;background:var(--text);transform:rotate(-58deg)}
 #keyboard .num{flex:none;width:172px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:46px}body.live #keyboard .num{grid-auto-rows:40px}body #keyboard .num .cap{height:auto}#keyboard .num [data-code=NumpadAdd],#keyboard .num [data-code=NumpadEnter]{grid-row:span 2}#keyboard .num [data-code=Numpad0]{grid-column:span 2}
 @media (max-width:900px){#keyboard .num{width:128px}#keyboard .ms.off{display:none}}
+#keyboard.mleft .ms{order:-1}
+#settings .srow:has(#sLefty):has(+#mouseIn:not([hidden]):not(.devoff))>.tip{display:none} /* (it lay over the question he has just been asked) */
 #settings #keyFrom .chips{grid-column:2/-1}#settings #keyFrom .back{color:var(--ice);border-color:var(--sel-line)}
 #settings .si.keys{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Cpath d='M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10'/%3E%3C/svg%3E")}
 #settings .si.aim{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v6M12 16v6M2 12h6M16 12h6'/%3E%3C/svg%3E")}
