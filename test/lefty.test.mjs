@@ -1,7 +1,7 @@
 // A left-hander (s.lefty, the command's `left`; src/sim/twohand.js mainHand): a right-hander seen in a mirror, sword, guard and the hand his ropes leave free.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, bind, step, drainEvents, emptyCommand, sanitizeCommand, setPilotConnected, stateHash, swordOf, bladePose, heldSword, bodyCaps, mainHand, swordSide, twoHands, ropeOn, V3 } from '../src/sim/index.js';
+import { createWorld, bind, step, drainEvents, emptyCommand, sanitizeCommand, setPilotConnected, stateHash, swordOf, bladePose, heldSword, bodyCaps, mainHand, swordSide, freezePart, ropeOn, V3 } from '../src/sim/index.js';
 import { createMirror, applySnapshot, encodeSnapshot, worldConfig } from '../src/net/protocol.js';
 import { strikeCue } from '../src/client/strikecue.js';
 
@@ -63,6 +63,14 @@ test('a command that does not say leaves the hand as it was, anything but true o
   assert.equal(emptyCommand().left, null); for (const [v, want] of [[true, true], [false, false], [undefined, null], [1, null], ['yes', null], [{}, null]]) assert.equal(sanitizeCommand({ left: v }).left, want);
   const d = duel({ at: 20 }); hold(d, 1, { left: true }); hold(d, 5, {}); assert.equal(mainHand(d.a), -1); hold(d, 1, { left: false }); assert.equal(mainHand(d.a), 1);
   hold(d, 1, { left: true }); setPilotConnected(d.w, 0, false); step(d.w); assert.equal(d.a.lefty, false);
+});
+
+test('an Out left-hander whose player leaves keeps his arms where they were, and back in play the hand is the player\'s word, or the right with no player', () => {
+  for (const stays of [false, true]) { const d = duel({ at: 20 }); hold(d, 1, { left: true }); freezePart(d.a, 'torso', d.b); assert.ok(d.a.full); hold(d, 1, { left: true });
+    const arms = () => bodyCaps(d.a).slice(2, 4).flatMap(c => [c.a, c.b]).map(p => p.clone().sub(d.a.pos)), was = arms();
+    if (!stays) setPilotConnected(d.w, 0, false); const over = { left: stays ? false : true }; hold(d, 2, over); assert.equal(d.a.lefty, true); arms().forEach((p, i) => assert.ok(p.distanceTo(was[i]) < 0.05, 'an arm moved ' + p.distanceTo(was[i])));
+    let n = 0; while (d.a.full && n++ < 3600) hold(d, 1, over); assert.ok(!d.a.full, 'back in play'); hold(d, 1, over); assert.equal(d.a.lefty, false);
+    if (stays) { hold(d, 1, { left: true }); assert.equal(d.a.lefty, true); } }
 });
 
 test('the other players\' pages are told who is left-handed, and see his swing where the rules have it', () => {

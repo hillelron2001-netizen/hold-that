@@ -449,8 +449,8 @@ function applyPilot(p) {
 }
 const LEFT_FIRST = [-1, 1], RIGHT_FIRST = [1, -1];
 const deny = (p, why) => { if (p) emit('deny', { pilot: p.id, why }); };
-// which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in. The side his guard was held against last turns over with him
-const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
+// which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in, nor while he is Out: a frozen body keeps its arms where they froze, whoever has left it, and the change comes when he is back in play. The side his guard was held against last turns over with him
+const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc || s.full) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
 // a command, applied to a soldier: the one way into the world, whoever is behind it. p is the pilot if there is one, for its stats and its messages; nothing else here may care
 function applyCommand(s, c, dt, p) {
   const legs = W.gravity > 0 && !!W.mv.run; if (legs) s.pace = s.paceK = 0;
