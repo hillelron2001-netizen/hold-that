@@ -11,6 +11,7 @@ import { blockStep, noteHit, noteBump, contactInvMass } from './formation.js';
 import { landing, settleImpacts, ropePull, ropeLength, payLanding, refillRate, anchorOf, fixedRope } from './gravity.js';
 import { edgeMove } from './ledge.js';
 import { gloveMove } from './gloves.js';
+import { inJump } from './jump.js';
 
 const half = a => a === 0 ? HX : a === 1 ? HY : H; // a box room's half size along an axis: the same on all three everywhere but the forest
 let tickDt = 0; // the tick being stepped, for what a surface takes from a body lying on it
@@ -503,7 +504,11 @@ export function physicsStep(dt) {
     const reaching = s.wantGrab && !s.full && !s.fr.arms && s.pushCd <= 0 && res.d < R + REACH && !legsOwn(tmpN);
     // (moves.js, land) ground he still falls to is not under him yet: he lands first, and then his legs have him
     const falls = heavy() && !s.full && !holding && !reaching && !s.swing && tmpN.y >= GRAV.footing && res.d > R + 0.03 && s.vel.y < -GRAV.rest;
-    if (!falls && res.d < R + 0.35 || reaching || s.swing || (holding && res.d < R + 1.2)) {
+    // (moves.js, jump) nor is a top he only jumps close over: he is in the air till he comes down on it
+    const over = heavy() && !s.full && !holding && !reaching && !s.swing && tmpN.y >= GRAV.footing && (res.d > R + 0.03 || s.vel.y > 0) && inJump(s);
+    // (moves.js, ledge) and the edge of a box he goes past or walks off is neither a wall nor the ground: he is in the air till he meets one of them
+    const past = heavy() && !!W.mv.ledge && !s.full && !s.grab && !s.run && !s.absorb && !reaching && !s.swing && tmpN.y > EDGE && tmpN.y < GRAV.footing && !!res.star && !res.star.s;
+    if (!falls && !over && !past && res.d < R + 0.35 || reaching || s.swing || (holding && !past && res.d < R + 1.2)) {
       if (s.contact) { s.contact.n.copy(tmpN); s.contact.kind = res.kind; s.contact.star = res.star; } else s.contact = { n: tmpN.clone(), kind: res.kind, star: res.star };
       s.contactT += dt;
       if (s.wantGrab && !s.full && !s.fr.arms && !s.crawl && s.pushCd <= 0 && !s.absorb && !s.swing && !s.block) reachFor(s, tmpN, res.d);

@@ -57,6 +57,17 @@ test('up the wall of ledges with Grab and one key held he comes out on the roof'
   const { w, s } = world(), h = Math.SQRT1_2, z = stop('ledges')[2]; put(s, C.x[0] - R - 0.02, F + R, z); let k = 0; for (; k < 1500 && !(s.pos.y > F + C.top && s.pos.x > C.x[0]); k++) tick(w, { q: [0, -h, 0, h], aim: [1, 0, 0], move: [0, 1], grab: true }); assert.ok(k < 1500, s.pos.toArray().join());
   for (let i = 0; i < 60; i++) tick(w); assert.ok(Math.abs(s.pos.y - F - C.top - R) < 0.05 && s.vel.length() < 0.01, 'standing on it: ' + s.pos.toArray());
 });
+test('the single edges stand on the way from the last stop to the first, each with 12 m of clear ground to run up and to land on, and nothing over them', () => {
+  const E = PLAY.edges; assert.deepEqual(E.h, [0.5, 1, 1.5, 2]); assert.ok(stop('back')[2] > E.z[0] + 1 && stop('back')[2] < E.z[1] - 1, 'in the way of who runs on from the last stop');
+  for (const seed of SEEDS) { const B = boxesOf(seed); E.h.forEach((h, i) => { const x = E.x - i * E.apart; assert.equal(B.filter(b => b.x1 === x && b.x0 === x - E.deep && b.z0 === E.z[0] && b.z1 === E.z[1] && b.y0 === 0 && b.y1 === h).length, 1, seed + ' ' + h); assert.ok(clear(B, x, x + 12, 0, 60, ...E.z) && clear(B, x - E.deep - 12, x - E.deep, 0, 60, ...E.z) && clear(B, x - E.deep, x, h, 60, ...E.z), seed + ' round ' + h); }); }
+});
+test('at a run and at a sprint, with bare hands and one key, he walks up the lowest edge and climbs the other three', () => {
+  const E = PLAY.edges, h = Math.SQRT1_2, look = { q: [0, h, 0, h], aim: [-1, 0, 0] }; for (const sprint of [false, true]) for (const z of [stop('back')[2], 119]) E.h.forEach((top, i) => { const { w, s } = world({ moves: 'weight' }), x = E.x - i * E.apart, say = [sprint, z, top].join(); put(s, x + 11, F + R, z); let climbed = false, walked = false, on = false;
+    for (let k = 0; k < 240 && s.pos.x > x - E.deep - 5; k++) { tick(w, { ...look, move: [0, 1], sprint }); climbed ||= !!s.ledge; walked ||= !!s.kerb; if (s.contact && Math.abs(s.pos.y - F - R - top) < 0.05) on = true; } assert.ok(on && s.pos.x <= x - E.deep - 5, say + ' got over'); assert.ok(top > 0.5 ? climbed && !walked : walked && !climbed, say + ' in his way'); });
+});
+test('from the last stop one key at a sprint takes him over all four edges and on past the first stop', () => {
+  const { w, s } = world({ moves: 'weight' }), h = Math.SQRT1_2, E = PLAY.edges, tops = new Set(); put(s, ...stop('back')); for (let k = 0; k < 600 && s.pos.x > -120; k++) { tick(w, { q: [0, h, 0, h], aim: [-1, 0, 0], move: [0, 1], sprint: true }); if (s.contact) tops.add(+(s.pos.y - F - R).toFixed(1)); } assert.ok(s.pos.x <= -120, 'at ' + s.pos.x); for (const y of E.h) assert.ok(tops.has(y), 'stood on ' + y);
+});
 test('the same room is made with no gravity too, and a soldier let go in it stays where he is', () => {
   const { w, s } = world({ gravity: 0 }); assert.ok(w.map === 'playground' && w.gravity === 0); put(s, -88, F + 40, 60); for (let i = 0; i < 120; i++) tick(w); assert.ok(Math.abs(s.pos.y - F - 40) < 0.01 && !s.full);
 });

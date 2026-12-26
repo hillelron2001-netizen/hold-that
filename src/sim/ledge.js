@@ -5,9 +5,10 @@ import { GRAV, R, STEP, V3 } from './constants.js';
 import { W, emit } from './ctx.js';
 import { gridOf, near } from './grid.js';
 import { outOfRoll } from './gravity.js';
-import { collide, nearestSurface, kickThrough } from './physics.js';
+import { inJump } from './jump.js';
+import { collide, nearestSurface, kickThrough, rayEnv } from './physics.js';
 
-const OVER = R + 0.02, CLEAR = R + 0.005, _l = [], _q = V3(), _n = V3(), _h = V3(), _w = V3(), _found = { st: null, h: V3(), x: 0, top: 0, up: 0, end: 0 };
+const OVER = R + 0.02, CLEAR = R + 0.005, _l = [], _q = V3(), _n = V3(), _h = V3(), _w = V3(), _down = V3(0, -1, 0), _found = { st: null, h: V3(), x: 0, top: 0, up: 0, end: 0 };
 const live = s => !s.full && !s.orb && !s.zombie && !s.heldBy && !s.hold && !s.block && !s.inHand && s.mount == null && !s.line && W.tick >= s.stunT;
 const lerp = ([a, b], k) => a + (b - a) * Math.max(0, Math.min(1, k));
 // how far in (x, from the edge, minus outside) his middle may be when it is y over the top
@@ -54,7 +55,8 @@ function wayIn(go, x, y, v, T, t0) { let u = go; for (let t = t0, k = 1; t < T; 
 /* after a command has moved his legs (world.applyCommand): is there an edge to go up? way: where the move keys point over the ground, look: where he faces (both unit, or null) */
 export function edgeStep(s, way, look, tucked) {
   const L = W.mv.ledge; if (s.kerb && !(s.crawl && s.contact)) s.kerb = null; if (s.ledge || !live(s) || s.prone) return;
-  const ground = !!s.contact && s.contact.n.y >= GRAV.footing;
+  // (a jump has left the ground, near as it still is: he comes to the edge with the speed up that it gave him)
+  const ground = !!s.contact && s.contact.n.y >= GRAV.footing && !inJump(s);
   const rolls = !!s.roll && !!s.roll.own, c = s.roll ? rolls && s.vel : s.crawl;
   if (ground && c) { // his feet: any way he walks, forward or not, and out of a roll that came by itself
     const sp = Math.hypot(c.x, c.z), k = s.kerb, floor = k ? k.top : s.pos.y - R;
@@ -67,6 +69,8 @@ export function edgeStep(s, way, look, tucked) {
     if (k) return;
   }
   if (!way || !look || s.fr.arms || tucked || s.crouched || s.roll && !s.roll.own || W.time < (s.ledgeT ?? -1)) return;
+  // (a fall that his hands could not turn round over the ground is the ground's first, and he goes up from his feet)
+  if (!ground && s.vel.y < 0 && rayEnv(s.pos, _down) - R < s.vel.y * s.vel.y / (2 * L.turn)) return;
   const f = edgeAhead(s, way, look, s.pos.y - R, ground ? 0.1 : 0.05 + Math.min(0, s.vel.y) * L.fall, L.high + 0.03, L.early); if (!f || ground && f.up <= L.low) return; // (a step before it is his feet's)
   const u = s.vel.dot(f.h), gap = -f.x - R; if (u < -0.5 || gap > Math.max(s.vel.y < -1 && !ground ? L.reach : 0.12, Math.min(L.early, u * L.lead)) || !ground && flies(s, f, u)) return;
   const y = s.pos.y - f.top, v = ground ? 0 : s.vel.y, T = timeFor(y, v, lerp(L.time, (f.up - L.low) / (L.high - L.low)));
@@ -99,6 +103,8 @@ function overStep(s, l, dt) {
   if (l.end < L.over) u = Math.min(u, Math.sqrt(2 * L.turn * Math.max(0, l.end - x)) * 0.7);
   u = Math.max(had - L.turn * dt, Math.min(had + L.push * dt, u)); const w = _h.length(); if (w > L.along) _h.multiplyScalar(Math.max(L.along, w - L.push * dt) / w);
   s.vel.copy(_h).addScaledVector(n, -u).setY((climb(l.y, l.v, l.T, l.t) - y0) / dt); s.pos.addScaledVector(s.vel, dt); collide(s); goOn(s, l, l.at.y);
+  // (his hands and the wall he comes at too fast slow him together, by no more in a tick than a wall gives: moves.js, wall.give)
+  const least = had - W.mv.wall.give * dt, now = -s.vel.dot(n); if (now < least) s.vel.addScaledVector(n, now - least);
   s.contact = null; s.contactT = 0; l.vel.copy(s.vel);
   const in1 = -(_w.subVectors(s.pos, l.at).dot(n)); if (l.t < l.T - 1e-9 || in1 < Math.min(-0.1, l.end - 0.05) && l.t < l.T + 0.3 || u < l.go - 0.05 && l.end >= L.over && l.t < l.T + L.after) return;
   // up: his feet have him, at the speed he has
