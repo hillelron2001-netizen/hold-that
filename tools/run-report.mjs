@@ -3,7 +3,7 @@
 //   node tools/run-report.mjs clips/try/1.json [--json] [--over 4] [--from s] [--to s]
 // Four faults: a tick that loses more than --over m/s (loss), one that turns or changes the velocity by more than that without a loss (turn), one that moves him more than JUMP metres past what his speed
 // before or after it explains (moved), and a state between ground, air and wall that flips more than FLIPS times in half a second (shake).
-// A loss with more than 70 percent of the speed going into a surface he touched is a real hit: head-on, counted apart. A turn or a gain his own legs made (push, kick) is counted apart too.
+// A loss with more than 70 percent of the speed going into a surface he touched is a real hit: head-on, counted apart. A turn or a gain his own legs made (push, jump, kick) is counted apart too, and so is a landing that only stopped his fall and left him all he had along the ground.
 // The cause is not guessed: measure() watches every write to the soldier's vel, pos and state and keeps the line of src/sim that made it. "unsure": no one line did half of it.
 // It exits 1 on a recording that does not replay to its hashes. measure(w, soldier) works on any world: call its tick() after each step (test/runreport.test.mjs).
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { startReplay } from '../src/sandbox/replay.js';
 
 export const OVER = 4, JUMP = 0.25, FLIPS = 4, HEAD_ON = 0.7, WINDOW = 30;
 const SEEN = 0.05; // a write smaller than this (m/s, or m) is not traced: gravity and the keys make hundreds a second
-const HELPERS = new Set(['tether', 'applyImpulse', 'toward']), LEGS = new Set(['push', 'kickThrough', 'pushOffBody', 'kickOff', 'letGo']), STAGED = new Set(['applySandbox', 'editWorld', 'landEdits', 'sandboxStep']);
+const HELPERS = new Set(['tether', 'applyImpulse', 'toward']), LEGS = new Set(['push', 'jumpUp', 'kickThrough', 'pushOffBody', 'kickOff', 'letGo']), STAGED = new Set(['applySandbox', 'editWorld', 'landEdits', 'sandboxStep']);
 const TOUCHES = new Set(['bounce', 'landing', 'hitStarSurface']); // the functions that run only where he really meets a surface: hands that close on one from a reach away are not a hit
 const FLAGS = ['grab', 'crawl', 'absorb', 'run', 'swing', 'roll', 'line', 'contact'];
 const len = v => Math.hypot(v[0], v[1], v[2]), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], arr = v => [v.x, v.y, v.z], r2 = x => Math.round(x * 100) / 100;
@@ -67,8 +67,8 @@ export function measure(w, s, { over = OVER, keys = () => (s.pilot != null && w.
     ticks++; const v = arr(s.vel), p = arr(s.pos), st = stateOf(w, s), n = normalOf(s) || n0, a = len(v0), b = len(v), dv = len(sub(v, v0)), pushed = s.pushes !== pushes, held = keysOf(keys(), pushed), told = c => ({ cause: c.cause, at: c.at, chain: c.chain });
     seconds[st] = (seconds[st] || 0) + STEP; const both = m => ({ from: st0, to: st, before: split(v0, m), after: split(v, m), keys: held });
     if (a - b > over || dv > over) {
-      const loss = a - b > over, c = blame(V.log, loss ? g => len(g.from) - len(g.to) : g => len(sub(g.to, g.from)), loss ? a - b : dv), m = met(c, n), hit = loss && m && -dot(v0, m) > HEAD_ON * a && c.chain.some(x => TOUCHES.has(x));
-      if (!STAGED.has(c.cause)) add(loss ? 'loss' : 'turn', { size: r2(loss ? a - b : dv), ...told(c), ...both(m), apart: hit ? 'head-on' : !loss && LEGS.has(c.cause) ? 'own push' : null });
+      const loss = a - b > over, c = blame(V.log, loss ? g => len(g.from) - len(g.to) : g => len(sub(g.to, g.from)), loss ? a - b : dv), m = met(c, n), kept = c.chain.includes('weigh') && m && Math.abs(split(v0, m).along - split(v, m).along) < 0.2, hit = loss && m && -dot(v0, m) > HEAD_ON * a && c.chain.some(x => TOUCHES.has(x));
+      if (!STAGED.has(c.cause)) add(loss ? 'loss' : 'turn', { size: r2(loss ? a - b : dv), ...told(c), ...both(m), apart: hit ? 'head-on' : kept ? 'landing' : !loss && LEGS.has(c.cause) ? 'own push' : null });
     }
     const d = sub(p, p0), past = Math.min(...[v0, v].map(u => len([d[0] - u[0] * STEP, d[1] - u[1] * STEP, d[2] - u[2] * STEP])));
     if (past > JUMP) { const own = g => { const m = sub(g.to, g.from); return g.who[0] && g.who[0].name === 'physicsStep' && Math.min(len(m) / (Math.max(a, b, 0.01) * STEP), 2) <= 1.05 ? 0 : len(m); }, c = blame(P.log, own, past, false); if (!STAGED.has(c.cause)) add('moved', { size: r2(past), ...told(c), ...both(n), apart: null }); }
@@ -111,7 +111,7 @@ const sp = x => x.into === null ? String(x.speed) : x.speed + ' (along ' + x.alo
 const line = f => String(f.t.toFixed(2)).padStart(7) + 's  ' + (f.apart || f.kind).padEnd(8) + ' ' + String(f.size).padStart(6) + '  ' + (f.from + ' > ' + f.to).padEnd(30) + ' ' + sp(f.before) + ' > ' + sp(f.after) + '  keys ' + f.keys + '  ' + f.chain.slice(0, 3).join(' < ') + (f.at ? ' ' + f.at : ' unsure') + (f.places ? '  [' + f.places + ']' : '');
 export function reportText(r) {
   const S = r.summary, out = [...r.faults, ...r.apart].sort((a, b) => a.tick - b.tick).map(line), group = g => ['  ' + g.count + ' x ' + g.kind + ' ' + g.cause + '  ' + g.at.join(' '), ...g.worst.map(f => '      ' + line(f).trim())];
-  out.push('', r.ok ? 'Replay: all ' + r.hashes + ' hashes equal, ' + r.ticks + ' ticks' : 'DIVERGED at tick ' + r.diverged + ': nothing after it is what was played', 'Faults: ' + r.faults.length, ...S.causes.flatMap(group), 'Head-on hits: ' + r.apart.filter(f => f.apart === 'head-on').length, ...S.headOn.flatMap(group), 'His own pushes: ' + r.apart.filter(f => f.apart === 'own push').length,
+  out.push('', r.ok ? 'Replay: all ' + r.hashes + ' hashes equal, ' + r.ticks + ' ticks' : 'DIVERGED at tick ' + r.diverged + ': nothing after it is what was played', 'Faults: ' + r.faults.length, ...S.causes.flatMap(group), 'Head-on hits: ' + r.apart.filter(f => f.apart === 'head-on').length, ...S.headOn.flatMap(group), 'His own pushes: ' + r.apart.filter(f => f.apart === 'own push').length, 'Landings that only stopped the fall: ' + r.apart.filter(f => f.apart === 'landing').length,
     'Seconds in each state: ' + Object.entries(S.states).map(([k, v]) => k + ' ' + v).join(', '),
     'Standing to 90% of ' + S.toTopSpeed.of + ' m/s: ' + (S.toTopSpeed.middle === null ? 'never seen' : S.toTopSpeed.middle + ' s in the middle of ' + S.toTopSpeed.times.length), 'Jumps off the ground with no rope or wall: ' + S.jumps.count + (S.jumps.count ? ', middle ' + S.jumps.middle + ' m, most ' + S.jumps.most + ' m' : ''),
     'Fastest fall: ' + S.fall.fastest + ' m/s, ' + S.fall.atTerminal + ' s at terminal speed (' + S.fall.terminal + ')');

@@ -37,7 +37,7 @@ import { makeGuns, gunSeat, gunCheck, gunsStep, dismount, gunInReach } from './m
 import { fireLine, releaseLine, ropeOn, linesStep, canLine } from './line.js';
 import { landing, outOfRoll } from './gravity.js';
 import { braceStep } from './brace.js';
-import { twoStep, twoHands, freeHanded, strikes, ropeHand, swordOut } from './twohand.js';
+import { twoStep, mainHand, twoHands, freeHanded, strikes, ropeHand, swordOut } from './twohand.js';
 import { cometHash } from './comet.js';
 import { setupArena, arenaStep, arenaCheckWin, wakeForPilot, throwFlag, placeTargets, targetsStep } from './modes.js';
 import { startAct, startKick, windupsStep, ACT_NAMES } from './windup.js';
@@ -61,6 +61,7 @@ export const emptyCommand = () => ({
   autoCatch: true,      // catch any surface you arrive at; off: only while grab is held, or when arriving slowly
   loose: false,         // no surface keeps you unless grab is held: not a slow arrival either, nor the end of a fold or a crawl. Nothing under gravity
   trim: true,           // in the air, move fires the suit's trim jets; off: a flight is a straight line, nothing else
+  left: null,           // his own hand, the sword's: true the left, false the right, null as he was (send it with every command: one that comes while a swing is under way counts only if it is still there when the swing ends). A soldier with no pilot is right-handed
   push: null,           // edge: { dir: [x,y,z], power: 0..1 } on the tick the push is released
   kick: 0,              // edge: kick where you look: 1 one foot, 2 both (a harder, slower one; sent while a one-foot kick is still on its way, that one becomes it). It lands after its wind-up on whoever is in reach then, or on the surface in front of you (KICK, windup.js)
   takeover: false,      // edge: jump into a toonmate once your own suit is out
@@ -100,7 +101,7 @@ export function sanitizeCommand(raw) {
   if (Array.isArray(raw.q) && raw.q.length === 4) { const q = raw.q.map(v => num(v)), l = Math.hypot(...q); if (l > 1e-6 && Number.isFinite(l)) c.q = Math.abs(l - 1) < UNIT ? q : q.map(v => v / l); }
   c.aim = unitVec(raw.aim, c.aim);
   if (Array.isArray(raw.move)) { const x = Math.max(-1, Math.min(1, num(raw.move[0]))), y = Math.max(-1, Math.min(1, num(raw.move[1]))); c.move = [x, y]; }
-  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
+  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.left = typeof raw.left === 'boolean' ? raw.left : null; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
   if (raw.push && typeof raw.push === 'object') c.push = { dir: unitVec(raw.push.dir, c.aim), power: Math.max(0, Math.min(1, num(raw.push.power))), kick: !!raw.push.kick, body: !!raw.push.body };
   c.kick = raw.kick === 1 || raw.kick === 2 ? raw.kick : 0; c.takeover = !!raw.takeover; c.slash = !!raw.slash; c.throw = !!raw.throw; c.swap = !!raw.swap; c.stow = !!raw.stow; c.guard = !!raw.guard; c.guardAt = Array.isArray(raw.guardAt) && Math.hypot(num(raw.guardAt[0]), num(raw.guardAt[1])) > 0.1 ? unit2(num(raw.guardAt[0]), num(raw.guardAt[1])) : null; c.line = raw.line === 1 || raw.line === -1 || raw.line === 2 ? raw.line : 0;
   c.slot = Number.isInteger(raw.slot) && raw.slot >= 1 && raw.slot <= SLOTS.length ? raw.slot : 0; c.last = !!raw.last; c.use = !!raw.use; c.reload = !!raw.reload; c.lay = !!raw.lay; c.detonate = !!raw.detonate;
@@ -132,7 +133,7 @@ export function makeSoldier(w, army, toon, idx) {
     // a bot's brain writes cmd, the same command a pilot sends, and has its own dice, so a person in the next seat changes nobody's luck
     ai: { level: null, think: 0, cd: 1, target: null, goal: null, cutAt: undefined, folding: undefined, jet: undefined, parry: undefined, letGo: undefined, press: undefined, on: undefined, why: undefined, stuck: undefined, lastD: undefined, looks: undefined, blind: undefined, way: undefined, chain: undefined, refold: undefined, jetting: undefined, jetDir: undefined, aimWhy: undefined, sawT: undefined, lob: undefined, reach: undefined, crowdT: undefined, signedTarget: undefined, brake: undefined, holding: undefined, holdT: undefined, spoil: undefined, nudge: undefined, noWay: undefined, signedStar: undefined, lockLead: undefined, lockHold: undefined, odd: undefined, oddWhy: undefined, clinchT: undefined, swungT0: undefined, heldT0: undefined, guardUp: undefined, chainT0: undefined, chainGo: undefined, followT0: undefined, followGo: undefined, keys: undefined, keysOut: undefined, pickT: undefined, duck: undefined, spot: undefined, spotStar: undefined, spotT: undefined, duckStar: undefined, wayTo: undefined, wayT: undefined, crate: undefined, waitT: undefined, clinchOn: undefined, clinchFrom: undefined, clinchSeen: undefined, gunGoal: undefined, gunOn: undefined, gunT: undefined, gunAt: undefined, gunErr: undefined, burstT: undefined, huntStar: undefined, hunt: undefined, huntT: undefined, chargeT: undefined, rushT: undefined, lineT: undefined, lineFor: undefined, f: undefined, quarry: undefined, pushSpeed: undefined, job: undefined, quarryKeep: undefined, ballThrow: undefined, retarget: undefined, arrive: 2.4, role: 'hold', star: null, threat: null, threatT: -99, cmd: botCommand(), rng: mulberry(Math.imul((w.seed >>> 0) + w.soldiers.length + 1, 0x9E3779B1)) },
   };
-  for (const k of SUIT_RARE) s[k] = undefined; s.run = null; /* a run along a wall: { n, t } (physics.meetWall) */ s.sprints = false; s.pace = 0; s.paceK = 0; /* on his feet: run.js */ s.ledge = s.kerb = s.glove = null; /* an edge he goes over, a step, gloves on a wall: ledge.js, gloves.js */ return s;
+  for (const k of SUIT_RARE) s[k] = undefined; s.run = null; /* a run along a wall: { n, t } (physics.meetWall) */ s.lefty = false; /* his own hand is the left: twohand.mainHand */ s.sprints = false; s.pace = 0; s.paceK = 0; /* on his feet: run.js */ s.ledge = s.kerb = s.glove = null; /* an edge he goes over, a step, gloves on a wall: ledge.js, gloves.js */ return s;
 }
 export function makeArmy(w, def, id, side, commander) {
   const a = { id, side, commander, name: def.name, short: def.short || def.name.replace(' Army', ''), color: def.color, soldiers: [], toons: [[], [], [], [], []],
@@ -446,10 +447,14 @@ function applyPilot(p) {
   if (c.order) { const o = c.order; giveOrder(p.army, o.which, o.kind, o.star >= 0 ? W.stars[o.star] : null, p); p.stats.orders++; emit('order', { pilot: p.id, side: p.side, which: o.which, kind: o.kind }); signOrder(p, o.kind, o.star >= 0 ? W.stars[o.star] : null, o.which); c.order = null; }
   if (c.takeover) { c.takeover = false; tryTakeover(p); }
 }
+const LEFT_FIRST = [-1, 1], RIGHT_FIRST = [1, -1];
 const deny = (p, why) => { if (p) emit('deny', { pilot: p.id, why }); };
+// which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in, nor while he is Out: a frozen body keeps its arms where they froze, whoever has left it, and the change comes when he is back in play. The side his guard was held against last turns over with him
+const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc || s.full) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
 // a command, applied to a soldier: the one way into the world, whoever is behind it. p is the pilot if there is one, for its stats and its messages; nothing else here may care
 function applyCommand(s, c, dt, p) {
   const legs = W.gravity > 0 && !!W.mv.run; if (legs) s.pace = s.paceK = 0;
+  takeHand(s, p ? c.left : false);
   if (s.mount != null) gunCheck(s); // a gunner put Out is off the gun before anything else
   if (s.hand === 'grenade' || s.handWas === 'grenade') botHand(s);
   // (a mixed battle deals the arms, weapons.dealOf: a pick there is nothing, and says nothing)
@@ -494,8 +499,9 @@ function applyCommand(s, c, dt, p) {
   s.wasGrab = !!c.grab;
   // the line follows the key: a press of either fires it, a change of shoulder swaps it, letting go flies off along the tangent
   // each hand's rope follows its key: a press fires it where you look, letting go flies off along the tangent, and with no key down there is no rope, however the seat came to have one
-  if (!W.gravity && s.line && s.line2 && swordOut(s)) releaseLine(s, false, ropeOn(s, 1)); // (the sword drawn with a rope in each hand: the right one's goes)
-  for (const side of [-1, 1]) { const want = c.line === side || c.line === 2, was = s.wasLine === side || s.wasLine === 2, l = ropeOn(s, side);
+  if (!W.gravity && s.line && s.line2 && swordOut(s)) releaseLine(s, false, ropeOn(s, mainHand(s))); // (the sword drawn with a rope in each hand: the sword hand's goes)
+  for (const side of s.lefty ? RIGHT_FIRST : LEFT_FIRST) { // (the hand without the sword first: with both keys down at once it is the one that gets its rope)
+    const want = c.line === side || c.line === 2, was = s.wasLine === side || s.wasLine === 2, l = ropeOn(s, side);
     if (W.gravity) { // no count here: a hand fires again GRAV.refire after its rope came off, and a press before that goes when the hand is ready, if the key is still down. A shot at nothing costs the hand GRAV.miss
       const i = side < 0 ? 0 : 1;
       if (!want) { s.handWait[i] = false; if (l) releaseLine(s, was, l); }
@@ -504,7 +510,7 @@ function applyCommand(s, c, dt, p) {
         else if (!canLine(s)) deny(p, !W.lines ? 'No ropes in this battle' : 'No rope right now');
         else if (!fireLine(s, side)) { s.handT[i] = W.time + GRAV.miss; emit('linemiss', { id: s.id, side }); deny(p, 'Nothing there for a rope'); } }
       continue; }
-    if (want && !was && !l) { if (side < 0 && s.braceT >= 0 && (W.brace || s.hand === 'pistol')) deny(p, 'Both hands are on it'); else if (!ropeHand(s, side)) deny(p, 'That hand holds the sword'); else if (!fireLine(s, side)) deny(p, !W.lines ? 'No ropes in this battle' : s.lines <= 0 ? 'No ropes left: touch something' : 'Nothing there for a rope'); }
+    if (want && !was && !l) { if (side !== mainHand(s) && s.braceT >= 0 && (W.brace || s.hand === 'pistol')) deny(p, 'Both hands are on it'); else if (!ropeHand(s, side)) deny(p, 'That hand holds the sword'); else if (!fireLine(s, side)) deny(p, !W.lines ? 'No ropes in this battle' : s.lines <= 0 ? 'No ropes left: touch something' : 'Nothing there for a rope'); }
     else if (!want && l) releaseLine(s, was, l); }
   s.wasLine = c.line; if (rolled && !s.roll && !s.crawl) outOfRoll(s);
   if (c.push) {
@@ -783,6 +789,7 @@ export function stateHash(w) {
     if (s.guard) { mix(s.guardG[0]); mix(s.guardG[1]); } if (s.twoT >= 0) mix(s.twoT); // (both hands on the sword: only while they are)
     const a = s.arc; if (a) { if (a.heavy) mix(2); if (a.kind > 1) mix(a.kind); mix(a.t0); mix(a.th); mix(a.n); mix(a.q ? 1 : 0); for (let i = 0; i < 3; i++) { mix(a.a[i]); mix(a.d[i]); } } }
   if (w.reelRope || w.moves || w.mv.rope.swing) for (const s of w.soldiers) for (const l of [s.line, s.line2]) if (l) { mix(l.r); mix(l.u); if (w.tick - l.pay <= 1) mix(l.pay); } // (a rope running out behind him: only while it does) (the rope that winds: its length and its reel, only in a world that asked for its moves by name, or whose row has a rope to swing on)
+  for (const s of w.soldiers) if (s.lefty) { mix(-19); mix(s.id); } // (a left-hander: only while there is one)
   for (const s of w.soldiers) if (s.windup) { mix(s.id + 1); mix(1 + ACT_NAMES.indexOf(s.windup.act)); mix(s.windup.t); } // (a delayed action on its way: only while one is, so a world without hashes as it did)
   if (w.still) for (const s of w.soldiers) if (s.held) { mix(s.held.v.x); mix(s.held.v.y); mix(s.held.v.z); } // (everyone stopped: what each will go on with)
   for (const b of w.blocks) { mix(b.L.x); mix(b.L.y); mix(b.L.z); }
