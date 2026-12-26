@@ -46,7 +46,7 @@ export function applyLayout(v, on, doc = document) {
     Object.assign(el.style, { position: 'fixed', left: `calc(${p.ax * 100}vw + ${p.x}px)`, top: `calc(${p.ay * 100}vh + ${p.y}px)`, right: 'auto', bottom: 'auto', margin: '0', width: id === 'compass' ? '' : 'max-content', transform: `translate(${-p.ax * 100}%,${-p.ay * 100}%) scale(${p.s})`, transformOrigin: `${p.ax * 100}% ${p.ay * 100}%` }); }
 }
 /* the editor. get, set: the stored layout; names: each panel's name; changed: after every change (to redraw the buttons). A press on a panel takes it up, a drag moves it, its corner or the wheel sizes it;
-   the arrows move the one lit, + and - size it, H hides it */
+   N lights the next one (Shift+N the one before), the arrows move the one lit, + and - size it, H hides it */
 export function makeEditor({ get, set, names, changed }) {
   let on = false, lit = null, drag = null; const el = id => document.getElementById(id);
   // the first change makes the arrangement the player's own, and holds every panel where it is seen: the ones left alone do not slide into the gap
@@ -64,9 +64,10 @@ export function makeEditor({ get, set, names, changed }) {
     close() { on = false; drag = null; document.body.classList.remove('hudedit'); for (const id of PANELS) el(id).classList.remove('lit'); lit = null; },
     size(d) { if (!lit) return; const p = placed(lit); put(lit, { ...p, s: Math.max(SIZE.min, Math.min(SIZE.max, Math.round((p.s + d) * 100) / 100)) }); },
     nudge(dx, dy) { if (!lit) return; const r = seen(lit), p = placed(lit); put(lit, { ...placeAt({ ...r, left: r.left + dx, top: r.top + dy }, innerWidth, innerHeight, p.s), ...(p.off ? { off: 1 } : {}) }); },
+    next(d) { const l = PANELS.filter(id => seen(id).width); if (l.length) light(l[(l.indexOf(lit) + d + l.length) % l.length]); },
     hide() { if (!lit) return; const p = { ...(own().own[lit] || {}) }; if (p.off) delete p.off; else p.off = 1; put(lit, cleanPlace(p)); },
     preset(id) { set({ preset: id, own: null }); applyLayout(get(), true); changed(); },
-    key(e) { const n = e.shiftKey ? 20 : 4, to = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.code]; if (to) api.nudge(...to); else if (e.key === '+' || e.key === '=') api.size(SIZE.step); else if (e.key === '-') api.size(-SIZE.step); else if (e.code === 'KeyH') api.hide(); else return false; return true; },
+    key(e) { const n = e.shiftKey ? 20 : 4, to = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.code]; if (to) api.nudge(...to); else if (e.key === '+' || e.key === '=') api.size(SIZE.step); else if (e.key === '-') api.size(-SIZE.step); else if (e.code === 'KeyN') api.next(e.shiftKey ? -1 : 1); else if (e.code === 'KeyH') api.hide(); else return false; return true; },
   };
   addEventListener('pointerdown', e => { if (!on) return; const t = e.target.closest && PANELS.map(el).find(p => p.contains(e.target)); if (!t) return; e.preventDefault(); light(t.id); const r = seen(t.id), p = placed(t.id);
     drag = { id: t.id, x: e.clientX, y: e.clientY, r, p, size: e.clientX > r.left + r.width - 18 && e.clientY > r.top + r.height - 18 }; }, true);

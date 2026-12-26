@@ -1975,3 +1975,6 @@ body.live.touch #settings.overlay.open{inset:env(safe-area-inset-top,0px) 0 auto
 #settings #keyFrom .chips{grid-column:2/-1}#settings #keyFrom .back{color:var(--ice);border-color:var(--sel-line)}
 #settings .si.keys{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Cpath d='M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10'/%3E%3C/svg%3E")}
 #settings .si.aim{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M12 2v6M12 16v6M2 12h6M16 12h6'/%3E%3C/svg%3E")}
+/* what is lit, while keys or a pad move it: one strong ring on every screen, over each button's own look (an outline takes no room, so nothing moves). */
+body:is(.padmode,.keymode) :is(.overlay,.keycard,#hudedit,#touchedit) :is(button,summary,input,a,select,textarea,[tabindex]):focus{outline:3px solid var(--freeze)!important;outline-offset:2px!important}
+body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus::after{outline:3px solid var(--freeze);outline-offset:3px} /* (its round face, not the wide row it is pressed on) */

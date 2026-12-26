@@ -24,3 +24,8 @@ export function helpReach(aim, up, to, d, zoom = 1) {
   const y = (ux * to[0] + uy * to[1] + uz * to[2]) / n, x = ((ay * uz - az * uy) * to[0] + (az * ux - ax * uz) * to[1] + (ax * uy - ay * ux) * to[2]) / n, deg = 180 / Math.PI;
   return 1 - Math.hypot(Math.atan2(x, f) * deg / (HELP.side * zoom + Math.atan(HELP.body / d) * deg), Math.atan2(y, Math.hypot(f, x)) * deg / (HELP.up * zoom));
 }
+
+/* The menus by keys: the way a key walks, [right, down], or null. The arrows, for everybody; and, played without a mouse, the keys he looks and moves with (act: what the key does, null with a mouse) */
+export const MENU_ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const WALKS = { lookU: 'ArrowUp', forward: 'ArrowUp', lookD: 'ArrowDown', back: 'ArrowDown', lookL: 'ArrowLeft', left: 'ArrowLeft', lookR: 'ArrowRight', right: 'ArrowRight' };
+export const arrowOf = (code, act = null) => MENU_ARROWS[code] || MENU_ARROWS[WALKS[act]] || null;
