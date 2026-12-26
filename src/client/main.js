@@ -35,8 +35,8 @@ import { drawHandCue } from './handhud.js';
 import { speedFeel } from './forest.js';
 import { springTo, springVec, spring, bankOf, BANK, swayOf, SWAY, bob, kick, strideStep, HITPAUSE } from './motion.js';
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './swingdir.js';
-import { makeKeyLook } from './keylook.js'; import { keyGuard, newRope, ropeOver, newRun, runOver, helpReach } from './nomouse.js';
-import { MOUSE_ACTIONS, KEYBOARDS, playKeys, latch, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, keyboardOf, defaultKeys, bringKeys, ownKeys, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
+import { makeKeyLook } from './keylook.js'; import { keyGuard, helpReach, arrowOf } from './nomouse.js';
+import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, mirrorKey, SHORT, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { updateNote, updateState, reloadOk } from './updatenote.js';
 import { V as VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE } from './voiceorders.js'; import { things, understand, sentences, woken } from './watchvoice.js';
 import { ORDER_KINDS, settleWords, plain as plainWords, matchTyped } from './voicewords.js';
@@ -89,12 +89,12 @@ import { shiftPress, ringStep, makeMineKey, watchKeyIn, HANDS, SHIFT } from './s
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
 import { bearing, turned, placeMarks, SPAN, TICK } from './compass.js';
-import { pick as pickOf, parts as partsOf } from './keyshare.js';
-import { stepWide } from './limbcap.js'; import { onHilt } from './gunside.js'; import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
+import { pick as pickOf, parts as partsOf, DOES, OVER } from './keyshare.js';
+import { stepWide } from './limbcap.js'; import { onHilt } from './gunside.js'; import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved, readyChord } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
 import { withGroups, isAway, sideOf, applyKeys, makeKeysEditor, ALWAYS, SHAPES as KEY_SHAPES, COLOURS as KEY_COLOURS, FACES as KEY_FACES, SOLID, SLOTS as KEY_SLOTS, PRESETS as KEY_PRESETS, lookOf, slotOf, cleanKeys, ownLayouts, layoutPick, cleanMine, presetOf, smallPic, keysNow } from './touchkeys.js';
 import { iconSvg, iconMask, BUTTON_ICONS } from './touchicons.js';
 import { makeMore } from './touchgroups.js';
-import { PANELS, applyLayout, makeEditor, cleanLayout, PRESET_IDS, PRESETS, SIZE } from './hudlayout.js';
+import { PANELS, applyLayout, makeEditor, cleanLayout, PRESET_IDS, placesOf, SIZE } from './hudlayout.js';
 import { roundsView } from './roundsview.js';
 import { changeAt, changePlan, wallKick } from '../sim/index.js';
 import { jumpIn, jumpOut, GHOST } from '../sim/index.js';
@@ -107,7 +107,7 @@ import { net, connecting, initLobby, MP, LINK, openMp, connectOnce, leaveOnline,
 import { $, isTouch } from './page.js';
 import { REEL, reelLensOff, REDUCED, reelRifleBeam, reelAhead, reelCamera, reelBegin, reelJump } from './reelshow.js';
 import { GI, giantsOver, giantsSel, giantsDied, keepFighting, closeGiants, openGiants, renderGiantsMenu, wireGiants } from './giantsmenu.js';
-import { lkStop, lkBegin, lkEnd, LK, lkCost, lkQuick, lkDue, lkFrame, CLIP, lkCamera, clipFrame, lkButtons, lkFront, lkReal, lkDone, lkPlay, clipSave, wireReplay } from './lastfreeze.js';
+import { lkStop, lkBegin, lkEnd, LK, lkCost, lkQuick, lkHas, lkDue, lkFrame, CLIP, lkCamera, clipFrame, lkButtons, lkFront, lkReal, lkDone, lkPlay, clipSave, wireReplay } from './lastfreeze.js';
 import { ghostOff, ghostCommand, ghostEnter, INS, inspectZoom, ghostEvents, inspectKey, ghostOut, GHOST_KEYS, ghostAct, ghostTakeHold, ghostIce, ghostDrop, ghostMay, ghostOnMap, ghostSees, backFrame, inspectOff, ghostCamera, inspectCamera, ghostHud, ghostTime, HOOKSHOT, wireGhost } from './ghostplay.js';
 import { beginWatch, V, watchLook, watchKey, cycleFollow, toggleFree, toggleWatchList, watchCamera, watchHud, renderWatchList, follow } from './watching.js';
 export { state, startBattle, last, startTitle, WATCH_LINK, reelFits, world, attractCamera, colorOfArmy, lockMouse, releaseTouch, keys, showOnly, toTitle, togglePause, LT, manual, SBX, myPilot, label, GH, mySoldier, flashStatus, acc, focusGame, showEnd, handleEvents, gravOn, me, aimForward, aimQ, MORE, CB, P, OPS, lineKeys, goLevel, txt, mySide, PAST, JUMP, DB, feed, dressAll, renderToons, onTakeover, quatFromUpFwdCam, stickDir, pad, turnView, touchGrab, padGrab, flyNext, MB, flyToMenu, touchFiring, _q, X_AXIS, fitFov, FX, handsView, cameraForward, LOOK_RAD, _m4, Y_AXIS, keepInRoom, CAM, _cr, sideForce, Z_AXIS, currentDef, sideNames, gs }; // (parts) what the parts of the game in files of their own read from this one, always as it is now; they write it through a set function
@@ -144,7 +144,7 @@ const mySoldier = () => { const p = me(); return p ? p.soldier : null; };
 const ourArmy = () => (me() ? me().army : world.armies[0]);
 const keys = new Set();
 // playing without a mouse (nomouse.js, keylook.js): on, the look its keys turn, when a look key and the mouse were last used, whose hands the held keys were in (a change lets them all go), and what is known of the ropes and the sprint a press turned on
-const KL = { on: false, K: makeKeyLook(), at: -1e9, mouseAt: -1e9, who: '', ropes: {}, run: newRun() };
+const KL = { on: false, K: makeKeyLook(), at: -1e9, mouseAt: -1e9, who: '' };
 const jn = startJourney({ SET, store, isTouch, version: __APP_VERSION__ }); // anonymous play moments (journey.js); nothing while Settings' switch is off
 const fitFov = (fov = SET.fov) => viewFov(fov, camera.aspect, isTouch);
 if (isTouch) {
@@ -393,6 +393,7 @@ function computeScore(result, how) {
 }
 const botsWord = () => WORDS.set.levels[SET.diff] ?? WORDS.set.levels[1]; // the bots' skill: Easy, Even, Hard (SET.diff 0, 1, 2 as before)
 function showEnd() {
+  endUp = performance.now();
   if (JUMP) { JUMP.leave(world); return; }
   if (state.watching) return showWatchEnd();
   const { result, how, who } = state.result; const sc = state.score; const st = me().stats; const called = world.called;
@@ -426,6 +427,7 @@ function showEnd() {
   endDebrief(); gravText($('end')); state.mode = 'end'; showOnly('end');
 }
 // a loss or a draw with nothing to go on to: Play again is the main button, filled and pinned where a win's Next is. A win keeps what it had
+let endUp = 0; // when the end screen came up
 function endMain(result) { $('retryBtn').classList.toggle('ghost', result === 'win' || !$('nextBtn').hidden); }
 function showArenaEnd(result, how, who) {
   const def = currentDef(), sc = state.score, st = me().stats, side = mySide(), sv = world.sv, [a, b] = [world.score[side], world.score[1 - side]];
@@ -696,7 +698,7 @@ function wallNear(s) { if (!s || !world || !world.gravity) return null; if (WL.n
 const wallAbleNow = () => wallAble(WL.S, { gravity: !!(world && world.gravity), near: wallNear(mySoldier()) });
 const wallPress = () => { const near = wallNear(mySoldier()); /* (in the air there is no walk to it: Grab alone catches) */ if (near || WL.S.on) if (wallDown(WL.S, { gravity: !!world.gravity, near, gap: near && mySoldier().contact ? WL.gap : 0 })) Audio.tick(0.5); };
 // what begins the player's wall combo on the device in his hands, as words for the hint; none when he has no such combo
-const wallKeys = (id = 'xWall') => { const g = SET.touchKeys && SET.touchKeys.groups ? cleanKeys(SET.touchKeys).groups.find(q => q.c.some(c => c.id === id)) : null; if (!g) return ''; const f = form(); return f === 'key' ? (g.key ? g.key.map(keyName).join(' + ') : '') : f === 'touch' ? g.n : g.pad ? g.n : ''; };
+const wallKeys = (id = 'xWall') => { const g = SET.touchKeys && SET.touchKeys.groups ? cleanKeys(SET.touchKeys).groups.find(q => q.c.some(c => c.id === id)) : null; if (!g) return ''; const f = form(); return f === 'key' ? (g.key ? chordOf(g.key).map(keyName).join(' + ') : '') : f === 'touch' ? g.n : g.pad ? g.n : ''; };
 const wallHeld = s => !!s.contact && s.contact.n.y < GRAV.footing && (s.grab || !!s.crawl);
 function wallCue(s) { if (!world.gravity) return ''; const vk = wallKeys('xView'), v = vk && viewAbleNow() ? say(VW.on ? WORDS.grav.hints.viewOn : WORDS.grav.hints.view, { keys: vk }) : ''; const keys = wallKeys(); if (!keys) return v; const a = { keys }; return [WL.S.on ? say(WORDS.grav.hints.wallOn, a) : !(wallHeld(s) && s.wantGrab) && wallNear(s) ? say(WORDS.grav.hints.wall, a) : '', v].filter(Boolean).join('   '); }
 // the combo for it, put among the player's own when he has none (the test room does, once): Shift and C when nothing of his has them
@@ -724,7 +726,6 @@ function buildCommand() {
     if (held(keys, 'forward')) my += 1; if (held(keys, 'back')) my -= 1; if (held(keys, 'right')) mx += 1; if (held(keys, 'left')) mx -= 1;
     my += -stickDir.y - pad.ly; mx += stickDir.x + pad.lx;
     c.move = [clamp(mx, -1, 1), clamp(my, -1, 1)];
-    if (P.pendingPush && !runsHere()) latch.on.delete('grab'); /* (a grab turned on by a press ends with the push off, or it would hold on to the next thing he meets: a pad's LB is spent the same way) */
     const gk = (held(keys, 'grab') && !GU.used) || touchGrab || padGrab || comboOn.has('tGrab') || P.pendingGrab; c.grab = gk || !!(P.charge && !P.charge.air && s && s.contact); if (runsHere()) c.sprint = gk; /* (one key: the rules say which of the two counts, run.js) */ P.pendingGrab = false; if (WL.S.on) { if (!s || !isActive(s)) Object.assign(WL.S, newWall()); else { wallStep(WL.S, { steep: wallHeld(s), hand: wallHeld(s) && !!s.grab, away: wallAway(c), dt: STEP }); if (WL.S.on) c.grab = true; } } c.both = gk && !!s && swordOut(s); // (with the sword out Grab is the other hand on it too: twohand.js) (GU.used: the sandbox's Shift went to Use for this press)
     behaveTick();
     if (state.online && s) s.wantGrab = c.grab; // the fold on the mirror runs down as the key says (protocol.js)
@@ -846,7 +847,7 @@ function wheelWeapon(dy, now = performance.now()) {
   const i = has.indexOf(has.includes(asked) ? asked : s.hand || s.handWas); if (has.length < 2 && s.hand) return;
   const to = has[i < 0 ? 0 : (i + d + has.length) % has.length]; WHEEL.to = to || null; if (to) drawSlot(SLOTS.indexOf(to) + 1);
 }
-window.addEventListener('wheel', e => { if (state.mode !== 'play' || state.paused || state.watching || !(document.pointerLockElement || P.dragLook)) return; e.preventDefault(); if (wrist.menu) { watchWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); return; } if (GH.on) { if (INS.on) inspectZoom(e.deltaY); else if (GH.hold) ghostReel(GH, e.deltaY > 0 ? -1 : 1); return; } wheelWeapon(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); }, { passive: false });
+window.addEventListener('wheel', e => { if (state.mode !== 'play' || state.paused || state.watching || !(document.pointerLockElement || P.dragLook)) return; e.preventDefault(); if (wrist.menu) { watchWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); return; } if (GH.on) { if (INS.on) inspectZoom(e.deltaY); else if (GH.hold) ghostReel(GH, e.deltaY > 0 ? -1 : 1); return; } if (ordersUp()) { ordersWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); return; } wheelWeapon(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); }, { passive: false });
 function drawLast() { if (canAct()) P.pendingLast = true; }
 // mines, in a battle with them: lay one on what you touch, or set off every one of yours (the rules say why not, as a deny)
 function layMine() { if (canAct() && world.minesOn) P.pendingLay = true; }
@@ -920,7 +921,19 @@ function talkBadge(how, m) {
 const ORD = { until: 0, w: null };
 // (peek: an order being given, which shows the panel even where the layout hides it: the default does, and an army is commanded through it)
 function ordersOpen(secs = 4, peek = true) { ORD.until = Math.max(ORD.until, performance.now() + secs * 1000); if (peek) ORD.peek = Math.max(ORD.peek || 0, performance.now() + secs * 1000); }
+/* the orders' key: the list under the hand, as a radio menu in the shooters everybody knows. A number gives the order on that line, or the wheel lights one and a click gives it; the key again goes on to the next squad.
+   Given, or left alone for a few seconds, it closes and the numbers are the weapons' again */
+const OL = { until: 0, at: -1, dy: 0 }, ORDER_KEYS = () => ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].map(c => readyNow === LEFT_MOUSE ? mirrorKey(c) : c);
+const ordersUp = () => OL.until > 0 && state.mode === 'play' && !state.paused && !GH.on;
+function ordersKey() {
+  if (!me() || !world || world.arena || state.watching) return; if (ordersUp()) { P.selected = P.selected === 'all' ? 0 : P.selected === 4 ? 'all' : P.selected + 1; } else { OL.at = -1; OL.dy = 0; }
+  OL.until = performance.now() + 6000; ordersOpen(6); renderToons(); updateOrdersUI(); renderOrderKeys(); Audio.click();
+}
+function ordersShut() { if (!OL.until) return; OL.until = 0; OL.at = -1; renderOrderKeys(); renderToons(); }
+function ordersGive(i) { orderFromPlayer(ORDER_ACTIONS[i]); Audio.click(); ordersShut(); }
+function ordersWheel(dy) { OL.dy += dy; if (Math.abs(OL.dy) < 40) return; const n = ORDER_ACTIONS.length; OL.at = OL.at < 0 ? (OL.dy > 0 ? 0 : n - 1) : (OL.at + Math.sign(OL.dy) + n) % n; OL.dy = 0; OL.until = performance.now() + 6000; ordersOpen(6); renderOrderKeys(); Audio.tick(0.3); }
 function updateOrdersFold() {
+  if (OL.until && (performance.now() > OL.until || !ordersUp())) ordersShut();
   const o = $('orders'), w = ourArmy(); if (ORD.w !== world) { ORD.w = world; ordersOpen(10, false); ORD.peek = 0; }
   const open = isTouch || !!SET.ordersOpen || DICT.open || TALK.on || !document.pointerLockElement && !input.pad && !P.dragLook || performance.now() < ORD.until; o.classList.toggle('folded', !open); o.classList.toggle('peek', DICT.open || TALK.on || performance.now() < ORD.peek); if (open) return;
   const kinds = [...new Set((P.selected === 'all' ? w.orders : [w.orders[P.selected]]).map(x => x && x.kind))], k = kinds.length === 1 && kinds[0] ? ORDER_NAMES[kinds[0]] : ''; txt($('ordersNow'), k || WORDS.hud.ordersNone);
@@ -1480,24 +1493,28 @@ function netReadout() {
   const m = net.stat.last; if (m === NS.shown) return; NS.shown = m;
   el.innerHTML = `<b>${WORDS.netstat.head}</b>` + (m ? WORDS.netstat.rows(m).map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('') : `<span class="wait">${WORDS.netstat.wait}</span>`);
 }
+// a key held or pressed on the drawn keyboard's page is shown there, and walks no menu
+const keyShows = e => state.mode === 'settings' && settingsTab === 'keys' && settingsDev === 'key' && !LT.on && !bindingAction && !COMBOS.listening && !isTouch && !KEY_WALK.includes(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey;
 window.addEventListener('keydown', e => {
   setPadMode(false);
   // Tell us: F5 over a battle (instead of reloading it) is the watch, held to talk; with no watch worn, and from the pause, it opens the form, and again sends it. While that is open every other key is the form's
   if (e.code === 'F5' && !LT.on && tellOn() && !e.ctrlKey && (state.mode === 'play' || state.mode === 'pause' || state.mode === 'tell') && !state.watching) { e.preventDefault(); if (!e.repeat) { if (state.mode === 'tell') tellKey(); else if (state.mode === 'play' && worn()) wristDown(true); else tellUs(); } return; }
-  if (state.mode === 'tell') { if (e.code === 'Escape' && !e.repeat) closeTell(); return; }
+  if (state.mode === 'tell') { if (e.code === 'Escape' && !e.repeat) closeTell(); else if (e.target.tagName === 'TEXTAREA') leaveText(e); else if (!typing(e) || e.target.tagName === 'INPUT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) walkKeys(e); return; }
   if (MW.up && e.code === 'Escape') { e.preventDefault(); if (!e.repeat) MW.lower(); return; }
-  if (wrist.menu && (MW.up || (state.mode === 'play' && !typing(e)))) { const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0, d = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0; if (n || d || e.code === 'Enter') { e.preventDefault(); if (d) wrist.turn(d); else if (!e.repeat) { if (n) wrist.pick(n - 1); else wrist.pick(); } return; } }
+  if (wrist.menu && (MW.up || (state.mode === 'play' && !typing(e)))) { const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0, to = arrowOf(e.code, KL.on && KEY_LOOKS[actionOf(e.code)] ? actionOf(e.code) : null), d = to ? to[1] : 0, back = e.code === 'Backspace' || !!to && to[0] < 0; if (n || d || back || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (d) wrist.turn(d); else if (!e.repeat) { if (back) wrist.back(); else if (n) wrist.pick(n - 1); else wrist.pick(); } return; } } // (left and Backspace are the right button's step back)
   if (state.mode === 'touchedit') { if (e.code === 'Escape' && !e.repeat) { closeKeysEdit(); } return; } // (before the fields' own rule: its slider is one)
-  if (typing(e)) { if (e.code === 'Escape' && LT.on) { e.target.blur(); return; } if (e.code === 'Escape' && state.mode === 'board' && !e.repeat) { board.back(); return; } if (e.code === 'Escape' && state.mode === 'settings' && !e.repeat) { e.target.blur(); closeSettings(); } return; } // the lobby's fields, a slider, a preset's name: Esc still backs out of Settings
-  if (e.repeat) { if (LT.on && !e.ctrlKey && !e.metaKey || keyBound(e) || e.code === KEY.push || e.code === KEY.map || (e.code === KEY.last && state.mode === 'play')) e.preventDefault(); return; }
+  if (e.target.type === 'range' ? e.code !== 'ArrowLeft' && e.code !== 'ArrowRight' && walkKeys(e) : e.target.tagName === 'INPUT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown') && walkKeys(e)) return; // (left and right are the slider's, or the cursor's in a field; up and down mean nothing in one line, so they go on to the next row)
+  if (e.target.tagName === 'TEXTAREA' && state.mode === 'settings') leaveText(e);
+  if (typing(e)) { if (e.code === 'Escape' && state.mode === 'mp' && !e.repeat) { stepOut(e.target); return; } if (e.code === 'Escape' && LT.on) { e.target.blur(); return; } if (e.code === 'Escape' && state.mode === 'board' && !e.repeat) { board.back(); return; } if (e.code === 'Escape' && state.mode === 'settings' && !e.repeat) { e.target.blur(); closeSettings(); } return; } // the lobby's fields, a slider, a preset's name: Esc still backs out of Settings
+  if (e.repeat) { if (keyShows(e)) { e.preventDefault(); return; } if (walkKeys(e)) return; if (state.mode === 'hudedit' && MENU_KEYS.includes(e.code) && HUDED.key(e) || PRESS.includes(e.code) && screens.includes(state.mode)) { e.preventDefault(); return; } /* (Enter held through one screen must not press the button lit on the next) */ if (LT.on && !e.ctrlKey && !e.metaKey || keyBound(e) || e.code === KEY.push || e.code === KEY.map || (e.code === KEY.last && state.mode === 'play')) e.preventDefault(); return; }
   // binding a key: the next one pressed is the answer (Esc leaves it as it was)
   if (bindingAction) { e.preventDefault(); finishBinding(e.code); return; }
   if ((state.mode === 'settings' || LT.on) && COMBOS.listening) { e.preventDefault(); if (e.code === 'Escape') COMBOS.press(null); else if (COMBOS.listening === 'key') COMBOS.press(e.code); return; }
   if (e.code === 'Escape' && state.mode === 'settings' && settingsTab === 'keys' && settingsDev === 'combo' && COMBOS.up()) return;
   if (LT.on) { if (!e.ctrlKey && !e.metaKey && e.code !== 'F11' && e.code !== 'F12') e.preventDefault(); /* (F5 would load the page again, and the paused battle with it) */ if (e.code === 'Escape') { liveOff(); return; } { const on = actionsOn(e.code); if (on.length && on.every(id => LIVE_NOT.includes(id))) return; } }
-  if (state.mode === 'settings' && settingsTab === 'keys' && settingsDev === 'key' && !isTouch && !KEY_WALK.includes(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); keyShown(e.code); return; } // the drawn keyboard says what the key you press does, and does not do it
+  if (keyShows(e)) { e.preventDefault(); keyShown(e.code); return; } // the drawn keyboard says what the key you press does, and does not do it
   if (e.code === 'Escape' && (state.mode === 'help' || cardUp())) { closeHelp(); return; }
-  if (state.mode === 'hudedit') { if (e.code === 'Escape') closeHudEdit(); else if (HUDED.key(e)) e.preventDefault(); return; }
+  if (state.mode === 'hudedit') { if (e.code === 'Escape') closeHudEdit(); else if (HUDED.key(e)) { keyMenu(); e.preventDefault(); } return; }
   if (e.code === 'Escape' && state.mode === 'news') { closeNews(); return; }
   if (e.code === 'Escape' && state.mode === 'get') { closeGet(); return; }
   if (e.code === 'Escape' && state.mode === 'credits') { closeCredits(); return; }
@@ -1505,9 +1522,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape' && state.mode === 'giants') { if (GI.over) keepFighting(); else closeGiants(); return; } // over a fight still going, Esc goes back into it
   if (e.code === 'Escape' && state.mode === 'modes') { closeModes(); return; }
   if (e.code === 'Escape' && state.mode === 'dress') { closeDress(); return; }
-  // the arrows walk the main menu and Modes as the d-pad does; Enter and Space press the lit button on their own
-  if (MENU_ARROWS[e.code] && (state.mode === 'title' || state.mode === 'modes') && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); menuArrow(...MENU_ARROWS[e.code]); return; }
-  if (keyBound(e)) { e.preventDefault(); canvas.style.cursor = 'none'; } // without a mouse Tab, the arrows, / and ' are the game's: none of them moves the focus, scrolls or opens the browser's search (and the pointer, never locked, is out of the picture till it moves)
+  if (e.code === 'Escape' && (state.mode === 'mp' || state.mode === 'end')) { e.preventDefault(); goBack(state.mode); return; }
+  // the arrows walk every menu as the d-pad does; Enter and Space press the lit button on their own
+  if (walkKeys(e)) return;
+  if (keyBound(e)) { e.preventDefault(); if (KL.on) canvas.style.cursor = 'none'; } // without a mouse Tab, the arrows, / and ' are the game's: none of them moves the focus, scrolls or opens the browser's search (and the pointer, never locked, is out of the picture till it moves)
   if (state.mode === 'intro') { keys.add(e.code); skipIntro(); return; } // (the key is held: W pressed to skip the intro moves you the moment play starts, without a second press)
   // the tutorial's own keys, unless a key of the game's has been moved onto them: Enter skips (the first flight, or a step), the left arrow goes back a step
   if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'ArrowLeft') && state.mode === 'play' && state.training && !state.practice && (e.code === 'ArrowLeft' ? !actionOf(e.code) : enterDoes(e.code, 'skip'))) { e.preventDefault(); if (e.code === 'ArrowLeft') tutorialBack(); else tutorialSkip(); return; }
@@ -1515,12 +1533,13 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape') { if (state.mode === 'play') togglePause(); else if (state.mode === 'settings') closeSettings(); else if (state.mode === 'pause' && !e.repeat && (state.watching || e.timeStamp - pausedAt > 100)) { if (state.watching) togglePause(false); else resumeGame(true); } return; }
   if (state.mode === 'pause' && !state.watching && !e.ctrlKey && !e.altKey && !e.metaKey) { // the pause menu: Enter and Space press the lit button (Resume), the arrows walk the buttons
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { if (!e.target.closest || !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) resumeGame(false); } return; }
-    const d = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
-    if (d) { e.preventDefault(); const bs = [...$('pause').querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent), at = bs.indexOf(document.activeElement); (bs[(at + d + bs.length) % bs.length] || bs[0]).focus(); return; }
+    const to = arrowOf(e.code, KL.on ? actionOf(e.code) : null), d = to ? to[0] + to[1] : 0;
+    if (d) { e.preventDefault(); keyMenu(); const bs = [...$('pause').querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent), at = bs.indexOf(document.activeElement); (bs[(at + d + bs.length) % bs.length] || bs[0]).focus(); return; }
   }
   // the network readout: Shift+N in a battle on a server, watching too. Offline the key is what it always was
-  if (e.code === 'KeyN' && e.shiftKey && state.online && (state.mode === 'play' || state.mode === 'pause')) { e.preventDefault(); NS.on = !NS.on; netReadout(); return; }
+  if (e.code === 'KeyN' && e.shiftKey && state.online && (state.mode === 'play' || state.mode === 'pause') && !comboFor('key', e.code, c => keys.has(c))) { e.preventDefault(); NS.on = !NS.on; netReadout(); return; }
   if (state.mode === 'play' && !state.paused && !state.watching && !GH.on && !WAIT.on) { const g = comboFor('key', e.code, c => keys.has(c) || comboKeys.has(c) || (e.ctrlKey && (c === 'ControlLeft' || c === 'ControlRight'))); if (g) { e.preventDefault(); comboKeys.set(e.code, g.k); for (const c of g.key.slice(0, -1)) spareHeld(actionOf(c)); CB.start(g); return; } } // a combo's key does the combo and nothing else (and never the browser's own: Ctrl, Shift and C would open its inspector)
+  if (ordersUp()) { const n = ORDER_KEYS().indexOf(e.code); if (n >= 0) { e.preventDefault(); ordersGive(n); return; } } // (the list is up: the numbers are its lines, not the weapons)
   // what this press does. A key with a few actions on it does those whose moment it is (keyshare.js), and the others stay out of it until it is let go
   const on = actionsOn(e.code).filter(id => !(LT.on && LIVE_NOT.includes(id))); let does = on;
   if (on.length > 1) { does = state.mode === 'play' && !state.watching ? pickOf(on, keyMoment) : on.filter(id => id === (on.includes('mute') ? 'mute' : on.includes('ghost') ? 'ghost' : on[0])); quiet.set(e.code, new Set(on.filter(id => !does.includes(id)))); } else quiet.delete(e.code);
@@ -1529,7 +1548,7 @@ window.addEventListener('keydown', e => {
   if (act === 'mute') { toggleMute(); return; }
   if (act === 'restart' && (state.mode === 'play' || state.mode === 'pause') && !state.online) { e.preventDefault(); restartOnSpot(); return; } // (never the browser's: Backspace goes back nowhere in a page)
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && mayTalk() && enterDoes(e.code, 'talk')) { e.preventDefault(); deadSayOpen(); return; } // online, the dead talk (below)
-  if (state.watching) { if (state.mode === 'play') { if (KL.on && KEY_LOOKS[act]) keyMouse(act, e); else { if (KL.on && V.free && !e.repeat) walkKey(act, e.timeStamp); watchKey(e); } } return; } // nothing a key does here reaches the world
+  if (state.watching) { if (state.mode === 'play') { if (KL.on && KEY_LOOKS[act]) keyMouse(act, e); else watchKey(e); } return; } // nothing a key does here reaches the world
   if (act === 'help' && (state.mode === 'play' || state.mode === 'help')) { if (state.mode === 'help' || cardUp()) closeHelp(); else { openHelp('play'); helpDownT = e.timeStamp; } return; } // the key card: the battle goes on under it, and every other key still does what it does
   if (act === 'replay' && state.mode === 'play' && !e.repeat) { lkQuick(); return; }
   if (act === 'view' && state.mode === 'play' && !e.repeat) { thirdSwitch(); return; }
@@ -1537,8 +1556,9 @@ window.addEventListener('keydown', e => {
   // (a key held through the wait is held as play starts, as through an intro: W moves you then. No press of it is kept)
   if (WAIT.on && state.mode === 'play') { if (act) e.preventDefault(); keys.add(e.code); return; }
   if (act === 'mapRange' && state.mode === 'play') { SET.mapRange = nextRange(SET.mapRange); saveSettings(); $('mapbox').hidden = false; return; }
-  if (act === 'ghost' && !e.repeat && FLY_FROM.includes(state.mode)) { e.preventDefault(); flyIn(); return; } // O on the title, its menus or the end screen: into the battle behind them
-  if (act === 'ghost' && !e.repeat && state.late && GH.on && state.mode === 'play') { e.preventDefault(); flyBack(); return; } // and O again goes back to the menu, the battle going on behind it
+  if (act === 'ghost' && !e.repeat && FLY_FROM.includes(state.mode)) { e.preventDefault(); if (state.mode !== 'end' || performance.now() - endUp > 1500) flyIn(); return; } // (F picks up in play: a press left over from the battle is no wish to fly)
+  // the ghost's key on the title, its menus or the end screen: into the battle behind them
+  if (act === 'ghost' && !e.repeat && state.late && GH.on && state.mode === 'play') { e.preventDefault(); flyBack(); return; } // and again goes back to the menu, the battle going on behind it
   if (state.mode !== 'play' || state.paused) return;
   if (document.activeElement && document.activeElement.tagName === 'BUTTON') focusGame();
   keys.add(e.code); const s = mySoldier();
@@ -1552,8 +1572,6 @@ window.addEventListener('keydown', e => {
   for (const id of does) keyDoes(id, e);
 });
 function keyDoes(act, e) {
-  if (walkKey(act, e.timeStamp)) return;
-  if (latch.ids.includes(act)) { latchPress(act, e.timeStamp); return; }
   if (act === 'push') pushDown();
   if (act === 'tuck') toggleTuck();
   if (act === 'nade') throwNade();
@@ -1568,15 +1586,16 @@ function keyDoes(act, e) {
   if (SLOT_ACTIONS.includes(act)) drawSlot(SLOT_ACTIONS.indexOf(act) + 1);
   if (SQUAD_ACTIONS.includes(act)) { const n = SQUAD_ACTIONS.indexOf(act); P.selected = n === 5 ? 'all' : n; renderToons(); updateOrdersUI(); Audio.click(); }
   if (ORDER_ACTIONS.includes(act)) orderFromPlayer(act);
-  if (act === 'talk') { if (SET.voice) talkDown(); else voiceByKey(); }
+  if (act === 'orders') ordersKey();
+  if (act === 'talk') { if (SET.voice) talkDown(); else if (!isExtra('talk')) voiceByKey(); } // (a key he gave it turns Voice orders on; the one it comes with does nothing till they are)
   if (act === 'watch') { e.preventDefault(); if (!e.repeat && SET.watchOn) wristDown(); } // (the wheel's press is the kick, watch or no watch)
 }
 // the moments a shared key asks about
-function keyMoment(when) { const s = mySoldier(); if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; bind(world);
+function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; bind(world);
   return when === 'near' ? s.mount != null || usableHere(s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
 window.addEventListener('keyup', e => { if (COMBOS.listening === 'key') COMBOS.lift(e.code); if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch && !MW.up) wrist.release(); if (e.code === KEY.talk) talkUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
-  if (KL.on) for (const id of MOUSE_ACTIONS) if (lifts(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
-  if (lifts(e.code, 'lineL')) lineUp(-1); if (lifts(e.code, 'lineR')) lineUp(1); if (lifts(e.code, 'tuck')) tuckUp(); if (means(e.code, 'push')) { pushUp(); if (state.mode === 'play') e.preventDefault(); } });
+  if (KL.on) for (const id of MOUSE_ACTIONS) if (means(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
+  if (means(e.code, 'lineL')) lineUp(-1); if (means(e.code, 'lineR')) lineUp(1); if (means(e.code, 'tuck')) tuckUp(); if (means(e.code, 'push')) { pushUp(); if (state.mode === 'play') e.preventDefault(); } });
 // (the button's let-go is missed too while the window is away: drag-look and a watcher's press stop here, or the view goes on turning)
 window.addEventListener('blur', () => { comboKeys.clear(); P.kickAt = null; behaveLetGo(); wrist.release(true); talkUp(); keys.clear(); tuckUp(); P.charge = null; P.bladeHold = null; P.scope = false; P.aimAt = null; mouseDown = false; V.press = null; releaseTouch(); });
 function focusGame() { try { if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur(); canvas.focus({ preventScroll: true }); } catch (err) { } }
@@ -1585,6 +1604,7 @@ function focusGame() { try { if (document.activeElement && document.activeElemen
 let mouseDown = false, mouseFire = false, lastMX = 0, lastMY = 0; // mouseFire: the left button is down on the play, from its press to its let-go
 /* a mouse button pressed or let go in play, by its number (0 the left, 1 the wheel, 2 the right), t its event's time: the button itself, or the key that stands for it when he plays without a mouse. What came of it: 'watch', 'ghost' or 'rope' when one of those took the press */
 function buttonDown(b, t) {
+  if (b === 0 && OL.at >= 0 && ordersUp()) { ordersGive(OL.at); return 'watch'; } // the line the wheel lit; with none lit a click is a shot, as ever
   if (wrist.free && b === 0) { wrist.press(); return 'watch'; } // a note taken with both hands free: the click sends it
   if (wrist.menu && b !== 1) { if (b === 0) { Audio.click(); watchPick(); } else wrist.back(); return 'watch'; } // raised with a menu on it, the buttons are the watch's: the right one goes back
   if (GH.on && b !== 1) { if (b === 0) ghostTakeHold(); else if (b === 2) ghostIce(); return 'ghost'; }
@@ -1612,7 +1632,7 @@ window.addEventListener('mouseup', e => { mouseDown = false; buttonUp(e.button, 
 window.addEventListener('mousedown', () => setPadMode(false), true); window.addEventListener('touchstart', () => setPadMode(false), { capture: true, passive: true });
 window.addEventListener('mousemove', e => {
   if (KL.on && (e.movementX || e.movementY)) { canvas.style.cursor = ''; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) KL.mouseAt = e.timeStamp; } // (moved, it is a mouse again: seen, a drag turns the view, and the aim help waits for the next look key)
-  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) setPadMode(false); // a knocked desk is not a change of hands
+  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) { setPadMode(false); document.body.classList.remove('keymode'); } // a knocked desk is not a change of hands
   if (state.watching) { if (mouseDown && V.press) { V.press.far ||= Math.hypot(e.clientX - V.press.x, e.clientY - V.press.y) > 6; if (V.press.far) look((e.clientX - lastMX) * 2, (e.clientY - lastMY) * 2); lastMX = e.clientX; lastMY = e.clientY; } return; }
   if (document.pointerLockElement === canvas) look(e.movementX, e.movementY);
   else if (P.dragLook && mouseDown) { look((e.clientX - lastMX) * 2, (e.clientY - lastMY) * 2); lastMX = e.clientX; lastMY = e.clientY; }
@@ -1682,7 +1702,10 @@ HOLD.xLast = { down: () => drawLast() }; for (const id in LIKE) HOLD[id] = { dow
 const COUNTED = ['tFire', 'tGrab', 'tReload'], CB = makeRunner({ able: id => !state.watching && !GH.on && !!canAct() && (id !== 'xWall' || wallAbleNow()) && (id !== 'xView' || viewAbleNow()), canOrder: () => !!me() && !world.arena, order: comboOrder,
   down: id => { if ((id === 'tFire' || id === 'tBlade') && freeRope('combo ' + id, id === 'tFire' ? 1 : -1)) return; if (COUNTED.includes(id)) { comboOn.set(id, (comboOn.get(id) || 0) + 1); if (id === 'tFire') playerFire(); if (id === 'tGrab') P.pendingGrab = true; } else if (id === 'tBlade') bladeDown(performance.now(), false); else HOLD[id].down({ type: 'touchstart', timeStamp: performance.now() }); },
   up: (id, cancelled) => { if (freeRopeUp('combo ' + id)) return; if (COUNTED.includes(id)) { const n = comboOn.get(id) - 1; if (n > 0) comboOn.set(id, n); else comboOn.delete(id); return; } if (id === 'tBlade') { if (cancelled) { P.bladeHold = null; P.aimAt = null; } else bladeUp(); } else if (HOLD[id].up) HOLD[id].up({ type: cancelled ? 'touchcancel' : 'touchend', timeStamp: performance.now() }); } });
-const comboFor = (dev, code, isHeld) => SET.touchKeys && SET.touchKeys.groups && SET.touchKeys.groups.length ? begunBy(cleanKeys(SET.touchKeys).groups, dev, code, isHeld) : null;
+// the ready combos' keys lie under the left hand: with the mouse in it, the right hand has its own for them (combos.js)
+// the ready combos' keys lie under the left hand: with the mouse in it they are turned over with the rest (keys.js mirrorKey)
+const chordOf = key => readyNow === LEFT_MOUSE && readyChord(key) ? key.map(mirrorKey) : key;
+const comboFor = (dev, code, isHeld) => SET.touchKeys && SET.touchKeys.groups && SET.touchKeys.groups.length ? begunBy(cleanKeys(SET.touchKeys).groups.map(g => g.key ? { ...g, key: chordOf(g.key) } : g), dev, code, isHeld) : null;
 // the first of two buttons, held: what letting it go would have done (a push, a throw, the next squad) is not done
 const spareHeld = act => { if (act === 'push') P.charge = null; else if (act === 'blade') { P.bladeHold = null; P.aimAt = null; if (P.scope === 'hold') P.scope = false; } };
 // More, and the player's combos: a panel that shows nothing until it is opened
@@ -1864,41 +1887,32 @@ const KEY_LOOKS = { lookL: 'left', lookR: 'right', lookU: 'up', lookD: 'down', l
 // on when a ready keyboard was asked for and the key map still has keys to look with (never on a phone). The pointer is then never locked: P.dragLook says so to everything that waits for a click, and a mouse still turns the view by a drag and clicks as ever
 function noMouseOn() {
   const was = KL.on; KL.on = !isTouch && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
-  input.noMouse = KL.on; settingWords(); latch.ids = KL.on ? KEYBOARDS[SET.noMouse].toggles : []; if (KL.on === was) return;
+  input.noMouse = KL.on; settingWords(); if (KL.on === was) return;
   P.dragLook = KL.on; canvas.style.cursor = ''; if (KL.on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
   $('lockhint').textContent = 'Click to play'; $('lockhint').hidden = KL.on || state.mode !== 'play' || isTouch || input.pad || state.watching || !!document.pointerLockElement;
 }
 // a ready keyboard by its name, or null: the mouse again, with the key map he had
-function setNoMouse(name) { if (isTouch || !playKeys(name)) return false; SET.noMouse = name || null; saveSettings(); noMouseOn(); renderKeymap(); renderOrderKeys(); return true; }
-function plainKeys() { defaultKeys(isTouch ? null : SET.noMouse); noMouseOn(); }
-// is this press one of the game's keys, in play and played without a mouse? One with Ctrl, Alt or the system key held is the browser's
-function keyBound(e) { return KL.on && (state.mode === 'play' || state.mode === 'intro') && !e.ctrlKey && !e.altKey && !e.metaKey && actionsOn(e.code).length > 0; }
-const lifts = (code, id) => means(code, id) && !latch.ids.includes(id); // (letting go of a key a press turned on does nothing: the next press does)
+function setNoMouse(name) { if (isTouch || name && !Object.hasOwn(KEYBOARDS, name)) return false; SET.noMouse = name || null; saveSettings(); readyKeys(!!name); return true; }
+/* the ready keyboard his settings ask for (keys.js readyFor), or none: his own keys. Put on when that changes, or asked for again (again: the keys he moved on it go back) */
+if (settleKeyboard(SET)) saveSettings();
+let readyNow = isTouch ? null : readyFor(SET);
+function readyKeys(again = false) { const to = isTouch ? null : readyFor(SET); if (to !== readyNow || again) { playKeys(to); readyNow = to; } noMouseOn(); renderKeymap(); renderOrderKeys(); }
+function plainKeys() { readyNow = isTouch ? null : readyFor(SET); defaultKeys(readyNow); noMouseOn(); }
+// is this press one of the game's keys, in play and on a ready keyboard (its keys may be the browser's search, / and ')? One with Ctrl, Alt or the system key held is the browser's
+function keyBound(e) { return !!readyNow && (state.mode === 'play' || state.mode === 'intro') && !e.ctrlKey && !e.altKey && !e.metaKey && actionsOn(e.code).length > 0; }
 // what the mouse does, on a key
 function keyMouse(act, e) {
-  const t = e.timeStamp; if (KEY_LOOKS[act]) { if (act !== 'lookSlow') KL.at = t; if (latch.ids.includes(act)) latchPress(act, t); else KL.K.press(KEY_LOOKS[act], t); }
+  const t = e.timeStamp; if (KEY_LOOKS[act]) { if (act !== 'lookSlow') KL.at = t; KL.K.press(KEY_LOOKS[act], t); }
   else if (act === 'turnBack') KL.K.turnRound(t); else if (act === 'levelView') KL.K.level(P.pitch, t); else buttonDown(KEY_BUTTON[act], t);
 }
-// a one-handed keyboard's key that a press turns on and the next one off. (Tuck is that already where nothing pulls you down)
-function latchPress(id, t) {
-  if (id === 'tuck') { if (world.gravity && P.tucked) tuckUp(); else toggleTuck(); return; }
-  if (latch.on.has(id)) { latchOff(id, t); return; } latch.on.add(id);
-  if (ROPE_SIDE[id]) { KL.ropes[id] = newRope(); lineDown(ROPE_SIDE[id]); } else if (id === 'grab') KL.run = newRun(); else if (id === 'lookSlow') KL.K.press('slow', t);
-}
-// walking on by a press: the player's own body, a ghost, and the free camera of a watcher. A step back ends it
-function walkKey(act, t) { if (act === 'back') latch.on.delete('forward'); if (act !== 'forward' || !latch.ids.includes(act)) return false; latchPress(act, t); return true; }
-function latchOff(id, t) { latch.on.delete(id); if (ROPE_SIDE[id]) lineUp(ROPE_SIDE[id]); else if (id === 'lookSlow') KL.K.release('slow', t); }
-// no key is down any more, whatever the keyboard said last: the look stops, and what a press turned on goes off
-function keysLetGo() { KL.K.letGo(); for (const id of [...latch.on]) latchOff(id, performance.now()); KL.K.letGo(); if (latch.ids.includes('tuck')) tuckUp(); }
+// no key is down any more, whatever the keyboard said last: the look stops
+function keysLetGo() { KL.K.letGo(); }
 // whose hands the keys are in: another screen, the pause, the chat, the watch, a replay, his body frozen or another one, and a key held through the change must be pressed again
 const keysWho = s => `${state.mode} ${state.paused} ${state.watching} ${V.free} ${s ? s.id : ''} ${!!s && isActive(s)} ${GH.on} ${!!wrist.menu} ${MW.up} ${!!LK.play} ${typing({ target: document.activeElement })}`;
-// once a frame: what the look keys turned, through the same look() as the mouse and the stick, and the end of what a press turned on
+// once a frame: what the look keys turned, through the same look() as the mouse and the stick
 function keyFrame(dt) {
   const s = mySoldier(), who = keysWho(s), now = performance.now(); if (who !== KL.who) { KL.who = who; keysLetGo(); return; }
   if (KL.K.moving) { const K = KL.K, o = K.step(now, SET.turnSpeed, scopeLook(P.scopeK, P.aimK)); if (o.yaw || o.pitch) look(o.yaw / LOOK_RAD, -o.pitch / LOOK_RAD, 1, keyGuard(SET.turnSpeed, LOOK_RAD), [K.hand.yaw / LOOK_RAD, -K.hand.pitch / LOOK_RAD]); }
-  if (!latch.on.size || !s || state.mode !== 'play' || state.paused) return;
-  for (const id in ROPE_SIDE) if (latch.on.has(id) && ropeOver(KL.ropes[id], !!ropeOn(s, ROPE_SIDE[id]), dt)) latchOff(id, now);
-  if (latch.on.has('grab') && runsHere() && runOver(KL.run, { feet: !!s.contact && s.contact.n.y >= GRAV.footing, moving: ['forward', 'back', 'left', 'right'].some(id => held(keys, id)) }, dt)) latchOff('grab', now);
 }
 noMouseOn();
 let padSticks = false, padFireWait = false, padBinding = null; // both sticks pressed just now, whatever the player made of them; and the act a new button is awaited for in Settings
@@ -1979,14 +1993,53 @@ function padPlay(b, hit, rel, dt) {
 }
 /* the menus on a pad: the d-pad or left stick walks the buttons of the screen on show, A presses the lit one, B goes back, the right stick scrolls */
 const PAD_BACK = { hudedit: ['hudDone'], touchedit: ['tkDone'], modes: ['modesBack'], giants: ['giantsKeep', 'giantsBack'], settings: ['settingsClose'], help: ['helpClose'], news: ['newsClose'], get: ['getClose'], credits: ['creditsClose'], board: ['boardBack'], pause: ['resumeBtn'], tell: ['tellClose'], end: ['menuBtn'], mp: ['mpBack', 'mpDisconnect', 'mpLeave'] };
-const padMenuAt = { screen: null, t: 0, i: -1, dir: '', next: 0 };
+const padMenuAt = { screen: null, t: 0, i: -1, dir: '', next: 0, fresh: false }, END_WAIT = 600; // END_WAIT: the push button is mashed as a battle ends, so the end screen answers nothing until it has been seen
+// Esc, one step back: the first of the screen's ways out that is there. From the end of a battle in a room that is the room
+function goBack(id) { if (id === 'end') { if (performance.now() - padMenuAt.t < END_WAIT || padMenuAt.screen !== 'end') return; if (state.online) { padPress('retryBtn'); return; } } for (const n of PAD_BACK[id] || []) if ($(n) && shown($(n))) { padPress(n); return; } }
 const shown = e => e.getClientRects().length > 0 && !e.disabled && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])'));
 function padItems(root) { return [...root.querySelectorAll('button,summary,input,.title-strip a[href],#get a[href]')].filter(shown); }
-const MENU_ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+// what the keys walk: the pad's stops, and what only a keyboard has a use for, a text to write in and the Credits' links
+function keyItems(root) { return [...root.querySelectorAll('button,summary,input,textarea,.title-strip a[href],#get a[href],.cr a[href]')].filter(shown); }
+// what is lit as a screen opens: its main button, or the tab Settings is on
+const mainOf = (root, items) => { const main = root.id === 'settings' ? root.querySelector('.set-tabs [aria-selected="true"]') : root.querySelector('[data-main]'); return items.includes(main) ? main : items.find(e => e.classList.contains('btn') && !e.classList.contains('ghost')) || items[0]; };
+const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], PRESS = ['Enter', 'NumpadEnter', 'Space'], WALK_EVERY = 110; let walkedAt = 0; // WALK_EVERY: a key held walks no faster than this, ms
+// a key that walks the screen on show: true when it was one. The pause and the editors have their own ways; a key being chosen, a battle tried under Settings and a shortcut are not for the menu
+function walkKeys(e) {
+  const id = state.mode; if (!screens.includes(id) || ['pause', 'hudedit', 'touchedit'].includes(id) || $(id).hidden || LT.on || bindingAction || COMBOS.listening || e.ctrlKey || e.altKey || e.metaKey) return false;
+  const to = arrowOf(e.code, KL.on ? actionOf(e.code) : null); if (!to) return false; e.preventDefault();
+  if (id === 'end' && (padMenuAt.screen !== 'end' || performance.now() - padMenuAt.t < END_WAIT) || e.repeat && (e.timeStamp - walkedAt < WALK_EVERY || !isTouch && !document.body.classList.contains('keymode'))) return true; walkedAt = e.timeStamp; keyMenu(); // (a key still held from the battle walks nothing)
+  menuArrow(...to); return true;
+}
+// up on a text's first line, or down on its last, is a step out of it: the caret had nowhere to go (asked after the browser has moved it, so a long line that wraps counts as the lines it is seen on)
+function leaveText(e) {
+  if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown' || e.repeat || e.shiftKey || e.isComposing) return; const f = e.target, a = f.selectionStart, b = f.selectionEnd;
+  setTimeout(() => { if (document.activeElement === f && f.selectionStart === a && f.selectionEnd === b) walkKeys(e); }, 0);
+}
+// out of a field he types in, onto the button after it (what he typed stays)
+function stepOut(field) { const root = $(state.mode), items = keyItems(root).filter(e => e.tagName !== 'INPUT'); padMove(field, items, 0, 1); if (document.activeElement === field) mainOf(root, items).focus(); }
+// which screen is on show, and since when: the lobby changes screens within one overlay
+function menuView() {
+  const id = screens.find(n => !$(n).hidden); if (!id) { padMenuAt.screen = null; return null; } const view = id === 'mp' ? ['mpConnect', 'mpLobby', 'mpRoom'].find(n => !$(n).hidden) : id;
+  if (view !== padMenuAt.screen) { padMenuAt.screen = view; padMenuAt.t = performance.now(); padMenuAt.i = -1; padMenuAt.fresh = true; } return id;
+}
+const sigOf = e => e.id || ((e.parentElement && e.parentElement.closest('[id]')) || {}).id + JSON.stringify(e.dataset); // the same button after a redraw, wherever it now stands in the list
+/* once a frame, while keys walk the menus (keymode): a screen that has just opened has a button lit, and one that a redraw took away is lit again in the same place. Nothing that has the focus loses it.
+   Never for anybody else: Space is the push, so a button lit by itself as a battle ends was pressed by a player still pushing */
+function menuLit() {
+  const id = menuView(), keyed = document.body.classList.contains('keymode'); if (!id || !keyed) return;
+  const root = $(id), cur = document.activeElement; if (cur && cur !== document.body && cur !== canvas) { if (root.contains(cur)) { padMenuAt.fresh = false; if (cur !== padMenuAt.cur) { padMenuAt.cur = cur; padMenuAt.sig = sigOf(cur); padMenuAt.i = keyItems(root).indexOf(cur); } } return; }
+  if (id === 'end' && performance.now() - padMenuAt.t < END_WAIT || id === 'board' && padMenuAt.fresh && performance.now() - padMenuAt.t < 400 || padMenuAt.screen === 'mpRoom' && $('mpLeave').disabled) return; // (the board waits for its notes, to light a plus that is in sight then) // (a room's buttons wait too, lobby.js)
+  const items = keyItems(root); if (!items.length) return; padMenuAt.fresh = false; (padMenuAt.i >= 0 ? items.find(e => sigOf(e) === padMenuAt.sig) || items[Math.min(padMenuAt.i, items.length - 1)] : id === 'board' && items.find(e => e.classList.contains('bd-add') && inSight(e)) || mainOf(root, items)).focus({ preventScroll: true });
+}
+const inSight = e => { const r = e.getBoundingClientRect(), on = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!on && e.contains(on); };
+// the ring round what is lit (style.css) is for keys and a pad: a key that walks a menu brings it (never on a phone, whose keyboard is for its fields), the mouse and any key pressed in play take it away
+function keyMenu() { if (!isTouch) document.body.classList.add('keymode'); }
+addEventListener('keydown', () => { if (state.mode === 'play' || state.mode === 'intro') document.body.classList.remove('keymode'); }, true);
+for (const t of ['mousedown', 'touchstart']) addEventListener(t, () => document.body.classList.remove('keymode'), { capture: true, passive: true });
 // up and down on the title walk its menu in order
 function menuArrow(dx, dy) {
-  const root = $(state.mode), items = padItems(root), cur = document.activeElement; if (!items.length) return;
-  if (!items.includes(cur)) { (root.querySelector('[data-main]') || items[0]).focus(); return; }
+  const root = $(state.mode), items = keyItems(root), cur = document.activeElement; if (!items.length) return;
+  if (!root.contains(cur) || cur === root) { mainOf(root, items).focus(); return; }
   if (state.mode === 'title' && dx && !dy && (cur.id === 'modesBtn' || cur.id === 'mapBtn')) { stepPick(cur.id === 'mapBtn' ? 'map' : 'mode', dx > 0 ? 1 : -1); return; }
   if (!(state.mode === 'title' && titleStep(cur, items, dy))) padMove(cur, items, dx, dy);
 }
@@ -1999,6 +2052,8 @@ function titleStep(cur, items, dy) {
   list[Math.max(0, Math.min(list.length - 1, at + dy))].focus(); return true;
 }
 function padPress(id) { const e = $(id); if (e && shown(e)) e.click(); }
+// what scrolls round it; on the key card the list beside its button
+const scrollerOf = e => { for (let p = e; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return e.closest('.overlay,#tune,.keycard') || document.body; };
 function padMove(cur, items, dx, dy) {
   if (cur.type === 'range' && dx) { cur.value = +cur.value + dx * +cur.step; cur.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = Infinity;
@@ -2009,12 +2064,10 @@ function padMove(cur, items, dx, dy) {
     const sc = along + across * 2.5 + (dy > 0 && e.closest('.set-foot') && !cur.closest('.set-foot') ? 1e5 : 0); /* (Settings' foot stands over the page as it scrolls: down is the page's next row while it has one) */ if (sc < bs) { bs = sc; best = e; } }
   // the pause on a short screen is one row (Resume beside the icons): up and down walk it too
   if (!best && dy && cur.closest('#pause')) { padMove(cur, items, dy, 0); return; }
-  if (best) best.focus(); else if (dy) cur.closest('.overlay,#tune').scrollBy(0, dy * 140);
+  if (best) best.focus(); else if (dy) (input.pad && cur.closest('.overlay,#tune') || scrollerOf(cur)).scrollBy(0, dy * 140);
 }
 function padMenu(b, hit, dt) {
-  const id = screens.find(n => !$(n).hidden), t = performance.now(); if (!id) return;
-  const view = id === 'mp' ? ['mpConnect', 'mpLobby', 'mpRoom'].find(n => !$(n).hidden) : id; // the lobby changes screens within one overlay
-  if (view !== padMenuAt.screen) { padMenuAt.screen = view; padMenuAt.t = t; padMenuAt.i = -1; }
+  const id = menuView(), t = performance.now(); if (!id) return;
   const root = $(id), items = padItems(root); if (!items.length) return;
   let cur = document.activeElement, at = items.indexOf(cur);
   // a redraw took the lit button away: the same place in the list. A new screen: its main button
@@ -2026,8 +2079,7 @@ function padMenu(b, hit, dt) {
   const padStep = () => { if (!(id === 'title' && titleStep(cur, items, dy))) padMove(cur, items, dx, dy); };
   // held, it repeats; counted in capped frame time, so a slow frame cannot turn one tap into two steps
   if (dir !== padMenuAt.dir) { padMenuAt.dir = dir; padMenuAt.next = 0.38; if (dir) padStep(); } else if (dir && (padMenuAt.next -= dt) <= 0) { padMenuAt.next = 0.13; padStep(); }
-  // the push button is mashed as a battle ends: the end screen does not answer it until it has been seen
-  if (id === 'end' && t - padMenuAt.t < 600) return;
+  if (id === 'end' && t - padMenuAt.t < END_WAIT) return;
   if (id === 'pause' && state.watching && (hit(1) || hit(9))) { togglePause(false); return; } // no Resume on this menu
   if (hit(1) && id === 'settings' && settingsTab === 'keys' && settingsDev === 'combo' && COMBOS.up()) return;
   if (hit(1)) { if (bindingAction) finishBinding('Escape'); else for (const n of PAD_BACK[id] || []) padPress(n); return; }
@@ -2069,7 +2121,7 @@ function renderToons() {
     html += `<div class="toon${sel ? ' sel' : ''}${here ? ' me' : ''}${alive === 0 && members.length ? ' dead' : ''}" data-t="${t}" role="button" tabindex="0" title="${here ? 'your squad' : 'squad ' + (t + 1)}"><b>${members.length ? alive : '–'}</b>sq ${t + 1}<i>${o && members.length ? (ORDER_NAMES[o.kind] || '').split(' ')[0] : ''}</i></div>`; }
   $('toons').innerHTML = html;
   for (const b of $('pickToons').children) b.classList.toggle('on', b.dataset.t === String(P.selected));
-  $('selLabel').textContent = say(WORDS.hud.ordersTo, { n: P.selected === 'all' ? 0 : P.selected + 1 });
+  $('selLabel').textContent = say(WORDS.hud.ordersTo, { n: P.selected === 'all' ? 0 : P.selected + 1, up: OL.until > 0 });
 }
 const gm = $('gatemark'), gd = $('gatedist');
 function edgeClamp(pr, W, Hh, m) { let vx = pr.x, vy = pr.y; if (pr.z > 1) { vx = -vx; vy = -vy; } const ang = Math.atan2(vy, vx); const kx = Math.cos(ang), ky = Math.sin(ang); const sx = kx !== 0 ? (W / 2 - m) / Math.abs(kx) : Infinity, sy = ky !== 0 ? (Hh / 2 - m) / Math.abs(ky) : Infinity; const k = Math.min(sx, sy); return [W / 2 + kx * k, Hh / 2 - ky * k]; }
@@ -2669,7 +2721,7 @@ function frameBody(now) {
   const hz = screenHz(gap); fpsN++; fpsT += gap; if (gap > 1) { fpsN = fpsT = 0; GFX.highStreak = 0; } else if (fpsT > 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if ((++fpsLog % 5) === 0) dlog('fps', { fps: +fps.toFixed(1), calls: renderer.info.render.calls, q: GFX.level, ...(me() && state.mode === 'play' ? snap() : {}) });
     // auto quality: one judgement a second while something is on screen. A calm title only draws half its frames and a paused game does no sim, so neither shows there is room to climb
     if (GFX.auto && !document.hidden && (state.mode === 'play' || state.mode === 'attract' || state.mode === 'title')) { const seen = fpsForced ?? fps, was = GFX.level, d = judgeFps(GFX, seen, !calm && !state.paused, hz); if (d) { const to = d < 0 ? stepDown(GFX) : { level: was + d }, q = applyQuality(to.level, `fps ${seen.toFixed(0)}`, to.res); if (state.mode === 'play' && GFX.level !== was) log(d < 0 ? `Graphics set to ${q.name} to keep the frame rate up (Settings to change)` : `Graphics raised to ${q.name}, the frame rate has room (Settings to change)`, 'gold'); } } else GFX.highStreak = 0; }
-  pollGamepad(dt); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
+  pollGamepad(dt); if (!input.pad) menuLit(); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
   if (wrist.held && !MW.up && (state.mode !== 'play' || state.paused)) wrist.release(true); // paused, or the battle is over: what was said so far goes
   if (wrist.menu && state.mode !== 'play' && !MW.up) wrist.close();
   earsOpen(!!SET.voice && voiceBy() === 'vosk' && !document.hidden && document.hasFocus()); hearFree();
@@ -2818,7 +2870,7 @@ function handsNow() { if (canAct() && !handsFree(mySoldier())) P.pendingStow = t
 // a key pressed in play, before the game's own handling: true when an experiment took it
 function behaveKey(e, act, s) {
   if (!ownNow() || !s || !isActive(s)) return false;
-  if (behaveOn('hands') && (e.code === 'Digit0' || act === 'stow')) { handsNow(); return true; }
+  if (behaveOn('hands') && (e.code === 'Digit0' && (!act || act === 'squadAll') || act === 'stow')) { handsNow(); return true; }
   if (act === 'grab' && behaveOn('grabuse')) { bind(world); if (shiftPress({ usable: usableHere(s), holding: !!s.hold || !!(s.grab && s.contact) }) === SHIFT.use) { GU.used = true; useAction(); return true; } return false; }
   if (act === 'lay' && behaveOn('mines')) { MK.press(performance.now() / 1000); return true; }
   if (behaveOn('wheel') && e.code === watchKeyIn(KEY)) { wristDown(); return true; }
@@ -2877,7 +2929,7 @@ function togglePause(force) {
   state.paused = force === undefined ? !state.paused : force; releaseTouch();
   state.mode = state.paused ? 'pause' : 'play'; P.charge = null; P.bladeHold = null; keys.clear(); tuckUp(); P.lineAim = P.lineAim2 = null; P.markS = null; // the rope's mark is looked up afresh on resume
   { const eye = document.querySelector('#pause .eyebrow'), w = state.watching; eye.textContent = w ? WORDS.pause.eyebrowWatching : WORDS.pause.eyebrow; eye.hidden = !eye.textContent; document.querySelector('#pause h2').textContent = w ? WORDS.pause.headingWatching : WORDS.pause.heading; }
-  pauseWatch(); $('pauseTell').hidden = !tellOn() || state.watching; $('restartBtn').textContent = JUMP ? WORDS.jump.again : WORDS.pause.restart; $('quitBtn').textContent = JUMP ? WORDS.jump.leave : state.watching || state.online ? WORDS.pause.leaveRoom : WORDS.pause.leave;
+  pauseWatch(); $('pauseReplay').hidden = !lkHas(); $('pauseTell').hidden = !tellOn() || state.watching; $('restartBtn').textContent = JUMP ? WORDS.jump.again : WORDS.pause.restart; $('quitBtn').textContent = JUMP ? WORDS.jump.leave : state.watching || state.online ? WORDS.pause.leaveRoom : WORDS.pause.leave;
   $('pauseGiants').hidden = !(state.giantsGame && GI.shown); // the giants' menu, once it has been seen
   $('restartBtn').hidden = state.online || (state.watching && seatWas == null); // restart: a battle of your own only
   $('pauseLine').textContent = JUMP ? WORDS.jump.paused : state.watching ? say(WORDS.pause.watching, {}, isTouch ? 'touch' : 'key') : state.online ? WORDS.pause.online : WORDS.pause.alone;
@@ -2892,7 +2944,7 @@ function togglePause(force) {
 function closeBattleMenus() { if (state.mode === 'hudedit') closeHudEdit(); if (state.mode === 'touchedit') closeKeysEdit(); if (state.mode === 'settings') { bindingAction = null; closeSettings(); } if (state.mode === 'help') closeHelp(); if (state.mode === 'tell') closeTell(); if (state.mode === 'pause') togglePause(false); }
 function toggleMute() { const m = Audio.toggleMute(); $('mute').classList.toggle('muted', m); $('mute').textContent = $('pauseSound').textContent = m ? WORDS.sound.off : WORDS.sound.on; }
 $('mute').addEventListener('click', toggleMute);
-$('pauseSound').hidden = !isTouch; $('pauseSound').addEventListener('click', () => { toggleMute(); Audio.click(); }); // #mute has no room on a phone's battle screen
+$('pauseSound').addEventListener('click', () => { toggleMute(); Audio.click(); }); // (the sound comes with no key, and #mute has no room on a phone's battle screen)
 // the chooser under the title's Play: what one press starts, as the mode (its card's picture and name) and the map it is fought in (the room as drawn with this fight's stars).
 // A card that has its own room (the Hull) shows that one; a card that is fought in some rooms only shows the first it allows when the stored one is not among them, as Modes does
 function renderPlayLine() {
@@ -3003,10 +3055,11 @@ $('pauseHelp').addEventListener('click', () => { Audio.click(); openHelp('pause'
 // the microphone's question, for the watch: here and never in a fight. Shown while the browser has still to be asked
 function pauseWatch() { $('pauseNotes').hidden = !hasNotes(); $('pauseHear').hidden = true; if (worn() && tellOn() && !state.watching && canRecord()) hearing().then(may => { $('pauseHear').hidden = may !== 'prompt'; }); }
 $('pauseHear').addEventListener('click', () => { Audio.click(); askToHear().then(pauseWatch); }); $('pauseNotes').addEventListener('click', () => { Audio.click(); openNotes(); });
+$('pauseReplay').addEventListener('click', () => { Audio.click(); resumeGame(false); lkQuick(); });
 $('pauseTell').addEventListener('click', () => { Audio.click(); tellUs(); });
 $('helpClose').addEventListener('click', () => { Audio.click(); closeHelp(); });
 $('newsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openNews(); });
-$('flyBtn').addEventListener('click', () => { Audio.init(); flyIn(); }); // O's button: into the battle behind the title, as a ghost (a phone has no O)
+$('flyBtn').addEventListener('click', () => { Audio.init(); flyIn(); }); // the ghost's key as a button: into the battle behind the title (a phone has no key)
 $('creditsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openCredits(); }); $('creditsClose').addEventListener('click', () => { Audio.click(); closeCredits(); });
 // Extras opens under its row the way Training does; one group open at a time, so the column stays on the screen
 const UPRIGHT = matchMedia('(max-width:640px) and (orientation:portrait)');
@@ -3120,14 +3173,15 @@ function syncSettingsUI() {
   renderHudPick(); applyHud(); keysOn();
   $('sSens').value = SET.sens; $('sSensV').textContent = SET.sens.toFixed(1); $('sPadLook').value = SET.padLook; $('sPadLookV').textContent = SET.padLook.toFixed(1); $('sTurn').value = SET.turnSpeed; $('sTurnV').textContent = SET.turnSpeed; $('sTouchSens').value = SET.touchSens; $('sTouchSensV').textContent = SET.touchSens.toFixed(1); $('sFov').value = SET.fov; $('sFovV').textContent = SET.fov; $('sMusic').value = SET.music; $('sMusicV').textContent = SET.music; $('sSfx').value = SET.sfx; $('sSfxV').textContent = SET.sfx;
   for (const [id, key] of SEGS) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === (key === 'surface' ? +!!SET.surface : SET[key])));
-  $('teaserBtn').hidden = !teaserShown(SET);
+  $('teaserBtn').hidden = !teaserShown(SET); $('mouseIn').hidden = !SET.lefty; // (which hand has the mouse: asked of a left-hander only)
+  for (const b of $('sMapRange').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === (RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid')));
   $('qualityNote').textContent = WORDS.set.qualityTip({ name: QUALITY[GFX.level].name, scale: (QUALITY[GFX.level].scale * GFX.res).toFixed(2), auto: GFX.auto }); for (const b of $('sMute').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.v === (Audio.muted ? 1 : 0)));
 }
 /* the battle screen's layout (hudlayout.js): a ready one or the player's own, for a screen wide enough to have a choice. Arranged over the real screen, from Settings */
-const layoutOn = () => !isTouch && innerWidth > 640, applyHud = () => { if (!layoutOn() && state.mode === 'hudedit') closeHudEdit(); applyLayout(SET.hud, layoutOn()); };
+const layoutOn = () => !isTouch && innerWidth > 640, applyHud = () => { if (!layoutOn() && state.mode === 'hudedit') closeHudEdit(); applyLayout(SET.hud, layoutOn(), !!SET.lefty); };
 const HUDED = makeEditor({ get: () => SET.hud, set: v => { SET.hud = v; saveSettings(); }, names: WORDS.set.hud.panels, changed: renderHudEdit }); let hudWas = false;
 // a ready layout as a small picture of the screen: each panel it shows, where it stands (PLACES, or the corner the preset hangs it from) and at its size; its name stays for a screen reader and the pointer's title
-function layoutPic(id) { const P = PRESETS[id] || {}, r = [];
+function layoutPic(id) { const P = placesOf({ preset: id }), r = [];
   for (const [k, [x, y, w, h]] of Object.entries(PLACES)) { const p = P[k] || {}; if (p.off) continue; const s = p.s || 1, W = w * s, H = h * s, X = p.ax != null ? p.ax * (1 - W) : x, Y = p.ay != null ? p.ay * (1 - H) : y;
     r.push(`<rect x="${(2 + X * 36).toFixed(1)}" y="${(2 + Y * 20).toFixed(1)}" width="${Math.max(1.5, W * 36).toFixed(1)}" height="${Math.max(1.5, H * 20).toFixed(1)}"/>`); }
   return `<svg class="lay" viewBox="0 0 40 24" aria-hidden="true"><rect class="fr" x=".75" y=".75" width="38.5" height="22.5" rx="2"/>${r.join('')}</svg>`; }
@@ -3158,11 +3212,11 @@ function renderLayouts() { if (!isTouch || state.mode !== 'settings') return; ap
 const KEYED = makeKeysEditor({ pad: $('touchedit'), get: () => SET.touchKeys, set: v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; }, save: saveSettings, changed: renderKeysEdit }); KEYED.set = v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; }; let touchWas = true;
 // combos, for whatever is in the player's hands (combopage.js)
 const takeTouch = v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; saveSettings(); keysOn(); }; // (keysOn: its button, and More, come and go with it)
-const wholeSetup = () => ({ keys: { ...KEY }, pad: { ...PAD_MAP }, touch: cleanKeys(SET.touchKeys), mine: cleanMine(SET.touchMine), ...(SET.noMouse ? { noMouse: SET.noMouse, turnSpeed: SET.turnSpeed, keyAim: SET.keyAim } : {}) }), putSetup = v => { if (v.keys) { SET.noMouse = bringKeys(v.keys, v.noMouse, v.own); SET.turnSpeed = v.turnSpeed ?? SET.turnSpeed; SET.keyAim = v.keyAim ?? SET.keyAim; saveSettings(); noMouseOn(); syncSettingsUI(); } if (v.pad) takePad(v.pad); SET.touchMine = v.mine; takeTouch(v.touch); renderKeymap(); renderPadmap(); renderOrderKeys(); };
-const COMBOS = makeComboPage({ box: $('combos'), get: () => SET.touchKeys, set: takeTouch, words: () => ({ ...WORDS.set.combos, orders: WORDS.set.keys.orders }), names: id => WORDS.set.combos.names[id] || WORDS.set.keys.names[id], keyName, padName: padPlace, touch: isTouch, click: () => Audio.click(),
+const wholeSetup = () => ({ keys: { ...KEY }, kv: KEYS_V, pad: { ...PAD_MAP }, touch: cleanKeys(SET.touchKeys), mine: cleanMine(SET.touchMine), ...(SET.noMouse ? { noMouse: SET.noMouse, turnSpeed: SET.turnSpeed, keyAim: SET.keyAim } : readyNow === LEFT_MOUSE ? { mouseLeft: 1 } : {}) }), putSetup = v => { if (v.keys) { const on = bringKeys(v.keys, v.noMouse || (v.mouseLeft ? LEFT_MOUSE : null), v.own, v.kv ?? 4); SET.noMouse = on === LEFT_MOUSE ? null : on; if (v.hand) [SET.lefty, SET.mouseLeft] = v.hand; else if (on === LEFT_MOUSE) SET.lefty = SET.mouseLeft = 1; else if (!on) SET.mouseLeft = 0; readyNow = isTouch ? null : readyFor(SET); SET.turnSpeed = v.turnSpeed ?? SET.turnSpeed; SET.keyAim = v.keyAim ?? SET.keyAim; saveSettings(); noMouseOn(); syncSettingsUI(); } if (v.pad) takePad(v.pad); SET.touchMine = v.mine; takeTouch(v.touch); renderKeymap(); renderPadmap(); renderOrderKeys(); };
+const COMBOS = makeComboPage({ box: $('combos'), get: () => SET.touchKeys, set: takeTouch, words: () => ({ ...WORDS.set.combos, orders: WORDS.set.keys.orders }), names: id => WORDS.set.combos.names[id] || WORDS.set.keys.names[id], keyName, chord: k => chordOf(k), padName: padPlace, touch: isTouch, click: () => Audio.click(),
   taken: (dev, c) => { if (dev === 'pad') { const a = PAD_ACTS.find(i => padButton(i) === c), O = WORDS.set.voice.orders; return a != null ? WORDS.set.padKeys.acts[a] : { 12: O.follow, 13: O.hold, 14: O.spread, 15: O.gate, 8: WORDS.pause.help }[c] || ''; } const a = actionOf(c); return a ? keyLabel(a) || a : ''; },
   roomy: () => TL.look === 'classic', placed: k => { const v = cleanKeys(SET.touchKeys); return !isAway(v[sideOf(innerWidth, innerHeight)], `tG${k}`); }, place: k => { comboAt = k; openKeysEdit(); if (KEYED.isOff(`tG${k}`)) { KEYED.pick(`tG${k}`); KEYED.hide(); } KEYED.pick(`tG${k}`); }, canTry: () => liveMay(), tryIt: () => { liveOn(); },
-  code: () => setupCode(wholeSetup()), take: text => { const v = readSetup(text); if (!v) return null; const was = { ...wholeSetup(), own: ownKeys(), turnSpeed: SET.turnSpeed, keyAim: SET.keyAim }; putSetup(v); return () => putSetup(was); } });
+  code: () => setupCode(wholeSetup()), take: text => { const v = readSetup(text); if (!v) return null; const was = { ...wholeSetup(), own: ownKeys(), hand: [SET.lefty, SET.mouseLeft], turnSpeed: SET.turnSpeed, keyAim: SET.keyAim }; putSetup(v); return () => putSetup(was); } });
 // the bar's five pages: what is being changed, of the button taken up or of all of them
 const TKT = { size: 'size', shape: 'shape', colour: 'colour', clear: 'clear', symbol: 'symbol' }; let tkTab = 'size';
 const tkChoices = () => { const S = WORDS.set.keys, L = KEYED.look(), g = KEYED.lit && KEYED.groups.find(q => q.k === slotOf(KEYED.lit)), own = g ? g.i : KEYED.lit, b = (k, v, on, t, cls = '', st = '') => `<button data-k="${k}" data-v="${v}" aria-pressed="${on}" class="${cls}" ${st} aria-label="${esc(t)}">${cls ? '' : esc(t)}</button>`;
@@ -3197,7 +3251,7 @@ for (const [id, act] of [['tkSwap', 'swap'], ['tkUndo0', 'undo'], ['tkUndo', 'un
 window.addEventListener('resize', () => { keysOn(); KEYED.redraw(); }); keysOn();
 function applyChosenQuality() { GFX.auto = SET.quality < 0; GFX.lowStreak = GFX.highStreak = 0; GFX.before = 0; GFX.moot = false; applyQuality(SET.quality < 0 ? AUTO_START : SET.quality, 'settings'); }
 // the rows shown (Motion is SET.motion, the motion-sickness switch). Gore, callouts, auto-catch, trim, the roll keys and the real swing are no longer shown: each keeps what is stored (or its default)
-const SEGS = [['sInvert', 'invert'], ['sKeyAim', 'keyAim'], ['sAutoGrab', 'autoCatch'], ['sLefty', 'lefty'], ['sDiff', 'diff'], ['sQuality', 'quality'], ['sMotion', 'motion'], ['sComic', 'comic'], ['sSigns', 'signs'], ['sShotLines', 'shotLines'], ['sThird', 'third'], ['sSurface', 'surface'], ['sPreview', 'preview'], ['sHints', 'hints'], ['sMusicOn', 'musicOn'], ['sMapTurn', 'mapTurn'], ['sOrdersOpen', 'ordersOpen'], ['sWatch', 'watchOn'], ['sJourney', 'journey'], ['sTeaser', 'teaser']];
+const SEGS = [['sInvert', 'invert'], ['sKeyAim', 'keyAim'], ['sAutoGrab', 'autoCatch'], ['sLefty', 'lefty'], ['sMouseLeft', 'mouseLeft'], ['sDiff', 'diff'], ['sQuality', 'quality'], ['sMotion', 'motion'], ['sComic', 'comic'], ['sSigns', 'signs'], ['sShotLines', 'shotLines'], ['sThird', 'third'], ['sSurface', 'surface'], ['sPreview', 'preview'], ['sHints', 'hints'], ['sMusicOn', 'musicOn'], ['sMapTurn', 'mapTurn'], ['sOrdersOpen', 'ordersOpen'], ['sWatch', 'watchOn'], ['sJourney', 'journey'], ['sTeaser', 'teaser']];
 $('sSens').addEventListener('input', e => { SET.sens = +e.target.value; $('sSensV').textContent = SET.sens.toFixed(1); });
 $('sTurn').addEventListener('input', e => { SET.turnSpeed = +e.target.value; $('sTurnV').textContent = SET.turnSpeed; });
 $('sPadLook').addEventListener('input', e => { SET.padLook = +e.target.value; $('sPadLookV').textContent = SET.padLook.toFixed(1); });
@@ -3206,7 +3260,8 @@ $('sFov').addEventListener('input', e => { SET.fov = +e.target.value; $('sFovV')
 $('sMusic').addEventListener('input', e => { SET.music = +e.target.value; $('sMusicV').textContent = SET.music; Audio.applyVolumes(); });
 $('sSfx').addEventListener('input', e => { SET.sfx = +e.target.value; $('sSfxV').textContent = SET.sfx; Audio.applyVolumes(); Audio.click(); });
 $('sJourney').addEventListener('click', () => store.set('journeyChosen', true)); // the player's own choice from now on, whatever the browser's Do Not Track says
-for (const [id, key] of SEGS) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET[key] = +b.dataset.v; if (key === 'musicOn') Audio.applyVolumes(); if (key === 'quality') applyChosenQuality(); if (key === 'comic') composer.setComic(!!SET.comic); if (key === 'gore') setGore(SET.gore); if (key === 'swing') renderKeymap(); if (key === 'diff') renderPicks(); syncSettingsUI(); Audio.click(); });
+$('sMapRange').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.mapRange = b.dataset.v; saveSettings(); syncSettingsUI(); Audio.click(); });
+for (const [id, key] of SEGS) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET[key] = +b.dataset.v; if (key === 'musicOn') Audio.applyVolumes(); if (key === 'quality') applyChosenQuality(); if (key === 'comic') composer.setComic(!!SET.comic); if (key === 'gore') setGore(SET.gore); if (key === 'swing') renderKeymap(); if (key === 'diff') renderPicks(); if (key === 'lefty' || key === 'mouseLeft') { bindingAction = keySel = null; keySaid = ''; $('keyNote').hidden = true; readyKeys(); } syncSettingsUI(); if (key === 'lefty' && SET.lefty) $('mouseIn').scrollIntoView({ block: 'center' }); /* (the question that follows, in sight on a short window too) */ Audio.click(); });
 /* Settings > Keys, Voice: the switch (turning it on is the one place the browser asks for the microphone, and fetches the model the first time), what it is doing,
    and a field for each order's words (saved as the keys are; empty gives the order's name back) */
 const orderWords = () => settleWords(store.get('voiceWords', {}), WORDS.set.voice.orders);
@@ -3250,12 +3305,12 @@ $('sMute').addEventListener('click', e => { const b = e.target.closest('button')
 let resetTimer = 0;
 function disarmReset() { clearTimeout(resetTimer); resetTimer = 0; const b = $('resetSettings'); b.textContent = WORDS.set.reset; b.classList.remove('armed'); }
 // what each tab's Reset puts back: the settings its own controls show (SEGS, the sliders and the pickers in that pane); Keys, those of the one of its four on show
-const RESETS = () => [...SEGS, ['sSens', 'sens'], ['sPadLook', 'padLook'], ['sTurn', 'turnSpeed'], ['sTouchSens', 'touchSens'], ['sFov', 'fov'], ['sMusic', 'music'], ['sSfx', 'sfx'], ['sTouchLook', 'touchLook'], ['tkeysOpen', 'touchKeys'], ['sHud', 'hud'], ['sVoice', 'voice'], ['sVoiceBy', 'voiceBy']];
+const RESETS = () => [...SEGS, ['sSens', 'sens'], ['sPadLook', 'padLook'], ['sTurn', 'turnSpeed'], ['sTouchSens', 'touchSens'], ['sFov', 'fov'], ['sMusic', 'music'], ['sSfx', 'sfx'], ['sTouchLook', 'touchLook'], ['tkeysOpen', 'touchKeys'], ['sHud', 'hud'], ['sMapRange', 'mapRange'], ['sVoice', 'voice'], ['sVoiceBy', 'voiceBy']];
 function resetTab(tab) {
   const keys = RESETS().filter(([id]) => $(id) && $(id).closest('.set-pane')?.dataset.tab === tab && !$(id).closest('.devoff')).map(([, k]) => k);
   if (tab === 'play' || (!keys.length && tab !== 'keys')) return resetToDefaults();
   const wasMap = chosenMap(); if (keys.includes('touchKeys')) keepGroups(() => resetSome(keys)); else resetSome(keys);
-  if (tab === 'keys' && settingsDev === 'key') { plainKeys(); bindingAction = null; }
+  if (tab === 'keys' && settingsDev === 'key') { plainKeys(); bindingAction = null; } else if (keys.includes('lefty')) readyKeys();
   if (tab === 'keys' && settingsDev === 'pad') { setPad('standard'); padBinding = null; }
   if (tab === 'keys' && settingsDev === 'voice') { store.set('voiceWords', {}); if (!SET.voice) voiceOff(); renderVoice(); }
   if (tab === 'sound' && Audio.muted) toggleMute();
@@ -3381,7 +3436,7 @@ function closeCredits() { state.mode = 'title'; showOnly('title'); $('creditsBtn
 function closeHelp() { if (helpReturn === 'play') { $('help').hidden = true; helpReturn = 'title'; } else if (helpReturn === 'title') { state.mode = 'title'; showOnly('title'); } else { state.mode = 'pause'; showOnly('pause'); } }
 
 // the words on the page that name a key: a phone reads its buttons, and a pad in a phone's hand its own
-function settingWords() { for (const e of document.querySelectorAll('[data-words]')) e.textContent = say(WORDS.settings[e.dataset.words], {}, isTouch ? form() : 'key'); }
+function settingWords() { for (const e of document.querySelectorAll('[data-words]')) e.textContent = say(WORDS.settings[e.dataset.words], {}, isTouch ? form() : 'key'); for (const e of document.querySelectorAll('[data-w="set.watchTip"]')) e.textContent = WORDS.set.watchTip; }
 
 /* rebinding keys, in Settings */
 let bindingAction = null, keySel = null, keySaid = '', keyMoved = ''; // the action a key is awaited for; a free key an action is awaited for; the key the line over the drawing speaks of
@@ -3390,7 +3445,8 @@ function renderTitleKeys() { for (const k of $('title').querySelectorAll('kbd[da
 renderTitleKeys();
 function renderKeymap() {
   renderTitleKeys(); settingWords(); renderKeyboard(); renderKeyFrom(); showRows();
-  $('keymap').innerHTML = keyActs().map(([group, list], g) => `<h3>${group}</h3>${list.map(([id, label]) => `<div class="srow g${g}" tabindex="0"><label>${actIcon(id)}${esc(keyLabel(id) || label)}</label><button class="keybtn${bindingAction === id ? ' listening' : comboFor('key', KEY[id], () => false) ? ' taken' : ''}" data-act="${id}">${bindingAction === id ? 'Press a key…' : esc(keyName(KEY[id]))}</button><span class="tip">${label}</span></div>`).join('')}`).join('');
+  const open = $('moreKeys') ? $('moreKeys').open : false, near = id => SHORT.includes(id) || KL.on && MOUSE_ACTIONS.slice(0, 7).includes(id), rows = pickRow => keyActs().map(([group, list], g) => [group, list.filter(([id]) => pickRow(id)), g]).filter(([, l]) => l.length).map(([group, list, g]) => `<h3>${group}</h3>${list.map(([id, label]) => `<div class="srow g${g}" tabindex="0"><label>${actIcon(id)}${esc(keyLabel(id) || label)}</label><button class="keybtn${bindingAction === id ? ' listening' : comboFor('key', KEY[id], () => false) ? ' taken' : ''}" data-act="${id}">${bindingAction === id ? 'Press a key…' : esc(keyName(KEY[id]))}</button><span class="tip">${label}</span></div>`).join('')}`).join('');
+  $('keymap').innerHTML = `${rows(near)}<details id="moreKeys"${open || bindingAction && !near(bindingAction) ? ' open' : ''}><summary>${esc(WORDS.set.moreKeys)}</summary>${rows(id => !near(id))}</details>`;
 }
 // the mouse, or the ready keyboard he plays on without one. A key of it moved is his: a button beside says so, and puts the ready one back
 function renderKeyFrom() { const now = KL.on ? SET.noMouse : ''; for (const b of $('keyFrom').querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === now)); $('keyBack').hidden = !KL.on || keyboardOf() === now; }
@@ -3400,10 +3456,10 @@ $('keyFrom').addEventListener('click', e => { const b = e.target.closest('button
 const keyActs = () => actionsFor(!!SET.voice, KL.on), FIXED_SAYS = { Escape: () => ({ icon: 'pause', name: WORDS.set.draw.out, group: 3, fixed: true }), F5: () => tellOn() ? { icon: 'talk', name: WORDS.set.draw.tell, group: 3, fixed: true } : null };
 function aboutKey(code) {
   { const f = FIXED_SAYS[code] && FIXED_SAYS[code](); if (f) return f; } if (FIXED_KEYS.includes(code)) return null; const c = comboFor('key', code, () => false); if (c) return { icon: c.i, name: c.n, combo: true, k: c.k };
-  const acts = keyActs(), at = id => acts.findIndex(([, l]) => l.some(([i]) => i === id)), on = actionsOn(code).filter(id => at(id) >= 0); if (!on.length) return null; const W = WORDS.set.draw, name = i => keyLabel(i) || i;
-  // a few on one key: together, or the one whose moment it is
-  const out = on.length > 1 && on.includes('ghost'), said = partsOf(on.filter(i => !out || i !== 'ghost')).map(l => l.map(name).join(W.orElse)).join(' + '), id = bindingAction && on.includes(bindingAction) ? bindingAction : on[0];
-  return { id, ids: on, icon: id, name: out ? W.onceOut({ a: name('ghost'), b: said }) : on.length > 1 ? said : name(id), group: at(id), more: on.length - 1 };
+  const acts = keyActs(), at = id => acts.findIndex(([, l]) => l.some(([i]) => i === id)), on = actionsOn(code).filter(id => at(id) >= 0 && (id !== 'watch' || SET.watchOn)); if (!on.length) return null; const W = WORDS.set.draw, name = i => keyLabel(i) || i;
+  // a few on one key: together, or the one whose moment it is. What only a dead man or a ghost does with it is said after the rest
+  const late = on.filter(i => OVER.includes((DOES[i] || [])[1])), now = on.filter(i => !late.includes(i)), said = partsOf(now).map(l => l.map(name).join(W.orElse)).join(' + ') || name(now[0] || on[0]), id = bindingAction && on.includes(bindingAction) ? bindingAction : on[0];
+  return { id, ids: on, icon: id, name: late.length && now.length ? W.onceOut({ a: late.map(name).join(', '), b: said }) : on.length > 1 ? said : name(id), group: at(id), more: Math.max(0, on.filter(i => !isExtra(i)).length - 1) };
 }
 const PAD_ICONS = { 7: ['tFire', 1], 6: ['slot2', 1], 0: ['push', 0], 4: ['grab', 0], 5: ['lineR', 0], 2: ['tuck', 0], 11: ['tKick', 0], 1: ['use', 1], 3: ['nade', 1], 10: ['last', 1] }, PAD_FIXED = { 8: ['help', 3], 9: ['pause', 3], 12: ['follow', 2], 13: ['hold', 2], 14: ['spread', 2], 15: ['gate', 2] };
 function aboutPad(i) {
@@ -3414,7 +3470,7 @@ const drawSay = (el, a, on, tail = '') => { el.innerHTML = a ? `${on ? `<kbd>${e
 function saySay() { const W = WORDS.set.draw, el = $('keySay'); el.classList.toggle('on', !!(bindingAction || keySel));
   if (bindingAction) drawSay(el, { icon: bindingAction, name: keyLabel(bindingAction) || bindingAction }, keyName(KEY[bindingAction]), W.toKey); else if (keySel) drawSay(el, null, keyName(keySel), W.free);
   else if (keySaid) { const a = aboutKey(keySaid); drawSay(el, a, capName(keySaid, keyName), a ? a.combo ? W.combo : a.fixed ? W.stays : keyMoved : FIXED_KEYS.includes(keySaid) ? W.browser : W.nothing); } else drawSay(el, null, '', LT.on ? W.live : W.idle); }
-function renderKeyboard() { if (isTouch) return; document.querySelector('#settings details.keys').classList.toggle('free', !!keySel); const sel = bindingAction ? KEY[bindingAction] : keySel, W = KL.on ? WORDS.set.noMouse.off : WORDS.set.draw.mouse; $('keyboard').innerHTML = keyboardHtml({ about: aboutKey, keyName, sel, mouse: KL.on ? null : [{ icon: 'tFire' }, { icon: 'tKick' }, { icon: 'tBlade' }] }, keyActs().flatMap(([, l]) => l.map(([id]) => KEY[id]))); $('keyboard').classList.toggle('asking', !!(bindingAction || keySel)); $('keyboard').querySelector('.ms').title = W; saySay(); }
+function renderKeyboard() { if (isTouch) return; document.querySelector('#settings details.keys').classList.toggle('free', !!keySel); const sel = bindingAction ? KEY[bindingAction] : keySel, W = KL.on ? WORDS.set.noMouse.off : WORDS.set.draw.mouse; $('keyboard').innerHTML = keyboardHtml({ about: aboutKey, keyName, sel, mouse: KL.on ? null : [{ icon: 'tFire' }, { icon: 'tKick' }, { icon: 'tBlade' }] }, keyActs().flatMap(([, l]) => l.map(([id]) => KEY[id]))); $('keyboard').classList.toggle('asking', !!(bindingAction || keySel)); $('keyboard').classList.toggle('mleft', readyNow === LEFT_MOUSE); $('keyboard').querySelector('.ms').title = W; saySay(); }
 const keyShown = code => { if (code !== keySaid) keyMoved = ''; keySaid = code; saySay(); };
 const capOf = e => { const b = e.target.closest('[data-code]'); return b && b.dataset.code; };
 $('keyboard').addEventListener('click', e => {
@@ -3449,7 +3505,8 @@ $('padFrom').addEventListener('click', e => { const b = e.target.closest('button
 // the last thing put on a key or a button is what it does: a combo that was on it by itself is off it
 function freed(dev, c) { if (comboFor(dev, c, () => false)) takeTouch(withGroups(SET.touchKeys, G => { for (const g of G) if (g[dev] && g[dev].length === 1 && g[dev][0] === c) delete g[dev]; })); return true; }
 function finishBinding(code) { const ok = code === 'Escape' || rebind(bindingAction, code); if (ok !== false && code !== 'Escape') { freed('key', code); keySaid = code; keyMoved = ok.map(id => WORDS.set.draw.movedTo({ a: keyLabel(id) || id, k: keyName(KEY[id]) })).join(' '); } $('keyNote').hidden = ok !== false; if (ok === false) { $('keyNote').textContent = WORDS.settings.browserKey; return; } bindingAction = keySel = null; renderKeymap(); renderOrderKeys(); }
-function renderOrderKeys() { for (const b of $('orders').querySelectorAll('button[data-order]')) b.querySelector('kbd').textContent = input.pad ? padName(b.dataset.order).replace('D-pad ', '') : keyName(KEY[b.dataset.order]);
+function renderOrderKeys() { const up = OL.until > 0, on = ORDER_KEYS(); $('orders').classList.toggle('pick', up);
+  [...$('orders').querySelectorAll('button[data-order]')].forEach(b => { const id = b.dataset.order, i = ORDER_ACTIONS.indexOf(id); b.classList.toggle('at', up && OL.at === i); b.querySelector('kbd').textContent = input.pad ? padName(id).replace('D-pad ', '') : up ? keyName(on[i]) : KEY[id] ? keyName(KEY[id]) : ''; });
   // folded, the panel's five keys stand in a row; with Voice orders on, each order also says the words for it
   const w = SET.voice ? orderWords() : null; for (const b of $('orders').querySelectorAll('button[data-order]')) { let q = b.querySelector('q'); if (w && !isTouch) { if (!q) { q = document.createElement('q'); b.append(q); } q.textContent = w[b.dataset.order]; } else if (q) q.remove(); } }
 $('keymap').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; $('keyNote').hidden = true; bindingAction = b.dataset.act; if (keySel) { const to = keySel; finishBinding(to); keyShown(to); } else renderKeymap(); Audio.click(); });
@@ -3488,7 +3545,7 @@ function updateHint(s) {
     const a = { contact: !!s.contact, bladeOut: s.hand === 'blade', blade: !!s.blade, claws: !!s.zombie, clip: !!s.stowed, noCut: !!(s.fr.arms || s.carry), trim: !!SET.trim, rope: s.lines > 0 && world.lines !== false && !s.block && !input.touch }, H = WORDS.hints, h = e => say(e, a), sword = swordOut(s) && !a.noCut && !s.line && !s.line2 && !s.heldBy && !s.hold && !s.block && !s.swing && !s.absorb && !s.guard && (!world.gravity || !s.contact || s.contact.n.y >= 0.7); // (sword: both hands could close on it now)
     const gun = gunOf(world, s);
     const hs = !state.online && LK.rec.on ? LK.rec.struck.get(s.id) : null;
-    if (hs && hs.full && world.tick - hs.tick < 210 && world.tick - hs.tick > 20) t = h(H.replay); // (you have just put somebody out)
+    if (hs && hs.full && world.tick - hs.tick < 210 && world.tick - hs.tick > 20) t = KEY.replay && !isExtra('replay') ? h(H.replay) : t; // (a key of its own for it; without one the pause menu has it. You have just put somebody out)
     else if (gun || mountable(world, s)) t = ''; // the machine gun has its own prompt and panel (updateGunHud), on whether or not the hints are
     else if (world.gravity > 0 && !s.heldBy && !s.block && !s.hold && !s.guard) t = wallCue(s) || lesson(s, world.tick < s.stunT) || (sword && (s.contact || twoHands(s)) && world.tick >= s.stunT && h(twoHands(s) ? H.swordTwo : H.swordOne)) || gravHint(s, world.tick < s.stunT, runsHere()); // a room with gravity has its own few moves
     else if (drift) t = h(H.letGo);
@@ -3551,8 +3608,8 @@ window.__holdthat = {
   // world, pilot: the battle's own, not the replay looping behind the end screen
   get world() { return LK.behind ? LK.real : world; }, get ownEyes() { return ownEyes(); }, get player() { const p = this.pilot; return p ? p.soldier : null; }, get pilot() { const w = LK.behind ? LK.real : world; return w && w.pilots[seatWas ?? (LK.behind ? LK.pilot : myPilot)]; }, // seatWas: yours still, while you watch your own battle (spectate)
   input, get fps() { return fps; },
-  // playing without a mouse: use(name) puts a ready keyboard on (null: the mouse again), latched what a press turned on, moving: the look keys are turning him
-  noMouse: { use: setNoMouse, get on() { return KL.on; }, get name() { return SET.noMouse; }, get latched() { return [...latch.on]; }, get moving() { return KL.K.moving; }, get helps() { return KL.on && !!SET.keyAim && KL.at > KL.mouseAt; } },
+  // playing without a mouse: use(name) puts a ready keyboard on (null: the mouse again), moving: the look keys are turning him
+  noMouse: { use: setNoMouse, get on() { return KL.on; }, get name() { return SET.noMouse; }, get moving() { return KL.K.moving; }, get helps() { return KL.on && !!SET.keyAim && KL.at > KL.mouseAt; } },
   startBattle, endBattle, showEnd, skipIntro, look, togglePause, computeScore, tutorialNext, openSettings, closeSettings, showTab, toTitle,
   pickAnchor, canLine, stowHands, pushDown, pushUp, swapWeapon, throwNade, useAction, drawSlot, drawLast, openHelp, closeHelp, openNews, closeNews, board, playerFire, toggleTuck, goLevel, UP, surfaceOn, wallWalk: { get on() { return WL.S.on; }, get had() { return WL.S.had; }, get able() { return wallAbleNow(); }, get keys() { return wallKeys(); }, combo: wallCombo, rekey: wallRekey, view: VW, get viewAble() { return viewAbleNow(); }, get viewKeys() { return wallKeys('xView'); } }, orderFromPlayer, keys, bladeSlash, bladeThrow, openModes, get modesPick() { return { ...MSEL }; }, MODES,
   anim: ANIM,

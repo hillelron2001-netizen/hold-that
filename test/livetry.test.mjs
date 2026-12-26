@@ -17,9 +17,9 @@ test('a key the drawing does not have gets a cap of its own while something is o
   const h = keyboardHtml(S, ['KeyR', 'IntlBackslash']); assert.ok(h.includes('data-code="IntlBackslash"')); assert.ok(!keyboardHtml(S, ['KeyR']).includes('IntlBackslash')); assert.ok(h.includes('Reload &lt;b&gt;') && !h.includes('Reload <b>'));
   assert.match(h, /class="cap g1 sel" data-code="KeyR"/); assert.match(h, /class="cap none dead" data-code="Escape"/);
 });
-test('played without a mouse the drawing has none of its buttons, and the numpad is drawn for the keyboard that plays on it and for no other', () => {
-  const draw = n => { const b = Object.values(KEYBOARDS[n].keys); return [keyboardHtml({ ...S, mouse: null }, b), b]; };
-  for (const n in KEYBOARDS) { const [h, b] = draw(n); assert.ok(h.includes('class="ms off"') && !h.includes('data-mouse'), n); assert.equal(h.includes('class="num"'), n === 'right', n); for (const c of b) assert.equal(h.split(`data-code="${c}"`).length, 2, n + ' ' + c); }
+test('played without a mouse the drawing has none of its buttons, and every key he plays on is on it once', () => {
+  const draw = n => { const b = [...new Set(Object.values(KEYBOARDS[n]).filter(Boolean))]; return [keyboardHtml({ ...S, mouse: null }, b), b]; };
+  for (const n in KEYBOARDS) { const [h, b] = draw(n); assert.ok(h.includes('class="ms off"') && !h.includes('data-mouse'), n); for (const c of b) assert.equal(h.split(`data-code="${c}"`).length, 2, n + ' ' + c); }
   assert.ok(keyboardHtml(S, ['KeyR', 'Numpad5']).includes('class="kr more"'), 'one numpad key by itself is a cap under the board'); assert.ok(keyboardHtml(S, []).includes('data-mouse="0"'));
 });
 test('the drawn controller has every button that can be changed', () => { for (const i of PAD_ACTS) assert.ok(PAD_AT[i], i); assert.equal(padHtml(S).match(/data-at=/g).length, Object.keys(PAD_AT).length); });
