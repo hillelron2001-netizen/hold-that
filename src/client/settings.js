@@ -29,7 +29,9 @@ const DEFAULTS = Object.freeze({ nades: false, mines: false, mags: 3, fireRate: 
   // touchMine: the player's own layouts, kept while another is on
   touchMine: [],
   // teaser: the hat on the title (teaser.js), shown until its film has been watched once; the switch in Settings shows it again
-  teaser: 1 });
+  teaser: 1,
+  // noMouse: playing with the keyboard alone, the name of a ready keyboard (keys.js KEYBOARDS), or null, with a mouse. turnSpeed: how fast a held look key turns you, degrees a second (60 to 300). keyAim: the aim help for the look keys (nomouse.js HELP)
+  noMouse: null, turnSpeed: 140, keyAim: 1 });
 const fresh = () => ({ ...DEFAULTS, teams: [...DEFAULTS.teams] });
 export const SET = Object.assign(fresh(), store.get('settings', {}));
 delete SET.bloom; delete SET.rollKeys; // (settings that are gone)
