@@ -20,7 +20,7 @@ const TIPS = { ...BATTLES, ...MODES }, tip = id => tipFor(isNaN(id) ? id : +id, 
 beforeEach(() => { input.pad = false; input.ps = false; input.touch = false; Object.assign(KEY, DEFAULTS); });
 
 test('a saved keymap leaves no two actions on one key', () => {
-  const dupes = k => { const v = Object.values(k); return v.filter((c, i) => v.indexOf(c) !== i); };
+  const dupes = k => { const v = Object.values(k); return v.filter((c, i) => c && v.indexOf(c) !== i); };
   const defaults = Object.fromEntries(ACTIONS.flatMap(([, l]) => l.map(([id, , c]) => [id, c]))), old = { ...defaults, rollL: 'KeyQ', rollR: 'KeyE' }; delete old.lineL; delete old.lineR; delete old.ghost;
   // a map saved before Inspect has neither of its keys
   delete old.inspect; delete old.film;
@@ -35,7 +35,7 @@ test('a saved keymap with F on freezing your own legs loads clean, and F is the 
 });
 
 // the keys of version 2: the weapons have the numbers and Tab, the action has F, the squads and the map have moved
-const dupes = k => { const v = Object.values(k); return v.filter((c, i) => v.indexOf(c) !== i); };
+const dupes = k => { const v = Object.values(k); return v.filter((c, i) => c && v.indexOf(c) !== i); };
 const V1 = () => { const d = Object.fromEntries(ACTIONS.flatMap(([, l]) => l.map(([id, , c]) => [id, c]))); for (const id of ['use', 'last', ...SLOT_ACTIONS, ...SQUAD_ACTIONS]) delete d[id]; d.map = 'Tab'; return d; };
 test('the weapons are on 1 to 4 in the order of the rules, Tab is the last one, F is the action, the squads are on 5 to 0 and the map is off Tab', () => {
   assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4']); assert.deepEqual(SLOTS.slice(0, 4), ['gun', 'blade', 'm24', 'grenade']); // (the fifth, the handgun, a proof of concept, has no key of its own yet)

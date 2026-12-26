@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { onEdge, ledgeSword, newReach, stepReach, ledgeShoulder, LEDGE, newLedgePose, stepLedge, restLedge, ledgeUp, ledgeFoot, ledgeHand, ledgeHold } from '../src/client/ledgepose.js';
-import { flowHand, newFlow, flowMode, stepFlow, flowTrunk, flowLegs, flowCycle } from '../src/client/flowpose.js';
+import { onEdge, ledgeSword, ledgeGun, newReach, stepReach, ledgeShoulder, LEDGE, newLedgePose, stepLedge, restLedge, ledgeUp, ledgeFoot, ledgeHand, ledgeHold } from '../src/client/ledgepose.js';
+import { flowHand, flowEdge, newFlow, flowMode, stepFlow, flowTrunk, flowLegs, flowCycle } from '../src/client/flowpose.js';
 import { LIMB, newFeet, stepFeet, leaps, ruled, stepWide } from '../src/client/limbcap.js';
 import { groundBusy } from '../src/client/groundpose.js';
-import { newEase, stepEase, startEase, easeTo, edgeArm, onHilt } from '../src/client/gunside.js';
+import { newEase, stepEase, startEase, easeTo, edgeArm, onHilt, gunArm, ownArm, swordArm, mirX } from '../src/client/gunside.js';
 import { HIP } from '../src/client/rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), DT = 1 / 60, UP = V(0, 1, 0);
@@ -61,3 +61,12 @@ test('up an edge one hand is free for it: never both on the hilt, and not the on
 test('up an edge the sword is out to its own side and points up, the same on either hand', () => { const a = V(), b = V(), p = V(), q = V(); ledgeSword(-1, a, p); ledgeSword(1, b, q); assert.ok(a.x < -0.3 && b.x === -a.x && p.y > 0.8 && p.x < -0.3 && q.x === -p.x && Math.abs(p.length() - 1) < 1e-9); });
 test('a hand on an edge, or on its way to one, is placed in the room and does not trail the body', () => { assert.ok(onEdge({ flow: { mode: 'ledge' } }) && onEdge({ flow: null, reach: { k: 0.2 } })); assert.ok(!onEdge({}) && !onEdge({ flow: { mode: 'swing' }, reach: { k: 0 } })); });
 test('a rope let go: the hand that had it comes down at once', () => { const F = newFlow(), o = V(), qi = new THREE.Quaternion(); F.mode = 'swing'; F.heavy = true; F.let = false; flowHand(F, 1, qi, 0, false, o); const up = o.y; F.let = true; flowHand(F, 1, qi, 0, false, o); assert.ok(o.y < up - 0.25 && o.y < 0.1); });
+// one climb of a soldier with `hand` in his hands, as render.js puts it together: every frame the hand on the edge, the weapon and the way it points, the feet and his head, all in his own body's frame (his right is -x)
+const climber = (hand, lefty, passed = false) => { const s = { hand, lefty }, held = !!hand && hand !== 'blade', g = gunArm(held, false, lefty), m = g === 0, edge = edgeArm(s, g, swordArm(s, passed)), F = newFlow(), e = { at: V(), n: V(1, 0, 0), h: 1.97, T: 0.46, t: 0 }, q0 = new THREE.Quaternion().setFromAxisAngle(UP, -Math.PI / 2), out = [], pole = V(); F.edge = e; F.lead = 1 - edge; F.heavy = true;
+  for (let i = 0; i <= 28; i++) { const pos = V(at(HIGH, i / 28, 1), at(HIGH, i / 28, 2), 0), q = new THREE.Quaternion(); stepFlow(F, 'ledge', pos, V(-3, 3, 0), q0, null, null, DT); flowTrunk(F, q0, q); flowEdge(F, pos.clone().add(F.E.shift), DT); const qi = q.clone().invert(), H = V(), W = V(), way = V(0, 1, 0), feet = [V(), V()];
+    flowHand(F, edge, qi, 0, false, H); if (held) ledgeGun(F.E, W); else ledgeSword(passed ? 1 : -1, W, way); mirX(W, m); mirX(way, m); feet.forEach((f, k) => { ledgeFoot(F.E, k, f, pole); f.applyQuaternion(qi); }); out.push({ H, W, way, feet, up: V(0, 1, 0).applyQuaternion(qi), hold: F.E.hold[edge] }); } return { edge, lead: F.lead, own: ownArm(s), out }; };
+test('a left-hander goes up an edge as a right-hander in a mirror: the hand on it, the gun or the sword in the other, the way it points, his feet and his head', () => {
+  for (const [hand, passed] of [['gun'], ['m24'], ['pistol'], ['grenade'], ['blade'], ['blade', true], [null]]) { const r = climber(hand, false, passed), l = climber(hand, true, passed), same = (a, b, what) => assert.ok(mirX(a.clone(), true).distanceTo(b) < 1e-9, [hand, passed, what, a.toArray(), b.toArray()].join(' '));
+    assert.equal(l.edge, 1 - r.edge); assert.equal(l.lead, 1 - r.lead); if (hand) assert.equal(r.edge, passed ? 0 : 1, 'a right-hander puts his left on it'); assert.ok(Math.max(...r.out.map(f => f.hold)) > 0.99, 'it is planted');
+    r.out.forEach((a, i) => { const b = l.out[i]; same(a.H, b.H, 'hand'); same(a.W, b.W, 'weapon'); same(a.way, b.way, 'way'); same(a.up, b.up, 'head'); same(a.feet[0], b.feet[1], 'foot'); same(a.feet[1], b.feet[0], 'foot'); if (hand) for (const [f, own] of [[a, passed ? 1 : -1], [b, passed ? -1 : 1]]) assert.ok(f.W.x * own > 0.1, hand + ' is in the correct hand: ' + f.W.x); }); }
+});

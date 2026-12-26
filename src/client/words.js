@@ -5,13 +5,16 @@
 // No DOM and no renderer in this file: node --test loads it (test/words.test.mjs).
 // Not here: the briefings in src/sim/battles.js (the MCP server reads them too; only the tips that name a key have their
 // forms here), the long line of an action in keys.js (its tooltip in Settings > Keys), and the static markup of index.html.
-import { KEY, keyName, kbd, kbdMove, padName, touchName, input } from './keys.js';
+import { KEY, enterFor, keyName, kbd, kbdMove, padName, touchName, input } from './keys.js';
 
 export const form = () => input.pad ? 'pad' : input.touch ? 'touch' : 'key';
 // say(entry, a, as): the entry in the form in hand, or in the form named
 export const say = (e, a = {}, as = form()) => { const v = e && typeof e === 'object' ? e[as] : e; return typeof v === 'function' ? v(a) : v; };
-// the mouse and Esc: on no key map, so named once, here
-export const FIXED = { fire: 'LMB', blade: 'RMB', scope: 'hold RMB', look: 'Mouse', pause: 'Esc', kick: 'press the wheel', tell: 'F5', netstat: 'Shift+N' };
+// the mouse and Esc: on no key map, so named once, here. Played without a mouse (keys.js KEYBOARDS), what the mouse does is on keys, and those are named
+const onKey = (ids, mouse) => input.noMouse && ids.every(id => KEY[id]) ? ids.map(id => keyName(KEY[id])).join(' ') : mouse;
+export const FIXED = { get fire() { return onKey(['fire'], 'LMB'); }, get blade() { return onKey(['blade'], 'RMB'); }, get scope() { return `hold ${FIXED.blade}`; }, get look() { return onKey(['lookL', 'lookU', 'lookD', 'lookR'], 'Mouse'); }, get kick() { return onKey(['kick'], 'press the wheel'); }, pause: 'Esc', tell: 'F5', netstat: 'Shift+N' };
+// the key that skips a step: Enter, unless a key map without a mouse has it for something of the game's. Then the numpad's, or none (and the chip is left out)
+const enterKey = () => input.noMouse ? enterFor('skip') : 'Enter';
 const key = id => keyName(KEY[id]), chip = t => `<kbd>${t}</kbd>`, wasd = () => ['forward', 'left', 'back', 'right'].map(key).join('');
 // the squads' keys as one cap, the first squad's to the one for all of them (5–0 until somebody moves them), and the weapons' numbers the same way
 export const squadKeys = () => `${key('squad1')}–${key('squadAll')}`;
@@ -304,7 +307,7 @@ export const WORDS = {
     },
     // the marks of the first flight and of the first battle, and that battle's plain objective. a: colour (the enemy side's, a word)
     marks: { star: 'Star', ball: 'Ball', gate: 'Gate', enemy: 'Enemy' }, objective: a => `Freeze the ${a.colour ?? 'red'} army`, objectiveLine: 'One hit freezes. Freeze them all.', turn: 'Turn sideways for the whole room',
-    skip: { key: () => `Skip ${chip('Enter')}`, pad: () => `Skip ${chip(padName('skip'))}`, touch: 'Skip' },
+    skip: { key: () => enterKey() ? `Skip ${chip(enterKey())}` : 'Skip', pad: () => `Skip ${chip(padName('skip'))}`, touch: 'Skip' },
   },
   // the first minute (firstminute.js, a draft): three prompts in the Launch Room, each a title of at most four words (t) and one line of at most 60 characters that begins with the control (s); back: said when the room starts again after a drift
   firstMinute: {
@@ -317,10 +320,10 @@ export const WORDS = {
   },
   // the full training: a step is one idea in at most 140 characters, the control first. The keys alone are on the key card (Help)
   tutorial: {
-    skipStep: { key: () => `Skip step ${chip('Enter')}`, pad: () => `Skip step ${chip(padName('skip'))}`, touch: 'Skip step' },
-    backStep: { key: () => `Back a step ${chip('←')}`, pad: 'Back a step', touch: 'Back a step' },
+    skipStep: { key: () => enterKey() ? `Skip step ${chip(enterKey())}` : 'Skip step', pad: () => `Skip step ${chip(padName('skip'))}`, touch: 'Skip step' },
+    backStep: { key: () => input.noMouse && actionOf('ArrowLeft') ? 'Back a step' : `Back a step ${chip('←')}`, pad: 'Back a step', touch: 'Back a step' },
     steps: {
-      look: { t: 'Look around', s: { key: () => `Move the ${FIXED.look.toLowerCase()} to look around.`, pad: () => `Move the ${padName('look')} to look around.`, touch: 'Drag anywhere to look around.' } },
+      look: { t: 'Look around', s: { key: () => input.noMouse ? `Press ${FIXED.look} to look around.` : `Move the ${FIXED.look.toLowerCase()} to look around.`, pad: () => `Move the ${padName('look')} to look around.`, touch: 'Drag anywhere to look around.' } },
       push: { t: 'Push off the wall', s: all(() => `${kbd('push')} pushes you where you look.`) },
       catch: { t: 'Catch a star', s: all(() => `Drift into a star and hold ${kbd('grab')} to stop.`) },
       crawl: { t: 'Crawl along it', s: all(a => `${a.auto ? `${kbdMove()} crawls` : `Hold ${kbd('grab')} and use ${kbdMove()} to crawl`} along the star.`) }, // (auto: Auto grab is on, so the star holds you by itself)
@@ -386,9 +389,9 @@ export const WORDS = {
     // the ghost (ghost.js): out of your body once you are out
     ghost: {
       leave: { key: () => `${key('ghost')} · leave your body and fly`, pad: 'L3 and R3 together · leave your body and fly', touch: '' },
-      keys: { key: a => a.hold ? 'Let go to throw · wheel nearer or farther' : a.who ? `Hold click take · right click ${a.out ? 'thaw' : 'freeze'} · ${key('push')} enter` : `${key('grab')} fast · ${key('tuck')} stop time · ${key('lineL')} ${key('lineR')} slower and back, faster · ${key('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, pad: a => a.hold ? 'Let go to throw · D-pad ↑ ↓ farther or nearer' : a.who ? `Hold ${padName('fire')} take · ${padName('blade')} ${a.out ? 'thaw' : 'freeze'} · ${padName('push')} enter` : `${padName('grab')} fast · ${padName('tuck')} stop time · D-pad ← → slower and back, faster · ${padName('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, touch: a => a.hold ? 'Let go to throw' : a.who ? 'Hold Take to carry' : `Enter: ${a.back ? 'back to your body' : 'nearest teammate'}` },
+      keys: { key: a => a.hold ? `Let go to throw${input.noMouse ? '' : ' · wheel nearer or farther'}` : a.who ? `${input.noMouse ? `Hold ${FIXED.fire} take · ${FIXED.blade}` : 'Hold click take · right click'} ${a.out ? 'thaw' : 'freeze'} · ${key('push')} enter` : `${key('grab')} fast · ${key('tuck')} stop time · ${key('lineL')} ${key('lineR')} slower and back, faster · ${key('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, pad: a => a.hold ? 'Let go to throw · D-pad ↑ ↓ farther or nearer' : a.who ? `Hold ${padName('fire')} take · ${padName('blade')} ${a.out ? 'thaw' : 'freeze'} · ${padName('push')} enter` : `${padName('grab')} fast · ${padName('tuck')} stop time · D-pad ← → slower and back, faster · ${padName('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, touch: a => a.hold ? 'Let go to throw' : a.who ? 'Hold Take to carry' : `Enter: ${a.back ? 'back to your body' : 'nearest teammate'}` },
       btn: { take: 'Take', throw: 'Throw', enter: 'Enter', freeze: 'Freeze', thaw: 'Thaw', fast: 'Fast', stop: 'Stop time', go: 'Go', slower: ['Slower', 'time'], faster: ['Faster', 'time'], back: ['Back', 'time'], backFaster: ['Back', 'faster'], here: ['Stop', 'here'], ghost: 'Be a ghost', out: 'Leave this body' },
-      online: 'You fly until your body comes back · Enter to say something',
+      online: () => { const k = enterFor('talk'); return 'You fly until your body comes back' + (k ? ` · ${k} to say something` : ''); },
       sayHint: 'Say something to everyone here',
       // the back of the menu, in the room of a battle flown into from the title (menuback.js): the one word that reads the right way from behind it
       menuBack: 'Menu',
@@ -521,7 +524,7 @@ export const WORDS = {
     blockRank: all(() => `${kbd('grab')} let go`),
     swing: all(() => `${kbd('grab')} release · ${kbd('push')} kick off`),
     landing: all(() => `${kbd('push')} kick on · ${kbd('grab')} brake`),
-    guard: { key: a => `Mouse turns the blade · ${kbd('forward')} + ${chip(cutKey(a))} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
+    guard: { key: a => `${input.noMouse ? 'Hold a look key to turn' : 'Mouse turns'} the blade · ${kbd('forward')} + ${chip(cutKey(a))} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
     knocked: 'Knocked aside',
     whip: { key: a => `Whip on · ${chip(cutKey(a))} cut`, pad: a => `Whip on · ${cutPad(a)} cut`, touch: a => `Whip on${cutTouch(a)}` },
     // the same moment with the real swing on (an experiment): the whip promises nothing, the speed you meet them at does
@@ -549,12 +552,15 @@ export const WORDS = {
     // Keys, by what is in the player's hands
     devs: { touch: 'Phone', key: 'Keyboard', pad: 'Controller', combo: 'Combos', voice: 'Voice' },
     padKeys: { start: 'Start from', standard: 'Standard', shooter: 'Shooter', press: 'Press a button…', acts: { 7: 'Fire', 6: 'Knife', 0: 'Push', 4: 'Grab', 5: 'Ropes, next squad', 2: 'Tuck', 11: 'Kick', 1: 'Use, Reload', 3: 'Grenade, Throw', 10: 'Last weapon, Hands' } },
+    // the ready key maps for playing without a mouse (keys.js KEYBOARDS)
+    keyboards: { arrows: 'WASD and arrows', laptop: 'Laptop', lefty: 'Left-handed keys', left: 'Left hand only', right: 'Right hand only' },
+    noMouse: { label: 'Play without a mouse', mouse: 'Mouse', back: 'Changed · put back', off: 'Not in use', turn: 'Turn speed', help: 'Aim help', helpTip: 'Helps up and down while you aim with keys.' },
     // the keyboard and the controller drawn (keydraw.js): the line over them
     draw: { idle: 'Press a key to see what it does. Click one to move it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press anything.', toKey: 'Now its new key.', toPad: 'Now its new button.', free: 'Choose what it does, below.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, movedTo: a => `${a.a ?? ''} is on ${a.k ?? ''} now.`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
     live: { go: 'Try it', done: 'Done', still: 'Freeze everyone', view: 'From behind', mouse: 'Click the room to aim', locked: 'Esc frees the mouse' },
     // the bots' skill, one name everywhere: the stored values are the same 0, 1, 2 as before (SET.diff, the giants' pick, a level in Tune)
     bots: 'Bots', levels: ['Easy', 'Even', 'Hard'], room: 'Room', arms: 'Arms', myArms: 'Your arms', myArmsTip: 'What you carry in a Mixed battle.', ropes: 'Ropes', ropesOpts: { on: 'On', off: 'Off', endless: 'Endless' }, teams: 'Teams', yours: 'Yours', theirs: 'Theirs', auto: 'Auto',
-    mouse: 'Aim', stick: 'Stick', thumb: 'Look', thumbTip: 'Two thumbs and Gestures: how fast a drag turns you.', fov: 'View', invert: 'Invert Y', autoGrab: 'Auto grab', autoGrabTip: 'On: every surface stops you. Off: only while you hold Grab.', comic: 'Comic', comicTip: 'Flat colours, ink lines, printed dots.', signs: 'Signs', signsTip: 'Lines and rings that show where a sign points.', shotLines: 'Shot lines', shotLinesTip: 'A line of light from the gun to where the shot goes.', third: 'Third person', thirdTip: 'See yourself from behind.', surface: 'Feet down', surfaceTip: 'The surface you hold is your floor.', motion: 'Motion', motionTip: 'Off: no shake, steadier view.',
+    mouse: 'Aim', stick: 'Stick', thumb: 'Look', thumbTip: 'Two thumbs and Gestures: how fast a drag turns you.', fov: 'View', invert: 'Invert Y', autoGrab: 'Auto grab', autoGrabTip: 'On: every surface stops you. Off: only while you hold Grab.', lefty: 'Left-handed', leftyTip: 'Gun and sword in your left hand.', comic: 'Comic', comicTip: 'Flat colours, ink lines, printed dots.', signs: 'Signs', signsTip: 'Lines and rings that show where a sign points.', shotLines: 'Shot lines', shotLinesTip: 'A line of light from the gun to where the shot goes.', third: 'Third person', thirdTip: 'See yourself from behind.', surface: 'Feet down', surfaceTip: 'The surface you hold is your floor.', motion: 'Motion', motionTip: 'Off: no shake, steadier view.',
     quality: 'Quality', qualityTip: a => a && a.name ? `Now ${a.name} at ${a.scale}x${a.auto ? ' (auto)' : ''}.` : 'Auto picks for this machine.',
     map: 'Map', mapTurns: 'Turns', mapFixed: 'Fixed', mapTip: 'Turns: ahead is up. Fixed: the far gate is up.', ordersOpen: 'Orders', ordersTip: 'Keep the orders panel open.',
     hud: { label: 'Layout', arrange: 'Arrange', own: 'Yours', done: 'Done', hide: 'Hide', show: 'Show', help: 'Drag a panel. Its corner or the wheel sizes it. Arrows move it, H hides it.', presets: { standard: 'Standard', corners: 'Corners', cockpit: 'Cockpit', bare: 'Bare' },
@@ -592,10 +598,13 @@ export const WORDS = {
    The card shows them under four heads; Settings > Keys names its rows from the same list (keyLabel). No key is written here: a row's caps are read
    from the live key map for the device in hand (keyCap), so a rebind, a pad or a phone changes the card and nothing else has to.
    A row: id (an action of keys.js, one of FIXED's, or a few together: move, ropes, orders), name (its row in Settings > Keys), does (the card's words),
-   grav (the same in a room with gravity), if (shown only when the battle has it: ropes, knife, swap, scope, own, squads, nade: grenades carried, mg: a machine gun, mines: a battle with mines) */
+   grav (the same in a room with gravity), if (shown only when the battle has it: ropes, knife, swap, scope, own, squads, noMouse: played with the keyboard alone, nade: grenades carried, mg: a machine gun, mines: a battle with mines) */
 export const KEYCARD = [
   ['Move', [
     { id: 'look', does: 'look' },
+    { id: 'lookSlow', does: 'look slower', if: 'noMouse' },
+    { id: 'turnBack', does: 'turn round', if: 'noMouse' },
+    { id: 'levelView', does: 'look level', if: 'noMouse' },
     { id: 'move', does: 'crawl · steer in air', grav: 'walk · climb' },
     { id: 'push', name: 'Push', does: 'push off · kick', grav: 'jump' },
     { id: 'grab', name: 'Grab', does: 'grab · brake · swing', grav: 'hold on' },
@@ -645,7 +654,8 @@ export const KEYCARD = [
 ];
 // the rows of Settings > Keys that are one of several on the card: the four of the move keys, the two ropes
 const KEY_NAMES = { watch: 'Watch', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', lineL: 'Rope left', lineR: 'Rope right',
-  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · knife', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads' };
+  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · knife', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads',
+  lookL: 'Look left', lookR: 'Look right', lookU: 'Look up', lookD: 'Look down', lookSlow: 'Look slower', turnBack: 'Turn round', levelView: 'Look level', fire: 'Fire', blade: 'Knife', kick: 'Kick' };
 export const keyLabel = id => KEY_NAMES[id] || KEYCARD.flatMap(([, rows]) => rows).find(r => r.id === id)?.name;
 // several controls on one row, by the device: a pad has one rope button, only a phone has an Orders button, only a keyboard has the weapons' numbers and a key a squad.
 // a.slots: the numbers this battle's arms answer to (the places in the rules' SLOTS that are carried), all four when not told
@@ -656,7 +666,7 @@ const TOGETHER = { watch: (f, a) => f === 'key' ? a.watch ? kbd('watch') : chip(
 // (a phone reaches the card through the pause, whose own row says so: it gets no row for the card itself)
 export const keyCap = (id, f = form(), a = {}) => TOGETHER[id] ? TOGETHER[id](f, a) : f === 'touch' && id === 'help' ? '' : f === 'key' ? (FIXED[id] ? chip(FIXED[id]) : KEY[id] ? kbd(id) : '') : (f === 'pad' ? padName(id) : touchName(id)) ? kbd(id) : '';
 // the card's markup. a: what this battle has (ropes, gun, blade, swap, scope, own, squads, crate, mg, slots), grav (a room with gravity)
-export const keyCard = (a = {}) => { const f = form(), has = { ...a, squadKeys: a.squads && f !== 'touch' };
+export const keyCard = (a = {}) => { const f = form(), has = { ...a, squadKeys: a.squads && f !== 'touch', noMouse: input.noMouse && f === 'key' };
   return KEYCARD.map(([head, rows]) => { const li = rows.filter(r => !r.if || has[r.if]).map(r => [f === 'touch' && r.id === 'fire' && a.gun === false ? chip('Cut') : keyCap(r.id, f, a), (a.grav && r.grav) || (!a.blade && r.gunOnly) || (a.gun === false && r.bladeOnly) || r.does]).filter(([cap]) => cap).map(([cap, does]) => `<li><span class="caps">${cap}</span><span>${does}</span></li>`).join(''); return li ? `<section><h3>${head}</h3><ul>${li}</ul></section>` : ''; }).join(''); };
 /* A room with gravity: the HUD's words there. Nothing here is read in a room without gravity.
    s is the pilot's soldier as the sim has it (contact, grab, crawl, line, line2, gas); stunned: a stagger is running */

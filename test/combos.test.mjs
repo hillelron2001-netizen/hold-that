@@ -37,6 +37,9 @@ test('a combo deleted takes its button and look along, and the ready ones are wh
   const p = { ax: 1, ay: 1, x: 5, y: 5, s: 1 }, v = withGroups({ wide: { all: 1, own: { tG7: p, tFire: p } }, look: { tG7: { c: 'red' } }, groups: [{ k: 7, c: [] }] }, G => { G.length = 0; }); assert.ok(!v.wide.own.tG7 && v.wide.own.tFire && !v.look.tG7);
   READY.forEach((r, i) => assert.deepEqual(cleanKeys({ groups: [{ k: i, n: r.n, i: r.i, all: 1, c: r.c }] }).groups[0].c, r.c)); assert.equal(freeSlot([{ k: 0 }, { k: 2 }]), 1); assert.equal(freeSlot(SLOTS.map((_, k) => ({ k }))), -1);
 });
+test('a setup says which ready keyboard it plays on without a mouse, and a name nobody made is dropped', () => {
+  const s = { keys: { push: 'Space' }, pad: null, touch: cleanKeys(null), mine: [] }; assert.equal(readSetup(setupCode({ ...s, noMouse: 'left' })).noMouse, 'left'); const r = readSetup(setupCode({ ...s, noMouse: 'left', turnSpeed: 9000, keyAim: 0 })); assert.deepEqual([r.turnSpeed, r.keyAim], [300, 0]); assert.ok(!('turnSpeed' in readSetup(setupCode({ ...s, noMouse: 'left', turnSpeed: 'fast' })))); for (const bad of ['toString', 7, 'x']) assert.ok(!('noMouse' in readSetup(setupCode({ ...s, noMouse: bad }))));
+});
 test('a setup goes out as a code and comes back the same, over line breaks, and nonsense is refused', () => {
   const s = { keys: { push: 'Space', nade: 'KeyV' }, pad: { 1: 2, 2: 1 }, touch: cleanKeys({ groups: [g(0, [{ id: 'tNade' }], { n: 'ירי ⚡', key: ['KeyG'] })] }), mine: [] }, code = setupCode(s); assert.deepEqual(readSetup(` ${code.slice(0, 20)}\n${code.slice(20)}`), s);
   for (const bad of ['HT1.' + btoa('{}'), '', 'hello', 'HT1.', 'HT1.!!!!', 'HT1.' + btoa('7'), code.slice(0, 40)]) assert.equal(readSetup(bad), null, bad);
