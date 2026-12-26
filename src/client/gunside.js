@@ -4,16 +4,18 @@
 // ropes on the way out. Arm k of the pose is then arm 1 - k of the body.
 import * as THREE from 'three';
 import { ropeArm, inFist } from './ropelook.js';
-import { SWAP } from './gunhold.js';
+import { SWAP, awayOf } from './gunhold.js';
 import { twoHands } from '../sim/index.js';
 
 // the arm (0 his right, 1 his left) that arm 1 of the pose, the gun's, is this frame. held: a gun or a grenade is in his hand: then it is his own hand, the right, or a left-hander's left. busy: the gun is on its way to or from
 // his back, where his other hand puts it, or a flag has his hands. With no gun the pose's arm 0 has the sword, and that one is his own. So a left-hander is a right-hander in a mirror, whatever he holds
 export const gunArm = (held, busy, lefty = false) => (held && !busy) !== !!lefty ? 0 : 1;
 // the change of weapon (gunhold.js swapStep, S its state) is over and `hand` is what he has: anything, or nothing
-export const swapDone = (S, hand, now) => !!S && S.hand === hand && now - S.t >= 1000 * ((SWAP[S.from] ? SWAP[S.from].away : 0) + (SWAP[hand] ? SWAP[hand].out : 0));
-// the gun is on its way to or from the pack. A grenade comes from the belt, which his own hand reaches, and once it is thrown that hand is free for the gun. The change that begins this frame is not in S yet
-export function handing(S, hand, now) { if (!S || S.hand === undefined || swapDone(S, hand, now)) return false; const same = S.hand === hand, from = same ? S.from : S.hand; if (from === 'grenade') return false; return hand !== 'grenade' || !!SWAP[from] && (same ? now - S.t : 0) < 1000 * SWAP[from].away; }
+export const swapDone = (S, hand, now) => !!S && S.hand === hand && now - S.t >= 1000 * (awayOf(S.from, hand) + (SWAP[hand] ? SWAP[hand].out : 0));
+// the gun is on its way to or from the pack. The handgun is on the hip and his own hand has it all the way: with it only the other gun's half of the change is one. A grenade comes from the belt, which his own hand reaches, and once it is thrown that hand is free for the gun. The change that begins this frame is not in S yet
+export function handing(S, hand, now) { if (!S || S.hand === undefined || swapDone(S, hand, now)) return false; const same = S.hand === hand, from = same ? S.from : S.hand; const t = same ? now - S.t : 0; if (from === 'grenade') return false; if (hand === 'pistol') return from !== 'blade' && !!SWAP[from] && t < 1000 * SWAP[from].away; if (from === 'pistol') return hand !== 'grenade' && !!SWAP[hand] && t >= 1000 * SWAP.pistol.away; return hand !== 'grenade' || !!SWAP[from] && t < 1000 * SWAP[from].away; }
+// his own hand is putting the handgun on his hip: the sword, or anything else, waits for it
+export const hipping = (S, hand, now) => !!S && (S.hand === hand ? S.from === 'pistol' && now - S.t < 1000 * SWAP.pistol.away : S.hand === 'pistol');
 // the hand with nothing in it, as ropeArm takes it (1 the right, -1 the left), when the gun is in arm g
 export const freeOf = g => g ? 1 : -1;
 // the arm rope l is on, and whether its fist is round it (or it is made fast to the wrist). other: his second rope. free: 0 with both hands empty

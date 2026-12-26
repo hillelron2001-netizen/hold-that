@@ -10,8 +10,8 @@ const ALL = ACTIONS.flatMap(([, l]) => l.map(([id]) => id)), TODAY = Object.from
 // what a hand holds at once, and the finger each key is under, for either hand: the left with the mouse in the right one, the right with it in the left
 const LEFT = { little: 'ShiftLeft Tab', ring: 'KeyA KeyQ KeyX KeyZ Digit1', middle: 'KeyW KeyS Digit2 Digit3', index: 'KeyE KeyD KeyR KeyF KeyG KeyC KeyV KeyT KeyB Digit4 Digit5', thumb: 'Space' };
 const FIGHT = [['forward', 'grab', 'push'], ['forward', 'grab', 'lineR', 'push'], ['forward', 'lineL', 'lineR'], ['forward', 'grab', 'reload'], ['forward', 'grab', 'use'], ['forward', 'grab', 'tuck'], ['lineL', 'nade'], ['lineL', 'reload'], ['forward', 'left', 'grab', 'push'], ['forward', 'orders'], ['forward', 'stow', 'grab'], ['forward', 'grab', 'throw']];
-test('the keys of a fight are twenty at most, one of them kept for the handgun, and none lies right of T, G and B', () => {
-  const near = /^(Digit[1-5]|Key[QWERTASDFGZXCVB]|Tab|ShiftLeft|Space)$/; assert.equal(SHORT.length, 19); for (const id of SHORT) assert.match(TODAY[id], near, id); assert.equal(new Set(SHORT.map(id => TODAY[id])).size, SHORT.length); assert.ok(!Object.values(TODAY).includes('Digit5'), 'the handgun\'s');
+test('the keys of a fight are twenty, 5 for the handgun among them, and none lies right of T, G and B', () => {
+  const near = /^(Digit[1-5]|Key[QWERTASDFGZXCVB]|Tab|ShiftLeft|Space)$/; assert.equal(SHORT.length, 20); for (const id of SHORT) assert.match(TODAY[id], near, id); assert.equal(new Set(SHORT.map(id => TODAY[id])).size, SHORT.length); assert.equal(TODAY.slot5, 'Digit5');
   for (const [id, c] of Object.entries(TODAY)) assert.match(c, near, id); for (const a of Object.keys(TODAY)) for (const b of Object.keys(TODAY)) assert.ok(a === b || TODAY[a] !== TODAY[b] || !clash(a, b), a + ' ' + b);
   for (const id of ['follow', 'hold', 'gate', 'spread', 'lock', 'squad1', 'squadAll', 'help', 'map', 'mapRange', 'mute', 'restart', 'view']) assert.equal(TODAY[id], undefined, id);
 });
@@ -75,7 +75,7 @@ test('the words name the keys that stand for the mouse while he plays without on
   assert.deepEqual(lines(), ['LMB', 'hold RMB', 'Mouse', 'Skip <kbd>Enter</kbd>']);
 });
 test('with the mouse in the left hand every key of the ordinary list is there, turned over, and what the mouse does is on none', () => stored(() => {
-  playKeys(LEFT_MOUSE); assert.deepEqual(['forward', 'left', 'back', 'right', 'lineL', 'lineR', 'grab', 'reload', 'use', 'tuck', 'stow', 'orders', 'last', 'slot1', 'slot4'].map(id => KEY[id]), ['KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyO', 'ShiftRight', 'KeyY', 'KeyH', 'KeyM', 'Comma', 'Period', 'KeyP', 'Digit9', 'Digit6']);
+  playKeys(LEFT_MOUSE); assert.deepEqual(['forward', 'left', 'back', 'right', 'lineL', 'lineR', 'grab', 'reload', 'use', 'tuck', 'stow', 'orders', 'last', 'slot1', 'slot4', 'slot5'].map(id => KEY[id]), ['KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyU', 'KeyO', 'ShiftRight', 'KeyY', 'KeyH', 'KeyM', 'Comma', 'Period', 'KeyP', 'Digit9', 'Digit6', 'Digit5']);
   for (const id of ALL) if (MOUSE_ACTIONS.includes(id)) assert.equal(KEY[id], null, id); else assert.equal(!!KEY[id], !!TODAY[id], id); assert.equal(new Set(SHORT.map(id => KEY[id])).size, SHORT.length); assert.equal(keyboardOf(), LEFT_MOUSE); assert.deepEqual(settleKeys(JSON.parse(JSON.stringify(KEY)), KEYS_V), { ...KEY }, 'and it loads again as it is');
 }));
 test('his own keys are kept while the mouse is in the left hand, through playing without a mouse and Default keys, and come back', () => stored(() => {

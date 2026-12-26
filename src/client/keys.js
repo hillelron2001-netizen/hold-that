@@ -3,7 +3,7 @@
 import { store, SET } from './settings.js';
 import { clash } from './keyshare.js';
 
-/* What a fight needs is within the left hand's reach from W A S D, as the big shooters have it: twenty keys with 5, which waits for the handgun (SHORT). Left of T, G and B, nothing further.
+/* What a fight needs is within the left hand's reach from W A S D, as the big shooters have it: twenty keys (SHORT). Left of T, G and B, nothing further.
    An action that means something only now and then stands on one of those keys and does its part when its moment comes (keyshare.js): the blade thrown with Reload's, a ghost's and a dead man's keys, mines, talking, the watch.
    Everything else is on no key until a player gives it one: the menus have it */
 export const ACTIONS = [
@@ -14,7 +14,7 @@ export const ACTIONS = [
     ['kick', 'Kick. Held, both feet', null], ['lookL', 'Look left', null], ['lookR', 'Look right', null], ['lookU', 'Look up', null], ['lookD', 'Look down', null], ['lookSlow', 'Look slower, while you hold it: for a careful shot', null],
     ['turnBack', 'Turn round, to what is behind you', null], ['levelView', 'Look straight ahead again, neither up nor down', null]]],
   ['Weapons', [['use', 'Use: your weapons back at your crate, or the machine gun within reach', 'KeyF'],
-    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the knife, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'],
+    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the knife, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'], ['slot5', 'Weapon 5: the handgun, where you carry one', 'Digit5'],
     ['reload', 'Reload: a tap puts your fullest spare magazine in, a second tap drops the old one (faster), held on it tops your magazines up', 'KeyR'], ['last', 'Last weapon: the one you held before this one', 'Tab'], ['nade', 'Throw a grenade, without changing weapons', 'KeyG'], ['lay', 'Lay a mine on the surface you touch (a battle with mines)', 'KeyT'], ['detonate', 'Set off every mine you laid, wherever you are', 'KeyT'], ['throw', 'Throw the blade', 'KeyR'],
     ['fire', 'Fire. With the knife in your hand, cut', null], ['blade', 'The knife: a tap cuts, held it guards. With a rifle in your hand, its sights', null]]],
   ['Orders', [['orders', 'Orders to your squad: opens the list. A number gives one, or the wheel and a click; again, the next squad', 'KeyZ'], ['follow', 'Follow me', null], ['hold', 'Hold that star', null], ['gate', 'Rush the gate', null], ['spread', 'Spread out', null], ['lock', 'Lock on me: fly as one block', null], ['talk', 'Hold, say an order, let go (Voice orders, in Settings)', 'KeyV'],
@@ -26,7 +26,7 @@ export const ACTIONS = [
 ];
 // what the real swing adds (an experiment): listed and bindable only where the swing is on
 // the weapons by number, in the order of the rules' SLOTS (the command's `slot` is the place, from 1), and the squads your orders go to, the last of them every squad
-export const SLOT_ACTIONS = ['slot1', 'slot2', 'slot3', 'slot4'];
+export const SLOT_ACTIONS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
 export const SQUAD_ACTIONS = ['squad1', 'squad2', 'squad3', 'squad4', 'squad5', 'squadAll'];
 export const SHORT = ['forward', 'back', 'left', 'right', 'push', 'grab', 'tuck', 'lineL', 'lineR', 'stow', 'use', ...SLOT_ACTIONS, 'reload', 'last', 'nade', 'orders'];
 // Hold to speak an order: listed and bindable only with Voice orders on
@@ -47,9 +47,11 @@ const SPARE = ['BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Pe
 // 3: the grenade is on G and Rush the gate on V. Both on their old keys were never moved, so they swap; anything else stays as saved
 // 4: Reload is on R, where Turn upright was; that one is gone since, so R is free in any map saved before
 // 5: about forty-eight keys became twenty. A key still where it was before (WAS) was nobody's choice, and goes where the new list has it, or to no key; one he had moved stays his, and what the new list wanted there finds a free one
-export const KEYS_V = 5;
+// 6: the handgun is weapon 5, on 5. A 5 of the build before the short list had it too, with the squads one up (SQUADS_5): that one has no orders' key, and is put through the short list now
+export const KEYS_V = 6;
 const WAS = { stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0',
   replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' };
+const SQUADS_5 = { squad1: 'Digit6', squad2: 'Digit7', squad3: 'Digit8', squad4: 'Digit9', squad5: 'Digit0', squadAll: 'Minus' };
 // Ctrl, Alt and the system key are the browser's: held with a move key they are its shortcuts, which a page cannot stop (Ctrl+W closes the tab,
 // Ctrl+S and Ctrl+D open a dialog that takes the mouse, Alt alone goes to the browser's menu). None of them can be an action's key, and a saved map that has one gets its default back
 export const BROWSER_KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
@@ -59,7 +61,7 @@ export function settleKeys(saved, v = KEYS_V) {
   const kept = { ...saved }; if (v < 2 && kept.map === 'Tab') delete kept.map; if (v < 3 && (kept.nade ?? 'KeyV') === 'KeyV' && (kept.gate ?? 'KeyG') === 'KeyG' && !Object.keys(kept).some(id => id !== 'nade' && id in DEFAULTS && kept[id] === 'KeyV')) { delete kept.nade; delete kept.gate; }  
   for (const id in kept) if (!(id in DEFAULTS) || kept[id] !== null && !isKey(kept[id]) || BROWSER_KEYS.includes(kept[id])) delete kept[id];
   if (v < 3 && kept.gate === 'KeyG') delete kept.gate; if (v < 3 && kept.nade === 'KeyV') delete kept.nade; // (where the two came until then)
-  if (v < 5) for (const id in WAS) if (kept[id] === WAS[id]) delete kept[id];
+  const long5 = v === 5 && 'slot5' in kept && !('orders' in kept), was = long5 ? { ...WAS, ...SQUADS_5 } : WAS; if (v < 5 || long5) for (const id in was) if (kept[id] === was[id]) delete kept[id];
   // (a key of the new list is free when nothing is on it but what the new list has there too)
   const out = { ...kept }, home = id => Object.keys(kept).every(o => kept[o] !== DEFAULTS[id] || DEFAULTS[o] === DEFAULTS[id]), used = new Set([...Object.values(kept), ...Object.keys(DEFAULTS).filter(id => !(id in kept)).map(id => DEFAULTS[id])]);
   for (const id in DEFAULTS) if (!(id in kept)) { if (DEFAULTS[id] === null) { out[id] = null; continue; } const code = home(id) ? DEFAULTS[id] : SPARE.find(c => !used.has(c)); out[id] = code; used.add(code); }

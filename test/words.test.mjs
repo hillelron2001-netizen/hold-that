@@ -37,14 +37,14 @@ test('a saved keymap with F on freezing your own legs loads clean, and F is the 
 });
 
 const V1 = () => { const d = Object.fromEntries(ACTIONS.flatMap(([, l]) => l.map(([id, , c]) => [id, c]))); for (const id of ['use', 'last', ...SLOT_ACTIONS, ...SQUAD_ACTIONS]) delete d[id]; d.map = 'Tab'; return d; };
-test('the weapons are on 1 to 4 in the order of the rules, Tab is the last one, F is the action and Z the orders; squads, map and sound come with no key', () => {
-  assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4']); assert.deepEqual(SLOTS.slice(0, 4), ['gun', 'blade', 'm24', 'grenade']); // (5 waits for the handgun)
+test('the weapons are on 1 to 5 in the order of the rules, Tab is the last one, F is the action and Z the orders; squads, map and sound come with no key', () => {
+  assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5']); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol']);
   assert.equal(DEFAULTS.last, 'Tab'); assert.equal(DEFAULTS.use, 'KeyF'); assert.equal(DEFAULTS.orders, 'KeyZ'); for (const id of [...SQUAD_ACTIONS, 'map', 'mapRange', 'mute', 'help', 'gate']) assert.equal(DEFAULTS[id], null, id);
-  assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 5); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
+  assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 6); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
   assert.equal(padName('use'), 'B'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'L3', 'a tap of L3 is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
 });
 // every key as it came in version 4, about forty-eight of them
-const V4 = { ...DEFAULTS, stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0', replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' }; delete V4.orders;
+const V4 = { ...DEFAULTS, stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0', replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' }; delete V4.orders; delete V4.slot5;
 test('a key map from before the short list: what nobody moved takes its new place or none, and every key its player chose is still his', () => {
   assert.deepEqual(settleKeys(V4, 4), DEFAULTS); const mine = settleKeys({ ...V4, tuck: 'KeyJ', follow: 'KeyX', nade: 'KeyZ', mapRange: 'KeyC', mute: 'F7' }, 4); assert.deepEqual([mine.tuck, mine.follow, mine.nade, mine.mapRange, mine.mute], ['KeyJ', 'KeyX', 'KeyZ', 'KeyC', 'F7']);
   assert.deepEqual(dupes(mine), []); assert.ok(mine.orders && mine.orders !== 'KeyZ'); assert.ok(mine.stow && mine.stow !== 'KeyX', 'never two at once on a key he gave to one'); assert.equal(mine.help, null); assert.deepEqual(settleKeys(mine, KEYS_V), mine);
@@ -55,9 +55,15 @@ test('a key map saved before the numbers were weapons keeps every key its player
   // a player who put Swap on 1, Follow me on F and the map on M (and so the sound on Tab, by the swap a rebind makes)
   const mine = settleKeys({ ...V1(), swap: 'Digit1', follow: 'KeyF', map: 'KeyM', mute: 'Tab' }, 1); assert.deepEqual(dupes(mine), []);
   assert.equal(mine.swap, undefined, 'Swap is gone, and its key is free again'); assert.equal(mine.slot1, 'Digit1'); assert.equal(mine.follow, 'KeyF'); assert.equal(mine.map, 'KeyM', 'a map somebody moved stays'); assert.equal(mine.mute, 'Tab');
-  for (const id of ['use', 'last']) assert.ok(mine[id] && !['Digit1', 'KeyF', 'Tab'].includes(mine[id]), `${id} took a free key: ${mine[id]}`); assert.equal(mine.slot2, 'Digit2');
+  for (const id of ['use', 'last']) assert.ok(mine[id] && !['Digit1', 'KeyF', 'Tab'].includes(mine[id]), `${id} took a free key: ${mine[id]}`); assert.equal(mine.slot2, 'Digit2'); assert.equal(mine.slot5, 'Digit5');
   // saved since: a map put back on Tab was put there, and stays
   const back = settleKeys({ ...DEFAULTS, map: 'Tab', last: 'Backquote' }, KEYS_V); assert.equal(back.map, 'Tab'); assert.equal(back.last, 'Backquote');
+});
+
+test('two builds called their key map version 5, one with the handgun and the squads on 6 to 0, one with the short list: both come out the same, a chosen key stays, and settling twice changes nothing', () => {
+  const long = { ...V4, slot5: 'Digit5', squad1: 'Digit6', squad2: 'Digit7', squad3: 'Digit8', squad4: 'Digit9', squad5: 'Digit0', squadAll: 'Minus' }; assert.deepEqual(settleKeys(long, 5), DEFAULTS); const short = { ...DEFAULTS }; delete short.slot5; assert.deepEqual(settleKeys(short, 5), DEFAULTS);
+  const mine = settleKeys({ ...long, squad2: 'F7', tuck: 'Digit7' }, 5); assert.equal(mine.squad2, 'F7'); assert.equal(mine.tuck, 'Digit7'); assert.equal(mine.slot5, 'Digit5'); assert.deepEqual(settleKeys(mine, KEYS_V), mine);
+  const five = settleKeys({ ...short, squad1: 'Digit5' }, 5); assert.equal(five.squad1, 'Digit5', 'he gave 5 to a squad himself'); assert.ok(five.slot5 && five.slot5 !== 'Digit5');
 });
 
 test('a key map saved with the grenade on V and Rush the gate on G, as they came until version 3, gets G for the grenade, and a key somebody chose stays', () => {

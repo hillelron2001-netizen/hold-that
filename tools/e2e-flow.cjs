@@ -429,7 +429,7 @@ async function flowChecks({ browser, check, watch }) {
     const beamsOf = () => page.evaluate(() => {
       const b = __holdthat, tones = b.world.armies.map(a => new b.THREE.Color(a.color).multiplyScalar(1.6)), own = (c, t) => Math.abs(c.r - t.r) + Math.abs(c.g - t.g) + Math.abs(c.b - t.b) < 0.01;
       const count = tones.map(() => 0); let stray = 0;
-      for (let i = 0; i < 6000 && !count.slice(1).some(Boolean); i++) { b.beams.length = 0; b.step(1); for (const m of b.beams) { const k = tones.findIndex(t => own(m.color, t)); if (k < 0) stray++; else count[k]++; } if (stray) break; if (b.world.result) break; }
+      for (let i = 0; i < 6000 && !count.slice(1).some(Boolean); i++) { b.beams.length = 0; b.step(1); for (const m of b.beams) { if (own(m.color, { r: 2.4, g: 1.68, b: 0.72 })) continue; /* an M24's line, one colour whoever fired (RIFLE_BEAM) */ const k = tones.findIndex(t => own(m.color, t)); if (k < 0) stray++; else count[k]++; } if (stray) break; if (b.world.result) break; }
       return { count, stray, armies: b.world.armies.map(a => a.short) };
     });
     await page.evaluate(() => { __holdthat.SET.shotLines = 1; __holdthat.setManual(true); }); // (the lines are a setting, off as the game comes)

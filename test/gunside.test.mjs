@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { gunArm, handing, swapDone, freeOf, ropeSeat, mirX, mirQ, EASE, newEase, startEase, stepEase, easeTo } from '../src/client/gunside.js';
+import { gunArm, handing, hipping, swapDone, freeOf, ropeSeat, mirX, mirQ, EASE, newEase, startEase, stepEase, easeTo } from '../src/client/gunside.js';
 import { ropeArm, inFist } from '../src/client/ropelook.js';
 import { bodyWeight, ROLLBODY } from '../src/client/rollpose.js';
 import { GRAV } from '../src/sim/index.js';
@@ -25,6 +25,10 @@ test('a left-hander with a gun out and one rope has the rope in his right fist, 
 test('a gun on its way to or from the pack is a change of hands, a grenade out of the belt is none once the gun is away', () => {
   const S = { hand: 'gun', from: 'blade', t: 0 }; assert.equal(handing(null, 'gun', 0), false); assert.equal(handing(S, 'gun', 10), true); assert.equal(handing(S, 'gun', 5000), false); assert.equal(handing(S, 'm24', 5000), true);
   assert.equal(handing(S, 'grenade', 5000), true); assert.equal(handing({ hand: 'grenade', from: 'gun', t: 0 }, 'grenade', 5000), false); assert.equal(handing({ hand: 'gun', from: 'grenade', t: 0 }, 'gun', 10), false);
+});
+test('the handgun is drawn and put away by his own hand, a rifle by the other, and a change between them is one and then the other', () => {
+  const at = (from, hand, ms) => handing({ hand, from, t: 0 }, hand, ms); for (const from of ['blade', null, 'grenade']) assert.equal(at(from, 'pistol', 10), false); assert.equal(at('gun', 'pistol', 10), true); assert.equal(at('gun', 'pistol', 310), false); assert.equal(at('pistol', 'gun', 10), false); assert.equal(at('pistol', 'gun', 210), true); assert.equal(at('pistol', 'grenade', 10), false);
+  for (const to of ['blade', 'gun', 'grenade', null]) { assert.equal(hipping({ hand: 'pistol', from: null, t: 0 }, to, 5000), true); assert.equal(hipping({ hand: to, from: 'pistol', t: 0 }, to, 100), true); assert.equal(hipping({ hand: to, from: 'pistol', t: 0 }, to, 210), false); } assert.equal(hipping({ hand: 'pistol', from: null, t: 0 }, 'pistol', 5), false); assert.equal(hipping(undefined, 'gun', 5), false);
 });
 test('a change of weapon is over when it has run, with any weapon in the hand and with none', () => {
   for (const hand of ['gun', 'm24', 'pistol', 'grenade', 'blade', null, undefined]) for (const from of ['gun', 'blade', null]) { const S = { hand, from, t: 1000 }; assert.equal(swapDone(S, hand, 5000), true); assert.equal(swapDone(S, 'other', 5000), false); } assert.equal(swapDone({ hand: 'gun', from: 'm24', t: 1000 }, 'gun', 1500), false); assert.equal(swapDone(undefined, 'gun', 0), false);
