@@ -29,7 +29,7 @@ import { marked } from './signfx.js';
 import { makeTally, tally, summarize, standing, remember, insights, tiles as debriefTiles } from './debrief.js';
 import { recordTick, recordEvents } from './lastkill.js';
 import { SCOPE, SIGHTS, canScope, canAim, bladePress, tapSwaps, scopeEase, scopeFov, scopeLook, boltLeft, holdFires } from './scope.js';
-import { MARK, markSize, markShown, aimMoved, keepAim, handMarks, pushLegs } from './aimmark.js'; import { strikeCue } from './strikecue.js';
+import { MARK, markSize, markShown, aimMoved, keepAim, handMarks, lowered, pushLegs } from './aimmark.js'; import { strikeCue } from './strikecue.js';
 import { makeHandCue, handTick, handEvent } from './handcue.js';
 import { drawHandCue } from './handhud.js';
 import { speedFeel } from './forest.js';
@@ -90,7 +90,7 @@ import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from '
 import { drawMap, nextRange, RANGES } from './tacmap.js';
 import { bearing, turned, placeMarks, SPAN, TICK } from './compass.js';
 import { pick as pickOf, parts as partsOf, DOES, OVER } from './keyshare.js';
-import { stepWide } from './limbcap.js'; import { onHilt } from './gunside.js'; import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved, readyChord } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
+import { stepWide } from './limbcap.js'; import { onHilt } from './gunside.js'; import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved, readyChord } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { weightWide, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
 import { withGroups, isAway, sideOf, applyKeys, makeKeysEditor, ALWAYS, SHAPES as KEY_SHAPES, COLOURS as KEY_COLOURS, FACES as KEY_FACES, SOLID, SLOTS as KEY_SLOTS, PRESETS as KEY_PRESETS, lookOf, slotOf, cleanKeys, ownLayouts, layoutPick, cleanMine, presetOf, smallPic, keysNow } from './touchkeys.js';
 import { iconSvg, iconMask, BUTTON_ICONS } from './touchicons.js';
 import { makeMore } from './touchgroups.js';
@@ -2335,7 +2335,7 @@ function updateHud(dt) {
 /* where a rope pressed now would catch: the crosshair lights, and the rope's mark (a ring in the world, drawn in frame()) sits on the spot. Looked up every few frames, since the room's geometry is the cost,
    and again at once when the aim turns or the eye moves enough that the mark would trail the crosshair. Gone the moment this suit cannot rope, and looked up afresh in another body */
 const markLast = { set: false };
-const _mk = V3(), HAND_AT = []; // (HAND_AT: where a rope to swing on would go from each free hand, handMarks)
+const _mk = V3(), MARK_AT = [V3(), V3()], HAND_AT = []; // (HAND_AT: where a rope to swing on would go from each free hand, handMarks)
 function updateLineMarks(s, dt) {
   if (state.online) aimForward(s.aim);
   if (!isActive(s) || !canLine(s)) { P.lineAim = P.lineAim2 = null; markLast.set = false; }
@@ -2529,7 +2529,7 @@ function legsView(s, dt) {
   const G = s.anim && s.anim.ground, W = runsHere() && G && G.W || null, mo = !!SET.motion && !REDUCED.matches && state.mode === 'play' && !state.paused, foot = !!s.contact && s.contact.n.y >= GRAV.footing;
   if (foot && P.fell > 0) { P.landV = P.fell; P.landT = 0; } else P.landT = (P.landT ?? 9) + dt; P.fell = foot || s.line || s.line2 ? 0 : -s.vel.y;
   weightEye(mo ? W : null, _legEye); const k = Math.min(1, dt * 28); P.eyeY += (_legEye.y - P.eyeY) * k; P.eyeRoll += (_legEye.roll - P.eyeRoll) * k; if (Math.abs(P.eyeY) < 1e-5) P.eyeY = 0; if (Math.abs(P.eyeRoll) < 1e-6) P.eyeRoll = 0;
-  FX.run += ((mo && W ? GAIT_W.eye.wide * W.drive : 0) - FX.run) * Math.min(1, dt * 6); if (FX.run < 1e-3) FX.run = 0;
+  FX.run += ((mo && W ? weightWide(W) : 0) - FX.run) * Math.min(1, dt * 6); if (FX.run < 1e-3) FX.run = 0;
   camera.position.y += P.eyeY - (mo && !(s.roll && !s.roll.own) ? landingDip(P.landV, P.landT) : 0);
 }
 // each foot as it comes down, and a hard stop: heavier the faster he goes
@@ -2787,7 +2787,7 @@ function frameBody(now) {
   if (LT.on) liveFrame(dt);
   MB.show(state.late && GH.on && state.mode === 'play' && !state.online && !state.watching);
   ghostHud();
-  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
+  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.up ? lowered(a.at, camera.position, Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(_mk).y))) + camera.fov * Math.PI / 360, MARK_AT[i]) : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
     renderAimMark(at || null, at ? markSize(camera.position.distanceTo(at)) * (world.mv && world.mv.rope.swing ? MARK.pair : 1) : 0, i); }
   drawHandCue(HC, hcOn, camera, performance.now() / 1000);
   if (FR) FR.mark('hud');

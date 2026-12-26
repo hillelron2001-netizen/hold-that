@@ -74,7 +74,7 @@ export function edgeStep(s, way, look, tucked) {
   if (!way || !look || s.fr.arms || tucked || s.crouched || s.roll && !s.roll.own || W.time < (s.ledgeT ?? -1)) return;
   // (a fall that his hands could not turn round over the ground is the ground's first, and he goes up from his feet)
   if (!ground && s.vel.y < 0 && rayEnv(s.pos, _down) - R < s.vel.y * s.vel.y / (2 * L.turn)) return;
-  const f = edgeAhead(s, way, look, s.pos.y - R, ground ? 0.1 : 0.05 + Math.min(0, s.vel.y) * L.fall, L.high + 0.03, L.early); if (!f || ground && f.up <= L.low) return; // (a step before it is his feet's)
+  const f = edgeAhead(s, way, look, s.pos.y - R, ground ? 0.1 : 0.05 + Math.min(0, s.vel.y) * L.fall, s.line ? L.hauled : L.high + 0.03, L.early); if (!f || ground && f.up <= L.low) return; // (a step before it is his feet's)
   const u = s.vel.dot(f.h), gap = -f.x - R; if (u < -0.5 || gap > Math.max(s.vel.y < -1 && !ground ? L.reach : 0.12, Math.min(L.early, u * L.lead)) || !ground && flies(s, f, u)) return;
   const y = s.pos.y - f.top, v = ground ? 0 : s.vel.y, T = timeFor(y, v, lerp(L.time, (f.up - L.low) / (L.high - L.low)));
   const share = (f.up - L.low) / (L.high - L.low), at = _q.copy(s.pos).addScaledVector(f.h, -f.x).setY(f.top).clone(); at.x = Math.max(f.st.min.x, Math.min(f.st.max.x, at.x)); at.z = Math.max(f.st.min.z, Math.min(f.st.max.z, at.z));

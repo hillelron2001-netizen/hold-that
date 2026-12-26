@@ -69,9 +69,15 @@ function aimedAt(s, w, A, under, range, grace, side) {
   const holds = (x, y) => { _t.copy(_d).addScaledVector(_r, x).addScaledVector(_u, y).normalize(); const up = _t.y; if (up <= 0 || _t.dot(_f) <= 0) return -1; const d = rayEnv(_e, _t); if (d > range || d < A.least || up * d < A.over || up < A.steep || d - up * d > low) return -1; const k = metAt(w, _t, d).kind; return k === SIDE || k === UNDER ? up * d : -1; };
   let bx = 0, by = 0, bk = 0; for (const [way, share] of side ? [[side, 1], [-side, A.other]] : [[0, 1]]) { const far = bk ? bk * share : Infinity; // (the other side's only when it is that much nearer the crosshair)
     for (const k of A.rings) { if (k >= far || k > A.wide && _d.y > -A.low) break; let most = -1; for (const [x, y] of AROUND) { if (x * way < 0) continue; const h = holds(x * k, y * k); if (h > most) { most = h; bx = x * k; by = y * k; bk = k; } } if (most >= 0) break; } }
-  if (!bk) return null;
+  if (!bk) return on.kind === SIDE && under < A.near ? upWall(w, A, under) : null;
   let a = 0, b = 1; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (holds(bx * m, by * m) >= 0) b = m; else a = m; }
   holds(bx * b, by * b); const d = rayEnv(_e, _t), st = metAt(w, _t, d).star; return { at: _e.clone().addScaledVector(_t, d), body: null, star: st, dist: d };
+}
+// a wall in his face, with nothing else to catch: the rope goes up that same wall, `up` metres over his eye or to just under its top, and never less than `least`, so that W takes him up it. _e and _d are pickAnchor's
+function upWall(w, A, under) {
+  const x = _e.x + _d.x * under, z = _e.z + _d.z * under;
+  for (let h = A.wall.up; h >= A.wall.least; h--) { _t.set(x - _e.x, h, z - _e.z).normalize(); const far = Math.hypot(x - _e.x, h, z - _e.z), d = rayEnv(_e, _t); if (Math.abs(d - far) > 0.05) continue; const on = metAt(w, _t, d); if (on.kind === SIDE) return { at: _e.clone().addScaledVector(_t, d), body: null, star: on.star, dist: d, up: true }; }
+  return null;
 }
 // the ways round the crosshair, every 15 degrees, up first
 const AROUND = [[0, 1], [0.2588, 0.9659], [0.5, 0.866], [0.7071, 0.7071], [0.866, 0.5], [0.9659, 0.2588], [1, 0], [0.9659, -0.2588], [0.866, -0.5], [0.7071, -0.7071], [0.5, -0.866], [0.2588, -0.9659], [0, -1]].flatMap(([x, y]) => x > 0 ? [[x, y], [-x, y]] : [[x, y]]);

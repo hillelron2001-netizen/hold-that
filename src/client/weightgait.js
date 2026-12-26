@@ -22,8 +22,8 @@ export const GAIT_W = { still: 0.3, cycle: [[0, 0.7], [3.5, 2.5], [7, 4.4], [11,
   cross: { at: [0.17, 0.09, 0.26], way: [-0.72, -0.3, 0.62], sway: [0.025, 0.02] },
   // the slide: faster over the ground than anyone runs (from, all of it by to: m/s; he has let go of a rope low) no foot steps. Both skid on ahead of him, one before the other [out, ahead], the hips down (low, m) and back (tilt), until he has the speed to run it out
   skid: { from: 18, to: 22, feet: [[0.14, 0.2], [0.13, 0.56]], low: 0.17, tilt: 0.34, toe: -0.12 },
-  // the eye: [up and down, roll] at a run, and more in a sprint; a landing: the dip a m/s of fall over from, at most, the time down and the time back; wide: degrees the view widens in a sprint
-  eye: { bob: [0.013, 0.007], roll: [0.0035, 0.0035], dip: { from: 3, per: 0.012, most: 0.15, down: 0.07, back: 0.18 }, wide: 4 } };
+  // the eye: [up and down, roll] at a run, and more in a sprint; a landing: the dip a m/s of fall over from, at most, the time down and the time back; wide: [m/s, degrees the view widens in a sprint]
+  eye: { bob: [0.013, 0.007], roll: [0.0035, 0.0035], dip: { from: 3, per: 0.012, most: 0.15, down: 0.07, back: 0.18 }, wide: [[9, 4], [16, 9]] } };
 
 export const HIPS = [new THREE.Vector3(-0.1, -0.06, 0), new THREE.Vector3(0.1, -0.06, 0)];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, frac = x => x - Math.floor(x), to = (dt, r) => 1 - Math.exp(-dt * r), UP = V(0, 1, 0), TAU = Math.PI * 2;
@@ -131,5 +131,7 @@ export const CROSS_Q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(.
 
 // what his own eyes get of it: y, up and down (m), and roll (rad). Nothing of it turns or tips the view
 export function weightEye(W, out = { y: 0, roll: 0 }) { const E = GAIT_W.eye, k = W && W.on ? W.run * W.mv * (1 - W.crouch * 0.6) : 0; if (!k) { out.y = out.roll = 0; return out; } out.y = -(E.bob[0] + E.bob[1] * W.drive) * dipOf(W) * k; out.roll = (E.roll[0] + E.roll[1] * W.drive) * Math.sin(TAU * (W.phase - midOf(W))) * k * -1; return out; }
+// how many degrees wider the view is: more the faster he sprints
+export const weightWide = W => W.drive * along(GAIT_W.eye.wide, W.speed);
 // a landing in his own eyes: how far down the eye is t seconds after he came down at v m/s
 export function landingDip(v, t) { const D = GAIT_W.eye.dip, m = clamp((v - D.from) * D.per, 0, D.most); if (!(t >= 0) || t >= D.down + D.back) return 0; return m * (t < D.down ? Math.sin(Math.PI / 2 * t / D.down) : 1 - sm((t - D.down) / D.back)); }
