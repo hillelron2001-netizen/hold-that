@@ -20,6 +20,8 @@ export const GAIT_W = { still: 0.3, cycle: [[0, 0.7], [3.5, 2.5], [7, 4.4], [11,
   // the hands [out, up, ahead]: ahead and behind at a run and at a sprint, and how far they come down between. held: with a sword or a pistol in it. cross: a long gun in a sprint, low across the body, and the way its muzzle points
   hand: { run: [[0.25, 0.3, 0.3], [0.35, 0.1, -0.2]], sprint: [[0.17, 0.47, 0.38], [0.37, 0.12, -0.34]], dip: 0.1, hang: [0.35, -0.07, 0.06], held: 0.7, brake: [0.46, 0.14, 0.24], air: [0.42, 0.1, 0.2], close: [0.22, 0.14, 0.3] },
   cross: { at: [0.17, 0.09, 0.26], way: [-0.72, -0.3, 0.62], sway: [0.025, 0.02] },
+  // the slide: faster over the ground than anyone runs (from, all of it by to: m/s; he has let go of a rope low) no foot steps. Both skid on ahead of him, one before the other [out, ahead], the hips down (low, m) and back (tilt), until he has the speed to run it out
+  skid: { from: 13, to: 17, feet: [[0.14, 0.2], [0.13, 0.56]], low: 0.17, tilt: 0.34, toe: -0.12 },
   // the eye: [up and down, roll] at a run, and more in a sprint; a landing: the dip a m/s of fall over from, at most, the time down and the time back; wide: degrees the view widens in a sprint
   eye: { bob: [0.013, 0.007], roll: [0.0035, 0.0035], dip: { from: 3, per: 0.012, most: 0.15, down: 0.07, back: 0.18 }, wide: 4 } };
 
@@ -33,7 +35,7 @@ function swingAt(v) { const K = GAIT_W.swing; let j = 0; while (j < K.length - 2
   for (let c = 1; c < 3; c++) { const m0 = (B[c] - P[c]) / (B[0] - P[0]) * h, m1 = (N[c] - A[c]) / (N[0] - A[0]) * h; _out[c - 1] = (2 * t3 - 3 * t2 + 1) * A[c] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * B[c] + (t3 - t2) * m1; } return _out; }
 export const weightCycle = speed => along(GAIT_W.cycle, speed);
 const foot = () => ({ down: false, P: V(), T: V(0, 0, 1), rel: V(), from: V(), v0: 0, step: -1, pitch: 0, pitch0: 0, tip: 0, at: V() });
-export const newWeight = () => ({ on: false, was: null, has: false, pos: V(), vel: V(), acc: V(), dir: V(0, 0, 1), speed: 0, pacing: 0, phase: 0, C: 1, st: 0.6, ah: GAIT_W.ahead, bk: GAIT_W.back, mv: 0, idle: 0, run: 0, drive: 0, brake: 0, crouch: 0, air: 0, airT: 0, hop: 0, lead: 1, vy: 0, tilt: V(), lean: GAIT_W.lean[0], hip: 0, low: GAIT_W.low[0], feet: [foot(), foot()], go: false, steps: [], scuffed: false, flat: 1,
+export const newWeight = () => ({ on: false, was: null, has: false, pos: V(), vel: V(), acc: V(), dir: V(0, 0, 1), speed: 0, pacing: 0, phase: 0, C: 1, st: 0.6, ah: GAIT_W.ahead, bk: GAIT_W.back, mv: 0, idle: 0, run: 0, drive: 0, brake: 0, skid: 0, crouch: 0, air: 0, airT: 0, hop: 0, lead: 1, vy: 0, tilt: V(), lean: GAIT_W.lean[0], hip: 0, low: GAIT_W.low[0], feet: [foot(), foot()], go: false, steps: [], scuffed: false, flat: 1,
   toe: [V(0, 0, 1), V(0, 0, 1)], sole: [V(0, 1, 0), V(0, 1, 0)] });
 const u = (W, i) => frac(W.phase + i / 2);
 
@@ -48,12 +50,13 @@ export function stepWeight(W, o, dt) {
   W.drive += ((o.pace === 2 && on || !on && W.drive > 0.4 && v > 7.5 ? clamp((v - 5) / 4, 0.3, 1) : 0) - W.drive) * to(dt, 7);
   const back = -W.acc.dot(W.dir); W.brake += ((on ? clamp((back - 6) / 14, 0, 1) * clamp(v / 2.5, 0, 1) : 0) - W.brake) * to(dt, 14);
   if (W.brake > 0.5 && v > 4.5) { if (!W.scuffed) { W.scuffed = true; W.steps.push({ k: 'scuff', hard: clamp(v / 11, 0, 1) }); } } else if (W.brake < 0.2) W.scuffed = false;
+  { const K = G.skid, want = on ? sm((v - K.from) / (K.to - K.from)) : 0; W.skid = on && W.was !== 'ground' ? want : W.skid + (want - W.skid) * to(dt, 12); if (W.skid < 0.005) W.skid = 0; }
   // the hips turn some of the way to where he goes; going back they turn the other way, and he runs backward
   { _c.set(0, 0, 1).applyQuaternion(o.q); const a = Math.atan2(_c.z * W.dir.x - _c.x * W.dir.z, _c.x * W.dir.x + _c.z * W.dir.z), b = Math.abs(a) > 1.9 ? a - Math.sign(a) * Math.PI : a; W.hip += ((v > G.still ? b * G.hips * W.mv : 0) - W.hip) * to(dt, 9); }
   // the trunk: over the feet by what pushes him, and by the pace
-  _t.copy(W.acc).multiplyScalar(G.tilt.push / 20).addScaledVector(W.dir, G.tilt.run * W.run + G.tilt.sprint * W.drive); { const l = _t.length(); if (l > G.tilt.most) _t.multiplyScalar(G.tilt.most / l); } W.tilt.lerp(_t, to(dt, 9));
+  _t.copy(W.acc).multiplyScalar(G.tilt.push / 20).addScaledVector(W.dir, G.tilt.run * W.run + G.tilt.sprint * W.drive); { const l = _t.length(); if (l > G.tilt.most) _t.multiplyScalar(G.tilt.most / l); if (W.skid) _t.multiplyScalar(1 - W.skid).addScaledVector(W.dir, -G.skid.tilt * W.skid); } W.tilt.lerp(_t, to(dt, 9));
   { const L = G.lean, ahead = (_c.x * W.dir.x + _c.z * W.dir.z) > -0.3 ? 1 : -0.3; W.lean += (L[0] + (L[1] * W.run + L[2] * W.drive) * ahead + L[3] * W.brake + (on ? 0 : 0.08 * clamp(o.vel.y / 5, 0, 1)) - W.lean) * to(dt, 9); }
-  W.low += (G.low[0] + G.low[1] * W.run + G.low[2] * W.drive + G.low[3] * W.brake - W.low) * to(dt, 14);
+  W.low += (G.low[0] + G.low[1] * W.run + G.low[2] * W.drive + G.low[3] * W.brake + G.skid.low * W.skid - W.low) * to(dt, 14);
   W.C = weightCycle(W.pacing) * (1 - 0.1 * W.crouch); W.ah = G.ahead + G.brake[0] * W.brake; W.bk = G.back - G.brake[1] * W.brake - 0.2 * W.crouch; W.ah += 0.06 * W.crouch; W.st = Math.min((W.ah + W.bk) / W.C, G.share); { const k = W.st * W.C / (W.ah + W.bk); W.ah *= k; W.bk *= k; }
   const F = W.feet, land = on && W.was === 'air', leave = !on && W.was === 'ground';
   if (leave) { W.hop = o.vel.y > 2 ? 1 : 0; W.airT = 0; const a0 = F[0].rel.dot(W.dir), a1 = F[1].rel.dot(W.dir); W.lead = F[0].down !== F[1].down ? F[0].down ? 1 : 0 : a0 > a1 ? 0 : 1; for (const f of F) { f.from.copy(f.at); f.pitch0 = f.pitch; f.down = false; f.step = -1; } }
@@ -66,7 +69,7 @@ export function stepWeight(W, o, dt) {
       const l = F[0].rel.dot(W.dir) > F[1].rel.dot(W.dir) ? 0 : 1, x = F[l].rel.dot(W.dir) + G.ball; if (!F[l].down) put(W, l, o, x, true); F[l].step = -1; W.phase = clamp((W.ah - x) / W.C, 0, W.st * 0.9) + l / 2; if (!F[1 - l].down) { if (u(W, 1 - l) < W.st) put(W, 1 - l, o, null, true); else lift(W, 1 - l); } W.moved = true; }
     else if (moving) W.phase += ds / W.C * (F[0].down || F[1].down ? 1 : 1 + 1.2 * W.brake); /* (braking, the next foot comes down at once) */
     else if (W.moved) { W.moved = false; for (const f of F) if (!f.down) { f.step = 0; f.from.copy(f.rel); f.pitch0 = f.pitch; } }
-    if (moving) for (let i = 0; i < 2; i++) { const p = u(W, i), f = F[i]; if (p < W.st) { if (!f.down && f.up) { put(W, i, o, W.ah - p * W.C); W.steps.push({ k: 'step', hard: (0.25 + 0.3 * W.run + 0.45 * W.drive) * (1 - 0.7 * W.crouch) }); } } else if (f.down) lift(W, i); else f.up = true; }
+    if (moving) for (let i = 0; i < 2; i++) { const p = u(W, i), f = F[i]; if (p < W.st) { if (!f.down && f.up) { put(W, i, o, W.ah - p * W.C); if (W.skid < 0.5) W.steps.push({ k: 'step', hard: (0.25 + 0.3 * W.run + 0.45 * W.drive) * (1 - 0.7 * W.crouch) }); } } else if (f.down) lift(W, i); else f.up = true; }
     else settle(W, o, dt);
   }
   W.was = o.mode; if (W.steps.length > 8) W.steps.splice(0, W.steps.length - 8); return W;
@@ -104,6 +107,7 @@ export function weightLegs(W, r, q, pos, d, k, crouched = 0) {
           // from where it left the ground, on to the swing, and down to where it will stand
           _c.copy(f.from).addScaledVector(W.dir, -x0).addScaledVector(_s, -sx * track); _c.y = 0; f.rel.copy(W.dir).multiplyScalar(x + (W.ah - G.ball - G.swing[8][1] * sl) * e).addScaledVector(_s, sx * track).addScaledVector(_c, w); f.tip = Math.max(0, y + ((f.tip0 ?? 0) - y0) * w); pitch = along(G.pitch, v) * (0.4 + 0.6 * sh); pitch += (f.pitch0 - pitch) * (1 - sm((v - f.v0) / 0.25)); }
         _c.copy(f.rel); _c.y = floor + G.sole + f.tip; _toe(W, i, _f, pitch); }
+      if (W.skid) { const K = G.skid, A = K.feet[i === W.lead ? 1 : 0], w = W.skid; _a.copy(W.dir).multiplyScalar(A[1]).addScaledVector(_s, sx * A[0]); _a.y = floor + G.sole; _c.lerp(_a, w); f.rel.lerp(_a, w).setY(0); f.tip *= 1 - w; pitch += ((i === W.lead ? K.toe : 0) - pitch) * w; _toe(W, i, _f, pitch); }
       f.pitch = pitch; if (f.down) f.tip0 = f.tip; f.has = true; _a.copy(_c).applyQuaternion(_qi); }
     else { const push = i !== W.lead, n = push ? 0 : 1, m = clamp(W.speed / 7, 0, 1), p = clamp(W.vy / G.rise, -1, 1), key = (K, L, o) => o.set(L[0] + (K[n][0] - L[0]) * m, L[1] + (K[n][1] - L[1]) * m, L[2] + (K[n][2] - L[2]) * m); // in the air
       key(G.top, G.still2.top, _a); if (!W.hop) _a.lerp(_b.fromArray(G.fall), 0.8); if (p > 0) _a.lerp(key(G.off, G.still2.off, _b), W.hop * sm((p - 0.25) / 0.7)); else _a.lerp(key(G.reach, G.still2.reach, _b), sm((-p - 0.15) / 0.65)); _a.x *= sx;
@@ -118,7 +122,7 @@ function _toe(W, i, T, a) { const c = Math.cos(a), s = Math.sin(a); W.toe[i].cop
 export function weightHand(W, i, held, out) {
   const H = GAIT_W.hand, sx = i ? 1 : -1, s = -Math.cos(TAU * (u(W, i) + 0.17 * W.run)), f = s * 0.5 + 0.5, amp = W.run * W.mv * (held ? H.held : 1), mix = (o, A, B) => o.set(B[0] + (A[0] - B[0]) * f, B[1] + (A[1] - B[1]) * f - H.dip * (1 - s * s), B[2] + (A[2] - B[2]) * f);
   mix(_a, H.run[0], H.run[1]); mix(_b, H.sprint[0], H.sprint[1]); _a.lerp(_b, W.drive); out.fromArray(H.hang); if (W.mv > 0) out.z += 0.12 * s * W.mv * clamp(W.speed / 5, 0, 1); out.lerp(_a, amp);
-  if (held) { out.y -= 0.06 * amp; } out.lerp(_a.fromArray(H.close), W.crouch * 0.8); out.lerp(_a.fromArray(H.brake), W.brake * (held ? 0.4 : 0.75)); _a.fromArray(H.air); _a.z += (i === W.lead ? -0.2 : 0.12) * clamp(W.speed / 7, 0, 1); _a.y += 0.08 * clamp(-W.vy / 6, 0, 1) - (held ? 0.1 : 0); out.lerp(_a, W.air); out.x *= sx; return out;
+  if (held) { out.y -= 0.06 * amp; } out.lerp(_a.fromArray(H.close), W.crouch * 0.8); out.lerp(_a.fromArray(H.brake), W.brake * (held ? 0.4 : 0.75)); _a.fromArray(H.air); _a.z += (i === W.lead ? -0.2 : 0.12) * clamp(W.speed / 7, 0, 1); _a.y += 0.08 * clamp(-W.vy / 6, 0, 1) - (held ? 0.1 : 0); if (held) { _a.x -= 0.12; _a.z = Math.max(_a.z, 0.1) + 0.08; } /* (a weapon comes in before him, and is not held out to the side at the end of a straight arm) */ out.lerp(_a, W.air); out.x *= sx; return out;
 }
 // how much of the long gun's carry across the body there is, and where it is: out the grip, in the frame where the gun's arm is on +X
 export const weightCross = W => sm(W.drive * 1.3) * (1 - W.brake) * (1 - W.air * 0.3);

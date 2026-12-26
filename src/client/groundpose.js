@@ -39,7 +39,7 @@ export function groundMode(s, gravity, stands = false, runs = false) {
   return s.line || s.line2 || s.tucked || s.wantGrab && !runs ? null : 'air';
 }
 // is he using what is in his hands right now? A swing, a guard, a throw, a shot, an eye at the sights, a blow taken on the blade, both hands on the sword
-export const groundBusy = (s, now) => !!s.arc || !!s.guard || s.twoT >= 0 || s.braceT >= 0 || s.eyeing > 0 || s.rl > 0 || now - (s.fxSlash || -1e9) < 300 || now - (s.fxThrow || -1e9) < 400 || now - (s.fxNade || -1e9) < 450
+export const groundBusy = (s, now) => !!s.arc || !!s.guard || (s.twoT >= 0 && !s.ledge) || s.braceT >= 0 || s.eyeing > 0 || s.rl > 0 || now - (s.fxSlash || -1e9) < 300 || now - (s.fxThrow || -1e9) < 400 || now - (s.fxNade || -1e9) < 450
   || (!!s.fxAim && now - s.fxAim.t < 300) || now - (s.fxClash || -1e9) < 300 || now - (s.fxGuard || -1e9) < 300 || now - (s.fxKnock || -1e9) < 500;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), smooth = t => t * t * (3 - 2 * t), frac = x => x - Math.floor(x), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), to = (dt, r) => 1 - Math.exp(-dt * r);
 export const newGround = () => ({ k: 0, mode: null, air: 0, rise: 0, mv: 0, phase: 0, speed: 0, dir: V(0, 0, 1), n: V(0, 1, 0), dist: GROUND.leg, has: false, last: V(), lean: 0, low: 1, usedT: -1e9, crouch: 0 });
