@@ -22,6 +22,13 @@ test('in a run the sole of a foot that is down is on the wall, and stays on its 
 test('no foot goes into the wall, and the body leans out from it', () => {
   for (const nx of [1, -1]) { const B = body(), n = V(nx, 0, 0); for (let i = 0; i < 90; i++) { const f = frame(B, 'run', V(0, 0, -13), n); if (i < 25) continue; for (const a of f.ankles) assert.ok(a.dot(n) + f.gap > FLOW.run.sole - 0.05); const up = V(0, 1, 0).applyQuaternion(f.q); assert.ok(up.dot(n) > 0.2 && up.dot(n) < 0.5 && up.z < -0.05, up.toArray().join()); } }
 });
+test('pulled up a wall by a rope he faces it and runs up it, a foot to each side, and between two ropes too; hung still, both feet are on it', () => {
+  const row = MOVES.weight, n = V(1, 0, 0), S = { fr: {}, contact: { n }, vel: V(0, 11, 0) }, B = body(), sides = [0, 0]; let downs = 0;
+  for (let i = 0; i < 90; i++) { const mode = flowMode(S, row, B.F, 1000 + i * 1000 * DT, i > 40 && i < 50 ? null : 0); assert.equal(mode, 'run'); const f = frame(B, mode, S.vel, B.F.wn); if (i < 30) continue; assert.ok(V(0, 0, 1).applyQuaternion(f.q).dot(n) < -0.7, 'he faces it'); f.ankles.forEach((a, k) => { assert.ok(a.dot(n) + f.gap > FLOW.run.sole - 0.05); sides[k] += a.z; if (flowDown(B.F, k)) downs++; }); }
+  assert.ok(downs > 5 && sides[0] * sides[1] < 0, [downs, sides].join());
+  S.vel.set(0, 0, 0); for (let i = 0; i < 60; i++) { const f = frame(B, flowMode(S, row, B.F, 3000 + i * 16, 0), S.vel, B.F.wn); if (i > 45) for (const a of f.ankles) assert.ok(Math.abs(a.dot(n) + f.gap - FLOW.run.sole) < 0.08); }
+  assert.equal(flowMode({ ...S, vel: V(0, -9, 0) }, row, newFlow(), 9000, null), null, 'with no rope he only falls past it');
+});
 test('from flight into a run, a kick, a swing and out again, neither the feet nor the trunk jump between two frames', () => {
   const B = body(), n = V(1, 0, 0), rope = V(0.35, 0.8, -0.45).normalize(); B.F.wallN = n.clone(); let was = null, feet = 0, turn = 0;
   const go = (N, mode, vel, r) => { for (let i = 0; i < N; i++) { const f = frame(B, mode, vel(i), n, r); const q = f ? f.q : FACE.clone(), a = B.r.feet.map(x => x.clone()); if (was) { feet = Math.max(feet, a[0].distanceTo(was.a[0]), a[1].distanceTo(was.a[1])); turn = Math.max(turn, q.angleTo(was.q)); } was = { a, q }; } };

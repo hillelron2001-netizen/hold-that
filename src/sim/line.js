@@ -73,11 +73,12 @@ function aimedAt(s, w, A, under, range, grace, side) {
   let a = 0, b = 1; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (holds(bx * m, by * m) >= 0) b = m; else a = m; }
   holds(bx * b, by * b); const d = rayEnv(_e, _t), st = metAt(w, _t, d).star; return { at: _e.clone().addScaledVector(_t, d), body: null, star: st, dist: d };
 }
-// a wall in his face, with nothing else to catch: the rope goes up that same wall, `up` metres over his eye or to just under its top, and never less than `least`, so that W takes him up it. _e and _d are pickAnchor's
+// a wall in his face, with nothing else to catch: the rope goes up that same wall, `up` metres over his eye or to just under its top (`under` it), and never less than `least`, so that W takes him up it and over. _e and _d are pickAnchor's
 function upWall(w, A, under) {
   const x = _e.x + _d.x * under, z = _e.z + _d.z * under;
-  for (let h = A.wall.up; h >= A.wall.least; h--) { _t.set(x - _e.x, h, z - _e.z).normalize(); const far = Math.hypot(x - _e.x, h, z - _e.z), d = rayEnv(_e, _t); if (Math.abs(d - far) > 0.05) continue; const on = metAt(w, _t, d); if (on.kind === SIDE) return { at: _e.clone().addScaledVector(_t, d), body: null, star: on.star, dist: d, up: true }; }
-  return null;
+  const at = h => { _t.set(x - _e.x, h, z - _e.z).normalize(); const far = Math.hypot(x - _e.x, h, z - _e.z), d = rayEnv(_e, _t); if (Math.abs(d - far) > 0.05) return null; const on = metAt(w, _t, d); return on.kind === SIDE ? { at: _e.clone().addScaledVector(_t, d), body: null, star: on.star, dist: d, up: true } : null; };
+  const { up, least } = A.wall; let h = up, hit = at(h); while (!hit) { if (h <= least) return null; h = Math.max(least, h - 1); hit = at(h); } if (h === up) return hit;
+  let a = h, b = h + 1; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (at(m)) a = m; else b = m; } return at(Math.max(least, a - A.wall.under)) || hit; // (as near the top as it goes: from a rope at its shortest he has the edge in reach)
 }
 // the ways round the crosshair, every 15 degrees, up first
 const AROUND = [[0, 1], [0.2588, 0.9659], [0.5, 0.866], [0.7071, 0.7071], [0.866, 0.5], [0.9659, 0.2588], [1, 0], [0.9659, -0.2588], [0.866, -0.5], [0.7071, -0.7071], [0.5, -0.866], [0.2588, -0.9659], [0, -1]].flatMap(([x, y]) => x > 0 ? [[x, y], [-x, y]] : [[x, y]]);

@@ -21,7 +21,7 @@
 //                aim: a grapple, and this is all of it (line.aimedAt; the rest is then only the weightless room's). What the look meets in range is what the rope catches, but the room's own sides and ceiling, which nobody sees. A wall under `near` metres is too near to pull on, and a top is no hold from his feet, nor for a look less than
 //                `down` (a sine) under the horizon. For those, and for a look into the open, the rings round the crosshair (their tangents: 0.7 is 35 degrees) from the inside out: the first wall or underside `least` metres off, `over` metres above his eye and `steep` (a sine) over the horizon,
 //                whose swing the ground is in the way of by no more than `short` metres, which the reel makes good (swing.rise). The rings past `wide` are for a look more than `low` (a sine) under the horizon. other: a hold on the other hand's side only when it is that share as far from the crosshair. None: no rope,
-//                but with a wall under `near` metres in his face: then up that same wall, wall.up metres over his eye or as high as it goes, and no less than wall.least
+//                but with a wall under `near` metres in his face: then up that same wall, wall.up metres over his eye or to wall.under metres below its top, and no less than wall.least
 //   rope.refire, miss  s before a hand can fire again after its rope came off, and after a shot at nothing
 //   rope.through a rope that meets a thing it cannot bend round goes through it; without it, it parts
 //   rope.swing   null: a rope is as short as it has been, and lets a body go after its time. Or it keeps its length, slack or taut, until he lets go, W and S are the reel's alone, and on his feet it pulls nobody but with W. With neither key it takes in only what brings
@@ -91,12 +91,12 @@ MOVES.weight = over(MOVES.swing, {
     run: { from: 4, stay: 3, square: 0.82, swing: 0.12, bleed: 0.05, light: 0.3, time: 1, over: 1.75, turn: 0.7 } },
   land: { free: 9, hard: 17.5, some: 0.3, soon: 0.25, most: 0.5, late: 0.4, timed: 0.1, press: 0.25, flat: 3, feet: 0.12 },
   rope: over(MOVES.swing.rope, {
-    find: { ...STREET, aim: { rings: [0.05, 0.1, 0.16, 0.22, 0.29, 0.36, 0.44, 0.52, 0.61, 0.7, 0.839], wide: 0.7, low: 0.2, down: 0.574, near: 4, least: 10, over: 6, steep: 0.25, short: 28, other: 0.5, wall: { up: 14, least: 3 } } }, refire: 0.1, miss: 0.1, through: true,
+    find: { ...STREET, aim: { rings: [0.05, 0.1, 0.16, 0.22, 0.29, 0.36, 0.44, 0.52, 0.61, 0.7, 0.839], wide: 0.7, low: 0.2, down: 0.574, near: 4, least: 10, over: 6, steep: 0.25, short: 28, other: 0.5, wall: { up: 14, least: 0.5, under: 0.25 } } }, refire: 0.1, miss: 0.1, through: true,
     reel: { in: 11, idle: 0, out: -8 },
     swing: { ...MOVES.swing.rope.swing, clear: 3, most: 30, haul: 120, up: Infinity, lift: 6 },
     give: { pull: 118, two: 0.6, take: 0.1, end: 0.3, keep: 0.85, ease: 0.2, fast: 35, drag: 2.5, hand: 5 },
   }),
-  ledge: { low: 0.5, high: 2.2, keys: 0.5, reach: 0.9, early: 1.3, lead: 0.12, time: [0.2, 0.5], after: 0.1, fast: 7.8, turn: 150, push: 75, keep: [0.95, 0.6], on: 3, along: 4, fall: 0.12, over: 0.6, again: 0.4, rope: 4, hauled: 3.7, down: 9, step: { time: [0.15, 0.3], reach: 1.3 } },
+  ledge: { low: 0.5, high: 2.2, keys: 0.5, reach: 0.9, early: 1.3, lead: 0.12, time: [0.2, 0.5], after: 0.1, fast: 7.8, turn: 150, push: 75, keep: [0.95, 0.6], on: 3, along: 4, fall: 0.12, over: 0.6, again: 0.4, rope: 4, hauled: 4.5, down: 9, step: { time: [0.15, 0.3], reach: 1.3 } },
   grip: { reach: 0.8, off: 0.35, time: 0.2, most: 108, climb: 3.5, acc: 12, pull: 3, ahead: 0.4 } });
 
 // the gravity of a world that is not given its own: none in a room with none, else its row's, or the room's
