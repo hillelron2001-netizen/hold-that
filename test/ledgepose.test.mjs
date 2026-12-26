@@ -70,3 +70,6 @@ test('a left-hander goes up an edge as a right-hander in a mirror: the hand on i
     assert.equal(l.edge, 1 - r.edge); assert.equal(l.lead, 1 - r.lead); if (hand) assert.equal(r.edge, passed ? 0 : 1, 'a right-hander puts his left on it'); assert.ok(Math.max(...r.out.map(f => f.hold)) > 0.99, 'it is planted');
     r.out.forEach((a, i) => { const b = l.out[i]; same(a.H, b.H, 'hand'); same(a.W, b.W, 'weapon'); same(a.way, b.way, 'way'); same(a.up, b.up, 'head'); same(a.feet[0], b.feet[1], 'foot'); same(a.feet[1], b.feet[0], 'foot'); if (hand) for (const [f, own] of [[a, passed ? 1 : -1], [b, passed ? -1 : 1]]) assert.ok(f.W.x * own > 0.1, hand + ' is in the correct hand: ' + f.W.x); }); }
 });
+test('a hand on its way to an edge is not let go while the shoulder still comes nearer, however far it is, and is once it goes away again', () => {
+  const E = newLedgePose(); stepLedge(E, { at: V(), n: V(1, 0, 0), h: 1, T: 0.29 }, V(0.7, 0.4, 0), true, null, 0, DT); const sh = V(); ledgeHand(E, 1, sh); const by = d => ledgeHold(E, 1, sh.clone().add(V(d, 0, 0)), DT); for (const d of [0.9, 0.7, 0.64, 0.5, 0.6]) { by(d); assert.ok(!E.off[1], d + ' m'); } by(LEDGE.arm + 0.02); assert.ok(E.off[1]);
+});
