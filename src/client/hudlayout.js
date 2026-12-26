@@ -5,13 +5,13 @@
 export const PANELS = ['left', 'compass', 'gatehud', 'mapbox', 'killfeed', 'suit', 'rounds', 'orders', 'wstrip', 'feed'];
 export const SIZE = { min: 0.6, max: 1.8, step: 0.1 };
 // the ready ones. standard: the owner's own arrangement (2026-12-16): the map large low on the left, the rounds in the corner low on the right, the compass, the score and the weapons where style.css has them,
-// and no objective, suit, hits or orders panel (the orders show while one is given: main.js updateOrdersFold). corners: every panel in its corner, as style.css has them. cockpit: the map and the suit low on
+// and no objective, suit, hits or orders panel (the orders show while one is given, over the rounds: main.js updateOrdersFold). corners: every panel in its corner, as style.css has them. cockpit: the map and the suit low on
 // the left, where a driver's dials are, and the top left clear. bare: the compass, the clock, a small map and the rounds
 export const PRESETS = {
-  standard: { left: { off: 1 }, suit: { off: 1 }, killfeed: { off: 1 }, orders: { off: 1 }, mapbox: { ax: 0, ay: 1, x: 16, y: -12, s: 1.2 }, rounds: { ax: 1, ay: 1, x: -2, y: -2, s: 1 } },
+  standard: { left: { off: 1 }, suit: { off: 1 }, killfeed: { off: 1 }, orders: { off: 1, ax: 1, ay: 1, x: -12, y: -104, s: 1 }, mapbox: { ax: 0, ay: 1, x: 16, y: -12, s: 1.2 }, rounds: { ax: 1, ay: 1, x: -2, y: -2, s: 1 } },
   corners: {},
   cockpit: { mapbox: { ax: 0, ay: 1, x: 14, y: -12, s: 1.1 }, suit: { ax: 0, ay: 1, x: 250, y: -12, s: 1 }, killfeed: { ax: 1, ay: 0, x: -14, y: 70, s: 1 }, rounds: { ax: 1, ay: 1, x: -14, y: -12, s: 1.2 }, orders: { ax: 1, ay: 1, x: -14, y: -150, s: 1 } },
-  bare: { left: { off: 1 }, suit: { off: 1 }, killfeed: { off: 1 }, orders: { off: 1 }, feed: { off: 1 }, mapbox: { ax: 1, ay: 0, x: -14, y: 12, s: 0.8 } },
+  bare: { left: { off: 1 }, suit: { off: 1 }, killfeed: { off: 1 }, orders: { off: 1, ax: 1, ay: 1, x: -12, y: -104, s: 1 }, feed: { off: 1 }, mapbox: { ax: 1, ay: 0, x: -14, y: 12, s: 0.8 } },
 };
 export const PRESET_IDS = Object.keys(PRESETS);
 const num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d, third = v => v === 0 || v === 0.5 || v === 1 ? v : null;
@@ -28,8 +28,7 @@ export function cleanLayout(v) {
 }
 // left: a left-hander's. His gun and sword come up from the low left, where a right-hander's map stands, so what a ready layout hangs along the foot of the screen changes sides with them. An arrangement of his own stays where he put it
 let leftSide = false;
-// (the orders have no place of their own in standard, and stand low on the right, where the map has gone: over the rounds, then)
-const across = P => { const out = Object.fromEntries(Object.entries(P).map(([id, p]) => [id, p.ay === 1 && p.ax !== 0.5 ? { ...p, ax: 1 - p.ax, x: -p.x || 0 } : p])), o = out.orders, m = out.mapbox; if (o && o.ax == null && m && m.ax === 1 && m.ay === 1) out.orders = { ...o, ax: 0, ay: 1, x: 12, y: -104, s: 1 }; return out; };
+const across = P => Object.fromEntries(Object.entries(P).map(([id, p]) => [id, p.ay === 1 && p.ax !== 0.5 ? { ...p, ax: 1 - p.ax, x: -p.x || 0 } : p]));
 export const placesOf = (v, left = leftSide) => { const l = cleanLayout(v); return l.own || (left ? across(PRESETS[l.preset]) : PRESETS[l.preset]); };
 // a panel seen at r ({ left, top, width, height }, px) in a window W by H, hung from the point nearest its middle, and kept on the screen
 export function placeAt(r, W, H, s = 1) {

@@ -17,6 +17,7 @@ test('a press does the command whose moment it is, else the other', () => {
 });
 test('a key given to a second command keeps the first when they can share, and moves it when they contradict', () => {
   resetKeys(); assert.deepEqual(rebind('use', 'KeyR'), []); assert.deepEqual(actionsOn('KeyR').sort(), ['reload', 'replay', 'throw', 'use']); assert.deepEqual(rebind('back', 'KeyW'), ['forward']); assert.equal(KEY.forward, 'KeyS'); assert.equal(KEY.back, 'KeyW');
+  assert.deepEqual(rebind('reload', 'KeyG').sort(), ['nade', 'throw']); assert.deepEqual([KEY.reload, KEY.nade, KEY.throw], ['KeyG', 'KeyR', 'KeyG'], 'two keys of a fight change places, and the throw goes with the reload'); resetKeys(); rebind('use', 'KeyR');
   assert.deepEqual(rebind('nade', 'KeyR').sort(), ['reload', 'throw']); assert.deepEqual(actionsOn('KeyR').sort(), ['nade', 'replay', 'use']); assert.equal(KEY.reload, 'KeyG');
   assert.ok(SHORT.every(id => KEY[id]), 'nothing of the fight is left with no key'); for (const id of ALL) for (const o of actionsOn(KEY[id])) assert.ok(!clash(id, o), id + ' ' + o); resetKeys();
 });

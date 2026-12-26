@@ -88,5 +88,5 @@ test('which ready keyboard is on: one without a mouse before the left-hander\'s,
   for (const [s, r] of [[{}, null], [{ lefty: 1 }, null], [{ mouseLeft: 1, lefty: 0 }, null], [{ lefty: 1, mouseLeft: 1 }, LEFT_MOUSE], [{ lefty: 1, mouseLeft: 1, noMouse: 'arrows' }, 'arrows'], [{ noMouse: 'toString' }, null], [{ noMouse: LEFT_MOUSE }, null]]) assert.equal(readyFor(s), r, JSON.stringify(s));
 });
 test('the hints and the key card name the keys under his right hand, and an order by the orders\' key and its number', () => stored(() => {
-  playKeys(LEFT_MOUSE); const card = keyCard({}); for (const c of ['I', 'J', 'K', 'L', 'LMB']) assert.ok(card.includes('<kbd>' + c + '</kbd>'), c); assert.ok(!/<kbd>[WASD]<\/kbd>/.test(card)); assert.equal(say(WORDS.brief.tips.command, {}, 'key').match(/press ([^:]*):/)[1], '. 2');
+  playKeys(LEFT_MOUSE); const card = keyCard({}); for (const c of ['I', 'J', 'K', 'L', 'LMB']) assert.ok(card.includes('<kbd>' + c + '</kbd>'), c); assert.ok(!/<kbd>[WASD]<\/kbd>/.test(card)); assert.equal(say(WORDS.brief.tips.command, {}, 'key').match(/press ([^:]*):/)[1], 'Period 2');
 }));

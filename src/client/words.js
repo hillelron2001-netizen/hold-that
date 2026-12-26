@@ -250,7 +250,7 @@ export const WORDS = {
   pause: {
     // a watcher pauses nothing, so their menu's heading says what they are doing and has no small line above it. Whoever is
     // in a room on a server, seated or watching, reads Leave room on the button that takes them out of it; alone it is Main menu
-    eyebrow: 'Hold position', eyebrowWatching: '', heading: 'Paused', headingWatching: 'Watching', resume: 'Resume', settings: 'Settings', replay: 'Watch the last strike', help: 'Help', leave: 'Main menu', leaveRoom: 'Leave room',
+    eyebrow: 'Hold position', eyebrowWatching: '', heading: 'Paused', headingWatching: 'Watching', resume: 'Resume', settings: 'Settings', replay: 'Last strike', help: 'Help', leave: 'Main menu', leaveRoom: 'Leave room',
     watching: { key: `The battle goes on. ${FIXED.pause} to go back.`, pad: `The battle goes on. ${FIXED.pause} to go back.`, touch: 'The battle goes on. Tap outside to go back.' },
     online: 'The battle goes on. You hold still.',
     alone: 'The battle waits for you.',

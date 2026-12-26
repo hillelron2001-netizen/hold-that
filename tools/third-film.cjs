@@ -43,7 +43,7 @@ const TAKES = [
 ].filter(t => only.length ? only.includes(t.name) : !t.ask);
 async function take(browser, T) {
   const dir = path.join(out, 'frames', T.name); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, ...(H > W ? { hasTouch: true, isMobile: true } : {}) }); await ctx.addInitScript(s => localStorage.setItem('hold-that.settings', JSON.stringify(s)), { sfx: 0, music: 0, musicOn: 0, third: 1, hints: 0, diff: 1, ...T.save });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, ...(H > W ? { hasTouch: true, isMobile: true } : {}) }); await ctx.addInitScript(s => { localStorage.setItem('hold-that.settings', JSON.stringify(s)); localStorage.setItem('hold-that.keys', '{"view":"Comma"}'); localStorage.setItem('hold-that.keysV', '5'); }, { sfx: 0, music: 0, musicOn: 0, third: 1, hints: 0, diff: 1, ...T.save });
   const p = await ctx.newPage(); p.setDefaultTimeout(120000); const errors = []; p.on('pageerror', e => errors.push(e.message)); await p.clock.install(); await p.goto(url); await p.waitForFunction(() => window.__holdthat && __holdthat.state.mode === 'title', null, { polling: 250 });
   await p.addStyleTag({ content: hud ? '#lockhint, #clickhint, #turnhint { display: none !important; }' : 'body > :not(#c):not(#cross) { visibility: hidden !important; }' });
   await p.evaluate(([world, set, go, fps]) => { const b = __holdthat, V = b.THREE.Vector3; b.GFX.auto = false; b.applyQuality(b.QUALITY.length - 1, 'film'); b.setManual(true); if (!world.gravity) delete world.gravity;

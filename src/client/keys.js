@@ -77,8 +77,10 @@ export const actionOf = code => { if (!code) return null; for (const id in KEY) 
 // bind a key. What is on it already stays, if the two can share it; one that contradicts the new one takes the key the new one left, or a free one, so nothing is ever left with no key.
 // False: a browser's key (BROWSER_KEYS), refused. Else the actions that had to move
 export function rebind(id, code) {
-  if (BROWSER_KEYS.includes(code)) return false; const old = KEY[id], moved = actionsOn(code).filter(o => clash(o, id)); KEY[id] = code;
-  for (const m of moved) { KEY[m] = null; KEY[m] = old && old !== code && !actionsOn(old).some(o => clash(o, m)) ? old : SPARE.find(c => !actionsOn(c).length) || old; } save(); return moved;
+  if (BROWSER_KEYS.includes(code)) return false; const old = KEY[id], left = old !== code ? old : null, moved = actionsOn(code).filter(o => clash(o, id)), spare = () => SPARE.find(c => !actionsOn(c).length), fits = (o, c) => c && !actionsOn(c).some(x => clash(x, o)); KEY[id] = code;
+  // (an action of a fight has the key that was left even if one from More keys is in its way there: that one goes to the new key, or a free one)
+  const way = left ? actionsOn(left).filter(o => !SHORT.includes(o) && moved.some(m => SHORT.includes(m) && clash(o, m))) : []; for (const o of [...moved, ...way]) KEY[o] = null;
+  for (const m of moved) KEY[m] = fits(m, left) ? left : spare() || old; for (const o of way) KEY[o] = fits(o, code) ? code : spare() || old; save(); return [...moved, ...way];
 }
 // the keys and the controller's buttons of a setup brought from elsewhere (combos.js readSetup)
 export function takeKeys(keys, v = KEYS_V) { Object.assign(KEY, settleKeys(Object.fromEntries(Object.entries(keys).filter(([id]) => Object.hasOwn(DEFAULTS, id))), v)); save(); }
@@ -135,7 +137,7 @@ export function keyName(code) {
   if (code.startsWith('Numpad')) { const k = code.slice(6); return 'Num ' + ({ Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: '.' }[k] || k); }
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
-  return ({ ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: 'Alt', AltRight: 'R Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '~', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', CapsLock: 'Caps', PageUp: 'PgUp', PageDown: 'PgDn', Insert: 'Ins', Delete: 'Del' })[code] || code;
+  return ({ ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: 'Alt', AltRight: 'R Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Semicolon: ';', Quote: "'", Comma: 'Comma', Period: 'Period', Slash: '/', Backquote: '~', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', CapsLock: 'Caps', PageUp: 'PgUp', PageDown: 'PgDn', Insert: 'Ins', Delete: 'Del' })[code] || code;
 }
 // the pad's buttons, and whether a pad was the last thing touched: while it was, the same words name those instead
 // noMouse: the keys do what the mouse did, and the words name them

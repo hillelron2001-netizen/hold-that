@@ -36,7 +36,7 @@ const codeOf = k => Array.isArray(k) ? k[0] : k;
 export const DRAWN = new Set([...MAIN, ...SIDE].flatMap(r => r.filter(k => typeof k !== 'number').map(codeOf)));
 // what no action may go on: Esc is the way out, the others are the browser's own
 export const FIXED_KEYS = ['Escape', ...BROWSER_KEYS];
-const NAMES = { Escape: 'Esc', ContextMenu: 'Menu', MetaLeft: 'Win', MetaRight: 'Win', ControlRight: 'Ctrl', AltRight: 'Alt', ShiftRight: 'Shift' };
+const NAMES = { Comma: ',', Period: '.', Escape: 'Esc', ContextMenu: 'Menu', MetaLeft: 'Win', MetaRight: 'Win', ControlRight: 'Ctrl', AltRight: 'Alt', ShiftRight: 'Shift' };
 export const capName = (code, keyName) => NAMES[code] || keyName(code);
 function cap(k, S) {
   if (typeof k === 'number') return '<i class="gap" style="--w:' + k + '"></i>';
