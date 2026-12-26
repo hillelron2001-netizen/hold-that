@@ -29,6 +29,9 @@ test('pulled up a wall by a rope he faces it and runs up it, a foot to each side
   S.vel.set(0, 0, 0); for (let i = 0; i < 60; i++) { const f = frame(B, flowMode(S, row, B.F, 3000 + i * 16, 0), S.vel, B.F.wn); if (i > 45) for (const a of f.ankles) assert.ok(Math.abs(a.dot(n) + f.gap - FLOW.run.sole) < 0.08); }
   assert.equal(flowMode({ ...S, vel: V(0, -9, 0) }, row, newFlow(), 9000, null), null, 'with no rope he only falls past it');
 });
+test('on a rope a left-hander has the other leg ahead, as a right-hander in a mirror', () => {
+  for (const row of [MOVES.weight, MOVES.swing]) { const ahead = [false, true].map(lefty => { const B = body(), S = { fr: {}, contact: null, lefty, vel: V(0, 0, -10) }; let f; for (let i = 0; i < 60; i++) f = frame(B, flowMode(S, row, B.F, 1000 + i * 16, 0), S.vel, null, V(0, 1, 0)); return f.ankles[1].z - f.ankles[0].z; }); assert.ok(Math.abs(ahead[0]) > 0.05 && Math.abs(ahead[0] + ahead[1]) < 0.02, ahead.join()); }
+});
 test('from flight into a run, a kick, a swing and out again, neither the feet nor the trunk jump between two frames', () => {
   const B = body(), n = V(1, 0, 0), rope = V(0.35, 0.8, -0.45).normalize(); B.F.wallN = n.clone(); let was = null, feet = 0, turn = 0;
   const go = (N, mode, vel, r) => { for (let i = 0; i < N; i++) { const f = frame(B, mode, vel(i), n, r); const q = f ? f.q : FACE.clone(), a = B.r.feet.map(x => x.clone()); if (was) { feet = Math.max(feet, a[0].distanceTo(was.a[0]), a[1].distanceTo(was.a[1])); turn = Math.max(turn, q.angleTo(was.q)); } was = { a, q }; } };
