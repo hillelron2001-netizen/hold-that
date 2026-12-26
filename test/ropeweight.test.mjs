@@ -41,6 +41,15 @@ test('W eases the reel in and out over a fifth of a second, on a stick pushed mo
 test('W on a rope caught on the street lifts him off it, standing or running', () => {
   for (const run of [0, 45]) { const { w, s } = world(); put(s, X, 0, 110); for (let i = 0; i < 20 + run; i++) tick(w, { move: [0, i < 20 ? 0 : 1] }); for (let i = 0; i < 100; i++) tick(w, { line: 1, move: [0, 1] }); assert.ok(s.line && !s.contact && height(s) > 3, run + ': ' + height(s)); }
 });
+// standing in the street, a look at the left wall 30 m up that is d metres from his eye, and the rope sent there
+const street = d => { const { w, s } = world(), aim = [-7 / d, 30 / d, -Math.sqrt(d * d - 949) / d]; put(s, X, 0, 100); for (let i = 0; i < 20; i++) tick(w); tick(w, { aim, line: 1 }); return { w, s, l: s.line, cmd: { aim, line: 1 } }; };
+test('a rope thrown standing in the street at anything in its reach, a late press too, is still there a second later, and W lifts him by it', () => {
+  for (const d of [42, 46, 50, 55, 59.9, 62.9]) { const { w, s, l, cmd } = street(d); assert.ok(l && l.r > d - 1, d + ' caught'); for (let i = 0; i < 60; i++) tick(w, cmd); assert.ok(s.line === l && s.contact, d + ' held'); let top = 0; for (let i = 0; i < 240 && top < 3; i++) { tick(w, { ...cmd, move: [0, 1] }); top = height(s); } assert.ok(s.line === l && top >= 3, d + ': ' + top); }
+});
+test('a rope walked past its end is let go there, and S gives one out to about that length and holds him', () => {
+  { const { w, s, l, cmd } = street(50), far = () => s.pos.distanceTo(l.at); let end = 0; assert.ok(l); for (let i = 0; i < 300 && s.line; i++) { end = far(); tick(w, { ...cmd, move: [0, -1] }); } assert.ok(!s.line && end > 63 && end < 64, 'let go at ' + end); }
+  { const { w, s } = world(); put(s, -20, 60, 60); const l = rope(s, [0, 8, 0], 8); l.at.y = F + 135; s.pos.y = F + 85; l.r = 50; for (let i = 0; i < 300; i++) tick(w, { line: 1, move: [0, -1] }); assert.ok(s.line === l && l.r > 63 && l.r < 65, 'given out to ' + l.r); }
+});
 test('two ropes keep him under 45 m/s and never jerk him, wound in or not', () => {
   for (const v of [20, 30, 45]) for (const len of [15, 42]) for (const wide of [5, 15, 30]) for (const my of [0, 1]) { const { w, s } = world(), say = [v, len, wide, my].join(); put(s, -20, 95, 60, [0, -v / 2, -v * 0.866]); const far = Math.hypot(wide, 20, len); rope(s, [-wide, 20, -len], far); rope(s, [wide, 20, -len], far, -1);
     for (let i = 0; i < 240 && !s.contact; i++) { const was = s.vel.clone(); tick(w, { line: 2, move: [0, my] }); assert.ok(was.distanceTo(s.vel) < 4 && s.vel.length() < Math.max(v, 45) + 0.1, say + ' tick ' + i + ': ' + s.vel.length()); } }
