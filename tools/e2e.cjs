@@ -211,10 +211,10 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   check('Shift and WASD crawls along the surface and stays on it', crawl.moved > 1 && crawl.contact, crawl);
   // tuck, toon select, orders via keys (the semicolon was Turn upright once: it does nothing now)
   await page.keyboard.press('Semicolon'); const rOff = await B(page, () => __holdthat.P.levels);
-  await page.keyboard.press('KeyC'); await page.keyboard.press('Digit7'); await page.keyboard.press('KeyV'); await B(page, () => __holdthat.step(50));
+  await page.keyboard.press('KeyC'); await page.keyboard.press('Digit8'); await page.keyboard.press('KeyV'); await B(page, () => __holdthat.step(50));
   const keysR = await B(page, () => { const b = __holdthat; return { tucked: b.player.tucked, levels: b.P.levels, selected: b.P.selected, order3: b.world.armies[0].orders[2].kind, orders: b.pilot.stats.orders }; });
-  await page.keyboard.press('Digit0'); const allSel = await B(page, () => __holdthat.P.selected);
-  check('C tucks, the semicolon does nothing, 7 selects squad 3 (the squads are on 5 to 9), V orders it to the gate, and 0 selects every squad again', rOff === keysR.levels && keysR.tucked && keysR.selected === 2 && keysR.order3 === 'gate' && keysR.orders === 1 && allSel === 'all', { ...keysR, allSel });
+  await page.keyboard.press('Minus'); const allSel = await B(page, () => __holdthat.P.selected);
+  check('C tucks, the semicolon does nothing, 8 selects squad 3 (the squads are on 6 to 0), V orders it to the gate, and the minus key selects every squad again', rOff === keysR.levels && keysR.tucked && keysR.selected === 2 && keysR.order3 === 'gate' && keysR.orders === 1 && allSel === 'all', { ...keysR, allSel });
   // C twice, quickly: the room's up is your up again, you look where you looked, and your knees are as they were. The wheel: the next weapon and back. Paused, your own body is still not drawn round your eyes
   const tilted = await B(page, () => { const b = __holdthat, { Quaternion: Q, Vector3: V } = b.THREE, look = () => new V(0, 0, -1).applyAxisAngle(new V(1, 0, 0), b.P.pitch).applyQuaternion(b.P.bodyQ), s = b.player, q0 = b.P.bodyQ.clone(), p0 = b.P.pitch;
     s.contact = null; s.grab = false; s.crawl = null; b.step(1); b.P.bodyQ.setFromAxisAngle(new V(0.3, 1, 0.2).normalize(), 0.7).multiply(new Q().setFromAxisAngle(new V(0, 0, 1), 2.4)); b.P.pitch = 0.3; const was = look(); window.__R = { q0, p0, was, look, n: b.P.levels, knees: b.P.tucked }; return new V(0, 1, 0).applyQuaternion(b.P.bodyQ).y; });

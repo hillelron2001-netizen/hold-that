@@ -952,7 +952,7 @@ export const vmGun = new THREE.Group(); vmGun.name = 'vmGun'; // (by name: the b
 export const vmLamp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.4, 2.0) }));
 // what the right glove holds, all on vmGun (main.js moves it): the flash gun (vmFlash), the M24 (vmRifle) or a grenade (vmNade). updateViewModel shows the one in hand
 const vmCounter = []; // the rifle's counter, out of the sight's way while you aim
-const vmFlash = new THREE.Group(), vmRifle = new THREE.Group(), vmNade = new THREE.Group(), vmBolt = new THREE.Group(), vmPistol = new THREE.Group(); // (vmPistol: the handgun, a proof of concept: no counter, no magazine of its own)
+const vmFlash = new THREE.Group(), vmRifle = new THREE.Group(), vmNade = new THREE.Group(), vmBolt = new THREE.Group(), vmPistol = new THREE.Group(); // (vmPistol: the handgun: no counter, no magazine of its own)
 let vmNadeOne = null; // (the one grenade in the fist, without the clip: what a loose grenade is drawn as)
 /* magazines: a dark box with a lit window down each side that shows how many rounds are in it, as high as it is full; amber when few are left, a dull red edge when none are. MAG: for each firearm its width,
    length (down out of the weapon) and depth (m), where it goes in (the weapon's own frame) and how far it leans forward. One is in the weapon in your hands, one more (vmMagHand) is the one your hand carries

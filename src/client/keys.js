@@ -9,10 +9,10 @@ export const ACTIONS = [
     ['lineL', 'Rope, left hand (hold)', 'KeyQ'], ['lineR', 'Rope, right hand (hold)', 'KeyE'],
     ['stow', 'Hands: weapon on its clip, both hands free, and the two mouse buttons are your two ropes. Again takes it out', 'KeyY']]],
   ['Weapons', [['use', 'Use: your weapons back at your crate, or the machine gun within reach', 'KeyF'],
-    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the knife, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'],
+    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the knife, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'], ['slot5', 'Weapon 5: the handgun, where you carry one', 'Digit5'],
     ['reload', 'Reload: a tap puts your fullest spare magazine in, a second tap drops the old one (faster), held on it tops your magazines up', 'KeyR'], ['last', 'Last weapon: the one you held before this one', 'Tab'], ['nade', 'Throw a grenade, without changing weapons', 'KeyG'], ['lay', 'Lay a mine on the surface you touch (a battle with mines)', 'KeyU'], ['detonate', 'Set off every mine you laid, wherever you are', 'KeyI'], ['throw', 'Throw the blade', 'KeyT']]],
   ['Orders', [['follow', 'Follow me', 'KeyZ'], ['hold', 'Hold that star', 'KeyX'], ['gate', 'Rush the gate', 'KeyV'], ['spread', 'Spread out', 'KeyB'], ['lock', 'Lock on me: fly as one block', 'KeyL'], ['talk', 'Hold, say an order, let go (Voice orders, in Settings)', 'KeyK'],
-    ['squad1', 'Your orders go to squad 1', 'Digit5'], ['squad2', 'Your orders go to squad 2', 'Digit6'], ['squad3', 'Your orders go to squad 3', 'Digit7'], ['squad4', 'Your orders go to squad 4', 'Digit8'], ['squad5', 'Your orders go to squad 5', 'Digit9'], ['squadAll', 'Your orders go to every squad', 'Digit0']]],
+    ['squad1', 'Your orders go to squad 1', 'Digit6'], ['squad2', 'Your orders go to squad 2', 'Digit7'], ['squad3', 'Your orders go to squad 3', 'Digit8'], ['squad4', 'Your orders go to squad 4', 'Digit9'], ['squad5', 'Your orders go to squad 5', 'Digit0'], ['squadAll', 'Your orders go to every squad', 'Minus']]],
   ['View', [['replay', 'Replay: your last strike, or the last one on you. Again, or any key, goes back to the fight', 'KeyN'], ['view', 'Third person: see yourself from behind. Again for your own eyes', 'Comma'],
     ['watch', 'The watch, once it is on in Settings: a tap opens it, held you talk to it', 'F4'],
     ['ghost', 'Ghost: out of your body once you are out of the fight, and out of any body you entered; on the title, into the battle behind it', 'KeyO'],
@@ -20,7 +20,7 @@ export const ACTIONS = [
 ];
 // what the real swing adds (an experiment): listed and bindable only where the swing is on
 // the weapons by number, in the order of the rules' SLOTS (the command's `slot` is the place, from 1), and the squads your orders go to, the last of them every squad
-export const SLOT_ACTIONS = ['slot1', 'slot2', 'slot3', 'slot4'];
+export const SLOT_ACTIONS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
 export const SQUAD_ACTIONS = ['squad1', 'squad2', 'squad3', 'squad4', 'squad5', 'squadAll'];
 // Hold to speak an order: listed and bindable only with Voice orders on
 export const VOICE_ACTIONS = ['talk'];
@@ -35,7 +35,9 @@ const SPARE = ['BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Pe
    so it goes to its new key and Tab is the last weapon's. Everything else in it stays as saved, and a new action whose key is taken by one of those gets a free one */
 // 3: the grenade is on G and Rush the gate on V. Both on their old keys were never moved, so they swap; anything else stays as saved
 // 4: Reload is on R, where Turn upright was; that one is gone since, so R is free in any map saved before
-export const KEYS_V = 4;
+// 5: the handgun is weapon 5, on 5, and the squads moved up one: 6 to 0, and the minus key for all of them. A squad still on the key it came with was never moved, so it moves too; told by the map having no slot5, so a setup brought as a code is read the same way
+export const KEYS_V = 5;
+const SQUADS_WERE = { squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0' };
 // Ctrl, Alt and the system key are the browser's: held with a move key they are its shortcuts, which a page cannot stop (Ctrl+W closes the tab,
 // Ctrl+S and Ctrl+D open a dialog that takes the mouse, Alt alone goes to the browser's menu). None of them can be an action's key, and a saved map that has one gets its default back
 export const BROWSER_KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
@@ -43,6 +45,7 @@ export const BROWSER_KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight
 const isKey = code => typeof code === 'string' && /^[A-Za-z0-9]{1,32}$/.test(code);
 export function settleKeys(saved, v = KEYS_V) {
   const kept = { ...saved }; if (v < 2 && kept.map === 'Tab') delete kept.map; if (v < 3 && (kept.nade ?? 'KeyV') === 'KeyV' && (kept.gate ?? 'KeyG') === 'KeyG' && !Object.keys(kept).some(id => id !== 'nade' && id in DEFAULTS && kept[id] === 'KeyV')) { delete kept.nade; delete kept.gate; }  
+  if (!('slot5' in kept)) for (const id in SQUADS_WERE) if (kept[id] === SQUADS_WERE[id]) delete kept[id];
   for (const id in kept) if (!(id in DEFAULTS) || !isKey(kept[id]) || BROWSER_KEYS.includes(kept[id])) delete kept[id];
   const out = { ...kept }, used = new Set(Object.values(kept));
   for (const id in DEFAULTS) if (!(id in kept)) { const code = !used.has(DEFAULTS[id]) ? DEFAULTS[id] : SPARE.find(c => !used.has(c)); out[id] = code; used.add(code); }

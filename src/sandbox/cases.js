@@ -4,7 +4,7 @@
 // A change adds or rewrites the cases that show it; a case nobody needs any more is deleted.
 const S = 60;
 const every = (from, step, until, ops) => { const o = {}; for (let t = from, k = 0; t <= until; t += step, k++) o[t] = ops(k); return o; };
-const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
+const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
 // a sword duel: he has a sword and nothing else, you have every weapon, the sword in your hand, so the wheel and the number keys work as they do in the game
 const duel = (id, title, look, map, more = {}) => fight(id, title, look, { battle: 'duel', map, arms: 'blades', diff: 1, ...more }, S, { [S]: [{ op: 'set', id: 0, own: 'all', hand: 'blade' }] });
 const END = 10 * 60 * S; // a staged moment repeats for ten minutes
@@ -13,7 +13,7 @@ const END = 10 * 60 * S; // a staged moment repeats for ten minutes
 // their places, so the same thing can be tried over and over. men(k): what the k-th round sets; first: ops of the first round alone; again: of every later one
 // (room: the moments of one room stand together on the remote, under its name; `name` is what it calls each)
 const white = (id, name, look, { room = 'White room', arms = 'all', map = 'dojo', n = 3, secs = 6, first = [], again = [], men, guns }) => { const foes = Array.from({ length: n }, (_, i) => TEAM + i);
-  const title = room + ': ' + name.toLowerCase(); return { id, title, name, room, look, scene: { id: 'case-' + id, title, world: { battle: 'tdm', map, team: TEAM, seats: [0], seed: 11, crouch: true, freeHands: true, arms, botRespawn: 10, lines: 'endless', sandbox: true, ...(guns ? { guns } : {}) }, tick: S, log: [],
+  const title = room + ': ' + name.toLowerCase(); return { id, title, name, room, look, scene: { id: 'case-' + id, title, world: { battle: 'tdm', map, team: TEAM, seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, arms, botRespawn: 10, lines: 'endless', sandbox: true, ...(guns ? { guns } : {}) }, tick: S, log: [],
     ops: every(S, secs * S, END, k => [...(k ? [] : [{ op: 'clear', keep: [0, ...foes] }, { op: 'endless' }, ...first]), ...men(k, foes).map((m, i) => ({ op: 'set', id: foes[i], whole: true, puppet: true, vel: [0, 0, 0], spin: [0, 0, 0], face: [0, 0, 1], ...m })), ...(k ? again : [])]) } }; };
 const TEAM = 4, you = (at, more = {}) => ({ op: 'set', id: 0, at, face: [0, 0, -1], ...more });
 
@@ -25,13 +25,13 @@ export const CASES = [
   // the city (2026-12-25): nobody in it but you, ropes without end
   city('city-swing', 'The city: swing', 'Hold E, then Q, then E: a rope from each hand down the street. A rope sent into open air finds a wall by itself.', { at: [22, -44, 138], vel: [0, 4, -20] }),
   city('city-climb', 'The city: climb', 'Walk to the tower in front of you and climb it: hold Shift and W. The wall becomes your floor. C twice levels your view.', { at: [45, -78.93, 66], vel: [0, 0, 0] }),
-  // the handgun, a proof of concept (2026-12-24): one hand, quick, wide at range, twelve rounds. The men only float there
+  // the handgun (2026-12-24): quick, three rounds a pull, wide at range. The men only float there
   white('handgun', 'Handgun', 'A burst of three a click. Hold Shift: your other hand steadies it. Hold the right button: its sight. Tap R: a new clip.', { room: 'Handgun', arms: 'sidearm', secs: 8, first: [{ op: 'kit', arms: 'sidearm', mags: 2 }, you([0, 0, 9], { hand: 'pistol', vel: [0, 0, 0] })], men: float }),
   white('handgun-bots', 'Handgun on the others', 'Three men with handguns who only float there: look at how they hold it, out in front in both hands.', { room: 'Handgun', arms: 'sidearm', secs: 8, first: [you([0, 0, 5], { hand: 'blade', vel: [0, 0, 0] })], men: () => [{ at: [0, 0, 1], face: [0, 0, 1] }, { at: [-2, 0, 0], face: [1, 0, 0] }, { at: [2, 0.5, 0], face: [0, 0, -1] }] }),
   // the new suit (2026-12-23): its body, the sword on its back, and one thing for each of Grab, Use and the three mouse buttons
   suit('suit-kick', 'Kick', 'Press the middle mouse button: one foot. Hold it a moment: both feet, harder. A new man is in front of you every 5 seconds.', { n: 1, secs: 5, first: [you([0, 0, 8], { hand: 'gun', vel: [0, 0, 0] })],
     again: [{ op: 'set', id: 0, at: [0, 0, 8], vel: [0, 0, 0], spin: [0, 0, 0] }], men: () => [{ at: [0, 0, 6.6] }] }),
-  suit('suit-swap', 'Change weapons', 'Turn the wheel, or press 1 to 4. The sword comes from your back, the guns from your pack. The comma key shows you from behind.', { secs: 8, first: [you([0, 0, 9], { hand: 'gun', vel: [0, 0, 0] })], men: float }),
+  suit('suit-swap', 'Change weapons', 'Turn the wheel, or press 1 to 5. The sword comes from your back, the handgun from your hip. The comma key shows you from behind.', { secs: 8, first: [you([0, 0, 9], { hand: 'gun', vel: [0, 0, 0] })], men: float }),
   suit('suit-hands', 'Free hands', 'Press Y to put your weapon away. Then hold the left or the right button: a rope from that hand. C twice levels your view.', { map: 'sphere', n: 1, secs: 20, first: [you([0, 0, 9], { hand: 'gun', vel: [0, 0, 0] })], men: () => [{ at: [0, 0, -12] }] }),
   suit('suit-grab', 'Grab with the sword out', 'He is close enough to touch: hold Shift and your free hand takes him. Space throws him.', { n: 1, secs: 8, first: [you([0, 0, 8], { hand: 'blade', vel: [0, 0, 0] })],
     again: [{ op: 'set', id: 0, at: [0, 0, 8], vel: [0, 0, 0], spin: [0, 0, 0] }], men: () => [{ at: [0, 0, 6.7] }] }),

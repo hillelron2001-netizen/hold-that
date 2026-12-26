@@ -337,10 +337,11 @@ export const KICK = { windup: [0.2, 0.42], reach: [1.6, 1.75], speed: [8, 14], s
 // The M24 (weapons.js, combat.js): a bolt-action rifle whose beam passes through frozen suits and locks whole the first live one it meets, wherever it lands.
 // cd: seconds between shots. Its spread, in degrees: braced (holding a surface, on frozen legs, or holding a body) it is `braced`; otherwise loose + perSpeed for each m/s + perSpin for each rad/s of tumble;
 // stagger: more, either way, for a moment after a kick. recoil: m/s back along the shot for a shooter holding nothing
-// The handgun (weapons.js), a proof of concept: a pull of the trigger is a burst. burst: the rounds in it; gap: seconds from one to the next; cd: seconds from one pull to the next, so held it throws
+// The handgun (weapons.js): a pull of the trigger is a burst. burst: the rounds in it; gap: seconds from one to the next; cd: seconds from one pull to the next, so held it throws
 // 10 rounds a second to the flash gun's 4.5, the three of a burst within a twentieth of a second. spread: times a flash gun's for the first round; climb: that much more for each round after it, so the burst opens as it goes and it is a weapon for close in
 // hold: braced (brace.js: Grab in free flight, the other hand on its magazine) the burst climbs that much less, on top of the brace's own steadier first round (BRACE.spread)
-export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7 };
+// far: metres past which a bot with one holds its fire and comes closer; stand: how far from an enemy it likes its star, nearer than a rifle's (goals.js HUNT.stand). In a world made with `handgun` only
+export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, far: 35, stand: 12 };
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
 // The brace, a draft (brace.js; a world made with `brace`, off everywhere unless chosen): in free flight with nothing in reach, holding Grab brings the other hand to what is in the hands.
 // settle: seconds it takes to take hold (everything below grows from nothing to its full size over it: bracing late is no better than not bracing), release: seconds after letting go before a hand can close on a body.

@@ -8,8 +8,8 @@ if (['8790', '5174'].includes(new URL(url).port)) { console.error('refused: that
 const [W, H] = arg('--size', '1280x720').split('x').map(Number), FPS = +arg('--fps', 60), only = arg('--only', '').split(',').filter(Boolean), jobs = +arg('--jobs', 2), hud = arg('--hud', '1') !== '0';
 /* a take: name, world (the sandbox's), secs, keys [second, key, for how long], set (in the page, once: b the debug hook, V a vector, me, foe, h helpers) and go (in the page, before every frame: t seconds). h.at(point, rate): the mouse
    turns the crosshair toward a point at up to so many radians a second; h.dir(v, rate): toward a direction; h.star(n): the nth biggest star; h.put(soldier, [x, y, z], [velocity]) */
-const duel = (map, more) => ({ battle: 'duel', map, arms: 'all', grenades: true, ammo: 5, crouch: true, freeHands: true, seats: [0], sandbox: true, ...more });
-const city = { battle: 'duel', map: 'city', crouch: true, freeHands: true, lines: 'endless', seats: [0], sandbox: true, gravity: 14 };
+const duel = (map, more) => ({ battle: 'duel', map, arms: 'all', grenades: true, ammo: 5, crouch: true, freeHands: true, handgun: true, seats: [0], sandbox: true, ...more });
+const city = { battle: 'duel', map: 'city', crouch: true, freeHands: true, handgun: true, lines: 'endless', seats: [0], sandbox: true, gravity: 14 };
 // down a street on ropes: the right hand and the left in turn, 0.9 s each and 0.2 s between, looking down the street and a little up; the room's rope finds the wall
 const SWUNG = Array.from({ length: 8 }, (_, i) => [0.5 + i * 1.1, i % 2 ? 'KeyQ' : 'KeyE', 0.9]);
 const SWING = ({ h, me, foe }) => { h.put(foe, [150, -70, 150]); h.put(me, [22, -44, 138], [0, 4, -20]); h.face([0, 0.3, -1]); }, SWINGS = ({ h, me, t }) => { h.dir([(22 - me.pos.x) * 0.02, t > 8.4 ? 0.1 : 0.55, -1], 2); };
