@@ -5,7 +5,7 @@
 // no more than GRAV.power over the speed along the rope. Two ropes add. The pull stalls where the turn is LINE.maxG, as the reel always has, and a taut rope breaks at GRAV.breakG.
 // Letting go changes nothing: you leave with the speed you have. Pulling burns the tank, and only footing fills it.
 import * as THREE from 'three';
-import { V3, GRAV, LINE, STEP, R, ABSORB, IMPACT_TIERS, sq } from './constants.js';
+import { V3, EYE, GRAV, LINE, STEP, R, ABSORB, IMPACT_TIERS, sq, ropeRangeOf } from './constants.js';
 import { W, emit } from './ctx.js';
 import { tether, anchored, crawlAxes, sweepEnv } from './physics.js';
 import { freezePart } from './combat.js';
@@ -66,8 +66,8 @@ export function ropePull(s, dt) {
 const _down = V3(0, -1, 0), onFeet = s => !!s.contact && !s.full && s.contact.n.y >= GRAV.footing;
 // the length from which the lowest point of the swing just clears what is under him. On something too low to clear it from, any
 const clearOf = (s, l, G) => { const most = anchorOf(l).y - s.pos.y + sweepEnv(s.pos, _down, R) - G.clear; return most < LINE.min ? Infinity : most; };
-// how long the free part of a rope may be: its range, less what lies round corners
-const rangeOf = l => { let far = LINE.range; if (l.wraps) for (const b of l.wraps) far -= b.span; return far; };
+// how long the free part of a rope may be: its range, less what lies round corners. A rope with some give (moves.js, rope.give) is as long as the longest throw there is (line.pickAnchor: the reach, a late press's grace, from the eye), or one thrown farther than its range would be let go as it catches
+const rangeOf = l => { let far = W.mv.rope.give ? ropeRangeOf(W) + LINE.grace + EYE : LINE.range; if (l.wraps) for (const b of l.wraps) far -= b.span; return far; };
 export function reelRope(s, l, dt, other) {
   _e.subVectors(s.pos, anchorOf(l)); const r = _e.length(); if (r < 1e-6) return; _e.divideScalar(r); const V = W.mv.rope.reel, o = fixedRope(l) ? null : l.body;
   _o.copy(s.vel); if (o) _o.sub(o.vel); const vr = _o.dot(_e); _t.copy(_o).addScaledVector(_e, -vr); const vt = _t.length(), ac = vt * vt / Math.max(r, 1);
