@@ -485,6 +485,7 @@ export const WORDS = {
       // legs hurt: no jump and no roll, a slower walk; the ropes still work
       hurtGround: { key: () => `Legs hurt · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `Legs hurt · ${kbd('lineR')} rope`, touch: () => `Legs hurt · ${kbd('lineL')} rope` },
       hurtAir: { key: () => `Legs hurt · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `Legs hurt · ${kbd('lineR')} rope`, touch: () => `Legs hurt · ${kbd('lineL')} rope` },
+      run: { key: () => `${kbdMove()} run · ${kbd('grab')} sprint · ${kbd('push')} jump · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `${kbdMove()} run · ${kbd('grab')} sprint · ${kbd('push')} jump · ${kbd('lineR')} rope`, touch: () => `${kbd('grab')} sprint · ${kbd('push')} jump` },
       ground: { key: () => `${kbd('push')} jump · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `${kbd('push')} jump · ${kbd('lineR')} rope`, touch: () => `${kbd('push')} jump · ${kbd('lineL')} rope` },
     },
     // the lessons (coach.js): the hint line's words the first time a moment needs one, until the player has done it
@@ -663,9 +664,10 @@ export const keyCard = (a = {}) => { const f = form(), has = { ...a, squadKeys: 
 // floor, a face that points up, is the ground, and anything else of the room is its edge
 export const gravSurfaceKey = (kind, star, ny) => kind === 'star' && star ? (star.part === 'trunk' && star.felled ? 'stump' : Object.hasOwn(WORDS.grav.surface, star.part) && star.part !== 'edge' ? star.part : 'block') : ny >= 0.7 ? 'ground' : 'edge';
 // which of the situations the pilot is in: one word for the hint line
-const gravState = (s, stunned) => stunned ? 'stun' : s.contact ? (s.crawl ? 'climb' : s.contact.n.y >= 0.7 ? 'stand' : s.grab ? 'hold' : 'lean') : s.line || s.line2 ? 'rope' : 'air';
+const gravState = (s, stunned, runs) => stunned ? 'stun' : s.contact ? (runs && s.contact.n.y >= 0.7 ? 'run' : s.crawl ? 'climb' : s.contact.n.y >= 0.7 ? 'stand' : s.grab ? 'hold' : 'lean') : s.line || s.line2 ? 'rope' : 'air';
 // the hint line
-export const gravHint = (s, stunned) => { const st = gravState(s, stunned), H = WORDS.grav.hints; return say(st === 'stun' ? H.stun : s.fr && s.fr.legs && st !== 'rope' ? (st === 'air' ? H.hurtAir : H.hurtGround) : st === 'rope' ? H.rope : st === 'air' ? H.air : st === 'stand' ? H.ground : st === 'lean' ? H.lean : H.hold, { gas: s.gas > 0 }); };
+// (runs: the room's moves have a run and a sprint, sim/moves.js)
+export const gravHint = (s, stunned, runs = false) => { const st = gravState(s, stunned, runs), H = WORDS.grav.hints; return say(st === 'stun' ? H.stun : s.fr && s.fr.legs && st !== 'rope' ? (st === 'air' ? H.hurtAir : H.hurtGround) : st === 'rope' ? H.rope : st === 'air' ? H.air : st === 'run' ? H.run : st === 'stand' ? H.ground : st === 'lean' ? H.lean : H.hold, { gas: s.gas > 0 }); };
 // the feed's line for a landing that put a suit down: where: the surface it hit (gravSurfaceKey), or null
 const capital = t => t && t[0].toUpperCase() + t.slice(1);
 export const tookDown = (where, who) => { const w = where && (WORDS.grav.tookDown[where] || capital(WORDS.grav.surface[where])); return w ? `${w} took ${who} down` : WORDS.grav.hitHard({ who }); };

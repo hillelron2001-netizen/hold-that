@@ -89,7 +89,7 @@ import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from '
 import { drawMap, nextRange, RANGES } from './tacmap.js';
 import { bearing, turned, placeMarks, SPAN, TICK } from './compass.js';
 import { pick as pickOf, parts as partsOf } from './keyshare.js';
-import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { makeComboPage } from './combopage.js';
+import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
 import { withGroups, isAway, sideOf, applyKeys, makeKeysEditor, ALWAYS, SHAPES as KEY_SHAPES, COLOURS as KEY_COLOURS, FACES as KEY_FACES, SOLID, SLOTS as KEY_SLOTS, PRESETS as KEY_PRESETS, lookOf, slotOf, cleanKeys, ownLayouts, layoutPick, cleanMine, presetOf, smallPic, keysNow } from './touchkeys.js';
 import { iconSvg, iconMask, BUTTON_ICONS } from './touchicons.js';
 import { makeMore } from './touchgroups.js';
@@ -136,7 +136,7 @@ const FLICK_BUF = flickBuffer(); // the look's last movements: a flick as the bl
 const P = { guardAt: [1, 0], dip: 0, bodyQ: new THREE.Quaternion(), pitch: 0, tucked: false, selected: 'all', dragLook: false, lookAcc: 0, crawled: 0, levels: 0,
   charge: null, pendingFire: false, pendingPush: null, pendingOrders: [], pendingTakeover: false, crawlTick: 0,
   lineAim: null, lineAim2: null, markS: null, bladeHold: null, pendingGuard: false, pendingSlash: false, fireWas: false, pendingThrow: false, slashT: 0, missAt: 0, throwT: 0, pendingStow: false, pendingUse: false, pendingSlot: 0, pendingLast: false, pendingNade: false, pendingSoft: false, pendingLay: false, pendingDet: false, nadeBack: null, atCrate: false, armsAt: null, pendingLine: 0, lineSide: 0, lineOffT: -9, markT: 0 };
-const FX = { fovKick: 0, shake: 0, shakeSeed: 0, knock: 0, speed: 0, wind: 0, pull: 0, pulled: false, pauseUntil: 0, holdUntil: 0, vmKickT: -1e9, vmPullT: -1e9 }; // pauseUntil: a hit-pause holds the camera still till then (performance.now); vmKickT, vmPullT: when your hands last kicked on a hit and pulled in for a rope // speed: degrees the view has widened with speed (the forest); wind, pull: what the wind and a rope's hum are at this frame
+const FX = { run: 0, fovKick: 0, shake: 0, shakeSeed: 0, knock: 0, speed: 0, wind: 0, pull: 0, pulled: false, pauseUntil: 0, holdUntil: 0, vmKickT: -1e9, vmPullT: -1e9 }; // pauseUntil: a hit-pause holds the camera still till then (performance.now); vmKickT, vmPullT: when your hands last kicked on a hit and pulled in for a rope // speed: degrees the view has widened with speed (the forest); wind, pull: what the wind and a rope's hum are at this frame
 const me = () => world && world.pilots[myPilot];
 const mySoldier = () => { const p = me(); return p ? p.soldier : null; };
 const ourArmy = () => (me() ? me().army : world.armies[0]);
@@ -300,7 +300,7 @@ function faceRoom() {
 // a new battle or a new life: the camera's shake, kick, sway, bob and bank from before are gone, and its idea of the last aim and speed is now's (else the first frame
 // measures the turn from the old battle's aim and the view swings for its first half second). The caller turns the body (P.bodyQ) and sets the pitch to 0 after this: CAM.aq follows it in frame()
 function freshView(s) {
-  FX.shake = FX.fovKick = FX.knock = 0; FX.holdUntil = FX.pauseUntil = 0; FX.vmKickT = FX.vmPullT = -1e9; P.dip = 0;
+  FX.shake = FX.fovKick = FX.knock = FX.run = 0; P.eyeY = P.eyeRoll = P.fell = 0; P.landT = 9; FX.holdUntil = FX.pauseUntil = 0; FX.vmKickT = FX.vmPullT = -1e9; P.dip = 0;
   CAM.sway.set(0, 0, 0); CAM.swayV.set(0, 0, 0); CAM.bank.x = CAM.bank.v = 0; CAM.bob.x = CAM.bob.v = 0; CAM.phase = 0; if (s) CAM.pv.copy(s.vel); else CAM.pv.set(0, 0, 0); CAM.fresh = true;
   GRIP_CAM.with = null; GRIP_CAM.k = 0; HELD_VIEW.by = -1;
 }
@@ -703,6 +703,10 @@ function wallCombo(n = 'wall') { const G = cleanKeys(SET.touchKeys).groups, r = 
 const wallAway = c => heldMoving(c) && (_v.set(c.move[0], 0, -c.move[1]).applyQuaternion(P.bodyQ).dot(WL.to) < -0.3);
 // pushing against a wall with the street under his soles (groundpose.js)
 const onFeetAtWall = s => atWall(s, world.gravity, () => { bind(world); return SIM_C.rayEnv(s.pos, DOWN); }), DOWN = V3(0, -1, 0);
+// a room whose row has a run and a person's jump (moves.js): Grab held is the sprint too, and Space is a jump on the press
+const runsHere = () => !!world && world.gravity > 0 && !!world.mv && !!world.mv.run, jumpsHere = s => !!world && world.gravity > 0 && !!world.mv && !!world.mv.jump && !!s && !wallHeld(s) && !s.hold;
+// the legs coil while Push is held, and a ring shows it: not where the press itself is the jump
+const coils = s => !!P.charge && !P.charge.air && !jumpsHere(s);
 const heldMoving = c => Math.hypot(c.move[0], c.move[1]) > 0.05;
 function buildCommand() {
   const c = emptyCommand(), s = mySoldier();
@@ -715,11 +719,11 @@ function buildCommand() {
     if (held(keys, 'forward')) my += 1; if (held(keys, 'back')) my -= 1; if (held(keys, 'right')) mx += 1; if (held(keys, 'left')) mx -= 1;
     my += -stickDir.y - pad.ly; mx += stickDir.x + pad.lx;
     c.move = [clamp(mx, -1, 1), clamp(my, -1, 1)];
-    const gk = (held(keys, 'grab') && !GU.used) || touchGrab || padGrab || comboOn.has('tGrab') || P.pendingGrab; c.grab = gk || !!(P.charge && s && s.contact); P.pendingGrab = false; if (WL.S.on) { if (!s || !isActive(s)) Object.assign(WL.S, newWall()); else { wallStep(WL.S, { steep: wallHeld(s), hand: wallHeld(s) && !!s.grab, away: wallAway(c), dt: STEP }); if (WL.S.on) c.grab = true; } } c.both = gk && !!s && swordOut(s); // (with the sword out Grab is the other hand on it too: twohand.js) (GU.used: the sandbox's Shift went to Use for this press)
+    const gk = (held(keys, 'grab') && !GU.used) || touchGrab || padGrab || comboOn.has('tGrab') || P.pendingGrab; c.grab = gk || !!(P.charge && !P.charge.air && s && s.contact); if (runsHere()) c.sprint = gk; /* (one key: the rules say which of the two counts, run.js) */ P.pendingGrab = false; if (WL.S.on) { if (!s || !isActive(s)) Object.assign(WL.S, newWall()); else { wallStep(WL.S, { steep: wallHeld(s), hand: wallHeld(s) && !!s.grab, away: wallAway(c), dt: STEP }); if (WL.S.on) c.grab = true; } } c.both = gk && !!s && swordOut(s); // (with the sword out Grab is the other hand on it too: twohand.js) (GU.used: the sandbox's Shift went to Use for this press)
     behaveTick();
     if (state.online && s) s.wantGrab = c.grab; // the fold on the mirror runs down as the key says (protocol.js)
     // (where Tuck is the roll a tap counts as held for a little over a quarter of a second, ROLLPOSE.press: let go just before the ground, it is still a roll)
-    c.tuck = P.tucked || (!!world.gravity && !!world.roll && pressCounts(performance.now(), P.rollAt)); c.charge = chargeLevel();
+    c.tuck = P.tucked || (!!world.gravity && !!world.roll && pressCounts(performance.now(), P.rollAt)); c.charge = chargeLevel(); if (P.charge && world.mv.jump && world.gravity) c.charge = Math.max(c.charge, 0.01); /* (a jump goes on the press: the key is down from its first tick) */
     c.line = LINE_WORD[lineKeys | P.pendingLine]; P.pendingLine = 0; answerLine(s, c.line);
     // (a click is one shot of a weapon in the hand; on the machine gun, and with the flash gun at a fire rate above Normal, the button held down keeps it firing, as a thumb on Fire and a pad's trigger do)
     c.fire = P.pendingFire || touchFiring || pad.fire || comboOn.has('tFire') || (mouseFire && (!!gunOf(world, s) || holdFires(world, s))); const pressed = P.pendingSlash || P.pendingFire || (c.fire && !P.fireWas); P.fireWas = c.fire; P.pendingFire = false;
@@ -737,7 +741,7 @@ function buildCommand() {
     c.guard = (P.bladeHold != null || P.pendingGuard) && guardable(s) && ((!c.fire && !c.slash) || c.thrust) && !c.throw && !c.swap && !c.last; if (c.guard) c.guardAt = P.guardAt; P.pendingGuard = false; // (a cut or a throw lowers the guard for itself, and the rules lower it for the stab, which only a raised guard gives; and a tap that goes back to the last weapon must not draw the blade again)
     if ((isTouch || input.pad) && (c.fire || c.slash || c.throw)) assistAim(c);
     if (P.pendingOrders.length) c.order = P.pendingOrders.shift(); // (one a command, in the order given: two given inside one slow frame both go)
-    if (s && s.crawl && s.contact) { P.crawled += s.crawl.length() * STEP; P.crawlTick += STEP; if (P.crawlTick > 0.42) { P.crawlTick = 0; Audio.crawlTick(0.8); } }
+    if (s && s.crawl && s.contact) { P.crawled += s.crawl.length() * STEP; P.crawlTick += runsHere() && s.contact.n.y >= GRAV.footing ? 0 : STEP; /* (on legs with weight each foot is heard as it comes down: footSounds) */ if (P.crawlTick > 0.42) { P.crawlTick = 0; Audio.crawlTick(0.8); } }
   }
   // a mixed battle: your own loadout, sent as the battle starts and again when the pick changes
   if (OPS.length) c.sbx = OPS.splice(0, 8);
@@ -787,11 +791,11 @@ function pushDown() {
   if (s.fr.legs) { if (canLetGo(s)) P.pendingPush = { dir: aimForward(V3()).toArray(), power: 0 }; else flashStatus('Legs frozen · no push'); return; }
   if (kneesUp(s)) { P.charge = null; flashStatus('Knees up · no push'); return; }
   // only solid footing lets you coil: anywhere else a kick fires on the press, with a moment's grace if nothing is in reach yet
-  if (kicksNow(s)) { const dir = aimForward(V3()); P.pendingPush = { dir: dir.toArray(), power: KICK_POWER, kick: true }; if (state.online) predictPush(dir, KICK_POWER); return; }
+  if (kicksNow(s)) { const dir = aimForward(V3()); P.pendingPush = { dir: dir.toArray(), power: KICK_POWER, kick: true }; if (state.online) predictPush(dir, KICK_POWER); if (jumpsHere(s)) P.charge = { t0: performance.now(), full: false, air: true }; /* (just past an edge or just before the ground the press is a jump still, as high as the key is held: the rules read `charge`) */ return; }
   if (!P.charge) P.charge = { t0: performance.now(), full: false };
 }
 function pushUp() {
-  if (!P.charge) return; const power = chargeLevel(); P.charge = null;
+  if (!P.charge) return; const power = chargeLevel(), air = P.charge.air; P.charge = null; if (air) return; // (its push went with the press)
   if (state.mode !== 'play' || !me()) return;
   if (kneesUp(mySoldier())) { flashStatus('Knees up · no push'); return; } // tucked during the coil: no push
   if (mySoldier().fr.legs) { flashStatus('Legs frozen · no push'); return; } // the legs were shot during the coil: that push is gone, and a let-go takes a fresh press
@@ -1070,8 +1074,8 @@ function handleEvents() {
       // the whip is a tell: loud, and heard by everyone near, as far as a shot
       case 'whip': { const s = world.soldiers[e.id]; sfx(Audio.whip, s.pos, 1); if (s === mine) { FX.fovKick = Math.max(FX.fovKick, 0.6); log(say(WORDS.feed.whip), 'gold'); } break; }
       case 'kick': { const s = world.soldiers[e.id], hit = e.off >= 0, own = s === mine; s.fxK = { t: performance.now(), feet: e.feet, dir: e.dir, pre: false }; if (hit || e.wall) sfx(Audio.thud, s.pos, own || world.soldiers[e.off] === mine ? 0.8 + 0.4 * e.feet : 0.6); else if (own) Audio.whoosh(0.35); if (own && (hit || e.wall)) { FX.fovKick = 0.4 + 0.3 * e.feet; FX.shake = Math.max(FX.shake, 0.2 * e.feet); } break; } // the legs' blow (windup.js)
-      case 'push': { const s = world.soldiers[e.id]; if (e.off != null && world.soldiers[e.off]) { const d = _v.subVectors(world.soldiers[e.off].pos, s.pos).normalize(); s.fxK = { t: performance.now(), feet: e.speed >= 10 ? 2 : 1, dir: [d.x, d.y, d.z], pre: true }; } if (e.kick || e.off != null) { s.fxKick = performance.now(); s.fxKickO = e.off != null ? world.soldiers[e.off] : null; } else s.fxPush = performance.now(); sfx(Audio.thud, s.pos, s === mine ? 0.9 * (0.7 + e.speed / PUSH_MAX * 0.5) : 0.5); if (s === mine) FX.fovKick = 0.5 + e.speed / PUSH_MAX; break; }
-      case 'bump': { const s = world.soldiers[e.id]; sfx(e.blade ? Audio.clink : Audio.bump, s.pos, Math.min(1, e.speed / 8)); /* (blade: the sword stuck in him met something) */ if (s === mine) FX.shake = Math.max(FX.shake, bumpShake(e.speed, !!world.gravity)); break; }
+      case 'push': { const s = world.soldiers[e.id]; if (e.off != null && world.soldiers[e.off]) { const d = _v.subVectors(world.soldiers[e.off].pos, s.pos).normalize(); s.fxK = { t: performance.now(), feet: e.speed >= 10 ? 2 : 1, dir: [d.x, d.y, d.z], pre: true }; } if (e.kick || e.off != null) { s.fxKick = performance.now(); s.fxKickO = e.off != null ? world.soldiers[e.off] : null; } else s.fxPush = performance.now(); const jump = !e.kick && e.off == null && runsHere(); sfx(Audio.thud, s.pos, (s === mine ? 0.9 * (0.7 + e.speed / PUSH_MAX * 0.5) : 0.5) * (jump ? 0.5 : 1)); if (s === mine && !jump) FX.fovKick = 0.5 + e.speed / PUSH_MAX; break; } /* (a person's jump: no jolt of the view) */
+      case 'bump': { const s = world.soldiers[e.id]; if (e.caught && runsHere() && s.contact && s.contact.n.y >= GRAV.footing) { sfx(Audio.thud, s.pos, clamp(e.speed / 9, 0.25, 1.3) * (s === mine ? 1 : 0.6)); if (e.speed > 9) sfx(Audio.bump, s.pos, Math.min(1, (e.speed - 9) / 14)); break; } /* (a landing on legs: by its force) */ sfx(e.blade ? Audio.clink : Audio.bump, s.pos, Math.min(1, e.speed / 8)); /* (blade: the sword stuck in him met something) */ if (s === mine) FX.shake = Math.max(FX.shake, bumpShake(e.speed, !!world.gravity)); break; }
       case 'corner': setCornerLit(1 - e.side, e.i, e.on); if (e.loud && live && e.side === mySide()) { Audio.chime(e.i); frostBurst(V3().fromArray(e.at).setZ(e.at[2] - Math.sign(e.at[2]) * 0.5), 20); } break;
       case 'armed': if (e.armed && live && e.side === mySide()) Audio.chime(5); break;
       case 'log': if (live && (e.side == null || e.side === mySide()) && (e.pilot == null || e.pilot === myPilot)) log(e.text, e.cls); break;
@@ -2094,14 +2098,14 @@ function updateAim(dt = 0) {
   { const bl = out ? 0 : boltOf(s), be = $('bolt'); be.classList.toggle('on', bl > 0); if (bl > 0) be.style.setProperty('--c', bl.toFixed(3)); }
   if (!out) { const px = Math.tan((s.hand === 'm24' ? m24Spread(world, s) : pilotSpread(s)) * 2 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; cross.style.setProperty('--spread', `${Math.round(px * 2)}px`); $('strikecue').style.setProperty('--spread', `${Math.round(px * 2)}px`); }
   // push / drift preview
-  const ch = $('charge'), eta = $('eta'); const lvl = chargeLevel();
-  ch.classList.toggle('on', !!P.charge); ch.classList.toggle('full', lvl >= 1); ch.style.setProperty('--c', lvl.toFixed(3));
-  if (P.charge && lvl >= 1 && !P.charge.full) { P.charge.full = true; Audio.click(); }
+  const ch = $('charge'), eta = $('eta'), coil = coils(s); const lvl = coil ? chargeLevel() : 0;
+  ch.classList.toggle('on', coil); ch.classList.toggle('full', lvl >= 1); ch.style.setProperty('--c', lvl.toFixed(3));
+  if (coil && lvl >= 1 && !P.charge.full) { P.charge.full = true; Audio.click(); }
   if (out || !SET.preview) { showPreview(null); eta.hidden = true; return; }
   let speed = 0, warn = false, mode = '';
   const src = pushSource(world, myPilot);
   if (s.swing && !P.charge && s.vel.length() > 0.3) { _pv.copy(s.vel); mode = 'swing'; } // what letting go does: off along the tangent
-  else if (src && !src.kick && (s.contact || P.charge) && !s.fr.legs && !kneesUp(s)) { // (frozen legs or knees up: a push goes nowhere, so none is drawn)
+  else if (src && !src.kick && !(jumpsHere(s) && !src.other) && (s.contact || P.charge) && !s.fr.legs && !kneesUp(s)) { // (frozen legs or knees up: a push goes nowhere, so none is drawn)
     // a surface, or (while coiling) another soldier within reach: they share the push
     pushExit(s, _aim, pushLegs(!src.other && wallKick(s), kicksNow(s) ? KICK_POWER : lvl, PUSH_MIN, PUSH_MAX), src.n, src.other || null, _pv);
     mode = P.charge ? 'push' : 'aim';
@@ -2403,6 +2407,22 @@ function thirdCross(s, c) {
   if (el.hidden === on) el.hidden = !on; if (on) { const k = innerHeight / 2 * camera.projectionMatrix.elements[5] / -_tp.z; el.style.translate = `${(_tp.x * k).toFixed(1)}px ${(-_tp.y * k).toFixed(1)}px`; }
 }
 function thirdSwitch() { if (LT.on) { LT.third = !thirdOn(); liveBar(); Audio.click(); return; } SET.third = SET.third ? 0 : 1; saveSettings(); syncSettingsUI(); Audio.click(); }
+/* the steps of legs with weight in his own eyes (weightgait.js), and heard: the eye goes up and down with each foot and rolls a hint, goes down a little as he lands, and the view is wider in a sprint. Nothing here turns or tips the view, and the aim is not read from it.
+   Motion off (Settings, or the system's own wish) leaves the sounds and nothing else */
+const _legEye = { y: 0, roll: 0 };
+function legsView(s, dt) {
+  const G = s.anim && s.anim.ground, W = runsHere() && G && G.W || null, mo = !!SET.motion && !REDUCED.matches && state.mode === 'play' && !state.paused, foot = !!s.contact && s.contact.n.y >= GRAV.footing;
+  if (foot && P.fell > 0) { P.landV = P.fell; P.landT = 0; } else P.landT = (P.landT ?? 9) + dt; P.fell = foot || s.line || s.line2 ? 0 : -s.vel.y;
+  weightEye(mo ? W : null, _legEye); const k = Math.min(1, dt * 28); P.eyeY += (_legEye.y - P.eyeY) * k; P.eyeRoll += (_legEye.roll - P.eyeRoll) * k; if (Math.abs(P.eyeY) < 1e-5) P.eyeY = 0; if (Math.abs(P.eyeRoll) < 1e-6) P.eyeRoll = 0;
+  FX.run += ((mo && W ? GAIT_W.eye.wide * W.drive : 0) - FX.run) * Math.min(1, dt * 6); if (FX.run < 1e-3) FX.run = 0;
+  camera.position.y += P.eyeY - (mo && !(s.roll && !s.roll.own) ? landingDip(P.landV, P.landT) : 0);
+}
+// each foot as it comes down, and a hard stop: heavier the faster he goes
+function footSounds() {
+  if (!runsHere()) return; const mine = mySoldier();
+  for (const s of world.soldiers) { const G = s.anim && s.anim.ground, L = G && G.W && G.W.steps; if (!L || !L.length) continue;
+    for (const e of L.splice(0)) { const own = s === mine; if (e.k === 'step') { sfx(Audio.thud, s.pos, (0.06 + 0.42 * e.hard) * (own ? 1 : 0.7)); if (own) Audio.crawlTick(0.5 + 1.3 * e.hard); } else if (own) for (const [ms, v] of [[0, 2.6], [45, 2], [95, 1.3], [150, 0.7]]) setTimeout(() => Audio.crawlTick(v * e.hard), ms); else sfx(Audio.bump, s.pos, 0.2 * e.hard); } }
+}
 function updateCamera(dt) {
   const s = mySoldier(); if (!s) return;
   heldView(s);
@@ -2414,10 +2434,11 @@ function updateCamera(dt) {
   camera.position.copy(s.rpos || s.pos).addScaledVector(up, EYE - CROUCH.eye * P.crouchK - (PRONE.eye - CROUCH.eye) * (P.proneK || 0));
   if (FX.knock > 0) { FX.knock = Math.max(0, FX.knock - dt * 5); if (SET.motion) camera.position.addScaledVector(up, -0.3 * FX.knock); }
   // the fold you feel on landing: the view dips toward the surface and comes back
-  P.dip += ((s.absorb ? 0.32 : 0) - P.dip) * Math.min(1, dt * 12); if (P.dip > 0.005 && SET.motion && (world.gravity || s.contact)) camera.position.addScaledVector(world.gravity ? Y_AXIS : s.contact.n, -P.dip); // (where there is gravity the knees bend down, whatever he touches: a wall and a floor that take turns as the surface must not throw the eye between them)
+  P.dip += ((s.absorb && !(runsHere() && s.absorb.n.y >= GRAV.footing) ? 0.32 : 0) - P.dip) * Math.min(1, dt * 12); if (P.dip > 0.005 && SET.motion && (world.gravity || s.contact)) camera.position.addScaledVector(world.gravity ? Y_AXIS : s.contact.n, -P.dip); // (where there is gravity the knees bend down, whatever he touches: a wall and a floor that take turns as the surface must not throw the eye between them)
+  if (runsHere() || P.eyeY || P.eyeRoll || FX.run) legsView(s, dt);
   // the landing roll in your own eyes: nothing turns. The eye goes down toward the ground and comes back (less what a crouch already took), and the hands come in
-  { const rp = rollNow(world, s), rl = rollLeft(world, s); P.rollK = rp >= 0 ? rollTuck(rp) * rl : 0; if (rp >= 0) camera.position.addScaledVector(world.gravity ? Y_AXIS : up, -Math.max(0, rollEye(rp) * rl - CROUCH.eye * P.crouchK)); }
-  camera.quaternion.copy(P.bodyQ).multiply(_q.setFromAxisAngle(X_AXIS, P.pitch));
+  { const rp = rollNow(world, s), rl = rollLeft(world, s); P.rollK = rp >= 0 ? rollTuck(rp) * rl : 0; if (rp >= 0 && !(s.roll && s.roll.own && runsHere())) camera.position.addScaledVector(world.gravity ? Y_AXIS : up, -Math.max(0, rollEye(rp) * rl - CROUCH.eye * P.crouchK)); } /* (a roll that came by itself out of a run takes no more of his eye than a landing does: legsView) */
+  camera.quaternion.copy(P.bodyQ).multiply(_q.setFromAxisAngle(X_AXIS, P.pitch)); if (P.eyeRoll) camera.quaternion.multiply(_q.setFromAxisAngle(Z_AXIS, P.eyeRoll));
   FP_EYE.copy(camera.position).sub(s.rpos || s.pos).addScaledVector(up, -EYE); // (your own body is kept under it: render.js)
   gripView(s, dt);
   if (s.inHand && world.giants && SET.motion) { const g = world.giants[s.inHand.giant]; if (g) { _v2.set(g.pos.x, g.pos.y + 13.9 * g.sc, g.pos.z); _m4.lookAt(camera.position, _v2, Y_AXIS); _q2.setFromRotationMatrix(_m4); camera.quaternion.slerp(_q2, 0.85); } } // in a giant's fist: you are made to look at it
@@ -2431,12 +2452,12 @@ function updateCamera(dt) {
   if (SET.motion) {
     FX.fovKick = Math.max(0, FX.fovKick - dt * 2.2); FX.shake = Math.max(0, FX.shake - dt * 2.5);
     const sh = FX.shake * FX.shake * 0.02; if (sh > 0) { FX.shakeSeed += dt * 40; camera.quaternion.multiply(_q.setFromAxisAngle(X_AXIS, Math.sin(FX.shakeSeed * 1.3) * sh)).multiply(_q.setFromAxisAngle(Y_AXIS, Math.cos(FX.shakeSeed * 1.7) * sh)); }
-    const fov = scopeFov(fitFov() + FX.fovKick * 7 + FX.speed - (P.charge ? chargeLevel() * 4 : 0), P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const fov = scopeFov(fitFov() + FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   } else { FX.fovKick = 0; FX.shake = 0; const fov = scopeFov(fitFov(), P.scopeK, P.aimK); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
   viewWeight(s, dt);
   // the frozen-leg shield: the knees come up either side of the crosshair and just under it, and the gun comes in between them and nearer than they are
   const shield = shielding(s, P.tucked), kk = Math.min(1, dt * 10); FX.shield = (FX.shield || 0) + ((shield ? 1 : 0) - (FX.shield || 0)) * kk; const shv = FX.shield < 1e-3 ? 0 : FX.shield;
-  knees.forEach((k, i) => { k.visible = s.mount == null && shv > 0.05; const ty = shield ? SHIELD.fp.knee.y : P.tucked || P.charge ? -0.44 : -0.8; k.position.y += (ty - k.position.y) * kk; k.position.x = (i ? 1 : -1) * (0.17 + (SHIELD.fp.knee.x - 0.17) * shv); kneeShins[i].visible = shv > 0.5; });
+  knees.forEach((k, i) => { k.visible = s.mount == null && shv > 0.05; const ty = shield ? SHIELD.fp.knee.y : P.tucked || coils(s) ? -0.44 : -0.8; k.position.y += (ty - k.position.y) * kk; k.position.x = (i ? 1 : -1) * (0.17 + (SHIELD.fp.knee.x - 0.17) * shv); kneeShins[i].visible = shv > 0.5; });
   kneeMat.color.copy(s.fr.legs ? FROZEN_COLOR : suitColor(s.army));
   handsView(s, dt, shv); thirdView(dt);
 }
@@ -2480,7 +2501,7 @@ function viewWeight(s, dt) {
   aimQ.copy(P.bodyQ).multiply(_q.setFromAxisAngle(X_AXIS, P.pitch)); if (CAM.fresh) { CAM.aq.copy(aimQ); CAM.fresh = false; } _dq.copy(CAM.aq).invert().multiply(aimQ); if (_dq.w < 0) { _dq.x = -_dq.x; _dq.y = -_dq.y; _dq.z = -_dq.z; _dq.w = -_dq.w; } CAM.aq.copy(aimQ);
   const yr = dt > 0 ? 2 * _dq.y / dt : 0, pr = dt > 0 ? 2 * _dq.x / dt : 0;
   _sw.set(mo ? -swayOf(yr) : 0, mo ? swayOf(pr) : 0, 0); springVec(CAM.sway, CAM.swayV, _sw, SWAY.omega, dt, SWAY.zeta);
-  const walking = mo && gravOn() && !!s.contact && !!s.crawl && s.vel.length() > 0.3; if (walking) CAM.phase = strideStep(CAM.phase, s.vel.length(), dt); springTo(CAM.bob, walking ? 1 : 0, 8, dt); bob(CAM.phase, CAM.bob.x, _bob);
+  const walking = mo && gravOn() && !!s.contact && !!s.crawl && s.vel.length() > 0.3; if (walking) { const G = s.anim && s.anim.ground; CAM.phase = runsHere() && G && G.W ? 2 * Math.PI * G.W.phase : strideStep(CAM.phase, s.vel.length(), dt); } springTo(CAM.bob, walking ? 1 : 0, 8, dt); bob(CAM.phase, CAM.bob.x, _bob);
   const hit = mo ? kick((now - FX.vmKickT) / 1000, 0.22) : 0, pull = mo ? kick((now - FX.vmPullT) / 1000, 0.3) : 0;
   const w = (1 - 0.85 * (P.aimK || 0)) * (1 - 0.7 * braceK(world, s)); // (the sights at your eye hardly sway, and the weapon in both hands sways less)
   swayViewModel((CAM.sway.x + _bob.x) * w, (CAM.sway.y + _bob.y - pull * 0.015) * w - 0.05 * (P.rollK || 0), hit * 0.05 + pull * 0.045 + 0.07 * (P.rollK || 0), (CAM.sway.y * 1.6 + hit * 0.12) * w, -CAM.sway.x * 1.4 * w, CAM.sway.x * 1.2 * w);
@@ -2645,7 +2666,7 @@ function frameBody(now) {
   else if (state.attract && REEL.on) reelCamera(dt);
   else if (state.attract || !s) attractCamera(now);
   else if (GH.on) { ghostCamera(dt); if (INS.on) inspectCamera(); if (state.mode === 'play') updateHud(dt); }
-  else { animT = performance.now(); updateCamera(dt); ANIM.ms += performance.now() - animT; if (state.mode === 'play') updateHud(dt); }
+  else { animT = performance.now(); updateCamera(dt); footSounds(); ANIM.ms += performance.now() - animT; if (state.mode === 'play') updateHud(dt); }
   if (state.mode !== 'play') showPreview(null);
   if (state.attract && !freecam) MB.titleCam(camera, dt); // (just through the back of the menu: from there into the title's camera)
   if (LT.on) liveFrame(dt);
@@ -3399,7 +3420,7 @@ function updateHint(s) {
     const hs = !state.online && LK.rec.on ? LK.rec.struck.get(s.id) : null;
     if (hs && hs.full && world.tick - hs.tick < 210 && world.tick - hs.tick > 20) t = h(H.replay); // (you have just put somebody out)
     else if (gun || mountable(world, s)) t = ''; // the machine gun has its own prompt and panel (updateGunHud), on whether or not the hints are
-    else if (world.gravity > 0 && !s.heldBy && !s.block && !s.hold && !s.guard) t = wallCue(s) || lesson(s, world.tick < s.stunT) || (sword && (s.contact || twoHands(s)) && world.tick >= s.stunT && h(twoHands(s) ? H.swordTwo : H.swordOne)) || gravHint(s, world.tick < s.stunT); // a room with gravity has its own few moves
+    else if (world.gravity > 0 && !s.heldBy && !s.block && !s.hold && !s.guard) t = wallCue(s) || lesson(s, world.tick < s.stunT) || (sword && (s.contact || twoHands(s)) && world.tick >= s.stunT && h(twoHands(s) ? H.swordTwo : H.swordOne)) || gravHint(s, world.tick < s.stunT, runsHere()); // a room with gravity has its own few moves
     else if (drift) t = h(H.letGo);
     else if (kneesUp(s) && s.contact && !s.heldBy && !s.block) t = h(H.kneesUp);
     else if (s.heldBy) t = ''; // the held bar says it (updateHeld)

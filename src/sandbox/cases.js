@@ -24,10 +24,10 @@ const float = () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] 
 // a place to move about in: nobody in it but you, every weapon, ropes without end. The room's own row of moves.js says how a body moves there, or `moves` does by its name
 const alone = (id, title, look, room, world, me) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep: [0] }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
-const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'swing' }, { face: [0, 0, -1], ...me });
+const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight' }, { face: [0, 0, -1], ...me });
 export const CASES = [
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
-  play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.'),
+  play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight' }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
   // the city (2026-12-25): nobody in it but you, ropes without end
   city('city-swing', 'The city: swing', 'Hold E to swing, Q is the other hand. W winds the rope in, S lets it out.', { at: [22, -44, 138], vel: [0, 4, -20] }),

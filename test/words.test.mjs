@@ -88,3 +88,7 @@ const LINES = [
 ];
 test('a key map from outside keeps only what a browser calls a key: markup in one never reaches the page', () => { const k = settleKeys({ ...DEFAULTS, push: '<img src=x onerror=alert(1)>', tuck: 'KeyX', grab: 7, reload: 'Numpad1' }, KEYS_V); assert.equal(k.push, DEFAULTS.push); assert.equal(k.grab, DEFAULTS.grab); assert.equal(k.tuck, 'KeyX'); assert.equal(k.reload, 'Numpad1'); });
 test('a key map saved while Turn upright had a key still loads, without it, and keeps the rest', () => { const k = settleKeys({ ...DEFAULTS, setdown: 'KeyB', tuck: 'KeyX' }, KEYS_V); assert.equal(k.setdown, undefined); assert.equal(k.tuck, 'KeyX'); assert.deepEqual(k, settleKeys({ ...DEFAULTS, tuck: 'KeyX' }, KEYS_V)); });
+test('on footing where there is a run the line says run, sprint, jump and rope, and climb only on a wall; without one it says what it said', () => {
+  const on = y => ({ contact: { n: { y } }, crawl: {} }), plain = h => String(h).replace(/<[^>]+>/g, ''), was = input.pad; input.pad = false;
+  try { const run = plain(gravHint(on(1), false, true)); for (const w of ['run', 'sprint', 'jump', 'rope']) assert.ok(run.includes(w), run); assert.ok(!run.includes('climb'), run); assert.ok(plain(gravHint(on(0), false, true)).includes('climb')); assert.equal(plain(gravHint(on(0), false, true)), plain(gravHint(on(0), false))); assert.ok(!plain(gravHint(on(1), false)).includes('sprint')); } finally { input.pad = was; }
+});
