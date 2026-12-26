@@ -931,8 +931,8 @@ export function addSign(s, kind, o = {}) {
 // where the signing hand is in the room: the rig's hand as last drawn, or for your own body (not drawn) a little below and right of the eye
 function signHandAt(g, out) { const s = g.s, pos = s.rpos || s.pos;
   if (g.own && vmSignHand(out)) return out;
-  if (g.own) { camera.getWorldPosition(out); return out.addScaledVector(_gU, -0.25).addScaledVector(_gR, 0.25).addScaledVector(_gF.set(0, 0, -1).transformDirection(camera.matrixWorld), 0.6); }
-  if (s.rig && s.rig.init) return out.copy(s.rig.R).applyQuaternion(s.rq || s.q).add(pos); return out.copy(pos).y += 0.4, out; }
+  if (g.own) { camera.getWorldPosition(out); return out.addScaledVector(_gU, -0.25).addScaledVector(_gR, 0.25 * mainHand(s)).addScaledVector(_gF.set(0, 0, -1).transformDirection(camera.matrixWorld), 0.6); }
+  if (s.rig && s.rig.init) return mirX(out.copy(s.rig.R), s.rig.gh === 0).applyQuaternion(s.rq || s.q).add(pos); return out.copy(pos).y += 0.4, out; }
 // a ring facing the eye: n segments
 function signRing(c, r, col, a, w = 0.07, n = 10) { r = Math.max(r, 0.12); for (let i = 0; i < n; i++) { const t0 = i / n * Math.PI * 2, t1 = (i + 1) / n * Math.PI * 2;
   _gA.copy(c).addScaledVector(_gR, Math.cos(t0) * r).addScaledVector(_gU, Math.sin(t0) * r); _gB.copy(c).addScaledVector(_gR, Math.cos(t1) * r).addScaledVector(_gU, Math.sin(t1) * r); fx.line(_gA, _gB, w, col, a); } }
@@ -2067,7 +2067,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     // the run along a wall, the kick off it and the swing (flowpose.js): through his own eyes only his legs, for the body there is upright as his view is
     let FL = null; { const row = world.mv, on = row && row.wall && row.wall.run && !limp && !pl && !RS && pk < 0.01; if (on || A.flow) { const F = A.flow || (A.flow = newFlow()), P = s.rpos || s.pos, L1 = s.line, L2 = s.line2, md = on ? flowMode(s, row, F, now, L1 || L2 ? Math.min(L1 ? slackOf(L1, s.pos, ropeEnd(L1)) : 9, L2 ? slackOf(L2, s.pos, ropeEnd(L2)) : 9) : null) : null;
       if (md || F.mode || F.k > 0 || F.left > 0) { if (md === 'run') { const d = rayEnv(s.pos, _la.copy(s.run.n).negate()); if (d < 2) F.d = P.dot(s.run.n) - (s.pos.dot(s.run.n) - d); } FL = stepFlow(F, md, P, s.vel, q, md === 'run' ? s.run.n : null, md === 'swing' ? ropeWay(s, _hw) : null, dt); if (FL && !own) q = flowTrunk(FL, q, _flQ); } } }
-    if (RS) { if (GP && RL === 1 && RP < ROLLBODY.w[1]) GP.phase = ROLLBODY.step; /* (the run waits with one foot under him, so he comes up pushing off it) */ q = _gpQ.copy(q); _la.set(0, 1, 0).applyQuaternion(q); rollBody(RP, _rbQ.setFromUnitVectors(_la, A.rollN).multiply(q), A.rollN, A.rollWay, RS, solveArm, bd && suitOf(s).fig ? HIPJ : HIP, LEG.thigh); RS.w *= RL; q.slerp(RS.q, RS.w); } else if (A.roll) A.roll.w = 0; const rw = RS ? RS.w : 0; // (it is drawn over the run, which goes on under it: he comes up into his stride)
+    if (RS) { if (GP && RL === 1 && RP < ROLLBODY.w[1]) GP.phase = ROLLBODY.step + (s.lefty ? 0.5 : 0); /* (the run waits with one foot under him, so he comes up pushing off it) */ q = _gpQ.copy(q); _la.set(0, 1, 0).applyQuaternion(q); rollBody(RP, _rbQ.setFromUnitVectors(_la, A.rollN).multiply(q), A.rollN, A.rollWay, RS, solveArm, bd && suitOf(s).fig ? HIPJ : HIP, LEG.thigh, mainHand(s)); RS.w *= RL; q.slerp(RS.q, RS.w); } else if (A.roll) A.roll.w = 0; const rw = RS ? RS.w : 0; // (it is drawn over the run, which goes on under it: he comes up into his stride)
     const ball = (s.tucked || s.fxRollK > 0) && !RS && !limp && !s.full && !s.fr.legs && !s.block, onLegs = s.contact && s.contact.n.dot(s.up) > -0.3; springTo(A.curl, ball ? onLegs && !s.fxRollK ? BALLED.crouch : BALLED.ball * (s.fxRollK ? 0.5 + 0.5 * s.fxRollK : 1) : 0, BALLED.omega, dt, BALLED.zeta);
     // the legs come round after the chest does, and a stride turns the hips and the shoulders against each other
     if (dt > 0) { _dqa.copy(A.pq).invert().multiply(s.rq); const held = s.fr.legs || s.full || limp || s.block; turnLag(A.lag, held ? 0 : 2 * Math.atan(_dqa.y / (Math.abs(_dqa.w) < 1e-3 ? 1e-3 : _dqa.w)), !!onLegs, !!s.crawl, dt); }
@@ -2201,7 +2201,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       } else if (!s.zombie && s.hand === 'm24') { // the M24: twice the flash gun's length and half as thick, so a sniper is told from across the room
         const gq = aimed ? A.gun : q; _v3.set(0, 0.03, 0.42).multiplyScalar(sc).applyQuaternion(gq).add(A.hand[arm]); A.gunAt.copy(_v3); A.gunF = drawFrame; _s.set(0.05, 0.07, 1.15); _m4.compose(_v3, gq, _s); partMeshes.gun.setMatrixAt(i, _m4);
       } else if (!s.zombie && fig && s.hand === 'grenade') { // the grenade itself, in the closed hand
-        _v3.copy(gripAt(FJ, side, _fg)).multiplyScalar(sc).applyQuaternion(q).add(pos); if (!own) nadeHeld.setMatrixAt(nadesHeld++, _m4.compose(_v3, q, _s.setScalar(GRENADE.size * 0.62 * sc))); partMeshes.gun.setMatrixAt(i, HIDE);
+        _v3.copy(mirX(gripAt(FJ, side, _fg), mr)).multiplyScalar(sc).applyQuaternion(q).add(pos); if (!own) nadeHeld.setMatrixAt(nadesHeld++, _m4.compose(_v3, q, _s.setScalar(GRENADE.size * 0.62 * sc))); partMeshes.gun.setMatrixAt(i, HIDE);
       } else if (!s.zombie && s.hand === 'grenade') { // a grenade: a block in the fist
         _v3.set(0, 0.03, 0.08).add(_hd).multiplyScalar(sc).applyQuaternion(q).add(pos); _s.set(0.16, 0.16, 0.16); _m4.compose(_v3, q, _s); partMeshes.gun.setMatrixAt(i, _m4);
       } else partMeshes.gun.setMatrixAt(i, HIDE);
@@ -2361,7 +2361,7 @@ export function renderGrenades(world, dt) {
   if (world.grenades) for (const g of world.grenades) { if (n >= MAX_NADES) break;
     // the rules start it at the eye; it is drawn out of the hand that threw it and joins its own way within NADE_JOIN s, small as in the hand at first
     const age = GRENADE.fuse - g.fuse, u = clamp(age / NADE_JOIN, 0, 1), at = _nadeAt.copy(g.pos), by = world.soldiers[g.owner];
-    if (u < 1 && by) { let f = nadeFrom.get(g.id); if (!f) { if (nadeFrom.size > 40) nadeFrom.clear(); f = V3(); const A = by.anim, eye = camera.position.distanceToSquared(g.pos) < 1.2; if (eye) f.set(0.2, -0.17, -0.55).applyQuaternion(camera.quaternion).add(camera.position); else if (A && A.hand && A.hand[1]) f.copy(A.hand[by.rig ? by.rig.gh : 1]); else f.copy(g.pos); nadeFrom.set(g.id, f.sub(g.pos)); } at.addScaledVector(f, (1 - u) * (1 - u)); }
+    if (u < 1 && by) { let f = nadeFrom.get(g.id); if (!f) { if (nadeFrom.size > 40) nadeFrom.clear(); f = V3(); const A = by.anim, eye = camera.position.distanceToSquared(g.pos) < 1.2; if (eye) f.set(0.2 * mainHand(by), -0.17, -0.55).applyQuaternion(camera.quaternion).add(camera.position); else if (A && A.hand && A.hand[1]) f.copy(A.hand[by.rig ? by.rig.gh : 1]); else f.copy(g.pos); nadeFrom.set(g.id, f.sub(g.pos)); } at.addScaledVector(f, (1 - u) * (1 - u)); }
     const on = fuseBlink(g.fuse, GRENADE.fuse), near = 0.5 + 0.5 * u; _s.setScalar(GRENADE.size * near); _m4.compose(at, nadeReal && g.vel && g.vel.lengthSq() > 0.2 ? _ntq.setFromAxisAngle(_nax, performance.now() / 130 + n) : _nq, _s); nadeBody.setMatrixAt(n, _m4); // (it tumbles as it flies)
     _s.setScalar(GRENADE.size * u * (on ? Math.min(1.7, 0.75 + 0.09 * camera.position.distanceTo(g.pos)) : 0.5)); /* (its light: wide enough to be seen across the room, and beside you no wider than the thing itself) */ _m4.compose(at, _nq, _s); nadeLamp.setMatrixAt(n, _m4);
     if (dt > 0 && u >= 1 && Math.random() < dt * 30) emit(g.pos, V3(), ICE, 0.14, 0.3, 1, 0.2);
@@ -2468,7 +2468,7 @@ export function renderLoose(world, dt) {
     const near = nearestSurface(h.p, _mfn, 0); if (near.d < 0.08) { const vn = h.v.dot(_mfn); if (vn < 0) h.v.addScaledVector(_mfn, -1.5 * vn); h.p.addScaledVector(_mfn, 0.08 - near.d); }
     const g = magShown(h.kind, 0); g.position.copy(h.p); magTurn(g, h.id, h.t, h.q); g.scale.setScalar(0.75 * Math.min(1, (MAGF.life - h.t) * 2)); }
   for (const k of takes) { if (!k.on) continue; k.t += dt; const u = k.t / TAKE.t; if (u >= 1 || (!k.mine && !k.who)) { k.on = false; continue; }
-    if (k.mine) camera.localToWorld(_lwT.set(0.24, -0.22, -0.5)); else _lwT.copy(k.who.rpos || k.who.pos).addScaledVector(k.who.up, 0.3);
+    if (k.mine) camera.localToWorld(_lwT.set(0.24 * (k.who ? mainHand(k.who) : 1), -0.22, -0.5)); else _lwT.copy(k.who.rpos || k.who.pos).addScaledVector(k.who.up, 0.3);
     const e = u * u * (3 - 2 * u), g = looseTake(k.kind); if (g.userData.mag) fillMag(g.userData.mag, k.kind.slice(0, 3), k.n); g.position.copy(k.from).lerp(_lwT, e); tumble(7, t * 6, g.quaternion); g.scale.setScalar(LOOSE_SCALE * (1 - 0.45 * e)); g.visible = true;
     if (dt > 0 && u < 0.5 && Math.random() < dt * 60) emit(g.position, _lw0, LOOSE_GLOW_HOT, 0.1, 0.15, 1, 0.3); } // (a short trail, none by the eye)
   for (const k of looseKinds) for (let i = looseUsed[k]; i < loosePool[k].length; i++) loosePool[k][i].visible = false;
