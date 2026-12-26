@@ -860,6 +860,7 @@ body.touch .iconbtn{width:46px;height:46px}
 #orders button q{display:block;margin-top:2px;font-size:var(--fs-micro);letter-spacing:0;text-transform:none;color:var(--dim)}
 #orders button{font-family:var(--mono);font-size:var(--fs-micro);letter-spacing:var(--ls-4);text-transform:uppercase;text-align:left;padding:6px var(--sp-2);border:1px solid var(--line);background:rgba(15,18,21,.9);color:var(--text);min-width:120px}
 #orders button kbd{margin-right:6px;color:var(--ours)}
+#orders button kbd:empty{display:none}#orders button.at{border-color:var(--ice);background:var(--ice);color:var(--ink)}#orders button.at kbd{color:var(--ink)}
 #orders button:hover{border-color:var(--ours)}
 #orders button.on{border-color:var(--sel-line);background:var(--sel-fill)}
 #orders .sel-label{grid-column:1/-1;justify-self:end;padding:1px 6px;background:var(--glass);font-size:var(--fs-micro);letter-spacing:var(--ls-3);text-transform:uppercase;color:var(--text);text-align:right}
@@ -1040,7 +1041,7 @@ body.watching #armschip,body.watching #cratemark{display:none}
 #enemymark.big i{width:30px;height:30px;border-width:3px}
 #enemymark.big.star{color:var(--gold)}#enemymark.big.star i{border-color:var(--gold);border-radius:0;transform:rotate(45deg);box-shadow:0 0 10px var(--gold)}
 /* a new player's first battle: no orders panel and no roster */
-body.firstbattle #orders,body.firstbattle #roster{display:none}
+body.firstbattle #orders:not(.pick),body.firstbattle #roster{display:none}
 #enemymark{position:fixed;left:0;top:0;pointer-events:none;z-index:8;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-micro);letter-spacing:var(--ls-6);text-transform:uppercase;color:var(--enemy);text-shadow:0 0 6px #000}
 #enemymark i{display:block;width:10px;height:10px;border:2px solid var(--enemy);border-radius:var(--r-round)}
 /* the machine gun (main.js updateGunHud): the marker on it, the prompt beside a free one, and the panel while you are on it: its heat as a bar, a jam in words. Amber is the gun's colour here and on the map */
@@ -1443,7 +1444,7 @@ body.touch .field{min-height:44px}
 .pick:hover,.pick:focus-visible{border-color:var(--ice)}
 @media (max-width:640px){#settings .set-tabs{flex-wrap:nowrap;gap:3px}#settings .set-tabs button{min-width:0;flex:1 1 0;padding-inline:2px;font-size:var(--fs-small)}#settings .srow{grid-template-columns:7.5em minmax(0,1fr) auto;gap:var(--sp-2)}#settings .srow:has(#sMusicOn){grid-template-columns:7.5em auto minmax(0,1fr) auto}#settings .srow input[type=range]{min-width:0}}
 @media (max-height:500px){#settings .set-tabs button{flex-direction:row;padding:4px 8px}#settings .set-tabs svg{width:16px;height:16px}}
-#settings details.keys>summary{display:none}
+#settings details.keys>summary{display:none}#settings #moreKeys{margin-top:var(--sp-3)}#settings #moreKeys>summary{padding:10px 0;color:var(--ice);font-family:var(--display);font-size:var(--fs-d2);font-weight:700;text-transform:uppercase;letter-spacing:var(--ls-2)}
 #settings #keymap .srow,#settings #padmap .srow{grid-template-columns:1fr auto}#settings .devoff,#settings .srow[hidden]{display:none!important}@media (max-width:760px){#settings.overlay.open{background:#090c0f}} /* (solid: over a battle its buttons and its clock were read through the page) */#settings #setDev{display:flex;margin:var(--sp-3) 0 var(--sp-2)}#settings #setDev button{flex:1;min-height:44px;text-align:center;align-content:center}#settings .srow .chips .chip{min-height:40px;letter-spacing:0}
 @media (min-width:900px){#settings #padmap{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--sp-4)}}
 /* Settings > Keys, Voice: a field for each order's words, and a line for what the switch is doing (getting the model, ready, no microphone) */
@@ -1968,10 +1969,9 @@ body.live #settings.overlay.open{inset:auto 0 0;height:auto;max-height:56vh;padd
 body.live #settings .set-top,body.live #settings .set-foot,body.live #settings .set-tabs,body.live #settings #setDev,body.live #settings .set-pane[data-tab=keys]>.srow,body.live #settings .set-pane[data-tab=keys]>details:not(.free),body.live #settings #padmap{display:none!important}body.live #keyboard .cap{height:40px}body.live #padPic{width:min(100%,440px)}body.live #settings .say{margin:var(--sp-2) 0 4px;min-height:32px}body.live #settings #liveBar{position:sticky;top:0;z-index:3}
 body.live.touch #settings.overlay.open{inset:env(safe-area-inset-top,0px) 0 auto;max-height:none}body.live.touch #settings.overlay.open>.plate{width:auto;padding:var(--sp-2);border-radius:0 0 14px 14px;border:0}body.live.touch #settings .set-pane,body.live #tPause,body.live #turnhint,body.live #settings .srow:has(#sThird){display:none!important}
 @media (max-width:760px) and (min-height:501px){#settings .plate>.actions>#tryLive{position:absolute;top:calc(clamp(14px,5vh,44px) - 10px + env(safe-area-inset-top,0px));right:var(--pad-x);margin:0;height:44px;padding:0 16px;order:0}}@media (max-width:640px) and (min-height:501px){#settings .plate>.actions>#tryLive{top:22px}} /* (level with the heading, clear of the Suit tab; an upright phone's page is long and its foot is Back alone) */
-/* played without a mouse: its place empty and crossed out, and the numpad drawn where a keyboard uses it, level with the five rows beside it (after body.live's own height of a key, which it has to beat) */
+/* played without a mouse: its place empty and crossed out */
 #keyboard .ms.off{background:none;box-shadow:inset 0 0 0 2px var(--dim);opacity:.5}#keyboard .ms.off::before{content:"";position:absolute;left:41px;top:22px;width:2px;height:26px;background:var(--dim)}#keyboard .ms.off::after{content:"";position:absolute;left:-30px;right:-30px;top:68px;height:2px;background:var(--text);transform:rotate(-58deg)}
-#keyboard .num{flex:none;width:172px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:46px}body.live #keyboard .num{grid-auto-rows:40px}body #keyboard .num .cap{height:auto}#keyboard .num [data-code=NumpadAdd],#keyboard .num [data-code=NumpadEnter]{grid-row:span 2}#keyboard .num [data-code=Numpad0]{grid-column:span 2}
-@media (max-width:900px){#keyboard .num{width:128px}#keyboard .ms.off{display:none}}
+@media (max-width:900px){#keyboard .ms.off{display:none}}
 #keyboard.mleft .ms{order:-1}
 #settings .srow:has(#sLefty):has(+#mouseIn:not([hidden]):not(.devoff))>.tip{display:none} /* (it lay over the question he has just been asked) */
 #settings #keyFrom .chips{grid-column:2/-1}#settings #keyFrom .back{color:var(--ice);border-color:var(--sel-line)}

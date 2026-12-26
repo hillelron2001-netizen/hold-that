@@ -10,7 +10,7 @@ const HEAD = '<circle cx="8" cy="8" r="3.500"/><path d="M2 20c0-4.500 2.500-7 6-
 const OWN = {
   forward: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>', back: '<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>', left: '<path d="M20 12H5M11.500 5.500L5 12l6.500 6.500"/>', right: '<path d="M4 12h15M12.500 5.500L19 12l-6.500 6.500"/>',
   lay: '<path d="M4 17h16l-2-5H6zM12 12V8M8 5l1.500 1.500M16 5l-1.500 1.500M12 3v2"/>', detonate: '<path d="M12 2l2 6 5.500-3-3 5.500 6 2-6 1.500 3 5.500-5.500-3-2 6-2-6-5.500 3 3-5.500-6-1.500 6-2-3-5.500 5.500 3z"/>',
-  talk: '<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3.500"/>', replay: '<path d="M4 4v6h6M4.500 10a8 8 0 1 1-.5 5M10.500 9v6l5-3z"/>', view: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  orders: HEAD + '<path d="M16 8h6M16 12.500h6M16 17h6"/>', talk: '<path d="M9 5.500a3 3 0 0 1 6 0V11a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3.500"/>', replay: '<path d="M4 4v6h6M4.500 10a8 8 0 1 1-.5 5M10.500 9v6l5-3z"/>', view: '<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>',
   watch: '<circle cx="12" cy="12" r="6.500"/><path d="M9 6l.700-4h4.600L15 6M9 18l.700 4h4.600l.700-4M12 9v3l2 1.500"/>', ghost: '<path d="M5 21V10a7 7 0 0 1 14 0v11l-3.500-2.500L12 21l-3.500-2.500zM9.500 10v1M14.500 10v1"/>', inspect: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   film: '<path d="M3 6h12v12H3zM15 10.500l6-3.500v10l-6-3.500"/>', help: '<path d="M8 8.500a4 4 0 1 1 5.500 3.700c-1 .5-1.500 1.300-1.500 2.800M12 19v.500"/>', map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', mapRange: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>',
   mute: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/>', restart: '<path d="M20 9A8.500 8.500 0 1 0 20.500 14M20.500 3.500V9H15"/>', squad1: squad(1), squad2: squad(2), squad3: squad(3), squad4: squad(4), squad5: squad(5), squadAll: HEAD + '<path d="M19 7v8M15.500 9l7 4M22.500 9l-7 4"/>',
@@ -43,16 +43,13 @@ function cap(k, S) {
   const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed);
   return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + '</button>';
 }
-// the numpad, drawn when a keyboard plays on it (more than a few keys). + and Enter are two rows high and 0 two keys wide (style.css); Num Lock is never a key of the game's
-const NUM = [1, 'NumpadDivide', 'NumpadMultiply', 'NumpadSubtract', 'Numpad7', 'Numpad8', 'Numpad9', 'NumpadAdd', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad1', 'Numpad2', 'Numpad3', 'NumpadEnter', 'Numpad0', 'NumpadDecimal'], NUM_FROM = 4;
 // S.mouse null: played without one, so it is drawn empty and crossed out
 // bound: every key in use, so one no drawing has (a key of another country's keyboard) still gets a cap of its own under the board
 export function keyboardHtml(S, bound = []) {
   const rows = MAIN.map((r, y) => '<div class="kr">' + r.map(k => cap(k, S)).join('') + '<i class="gap" style="--w:.35"></i>' + (SIDE[y].length ? SIDE[y].map(k => cap(k, S)).join('') : '<i class="gap" style="--w:3"></i>') + '</div>').join('');
-  const num = new Set(bound.filter(c => NUM.includes(c))).size >= NUM_FROM, N = { ...S, keyName: c => S.keyName(c).replace(/^Num /, '') };
-  const other = [...new Set(bound)].filter(c => c && !DRAWN.has(c) && !(num && NUM.includes(c))), M = S.mouse;
+  const other = [...new Set(bound)].filter(c => c && !DRAWN.has(c)), M = S.mouse;
   return '<div class="kb">' + rows + (other.length ? '<div class="kr more">' + other.map(c => cap([c, 1.5], S)).join('') + '</div>' : '') + '</div>'
-    + (num ? '<div class="num">' + NUM.map(k => cap(k, N)).join('') + '</div>' : '') + (!M ? '<div class="ms off" aria-hidden="true"></div>' : '<div class="ms" aria-hidden="true"><i data-mouse="0">' + icon(M[0].icon) + '</i><i data-mouse="1">' + icon(M[1].icon) + '</i><i data-mouse="2">' + icon(M[2].icon) + '</i><span>' + icon('look') + '</span></div>');
+    + (!M ? '<div class="ms off" aria-hidden="true"></div>' : '<div class="ms" aria-hidden="true"><i data-mouse="0">' + icon(M[0].icon) + '</i><i data-mouse="1">' + icon(M[1].icon) + '</i><i data-mouse="2">' + icon(M[2].icon) + '</i><span>' + icon('look') + '</span></div>');
 }
 
 /* the controller, from the front, its places in per cent of the drawing. The shoulders lie along its top edge */
