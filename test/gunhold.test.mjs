@@ -21,6 +21,9 @@ test('on its way to the pack a gun never passes through the trunk or the head', 
     if (w < 0.02) continue; for (const [end, a] of [[GUN[k].butt, 0], [GUN[k].muzzle, 1]]) for (let i = 0; i <= 10; i++) { const at = V().lerp(end, i / 10).applyQuaternion(q).add(p); const trunk = at.y > 0 && at.y < 0.5 && Math.hypot(at.x / 0.17, at.z / 0.11) < 1, head = at.distanceTo(V(0, 0.79, 0)) < 0.13; assert.ok(!trunk && !head, `${k} ${w.toFixed(2)} ${a ? 'barrel' : 'stock'} at ${at.toArray().map(v => v.toFixed(2))}`); } }
   for (const k in SLUNG) { const p = V(), q = Q(); shouldered(k, Q(), 0, p, q); toSling(k, 1, p, q); assert.ok(p.distanceTo(SLUNG[k].p) < 1e-6); }
 });
+test('the handgun hangs outside the thigh and the belt with its whole length, and in front of the gun slung on the pack', () => {
+  const S = SLUNG.pistol, side = 0.24; for (let i = 0; i <= 10; i++) { const at = V(0, 0.1, 0.34 * i / 10).applyQuaternion(S.q).add(S.p); assert.ok(at.x > side - 0.05, `barrel at ${at.x.toFixed(3)}`); assert.ok(at.z > SLUNG.gun.p.z + 0.12); assert.ok(at.y < 0.1); }
+});
 test('a barrel comes up when a body stands where it would be, and only then', () => {
   const len = 0.73, up = V(0, 1, 0), way = d => bodyInWay(V(), V(0, 0, 1), len, V(0, 0, d), up); assert.equal(way(1.5), Infinity); assert.equal(liftFor(Infinity, len), 0); assert.ok(way(0.6) < 0.5); assert.ok(liftFor(way(0.6), len) > 0.6);
 });

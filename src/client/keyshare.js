@@ -4,7 +4,7 @@
 //   [part, when]. when: near (a crate or a machine gun in reach), surface (mines, and something under your hand to lay one on), laid (a mine of yours is out), out (you are out of the fight): passing moments. gun, blade: what is in your hand
 export const DOES = {
   forward: ['ahead'], back: ['ahead'], left: ['aside'], right: ['aside'], push: ['legs'], grab: ['legs'], tuck: ['knees'], lineL: ['left hand'], lineR: ['right hand'],
-  stow: ['hands'], use: ['hands', 'near'], slot1: ['hands'], slot2: ['hands'], slot3: ['hands'], slot4: ['hands'], reload: ['hands', 'gun'], last: ['hands'], nade: ['hands'], lay: ['hands', 'surface'], detonate: ['hands', 'laid'], throw: ['hands', 'blade'],
+  stow: ['hands'], use: ['hands', 'near'], slot1: ['hands'], slot2: ['hands'], slot3: ['hands'], slot4: ['hands'], slot5: ['hands'], reload: ['hands', 'gun'], last: ['hands'], nade: ['hands'], lay: ['hands', 'surface'], detonate: ['hands', 'laid'], throw: ['hands', 'blade'],
   squad1: ['squad'], squad2: ['squad'], squad3: ['squad'], squad4: ['squad'], squad5: ['squad'], squadAll: ['squad'], follow: ['order'], hold: ['order'], gate: ['order'], spread: ['order'], lock: ['order'],
   view: ['view'], map: ['map'], mapRange: ['map'], mute: ['sound'], ghost: ['you', 'out'],
 }; // (what is not here takes the whole key: Restart, the key card, the replay, the watch, talking, Inspect and its film)
