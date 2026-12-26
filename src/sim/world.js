@@ -508,7 +508,7 @@ function applyCommand(s, c, dt, p) {
       else if (!l && (!was || s.handWait[i])) { s.handWait[i] = false;
         if (W.time < s.handT[i]) s.handWait[i] = true;
         else if (!canLine(s)) deny(p, !W.lines ? 'No ropes in this battle' : 'No rope right now');
-        else if (!fireLine(s, side)) { s.handT[i] = W.time + GRAV.miss; emit('linemiss', { id: s.id, side }); deny(p, 'Nothing there for a rope'); } }
+        else if (!fireLine(s, side)) { s.handT[i] = W.time + W.mv.rope.miss; emit('linemiss', { id: s.id, side }); deny(p, 'Nothing there for a rope'); } }
       continue; }
     if (want && !was && !l) { if (side !== mainHand(s) && s.braceT >= 0 && (W.brace || s.hand === 'pistol')) deny(p, 'Both hands are on it'); else if (!ropeHand(s, side)) deny(p, 'That hand holds the sword'); else if (!fireLine(s, side)) deny(p, !W.lines ? 'No ropes in this battle' : s.lines <= 0 ? 'No ropes left: touch something' : 'Nothing there for a rope'); }
     else if (!want && l) releaseLine(s, was, l); }

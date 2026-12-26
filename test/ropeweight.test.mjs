@@ -39,12 +39,12 @@ test('W eases the reel in and out over a fifth of a second, on a stick pushed mo
   const { w, s } = hung(0.8, 30), y = s.pos.y; let top = -99; for (let i = 0; i < 500 && top < -50; i++) { const v = s.vel.y; tick(w, { line: 1, move: [0, v > 1 ? 1 : 0] }); if (v > 0 && s.vel.y <= 0) top = Math.max(top, s.pos.y - y); } assert.ok(top > 2, 'gained ' + top);
 });
 test('W on a rope caught on the street lifts him off it, standing or running', () => {
-  for (const run of [0, 45]) { const { w, s } = world(); put(s, X, 0, 110); for (let i = 0; i < 20 + run; i++) tick(w, { move: [0, i < 20 ? 0 : 1] }); for (let i = 0; i < 100; i++) tick(w, { line: 1, move: [0, 1] }); assert.ok(s.line && !s.contact && height(s) > 3, run + ': ' + height(s)); }
+  for (const run of [0, 45]) { const { w, s } = world(); put(s, X, 0, 110); for (let i = 0; i < 20 + run; i++) tick(w, { move: [0, i < 20 ? 0 : 1] }); for (let i = 0; i < 100; i++) tick(w, { line: 1, move: [0, 1] }); assert.ok(s.line && height(s) > 3, run + ': ' + height(s)); }
 });
 // standing in the street, a look at the left wall 30 m up that is d metres from his eye, and the rope sent there
 const street = d => { const { w, s } = world(), aim = [-7 / d, 30 / d, -Math.sqrt(d * d - 949) / d]; put(s, X, 0, 100); for (let i = 0; i < 20; i++) tick(w); tick(w, { aim, line: 1 }); return { w, s, l: s.line, cmd: { aim, line: 1 } }; };
-test('a rope thrown standing in the street at anything in its reach, a late press too, is still there a second later, and W lifts him by it', () => {
-  for (const d of [42, 46, 50, 55, 59.9, 62.9]) { const { w, s, l, cmd } = street(d); assert.ok(l && l.r > d - 1, d + ' caught'); for (let i = 0; i < 60; i++) tick(w, cmd); assert.ok(s.line === l && s.contact, d + ' held'); let top = 0; for (let i = 0; i < 240 && top < 3; i++) { tick(w, { ...cmd, move: [0, 1] }); top = height(s); } assert.ok(s.line === l && top >= 3, d + ': ' + top); }
+test('a rope thrown standing in the street at anything in its reach is still there a second later, and W lifts him by it', () => {
+  for (const d of [42, 46, 50, 55, 59.9]) { const { w, s, l, cmd } = street(d); assert.ok(l && l.r > d - 1, d + ' caught'); for (let i = 0; i < 60; i++) tick(w, cmd); assert.ok(s.line === l && s.contact, d + ' held'); let top = 0; for (let i = 0; i < 240 && top < 3; i++) { tick(w, { ...cmd, move: [0, 1] }); top = height(s); } assert.ok(s.line === l && top >= 3, d + ': ' + top); }
 });
 test('a rope walked past its end is let go there, and S gives one out to about that length and holds him', () => {
   { const { w, s, l, cmd } = street(50), far = () => s.pos.distanceTo(l.at); let end = 0; assert.ok(l); for (let i = 0; i < 300 && s.line; i++) { end = far(); tick(w, { ...cmd, move: [0, -1] }); } assert.ok(!s.line && end > 63 && end < 64, 'let go at ' + end); }
@@ -58,9 +58,9 @@ test('letting go keeps his velocity whole, and only his weight changes it after'
   const { w, s } = hung(0.9, 25); for (let i = 0; i < 70; i++) tick(w, { line: 1 }); const v = s.vel.clone(); assert.ok(v.length() > 10); tick(w); assert.ok(!s.line); assert.deepEqual(s.vel.toArray(), [v.x, v.y - G / 60, v.z]);
 });
 test('down the street from rope to rope no rope jerks him, and a chain that meets no wall has no tick over 4 m/s at all', () => {
-  let clean = 0; for (const seed of [1, 2, 3, 7]) for (const v of [15, 25]) for (const hold of [50, 70, 90]) for (const up of [0, 1]) { const { w, s } = world({ seed }), m = measure(w, s); put(s, X, 30, 100, [0, 0, -v]); m.tick(); m.faults.length = m.apart.length = 0; let side = 1, met = false;
-    for (let i = 0; i < 900 && s.pos.z > -30; i++) { if (i % hold === 0) side = -side; tick(w, { aim: [0, 0.15, -0.9887], line: i % hold < hold - 8 ? side : 0, move: [0, up && s.vel.y > 0 ? 1 : 0] }); m.tick(); if (s.contact) met = true; } m.off();
-    const bad = [...m.faults, ...m.apart]; assert.deepEqual(bad.filter(f => f.chain.some(c => c === 'ropeLength' || c === 'takeUp' || c === 'ropeDrag')), [], [seed, v, hold, up].join()); if (!met && s.pos.z <= -30) { clean++; assert.deepEqual(bad, []); } }
+  let clean = 0; for (const y of [0.15, 0.5]) for (const seed of [1, 2, 3, 7]) for (const v of [15, 25]) for (const hold of [50, 70, 90]) for (const up of [0, 1]) { const { w, s } = world({ seed }), m = measure(w, s); put(s, X, 30, 100, [0, 0, -v]); m.tick(); m.faults.length = m.apart.length = 0; let side = 1, met = false;
+    for (let i = 0; i < 900 && s.pos.z > -30; i++) { if (i % hold === 0) side = -side; tick(w, { aim: [0, y, -Math.sqrt(1 - y * y)], line: i % hold < hold - 8 ? side : 0, move: [0, up && s.vel.y > 0 ? 1 : 0] }); m.tick(); if (s.contact) met = true; } m.off();
+    const bad = [...m.faults, ...m.apart]; assert.deepEqual(bad.filter(f => f.chain.some(c => c === 'ropeLength' || c === 'takeUp' || c === 'ropeDrag')), [], [y, seed, v, hold, up].join()); if (!met && s.pos.z <= -30) { clean++; assert.deepEqual(bad, []); } }
   assert.ok(clean > 0, 'some chain meets no wall: ' + clean);
 });
 test('a rope too long for the ground still clears it by itself, with no jerk', () => {

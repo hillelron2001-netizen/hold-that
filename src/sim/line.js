@@ -17,6 +17,7 @@ const eye = (s, out) => out.copy(s.pos).addScaledVector(s.up, EYE);
 // so that it can be had at speed. { at, body, star, dist } or null. w so the client can ask its mirror
 // grace: metres past the range. What the crosshair promised a moment ago is still good when the press lands, a tick or a round trip later
 export function pickAnchor(s, w = W, grace = 0, side = 0) {
+  const find = w.mv.rope.find, aimed = !!find && !!find.aim && !!w.mv.rope.swing; if (aimed && grace) { const a = pickAnchor(s, w, 0, side); if (a) return a; } // (what the mark shows is what the rope catches: the grace is only for a look that has nothing without it)
   eye(s, _e); _d.copy(s.aim); const range = ropeRangeOf(w) + grace, bodyRange = LINE.bodyRange + grace;
   let best = null; const under = rayEnv(_e, _d); let near = Math.min(under, range);
   for (const o of w.soldiers) {
@@ -24,8 +25,9 @@ export function pickAnchor(s, w = W, grace = 0, side = 0) {
     if (_t.dot(_d) / d >= LINE.bodyCone && los(_e, o.pos)) { near = d; best = { at: o.pos.clone(), body: o, star: null, dist: d }; }
   }
   if (best) return best;
+  if (aimed) return aimedAt(s, w, find.aim, under, range, grace, side);
   // (the stars are looked up in the grid, grid.js: those that meet the ray up to its end, then those within the range, each list in the order of the stars)
-  const g = gridOf(w), find = w.mv.rope.find, high = () => wallNear(w, find, range, side) || (side ? wallNear(w, find, range, 0) : null); // (nothing on that hand's side: the other side's, or the crosshair would promise a rope that misses)
+  const g = gridOf(w), high = () => wallNear(w, find, range, side) || (side ? wallNear(w, find, range, 0) : null); // (nothing on that hand's side: the other side's, or the crosshair would promise a rope that misses)
   if (under <= range && under > 2) { let on = null; const u = under + 0.01, ex = _e.x + _d.x * u, ez = _e.z + _d.z * u, list = nearStars(g, Math.min(_e.x, ex) - 0.01, Math.min(_e.z, ez) - 0.01, Math.max(_e.x, ex) + 0.01, Math.max(_e.z, ez) + 0.01, _near);
     for (let j = 0; j < list.length; j++) { const st = w.stars[list[j]], hit = rayAABB(_e, _d, st); if (hit >= 0 && Math.abs(hit - under) < 0.01) { on = st; break; } }
     // (a look a little under the horizon, on to a street or a roof: he looks where he is going, and the rope is for the swing there)
@@ -48,6 +50,31 @@ function wallNear(w, find, range, side) {
   let best = null, most = 0; for (const k of find.rings) for (const [x, y] of find.round) { if (x * side < 0) continue; _t.copy(_l).addScaledVector(_r, x * k).addScaledVector(_u, y * k).normalize(); const d = rayEnv(_e, _t), on = _t.dot(_f) * d, high = Math.min(find.up, _t.y * d), up = high - k * find.off + on * find.ahead - (open - on < find.past ? find.shut : 0) - Math.max(0, d - _t.y * d - low) * find.long; if (d > range || d < 6 || up <= most) continue; most = up; best = { at: _e.clone().addScaledVector(_t, d), body: null, star: null, dist: d }; }
   return best;
 }
+/* the rope that goes where the crosshair is (moves.js, rope.find.aim), as a grapple does: what the look meets in range is what it catches, if it is drawn. A look that meets nothing, or a wall too near to pull on, or the ground ahead, gets a little help: rings round the crosshair, from the inside out,
+   and the first wall or underside on them that he can swing from, then as far back toward the crosshair as it goes on. Nothing there: no rope. _e and _d are pickAnchor's eye and look */
+const SKY = 0, SIDE = 1, TOP = 2, UNDER = 3;
+// what the point t along d is on: into _on. The room's own sides and ceiling are sky, its floor is a top
+const _on = { kind: SKY, star: null };
+function metAt(w, d, t) {
+  _on.star = null; const u = t + 0.01, x = _e.x + d.x * u, z = _e.z + d.z * u, y = _e.y + d.y * t, list = nearStars(gridOf(w), Math.min(_e.x, x) - 0.01, Math.min(_e.z, z) - 0.01, Math.max(_e.x, x) + 0.01, Math.max(_e.z, z) + 0.01, _near);
+  for (let j = 0; j < list.length; j++) { const st = w.stars[list[j]], hit = rayAABB(_e, d, st); if (hit >= 0 && Math.abs(hit - t) < 0.01) { _on.star = st; _on.kind = st.s ? SIDE : Math.abs(y - st.max.y) < 1e-3 && d.y < 0 ? TOP : Math.abs(y - st.min.y) < 1e-3 && d.y > 0 ? UNDER : SIDE; return _on; } }
+  _on.kind = Math.abs(y + HY) < 1e-3 ? TOP : SKY; return _on;
+}
+function aimedAt(s, w, A, under, range, grace, side) {
+  const on = metAt(w, _d, under), top = on.kind === TOP, feet = !!s.contact && s.contact.n.y >= GRAV.footing;
+  if (on.kind !== SKY && under <= range && under >= A.near && !(top && (feet || _d.y >= -A.down))) return { at: _e.clone().addScaledVector(_d, under), body: null, star: on.star, dist: under };
+  if (grace) return null;
+  _r.set(-_d.z, 0, _d.x); if (_r.lengthSq() < 1e-4) return null; _r.normalize(); _u.crossVectors(_r, _d); _f.set(_r.z, 0, -_r.x); const low = sweepEnv(_e, _dn, R) - w.mv.rope.swing.clear + A.short;
+  // is there something to swing from this far round the crosshair? How high it is, or -1
+  const holds = (x, y) => { _t.copy(_d).addScaledVector(_r, x).addScaledVector(_u, y).normalize(); const up = _t.y; if (up <= 0 || _t.dot(_f) <= 0) return -1; const d = rayEnv(_e, _t); if (d > range || d < A.least || up * d < A.over || up < A.steep || d - up * d > low) return -1; const k = metAt(w, _t, d).kind; return k === SIDE || k === UNDER ? up * d : -1; };
+  let bx = 0, by = 0, bk = 0; for (const [way, share] of side ? [[side, 1], [-side, A.other]] : [[0, 1]]) { const far = bk ? bk * share : Infinity; // (the other side's only when it is that much nearer the crosshair)
+    for (const k of A.rings) { if (k >= far || k > A.wide && _d.y > -A.low) break; let most = -1; for (const [x, y] of AROUND) { if (x * way < 0) continue; const h = holds(x * k, y * k); if (h > most) { most = h; bx = x * k; by = y * k; bk = k; } } if (most >= 0) break; } }
+  if (!bk) return null;
+  let a = 0, b = 1; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (holds(bx * m, by * m) >= 0) b = m; else a = m; }
+  holds(bx * b, by * b); const d = rayEnv(_e, _t), st = metAt(w, _t, d).star; return { at: _e.clone().addScaledVector(_t, d), body: null, star: st, dist: d };
+}
+// the ways round the crosshair, every 15 degrees, up first
+const AROUND = [[0, 1], [0.2588, 0.9659], [0.5, 0.866], [0.7071, 0.7071], [0.866, 0.5], [0.9659, 0.2588], [1, 0], [0.9659, -0.2588], [0.866, -0.5], [0.7071, -0.7071], [0.5, -0.866], [0.2588, -0.9659], [0, -1]].flatMap(([x, y]) => x > 0 ? [[x, y], [-x, y]] : [[x, y]]);
 // frozen legs do not stop a rope, in any room: the hands fire it, and only frozen arms (or the whole suit) leave you without one
 export const canLine = s => W.lines !== false && !s.inHand && !s.full && !s.fr.arms && !s.carry && !s.block && !s.heldBy && !s.hold && !s.zombie && (W.gravity ? W.tick >= s.stunT : s.lines > 0); // (under gravity there is no count: a hand's wait and the tank are the limits, world.js and gravity.js)
 // an endless battle (createWorld's lines: 'endless'): a rope fired uses none up, so a soldier in flight is never out of them. Everything else about a rope is the same
@@ -71,7 +98,7 @@ export function releaseLine(s, letGo = false, l = s.line) {
   if (!l) return;
   if (l === s.line) { s.line = s.line2; s.line2 = null; } else if (l === s.line2) s.line2 = null; else return;
   if (l.body && l.body.hookedBy === s && !(s.line && s.line.body === l.body)) { l.body.hookedBy = null; for (const o of W.soldiers) if ((o.line && o.line.body === l.body) || (o.line2 && o.line2.body === l.body)) { l.body.hookedBy = o; break; } } // someone else may still have one on them
-  const sp = lineSpeedOf(s, l.body); if (W.gravity) s.handT[l.side < 0 ? 0 : 1] = W.time + GRAV.refire;
+  const sp = lineSpeedOf(s, l.body); if (W.gravity) s.handT[l.side < 0 ? 0 : 1] = W.time + W.mv.rope.refire;
   if (letGo && !s.line && l.t >= WHIP.after && s.blade && sp >= WHIP.min && sp >= l.v0 + WHIP.gain) { s.whip = { until: W.time + WHIP.window }; const ps = s.pilot != null ? W.pilots[s.pilot] : null; if (ps) ps.stats.whips++; emit('whip', { id: s.id, speed: s.vel.length() }); }
   emit('lineoff', { id: s.id, side: l.side });
 }
