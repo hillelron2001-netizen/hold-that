@@ -19,7 +19,7 @@ import { buildHullShip } from './hull.js';
 import { buildCityRoom } from './cityroom.js';
 import { cityRoom } from './citylook.js'; import { clearOfEye } from './ownbody.js';
 import { buildSphereRoom, HULL_SUN, starGeometry, starMaterial, orbDarkMaps, orbLitMap, lightOf, tintAt, STAR_NEON } from './sphere.js';
-import { onHilt, edgeArm, ownArm, swordArm, gunArm, handing, freeOf, ropeSeat, mirX, mirQ, newEase, startEase, stepEase, easeTo } from './gunside.js'; import { HANG as SWUNG, clearHead, hangLean, inFist, letGo, newRope, newTail, ropeArm, startRope, stepFree, stepRope, stepTail, handBends, ROPE } from './ropelook.js'; import { solveArm, poseLegs, HIP, LEG, swordHands, SHIELD, shielding, PRONE_LEGS } from './rig.js'; import { CLIMB, climbs, newClimb, stepClimb, climbEdge, climbLimb, climbToBody } from './climbpose.js'; import { ROLLPOSE, ROLLBODY, rollNow, rollLeft, rollTuck, rollLow, rollWay, rollQuat, rollBody, newRoll } from './rollpose.js';
+import { onHilt, edgeArm, ownArm, swordArm, gunArm, handing, hipping, freeOf, ropeSeat, mirX, mirQ, newEase, startEase, stepEase, easeTo } from './gunside.js'; import { HANG as SWUNG, clearHead, hangLean, inFist, letGo, newRope, newTail, ropeArm, startRope, stepFree, stepRope, stepTail, handBends, ROPE } from './ropelook.js'; import { solveArm, poseLegs, HIP, LEG, swordHands, SHIELD, shielding, PRONE_LEGS } from './rig.js'; import { CLIMB, climbs, newClimb, stepClimb, climbEdge, climbLimb, climbToBody } from './climbpose.js'; import { ROLLPOSE, ROLLBODY, rollNow, rollLeft, rollTuck, rollLow, rollWay, rollQuat, rollBody, newRoll } from './rollpose.js';
 import { LEDGE, onEdge, ledgeSword, ledgeArms, ledgeGun, ledgeHand, newReach, stepReach } from './ledgepose.js'; import { newFeet, stepFeet, leaps, ruled } from './limbcap.js'; import { flowEdge, fallsAnyway, FLOW, newFlow, flowMode, besideWall, slackOf, stepFlow, flowTrunk, flowLegs, flowTake, flowOver, flowHand, flowElbow } from './flowpose.js'; import { groundMode, atWall, groundBusy, newGround, stepGround, groundTrunk, groundLean, groundHand, groundElbow, groundBlade, groundLow } from './groundpose.js'; import { newWeight, stepWeight, weightCross, weightGun, CROSS_Q, GAIT_W } from './weightgait.js'; const crossOf = (A, s) => A && A.ground && A.ground.W && (s.hand === 'gun' || s.hand === 'm24') ? weightCross(A.ground.W) * groundLow(A.ground) : 0; const _wo = { pos: null, vel: null, q: null, mode: null, pace: 0, crouch: 0 }, _down = new THREE.Vector3(0, -1, 0), _gpQ = new THREE.Quaternion(), _gpU = new THREE.Quaternion(), _rbQ = new THREE.Quaternion(), _flQ = new THREE.Quaternion(), _flU = new THREE.Quaternion(), _flI = new THREE.Quaternion(), _fwas = [new THREE.Vector3(), new THREE.Vector3()], busyHands = groundBusy, ROLLGUN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3().fromArray(ROLLBODY.gun.to).normalize());
 import { haloFade } from './reel.js';
 import { trunkRadius, canopyMasses, treeRand, SIDES, ROOTS, DENT } from './forest.js';
@@ -1688,8 +1688,10 @@ function edgeAhead(s, w, P) {
 // which arm his gun is in this frame (gunside.js). When it changes, the pose is turned over and what was drawn is where the hands set out from. Your own body, under your own eyes, keeps the sword's pose (poseOwn)
 let poseOwn = false;
 function gunSide(s, r, now, limp) {
-  if (r.gh === undefined) r.gh = 1; if (limp || s.fr.arms || s.full) return; const A = s.anim;
-  const g = gunArm(!!s.hand && s.hand !== 'blade' && !poseOwn, !!(s.carry || s.zombie || handing(r.G && r.G.S, s.hand, now) || r.dwOn || r.dwOn === false && now - r.dwT < 380), s.lefty);
+  if (r.gh === undefined) r.gh = 1; if (limp || s.fr.arms || s.full) return; const A = s.anim, S = r.G && r.G.S;
+  if (S && (s.fxAim && s.fxAim.t > S.t || s.arc || s.guard && S.from === 'pistol')) S.t = -1e9; if (s.hand === 'pistol' && s.fxAim && s.fxAim.t > r.dwT) r.dwT = -1e9; // (a shot, a cut or a guard ends the change)
+  r.leave = !poseOwn && !s.carry && !s.zombie && !s.arc && !s.guard && hipping(S, s.hand, now);
+  const g = gunArm((!!s.hand && s.hand !== 'blade' || r.leave) && !poseOwn, !r.leave && !!(s.carry || s.zombie || handing(S, s.hand, now) || r.dwOn || r.dwOn === false && now - r.dwT < 380), s.lefty);
   if (g === r.gh) return; r.gh = g; if (A && A.ease) startEase(A.ease); _v.copy(r.L); mirX(r.L.copy(r.R), true); mirX(r.R.copy(_v), true); const c = r.gL; r.gL = r.gR; r.gR = c;
 }
 function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
@@ -1770,7 +1772,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
   if (shielding(s) && s.hand === 'gun' && !s.zombie && !s.hold) _tr.copy(SHIELD.gun);
   // a rope in hand: that arm reaches along the rope's line, out hard as it fires and then holding it (the ribbon leaves from this hand). A hand on a swing keeps to its blade
   // with a weapon out it is the empty hand, whichever rope it is, and a second one is round the weapon's wrist, which stays as it was (ropeArm)
-  r.rope[0] = r.rope[1] = false; r.free = pilotOn || free ? 0 : s.carry ? m ? 1 : -1 : s.hand === 'blade' && s.blade ? other !== m ? 1 : -1 : s.hand ? freeOf(r.gh) : 0;
+  r.rope[0] = r.rope[1] = false; r.free = r.leave ? freeOf(r.gh) : pilotOn || free ? 0 : s.carry ? m ? 1 : -1 : s.hand === 'blade' && s.blade ? other !== m ? 1 : -1 : s.hand ? freeOf(r.gh) : 0;
   for (let k = 0; k < 2; k++) { const l = k ? s.line2 : s.line; if (!l || s.zombie || s.hold) continue; const seat = ropeSeat(l, k ? s.line : s.line2, r.free, _seat), arm = m ? 1 - seat.arm : seat.arm; if (!seat.fist) continue; r.rope[arm] = true;
     const to = l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.at; mirX(_ln.subVectors(to, s.pos).applyQuaternion(_qi.copy(qd).invert()), m); if (_ln.lengthSq() < 1e-4) continue; _ln.normalize();
     const fired = now - ((s.fxLine && s.fxLine[m ? l.side > 0 ? 0 : 1 : arm]) || -1e9), reach = fired < 160 || s.anim && s.anim.flow && !s.contact || s.run ? 0.6 : 0.5, T = arm ? _tr : _tl;
@@ -1872,6 +1874,7 @@ let nadesHeld = 0; // how many grenades are in hands this frame
 const DW = { w: 0, held: false, at: V3(), d: V3() }, SHEATH_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(SHEATH.w, V3().copy(SHEATH.d).negate()), SHEATH.w, V3().copy(SHEATH.d).negate())), _shq = new THREE.Quaternion(), smooth01 = u => u * u * (3 - 2 * u);
 const DW_BY = V3(-0.46, 0.74, 0.12), DW_POLE = V3(-0.75, 0.5, 0.4), DW_SWING = V3(-0.95, 0.75, -0.1); // (between the back and the front the hand goes over and outside the shoulder, the elbow up, and the blade swings out past the arm, never through the head)
 function figDraw(s, rig, now) {
+  if (rig.leave) { rig.dwOn = false; rig.dwT = -1e9; DW.held = false; DW.w = 0; return; } // (the hand has the handgun still: the sword stays on the back until it is on the hip)
   const on = s.hand === 'blade'; if (rig.dwOn !== on) { rig.dwT = rig.dwOn == null ? -1e9 : now; rig.dwOn = on; } DW.held = on; DW.w = 0; if (!s.blade || s.zombie || s.carry || s.full || s.fr.arms || s.arc || s.guard || rig.rope[0]) return;
   const u = (now - rig.dwT) / (on ? 320 : 380); if (!(u >= 0 && u < 1)) return; const m = on ? 0.4 : 0.55; DW.w = u < m ? smooth01(u / m) : 1 - smooth01((u - m) / (1 - m)); DW.held = on ? u >= m : u < m;
   DW.at.copy(SHEATH.at); DW.d.copy(SHEATH.d);
@@ -1903,7 +1906,8 @@ function figGun(s, A, rig, q, pos, sc, now, dt, aimed, list, near) {
   if (A.roll && A.roll.w > 0) { G.q.slerp(ROLLGUN, A.roll.w); G.p.lerp(_gm.fromArray(ROLLBODY.gun.at), A.roll.w); } // in a landing roll: held in across the chest, inside the ball (rollpose.js)
   toSling(k, G.w, G.p, G.q); G.hp.copy(G.p); if (G.reach < 1 && SLING[G.from]) G.hp.lerp(SLING[G.from].p, 1 - G.reach); return G;
 }
-function slungGuns(s, world, rig, pos, q, sc, near) { for (const k in SLING) if (farGuns[k] && (rig.G ? rig.G.kind !== k : s.hand !== k) && carries(world, k, s)) { mirX(_gp.copy(SLING[k].p), s.lefty); _gp.z += near; gunAtGrip(k, _gp, mirQ(_qi.copy(SLING[k].q), s.lefty), q, pos, sc); } }
+// (on the pack a gun hangs behind the shoulder of his other hand, which brings it round to him; the handgun is on the hip of his own)
+function slungGuns(s, world, rig, pos, q, sc, near) { for (const k in SLING) if (farGuns[k] && (rig.G ? rig.G.kind !== k : s.hand !== k) && carries(world, k, s)) { const m = (k === 'pistol') !== !!s.lefty; mirX(_gp.copy(SLING[k].p), m); _gp.z += near; gunAtGrip(k, _gp, mirQ(_qi.copy(SLING[k].q), m), q, pos, sc); } }
 // the sword in a figure's fist, pointing along d (the room's frame): the fist turned to it, and _gl, where the hilt sits, put in the fist's middle
 function figSword(k, d, q, sc, pos, m) { mirX(figSwordD.copy(d).applyQuaternion(_qi.copy(q).invert()), m); figHold(k, figSwordD); figSwordAt.copy(_fg); figSwordK = k; mirX(_gl.copy(_fg), m).multiplyScalar(sc).applyQuaternion(q).add(pos); }
 // a figure's arm: the shoulder goes with the hand, the elbow bends as ever, and the hand is turned to what it holds. The second hand on a sword closes on the hilt under the first
