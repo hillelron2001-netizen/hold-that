@@ -60,9 +60,14 @@ test('a mixed battle made with the handgun deals it to some, bots and pilots, an
   const { w: r } = room({ arms: 'all', ...GAME }), n = createMirror(JSON.parse(JSON.stringify(worldConfig(r)))); assert.deepEqual(loadoutOf(n).carries, SLOTS);
 });
 
-test('a bot with the handgun holds its fire past the handgun\'s reach and shoots inside it, and one with every weapon goes between its gun and its blade with no stop at the others', () => {
-  const w = createWorld({ battle: 'tdm', pilots: 0, arms: 'mixed', seed: 3, ...GAME }); let n = 0;
-  for (let i = 0; i < 3600; i++) { step(w); for (const e of drainEvents(w)) if (e.type === 'shot' && e.weapon === 'pistol' && !e.back) { const s = w.soldiers[e.id], t = s.ai.target; if (!t || s.burst < PISTOL.burst - 1) continue; n++; assert.ok(t.pos.distanceTo(s.pos) < PISTOL.far + 2, `${t.pos.distanceTo(s.pos)} m`); } } assert.ok(n > 5, `${n} pulls`);
+test('a bot with the handgun answers an enemy past the handgun\'s reach from the star or the flag it was told to keep, and waits longer between its pulls there than close in', () => {
+  const waits = [[], []], from = new Set();
+  for (const [battle, seed] of [[0, 1], ['ctf', 3], ['ctf', 4], ['ctf', 7]]) { const w = createWorld({ battle, map: 'sphere', pilots: 0, arms: 'mixed', seed, ...GAME });
+    for (let i = 0; i < (battle ? 7200 : 2400) && !w.result && !(battle && from.has('guard-flag')); i++) { step(w); for (const e of drainEvents(w)) if (e.type === 'shot' && e.weapon === 'pistol' && !e.back) { const s = w.soldiers[e.id], t = s.ai.target; if (!t || s.burst < PISTOL.burst - 1) continue; const far = t.pos.distanceTo(s.pos) > PISTOL.far + 2; if (!far && t.pos.distanceTo(s.pos) > PISTOL.far - 2) continue; waits[+far].push(s.ai.cd); if (far) from.add(s.ai.why); } } }
+  const mean = l => l.reduce((a, b) => a + b, 0) / l.length; assert.ok(waits[1].length > 20, `${waits[1].length} pulls past its reach`); assert.ok(from.has('squad-star') && from.has('guard-flag'), [...from].join()); assert.ok(mean(waits[1]) > mean(waits[0]) * 1.4, `${mean(waits[1])} s and ${mean(waits[0])} s`);
+});
+
+test('a bot with every weapon goes between its gun and its blade with no stop at the others', () => {
   const all = createWorld({ battle: 'tdm', pilots: 0, arms: 'all', seed: 5, ...GAME }), drawn = new Set(); for (let i = 0; i < 1800; i++) { step(all); for (const e of drainEvents(all)) if (e.type === 'draw') drawn.add(e.weapon); } assert.deepEqual([...drawn].sort(), ['blade', 'gun']);
 });
 
