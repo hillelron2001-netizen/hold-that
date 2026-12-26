@@ -4,6 +4,7 @@
 // down, the trunk upright. No renderer: a test can pose it.
 //   the body's frame: X to his side, Y to his head, Z to his chest. Every place a limb is given is in it, from the middle of the body (rig.js HIP, render.js SHOULDER)
 import * as THREE from 'three';
+import { weightTrunk, weightHand } from './weightgait.js';
 
 // fast: past this speed (m/s) he runs, and the way of two steps grows this much more a m/s: long bounds with both feet off the ground between them, under three steps a second at the street's speed.
 // swing: the foot's way through the air at a run, [share of the swing, ahead of the hips in reaches, height in m]: it trails out long behind, the heel folds up close under the seat as the knee comes through, the knee is high as the other foot pushes off, and
@@ -31,10 +32,11 @@ export const groundReach = speed => Math.min(GROUND.reach, groundCycle(speed) / 
 // pushing against a wall on his feet: the rules say the wall is what he touches, and his keys go nowhere, but the street is under his soles. below(): how far it is straight down from the body's middle. Then he stands, and the wall is only in his way
 export const atWall = (s, gravity, below) => !!gravity && !!s.contact && s.contact.n.y < 0.6 && !!s.crawl && !s.grab && !s.hold && !s.heldBy && s.vel.lengthSq() < 0.25 && below() < GROUND.under;
 // which of the two this body is in, or null for neither: 'ground' on its feet, 'air' falling or jumping free. A rope, a roll, a wall, a kick, a hold and a body that is down are somebody else's
-export function groundMode(s, gravity, stands = false) {
+// (runs: the room's row has a run, and G.W below is his body with weight, weightgait.js: there Grab held is the sprint, and a jump out of one is a jump)
+export function groundMode(s, gravity, stands = false, runs = false) {
   if (!gravity || s.zombie || s.full || s.fr.legs || s.hold || s.heldBy || s.block || s.orb || s.prone || s.roll || s.swing || s.kp) return null;
   if (s.contact) return s.contact.n.dot(s.up) > 0.6 || stands && s.up.y > 0.6 ? 'ground' : null;
-  return s.line || s.line2 || s.tucked || s.wantGrab ? null : 'air';
+  return s.line || s.line2 || s.tucked || s.wantGrab && !runs ? null : 'air';
 }
 // is he using what is in his hands right now? A swing, a guard, a throw, a shot, an eye at the sights, a blow taken on the blade, both hands on the sword
 export const groundBusy = (s, now) => !!s.arc || !!s.guard || s.twoT >= 0 || s.braceT >= 0 || s.eyeing > 0 || s.rl > 0 || now - (s.fxSlash || -1e9) < 300 || now - (s.fxThrow || -1e9) < 400 || now - (s.fxNade || -1e9) < 450
@@ -56,6 +58,7 @@ export function stepGround(G, pos, vel, q, up, mode, busy, crouch, dt, now) {
 }
 // the body's turn with its lean taken out: never further from upright than a person on his feet is, or one who jumps (a jump is not a dive). Returns q itself when it is upright enough
 export function groundTrunk(G, q, up, out) {
+  if (G.W) return weightTrunk(G.W, q, G.k, out);
   _a.set(0, 1, 0).applyQuaternion(q); const ang = _a.angleTo(up), most = GROUND.tilt[0] + (GROUND.tilt[1] - GROUND.tilt[0]) * G.air, lim = most + (Math.PI - most) * (1 - G.k); if (ang <= lim) return q;
   _b.crossVectors(_a, up); if (_b.lengthSq() < 1e-10) _b.set(1, 0, 0).applyQuaternion(q); return out.copy(_q.setFromAxisAngle(_b.normalize(), ang - lim)).multiply(q);
 }
@@ -81,6 +84,7 @@ export function groundFoot(G, i, nb, dist, out) {
 export const groundKnee = (G, i, out) => out.copy(G.dir).multiplyScalar(G.mv * (1 - G.air)).add(_a.set(i ? 0.12 : -0.12, 0.15, 1 - G.mv * (1 - G.air) * 0.7)).normalize();
 // where hand i is. held: that hand carries the sword (lower, at his side, a shorter swing). The arm swings against the leg on its own side, which is with the other leg
 export function groundHand(G, i, held, out) {
+  if (G.W) return weightHand(G.W, i, held, out);
   const sx = i ? 1 : -1, P = GROUND, run = clamp((G.speed - 1) / 5, 0, 1) * G.mv, amp = clamp(G.speed / 7, 0.15, 1) * G.mv * (held ? 0.7 : 1), s = -Math.cos(Math.PI * 2 * footAt(G, i) + Math.PI * (0.5 - downFor(G))) * amp, f = s * 0.5 + 0.5;
   const H = held ? P.carry : P.hang, B = held ? P.cback : P.back, F = held ? P.cfore : P.fore; out.set(H[0], H[1], H[2] + 0.16 * s); _a.set(B[0] + (F[0] - B[0]) * f, B[1] + (F[1] - B[1]) * f, B[2] + (F[2] - B[2]) * f); out.lerp(_a, run);
   out.lerp(_a.fromArray(P.close), G.crouch * 0.8); _a.fromArray(P.air); if (held) _a.y -= 0.1; _a.y += 0.1 * Math.max(0, -G.rise); out.lerp(_a, G.air); out.x *= sx; return out;
