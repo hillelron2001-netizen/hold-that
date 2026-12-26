@@ -21,7 +21,7 @@ export const GAIT_W = { still: 0.3, cycle: [[0, 0.7], [3.5, 2.5], [7, 4.4], [11,
   hand: { run: [[0.25, 0.3, 0.3], [0.35, 0.1, -0.2]], sprint: [[0.17, 0.47, 0.38], [0.37, 0.12, -0.34]], dip: 0.1, hang: [0.35, -0.07, 0.06], held: 0.7, brake: [0.46, 0.14, 0.24], air: [0.42, 0.1, 0.2], close: [0.22, 0.14, 0.3] },
   cross: { at: [0.17, 0.09, 0.26], way: [-0.72, -0.3, 0.62], sway: [0.025, 0.02] },
   // the slide: faster over the ground than anyone runs (from, all of it by to: m/s; he has let go of a rope low) no foot steps. Both skid on ahead of him, one before the other [out, ahead], the hips down (low, m) and back (tilt), until he has the speed to run it out
-  skid: { from: 13, to: 17, feet: [[0.14, 0.2], [0.13, 0.56]], low: 0.17, tilt: 0.34, toe: -0.12 },
+  skid: { from: 18, to: 22, feet: [[0.14, 0.2], [0.13, 0.56]], low: 0.17, tilt: 0.34, toe: -0.12 },
   // the eye: [up and down, roll] at a run, and more in a sprint; a landing: the dip a m/s of fall over from, at most, the time down and the time back; wide: degrees the view widens in a sprint
   eye: { bob: [0.013, 0.007], roll: [0.0035, 0.0035], dip: { from: 3, per: 0.012, most: 0.15, down: 0.07, back: 0.18 }, wide: 4 } };
 
