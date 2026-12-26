@@ -1,6 +1,6 @@
 // Combos: one press that does several things, the player's own. Made in Settings, Keys, Combos (combopage.js), kept with the phone's buttons (touchkeys.js, groups), and begun by a key, a controller's button or a button on the phone.
 // Nothing here touches the page: test/combos.test.mjs runs it. A combo only presses what a player could press, one press of his for one run of it, and nothing in it repeats
-import { cleanKeys, cleanMine, GROUPS_MAX } from './touchkeys.js';
+import { cleanKeys, cleanMine, GROUPS_MAX } from './touchkeys.js'; import { KEYBOARDS } from './keys.js';
 
 // d: when a step begins, from the one before it: with it, or so long after it ended. h: how long it is held; the last, as long as the player holds the combo's own button
 export const LATER = [0, 0.12, 0.5, 1, 2], HOLDS = [0.09, 0.5, 1, 0.09], WITH = 0, THEN = 1, MINE = 3;
@@ -46,4 +46,4 @@ export function wallMoved(groups) { const to = READY.find(r => r.n === 'wall').k
 const MARK = 'HT1.';
 export const setupCode = s => MARK + btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/, '');
 export function readSetup(text) { const t = String(text).replace(/\s+/g, ''); if (!t.startsWith(MARK) || t.length > 60000) return null; try { const v = JSON.parse(decodeURIComponent(escape(atob(t.slice(MARK.length))))); if (!v || typeof v !== 'object' || !['keys', 'pad', 'touch'].some(k => v[k] && typeof v[k] === 'object')) return null;
-  return { keys: v.keys && typeof v.keys === 'object' ? Object.fromEntries(Object.entries(v.keys).filter(([, c]) => typeof c === 'string' && c !== 'Escape' && /^[A-Z][A-Za-z0-9]{1,19}$/.test(c))) : null, pad: v.pad && typeof v.pad === 'object' ? v.pad : null, touch: cleanKeys(v.touch), mine: cleanMine(v.mine) }; } catch (e) { return null; } }
+  return { keys: v.keys && typeof v.keys === 'object' ? Object.fromEntries(Object.entries(v.keys).filter(([, c]) => typeof c === 'string' && c !== 'Escape' && /^[A-Z][A-Za-z0-9]{1,19}$/.test(c))) : null, pad: v.pad && typeof v.pad === 'object' ? v.pad : null, touch: cleanKeys(v.touch), mine: cleanMine(v.mine), ...(typeof v.noMouse === 'string' && Object.hasOwn(KEYBOARDS, v.noMouse) ? { noMouse: v.noMouse } : {}) }; } catch (e) { return null; } }

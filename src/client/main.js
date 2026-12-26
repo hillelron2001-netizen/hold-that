@@ -36,7 +36,7 @@ import { speedFeel } from './forest.js';
 import { springTo, springVec, spring, bankOf, BANK, swayOf, SWAY, bob, kick, strideStep, HITPAUSE } from './motion.js';
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './swingdir.js';
 import { makeKeyLook } from './keylook.js'; import { keyGuard, newRope, ropeOver, newRun, runOver, helpReach } from './nomouse.js';
-import { MOUSE_ACTIONS, KEYBOARDS, playKeys, latch, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, resetKeys, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takeKeys, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
+import { MOUSE_ACTIONS, KEYBOARDS, playKeys, latch, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, defaultKeys, bringKeys, ownKeys, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { updateNote, updateState, reloadOk } from './updatenote.js';
 import { V as VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE } from './voiceorders.js'; import { things, understand, sentences, woken } from './watchvoice.js';
 import { ORDER_KINDS, settleWords, plain as plainWords, matchTyped } from './voicewords.js';
@@ -1509,7 +1509,7 @@ window.addEventListener('keydown', e => {
   if (keyBound(e)) { e.preventDefault(); canvas.style.cursor = 'none'; } // without a mouse Tab, the arrows, / and ' are the game's: none of them moves the focus, scrolls or opens the browser's search (and the pointer, never locked, is out of the picture till it moves)
   if (state.mode === 'intro') { keys.add(e.code); skipIntro(); return; } // (the key is held: W pressed to skip the intro moves you the moment play starts, without a second press)
   // the tutorial's own keys, unless a key of the game's has been moved onto them: Enter skips (the first flight, or a step), the left arrow goes back a step
-  if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'ArrowLeft') && state.mode === 'play' && state.training && !state.practice && !actionOf(e.code)) { e.preventDefault(); if (e.code === 'ArrowLeft') tutorialBack(); else tutorialSkip(); return; }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'ArrowLeft') && state.mode === 'play' && state.training && !state.practice && (e.code === 'ArrowLeft' ? !actionOf(e.code) : enterDoes(e.code, 'skip'))) { e.preventDefault(); if (e.code === 'ArrowLeft') tutorialBack(); else tutorialSkip(); return; }
   if (e.code === 'Escape' && state.mode === 'play' && state.late && GH.on && !e.repeat) { flyBack(); return; } // a ghost who flew in from the title: Esc is the menu again, over the same battle
   if (e.code === 'Escape') { if (state.mode === 'play') togglePause(); else if (state.mode === 'settings') closeSettings(); else if (state.mode === 'pause' && !e.repeat && (state.watching || e.timeStamp - pausedAt > 100)) { if (state.watching) togglePause(false); else resumeGame(true); } return; }
   if (state.mode === 'pause' && !state.watching && !e.ctrlKey && !e.altKey && !e.metaKey) { // the pause menu: Enter and Space press the lit button (Resume), the arrows walk the buttons
@@ -1527,8 +1527,8 @@ window.addEventListener('keydown', e => {
   const act = does[0] || null;
   if (act === 'mute') { toggleMute(); return; }
   if (act === 'restart' && (state.mode === 'play' || state.mode === 'pause') && !state.online) { e.preventDefault(); restartOnSpot(); return; } // (never the browser's: Backspace goes back nowhere in a page)
-  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && mayTalk() && !(keyBound(e) && !state.watching && !(GH.on && !GH.power && MOUSE_ACTIONS.includes(act)))) { /* (an Enter that is one of the game's keys is that first; Fire is nothing to a ghost in a room on a server, so there it talks) */ e.preventDefault(); deadSayOpen(); return; } // online, the dead talk (below)
-  if (state.watching) { if (state.mode === 'play') { if (KL.on && KEY_LOOKS[act]) keyMouse(act, e); else watchKey(e); } return; } // nothing a key does here reaches the world
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && mayTalk() && enterDoes(e.code, 'talk')) { e.preventDefault(); deadSayOpen(); return; } // online, the dead talk (below)
+  if (state.watching) { if (state.mode === 'play') { if (KL.on && KEY_LOOKS[act]) keyMouse(act, e); else { if (KL.on && V.free && !e.repeat) walkKey(act, e.timeStamp); watchKey(e); } } return; } // nothing a key does here reaches the world
   if (act === 'help' && (state.mode === 'play' || state.mode === 'help')) { if (state.mode === 'help' || cardUp()) closeHelp(); else { openHelp('play'); helpDownT = e.timeStamp; } return; } // the key card: the battle goes on under it, and every other key still does what it does
   if (act === 'replay' && state.mode === 'play' && !e.repeat) { lkQuick(); return; }
   if (act === 'view' && state.mode === 'play' && !e.repeat) { thirdSwitch(); return; }
@@ -1551,7 +1551,7 @@ window.addEventListener('keydown', e => {
   for (const id of does) keyDoes(id, e);
 });
 function keyDoes(act, e) {
-  if (act === 'back') latch.on.delete('forward'); // (a step back ends the walk a press began)
+  if (walkKey(act, e.timeStamp)) return;
   if (latch.ids.includes(act)) { latchPress(act, e.timeStamp); return; }
   if (act === 'push') pushDown();
   if (act === 'tuck') toggleTuck();
@@ -1869,8 +1869,7 @@ function noMouseOn() {
 }
 // a ready keyboard by its name, or null: the mouse again, with the key map he had
 function setNoMouse(name) { if (isTouch || !playKeys(name)) return false; SET.noMouse = name || null; saveSettings(); noMouseOn(); renderKeymap(); renderOrderKeys(); return true; }
-// Default keys is the ordinary map, and that one has a mouse
-function plainKeys() { resetKeys(); if (SET.noMouse) { SET.noMouse = null; saveSettings(); } noMouseOn(); }
+function plainKeys() { defaultKeys(isTouch ? null : SET.noMouse); noMouseOn(); }
 // is this press one of the game's keys, in play and played without a mouse? One with Ctrl, Alt or the system key held is the browser's
 function keyBound(e) { return KL.on && (state.mode === 'play' || state.mode === 'intro') && !e.ctrlKey && !e.altKey && !e.metaKey && actionsOn(e.code).length > 0; }
 const lifts = (code, id) => means(code, id) && !latch.ids.includes(id); // (letting go of a key a press turned on does nothing: the next press does)
@@ -1885,11 +1884,13 @@ function latchPress(id, t) {
   if (latch.on.has(id)) { latchOff(id, t); return; } latch.on.add(id);
   if (ROPE_SIDE[id]) { KL.ropes[id] = newRope(); lineDown(ROPE_SIDE[id]); } else if (id === 'grab') KL.run = newRun(); else if (id === 'lookSlow') KL.K.press('slow', t);
 }
+// walking on by a press: the player's own body, a ghost, and the free camera of a watcher. A step back ends it
+function walkKey(act, t) { if (act === 'back') latch.on.delete('forward'); if (act !== 'forward' || !latch.ids.includes(act)) return false; latchPress(act, t); return true; }
 function latchOff(id, t) { latch.on.delete(id); if (ROPE_SIDE[id]) lineUp(ROPE_SIDE[id]); else if (id === 'lookSlow') KL.K.release('slow', t); }
 // no key is down any more, whatever the keyboard said last: the look stops, and what a press turned on goes off
 function keysLetGo() { KL.K.letGo(); for (const id of [...latch.on]) latchOff(id, performance.now()); KL.K.letGo(); if (latch.ids.includes('tuck')) tuckUp(); }
 // whose hands the keys are in: another screen, the pause, the chat, the watch, a replay, his body frozen or another one, and a key held through the change must be pressed again
-const keysWho = s => `${state.mode} ${state.paused} ${state.watching} ${s ? s.id : ''} ${!!s && isActive(s)} ${GH.on} ${!!wrist.menu} ${MW.up} ${!!LK.play} ${typing({ target: document.activeElement })}`;
+const keysWho = s => `${state.mode} ${state.paused} ${state.watching} ${V.free} ${s ? s.id : ''} ${!!s && isActive(s)} ${GH.on} ${!!wrist.menu} ${MW.up} ${!!LK.play} ${typing({ target: document.activeElement })}`;
 // once a frame: what the look keys turned, through the same look() as the mouse and the stick, and the end of what a press turned on
 function keyFrame(dt) {
   const s = mySoldier(), who = keysWho(s), now = performance.now(); if (who !== KL.who) { KL.who = who; keysLetGo(); return; }
@@ -3154,11 +3155,11 @@ function renderLayouts() { if (!isTouch || state.mode !== 'settings') return; ap
 const KEYED = makeKeysEditor({ pad: $('touchedit'), get: () => SET.touchKeys, set: v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; }, save: saveSettings, changed: renderKeysEdit }); KEYED.set = v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; }; let touchWas = true;
 // combos, for whatever is in the player's hands (combopage.js)
 const takeTouch = v => { const c = cleanKeys(v); SET.touchKeys = c.wide || c.tall || c.groups.length || Object.keys(c.look).length ? c : null; saveSettings(); keysOn(); }; // (keysOn: its button, and More, come and go with it)
-const wholeSetup = () => ({ keys: { ...KEY }, pad: { ...PAD_MAP }, touch: cleanKeys(SET.touchKeys), mine: cleanMine(SET.touchMine) }), putSetup = v => { if (v.keys) { takeKeys(v.keys); noMouseOn(); } if (v.pad) takePad(v.pad); SET.touchMine = v.mine; takeTouch(v.touch); renderKeymap(); renderPadmap(); renderOrderKeys(); };
+const wholeSetup = () => ({ keys: { ...KEY }, pad: { ...PAD_MAP }, touch: cleanKeys(SET.touchKeys), mine: cleanMine(SET.touchMine), ...(SET.noMouse ? { noMouse: SET.noMouse } : {}) }), putSetup = v => { if (v.keys) { SET.noMouse = bringKeys(v.keys, v.noMouse, v.own); saveSettings(); noMouseOn(); } if (v.pad) takePad(v.pad); SET.touchMine = v.mine; takeTouch(v.touch); renderKeymap(); renderPadmap(); renderOrderKeys(); };
 const COMBOS = makeComboPage({ box: $('combos'), get: () => SET.touchKeys, set: takeTouch, words: () => ({ ...WORDS.set.combos, orders: WORDS.set.keys.orders }), names: id => WORDS.set.combos.names[id] || WORDS.set.keys.names[id], keyName, padName: padPlace, touch: isTouch, click: () => Audio.click(),
   taken: (dev, c) => { if (dev === 'pad') { const a = PAD_ACTS.find(i => padButton(i) === c), O = WORDS.set.voice.orders; return a != null ? WORDS.set.padKeys.acts[a] : { 12: O.follow, 13: O.hold, 14: O.spread, 15: O.gate, 8: WORDS.pause.help }[c] || ''; } const a = actionOf(c); return a ? keyLabel(a) || a : ''; },
   roomy: () => TL.look === 'classic', placed: k => { const v = cleanKeys(SET.touchKeys); return !isAway(v[sideOf(innerWidth, innerHeight)], `tG${k}`); }, place: k => { comboAt = k; openKeysEdit(); if (KEYED.isOff(`tG${k}`)) { KEYED.pick(`tG${k}`); KEYED.hide(); } KEYED.pick(`tG${k}`); }, canTry: () => liveMay(), tryIt: () => { liveOn(); },
-  code: () => setupCode(wholeSetup()), take: text => { const v = readSetup(text); if (!v) return null; const was = wholeSetup(); putSetup(v); return () => putSetup(was); } });
+  code: () => setupCode(wholeSetup()), take: text => { const v = readSetup(text); if (!v) return null; const was = { ...wholeSetup(), own: ownKeys() }; putSetup(v); return () => putSetup(was); } });
 // the bar's five pages: what is being changed, of the button taken up or of all of them
 const TKT = { size: 'size', shape: 'shape', colour: 'colour', clear: 'clear', symbol: 'symbol' }; let tkTab = 'size';
 const tkChoices = () => { const S = WORDS.set.keys, L = KEYED.look(), g = KEYED.lit && KEYED.groups.find(q => q.k === slotOf(KEYED.lit)), own = g ? g.i : KEYED.lit, b = (k, v, on, t, cls = '', st = '') => `<button data-k="${k}" data-v="${v}" aria-pressed="${on}" class="${cls}" ${st} aria-label="${esc(t)}">${cls ? '' : esc(t)}</button>`;

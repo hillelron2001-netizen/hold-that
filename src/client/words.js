@@ -5,7 +5,7 @@
 // No DOM and no renderer in this file: node --test loads it (test/words.test.mjs).
 // Not here: the briefings in src/sim/battles.js (the MCP server reads them too; only the tips that name a key have their
 // forms here), the long line of an action in keys.js (its tooltip in Settings > Keys), and the static markup of index.html.
-import { KEY, actionOf, keyName, kbd, kbdMove, padName, touchName, input } from './keys.js';
+import { KEY, enterFor, keyName, kbd, kbdMove, padName, touchName, input } from './keys.js';
 
 export const form = () => input.pad ? 'pad' : input.touch ? 'touch' : 'key';
 // say(entry, a, as): the entry in the form in hand, or in the form named
@@ -13,8 +13,8 @@ export const say = (e, a = {}, as = form()) => { const v = e && typeof e === 'ob
 // the mouse and Esc: on no key map, so named once, here. Played without a mouse (keys.js KEYBOARDS), what the mouse does is on keys, and those are named
 const onKey = (ids, mouse) => input.noMouse && ids.every(id => KEY[id]) ? ids.map(id => keyName(KEY[id])).join(' ') : mouse;
 export const FIXED = { get fire() { return onKey(['fire'], 'LMB'); }, get blade() { return onKey(['blade'], 'RMB'); }, get scope() { return `hold ${FIXED.blade}`; }, get look() { return onKey(['lookL', 'lookU', 'lookD', 'lookR'], 'Mouse'); }, get kick() { return onKey(['kick'], 'press the wheel'); }, pause: 'Esc', tell: 'F5', netstat: 'Shift+N' };
-// Enter skips a step and opens the chat, unless a key map without a mouse has it for something of the game's: then the numpad's does, or none (and the chip is left out)
-const enterKey = () => !input.noMouse ? 'Enter' : ['Enter', 'NumpadEnter'].filter(c => !actionOf(c)).map(keyName)[0] || '';
+// the key that skips a step: Enter, unless a key map without a mouse has it for something of the game's. Then the numpad's, or none (and the chip is left out)
+const enterKey = () => input.noMouse ? enterFor('skip') : 'Enter';
 const key = id => keyName(KEY[id]), chip = t => `<kbd>${t}</kbd>`, wasd = () => ['forward', 'left', 'back', 'right'].map(key).join('');
 // the squads' keys as one cap, the first squad's to the one for all of them (5–0 until somebody moves them), and the weapons' numbers the same way
 export const squadKeys = () => `${key('squad1')}–${key('squadAll')}`;
@@ -391,7 +391,7 @@ export const WORDS = {
       leave: { key: () => `${key('ghost')} · leave your body and fly`, pad: 'L3 and R3 together · leave your body and fly', touch: '' },
       keys: { key: a => a.hold ? `Let go to throw${input.noMouse ? '' : ' · wheel nearer or farther'}` : a.who ? `${input.noMouse ? `Hold ${FIXED.fire} take · ${FIXED.blade}` : 'Hold click take · right click'} ${a.out ? 'thaw' : 'freeze'} · ${key('push')} enter` : `${key('grab')} fast · ${key('tuck')} stop time · ${key('lineL')} ${key('lineR')} slower and back, faster · ${key('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, pad: a => a.hold ? 'Let go to throw · D-pad ↑ ↓ farther or nearer' : a.who ? `Hold ${padName('fire')} take · ${padName('blade')} ${a.out ? 'thaw' : 'freeze'} · ${padName('push')} enter` : `${padName('grab')} fast · ${padName('tuck')} stop time · D-pad ← → slower and back, faster · ${padName('push')} ${a.back ? 'back to your body' : 'nearest teammate'}`, touch: a => a.hold ? 'Let go to throw' : a.who ? 'Hold Take to carry' : `Enter: ${a.back ? 'back to your body' : 'nearest teammate'}` },
       btn: { take: 'Take', throw: 'Throw', enter: 'Enter', freeze: 'Freeze', thaw: 'Thaw', fast: 'Fast', stop: 'Stop time', go: 'Go', slower: ['Slower', 'time'], faster: ['Faster', 'time'], back: ['Back', 'time'], backFaster: ['Back', 'faster'], here: ['Stop', 'here'], ghost: 'Be a ghost', out: 'Leave this body' },
-      online: 'You fly until your body comes back · Enter to say something',
+      online: () => { const k = enterFor('talk'); return 'You fly until your body comes back' + (k ? ` · ${k} to say something` : ''); },
       sayHint: 'Say something to everyone here',
       // the back of the menu, in the room of a battle flown into from the title (menuback.js): the one word that reads the right way from behind it
       menuBack: 'Menu',

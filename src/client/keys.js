@@ -112,8 +112,23 @@ export const KEYBOARDS = {
 // Playing without a mouse on or off: a ready keyboard is put on and the player's own map kept (keysMine), or, with null, his own comes back
 export function playKeys(name) {
   if (name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; if (!store.get('keysMine', null)) store.set('keysMine', { v: KEYS_V, keys: { ...KEY } }); return setKeyboard(name); }
-  const m = store.get('keysMine', null); if (m && m.keys) { Object.assign(KEY, settleKeys(m.keys, m.v)); save(); store.set('keysMine', null); } else resetKeys(); return true;
+  const m = ownKeys(); if (m && m.keys) { Object.assign(KEY, settleKeys(m.keys, m.v)); save(); store.set('keysMine', null); } else if (MOUSE_ACTIONS.some(id => KEY[id])) resetKeys(); return true; // (with the mouse already on there is nothing to give back, and nothing changes)
 }
+export const ownKeys = () => store.get('keysMine', null);
+// Default keys: the ordinary map, or, without a mouse, the ready keyboard he chose as it was made, his own map left where it is kept
+export function defaultKeys(name) { if (!name || !setKeyboard(name)) resetKeys(); }
+// The keys of a setup brought from elsewhere (combos.js), with the ready keyboard they were made from, or none. An ordinary map is his own from now on, so one kept from before must not come back over it.
+// One made to play without a mouse goes on like a ready keyboard, his own kept (own: the one to keep, when a setup is taken back). The name of the keyboard he is on after it, or null
+export function bringKeys(keys, name, own = null) {
+  if (typeof name !== 'string' || !Object.hasOwn(KEYBOARDS, name) || !['lookL', 'lookR', 'fire'].every(id => keys[id])) name = null;
+  if (name) store.set('keysMine', own || ownKeys() || { v: KEYS_V, keys: { ...KEY } }); else { store.set('keysMine', null); keys = Object.fromEntries(Object.entries(keys).filter(([id]) => !MOUSE_ACTIONS.includes(id))); }
+  takeKeys(keys); return name;
+}
+/* Enter opens the chat and skips a step of the tutorial; a keyboard without a mouse may have it for something of the game's. A watcher and a ghost have no use for most of those, so there it talks, but for the keys they fly and look with;
+   and in the tutorial the two it never teaches or needs give way. what: 'talk' or 'skip' */
+const FLIES = ['forward', 'back', 'left', 'right', 'grab', 'lookL', 'lookR', 'lookU', 'lookD', 'lookSlow', 'turnBack', 'levelView'], UNTAUGHT = ['lock', 'watch'];
+export function enterDoes(code, what) { const on = actionsOn(code); return what === 'talk' ? !input.noMouse || !on.some(id => FLIES.includes(id)) : !on.some(id => !input.noMouse || !UNTAUGHT.includes(id)); }
+export const enterFor = what => ['Enter', 'NumpadEnter'].filter(c => enterDoes(c, what)).map(keyName)[0] || '';
 export function setKeyboard(name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; Object.assign(KEY, KEYBOARDS[name].keys); save(); return true; }
 // which of them a map is, key for key. Null: the ordinary one, or one somebody changed
 export const keyboardOf = (map = KEY) => Object.keys(KEYBOARDS).find(n => Object.keys(DEFAULTS).every(id => map[id] === KEYBOARDS[n].keys[id])) || null;
