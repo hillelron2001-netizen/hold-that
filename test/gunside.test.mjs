@@ -2,23 +2,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { gunArm, swapDone, freeOf, ropeSeat, mirX, mirQ, EASE, newEase, startEase, stepEase, easeTo } from '../src/client/gunside.js';
+import { gunArm, handing, swapDone, freeOf, ropeSeat, mirX, mirQ, EASE, newEase, startEase, stepEase, easeTo } from '../src/client/gunside.js';
 import { ropeArm, inFist } from '../src/client/ropelook.js';
 import { bodyWeight, ROLLBODY } from '../src/client/rollpose.js';
 import { GRAV } from '../src/sim/index.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = { side: 1 }, L = { side: -1 }, RIGHT = 0, LEFT = 1, EYES = { gun: -1, empty: 0 }; // (EYES: the free hand his own view asks ropeArm with, render.js vmRopeHands)
 test('with a gun out and one rope the gun is in his right hand and the rope in his left fist, whichever key it was, as his own eyes show it', () => {
-  for (const runs of [true, false]) { const g = gunArm(true, true, runs, false); assert.equal(g, RIGHT); assert.equal(freeOf(g), EYES.gun); for (const l of [R, L]) assert.deepEqual(ropeSeat(l, null, freeOf(g)), { arm: LEFT, fist: true }); }
+  const g = gunArm(true, false); assert.equal(g, RIGHT); assert.equal(freeOf(g), EYES.gun); for (const l of [R, L]) assert.deepEqual(ropeSeat(l, null, freeOf(g)), { arm: LEFT, fist: true });
 });
 test('with empty hands E is the right hand and Q the left, alone and together', () => {
-  assert.equal(gunArm(false, true, true, false), 1); for (const [l, o, arm] of [[R, null, RIGHT], [L, null, LEFT], [R, L, RIGHT], [L, R, LEFT]]) assert.deepEqual(ropeSeat(l, o, EYES.empty), { arm, fist: true });
+  assert.equal(gunArm(false, false), 1); for (const [l, o, arm] of [[R, null, RIGHT], [L, null, LEFT], [R, L, RIGHT], [L, R, LEFT]]) assert.deepEqual(ropeSeat(l, o, EYES.empty), { arm, fist: true });
 });
 test('of two ropes with a gun out the left fist has its own and the other is made fast to the wrist of the gun, in both views', () => {
-  const free = freeOf(gunArm(true, true, false, false)); assert.deepEqual(ropeSeat(L, R, free), { arm: LEFT, fist: true }); assert.deepEqual(ropeSeat(R, L, free), { arm: RIGHT, fist: false });
+  const free = freeOf(gunArm(true, false)); assert.deepEqual(ropeSeat(L, R, free), { arm: LEFT, fist: true }); assert.deepEqual(ropeSeat(R, L, free), { arm: RIGHT, fist: false });
   for (const [l, o] of [[R, null], [L, null], [R, L], [L, R]]) { const at = ropeArm(l, o, EYES.gun), s = ropeSeat(l, o, free); assert.equal(s.arm, at > 0 ? RIGHT : LEFT); assert.equal(s.fist, inFist(at, EYES.gun)); }
 });
-test('with no rope the gun is where it always was, but where walls are run along it stays in the right hand from rope to rope', () => { assert.equal(gunArm(true, false, false, false), 1); assert.equal(gunArm(true, false, true, false), RIGHT); assert.equal(gunArm(true, true, true, true), 1); });
+test('the gun is in his own hand, on a rope and off it: the right one, and a left-hander\'s left one, whose pose is the other one in a mirror whatever he holds', () => {
+  assert.equal(gunArm(true, false), RIGHT); assert.equal(gunArm(true, false, true), LEFT); for (const held of [true, false]) for (const busy of [true, false]) assert.equal(gunArm(held, busy, true), 1 - gunArm(held, busy, false));
+});
+test('a left-hander with a gun out and one rope has the rope in his right fist, whichever key it was', () => { const free = freeOf(gunArm(true, false, true)); for (const l of [R, L]) assert.deepEqual(ropeSeat(l, null, free), { arm: RIGHT, fist: true }); });
+test('a gun on its way to or from the pack is a change of hands, a grenade out of the belt is none once the gun is away', () => {
+  const S = { hand: 'gun', from: 'blade', t: 0 }; assert.equal(handing(null, 'gun', 0), false); assert.equal(handing(S, 'gun', 10), true); assert.equal(handing(S, 'gun', 5000), false); assert.equal(handing(S, 'm24', 5000), true);
+  assert.equal(handing(S, 'grenade', 5000), true); assert.equal(handing({ hand: 'grenade', from: 'gun', t: 0 }, 'grenade', 5000), false); assert.equal(handing({ hand: 'gun', from: 'grenade', t: 0 }, 'gun', 10), false);
+});
 test('a change of weapon is over when it has run, with any weapon in the hand and with none', () => {
   for (const hand of ['gun', 'm24', 'pistol', 'grenade', 'blade', null, undefined]) for (const from of ['gun', 'blade', null]) { const S = { hand, from, t: 1000 }; assert.equal(swapDone(S, hand, 5000), true); assert.equal(swapDone(S, 'other', 5000), false); } assert.equal(swapDone({ hand: 'gun', from: 'm24', t: 1000 }, 'gun', 1500), false); assert.equal(swapDone(undefined, 'gun', 0), false);
 });
