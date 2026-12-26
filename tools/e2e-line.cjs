@@ -136,6 +136,7 @@ async function lineChecks({ browser, url, check, watch }) {
   await cityAt(page, { at: [22, -44, 138], look: [0, 0.55, -1] }); await cityRun(page, 6); await page.keyboard.down('KeyE'); const reel = (await cityRun(page, 90)).filter(l => l.rope).map(l => l.rope); await page.keyboard.up('KeyE'); const let0 = await cityRun(page, 6);
   check('rope: holding E at a tower in the City takes the rope in by itself, with no other key, and letting go ends it', reel.length > 60 && reel[reel.length - 1] < reel[0] * 0.4 && reel.every((r, i) => !i || r < reel[i - 1] + 0.05) && let0.length > 0 && let0.slice(1).every(l => !l.rope), { ticks: reel.length, from: reel[0], to: reel[reel.length - 1], after: let0.map(l => l.rope) });
   await ctx.close();
+  await bladeInHand({ browser, url, check, watch });
 
   /* ---------- a keymap saved before the line existed ---------- */
   const oldCtx = await browser.newContext({ viewport: { width: 800, height: 450 } }); await oldCtx.addInitScript(() => { try { localStorage.setItem('hold-that.keys', JSON.stringify({ rollL: 'KeyQ', rollR: 'KeyE', push: 'Space', freeze: 'KeyF', tuck: 'ControlLeft' })); } catch { } });
@@ -260,6 +261,23 @@ async function lineChecks({ browser, url, check, watch }) {
   // server by a frame or two throws wide of where the server has it: it caught on a fast machine and missed on a slow one, with the throw in time by the server's own clock. The catch is in
   // test/line.test.mjs, and a blade on a rope reaching a mirror in test/net.test.mjs
   await A.c.close(); await G.c.close();
+}
+
+// the sword others see is the one the rules sweep, in either hand: real buttons, the blade read back off the picture (drawnBlade) and off the rules (bladePose, and heldSword in a guard) in every frame
+async function bladeInHand({ browser, url, check, watch }) {
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 450 } }), page = await ctx.newPage(); watch(page); await page.addInitScript(() => { Element.prototype.requestPointerLock = function () { return Promise.reject(new Error('refused here')); }; });
+  await page.goto(url); await ready(page); await page.mouse.move(400, 225); const run = async n => { for (let i = 0; i < n; i++) { await page.evaluate(() => __holdthat.step(1)); await frames(page, 1); } };
+  for (const lefty of [0, 1]) {
+    await page.evaluate(lefty => { const h = __holdthat; h.SET.lefty = lefty; h.sandbox.load({ id: 'hand', title: 'hand', group: 'x', world: { battle: 'duel', map: 'steel', arms: 'all', crouch: true, freeHands: true, seats: [0], sandbox: true }, tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [0, 14, 0] }, { op: 'set', id: 1, at: [0, 14, -40], face: [0, 0, 1], puppet: true }] }, setup: null }); h.setManual(true); h.P.dragLook = true; h.P.bodyQ.identity(); h.P.pitch = 0; h.drawSlot(2); }, lefty); await run(30);
+    await page.evaluate(() => { const h = __holdthat, s = h.player, V = h.THREE.Vector3, L = h.sim.swordOf(h.world), from = new V(), dir = new V(), off = new V(), M = window.__hand = { cut: [0, 0], stab: [0, 0], guard: [0, 0], side: null }; h.freecam([s.pos.x - 1.6, s.pos.y + 0.5, s.pos.z - 2.6], s.pos.toArray(), [0, 1, 0]);
+      const note = (k, d) => { M[k][0]++; M[k][1] = Math.max(M[k][1], +d.toFixed(3)); };
+      h.onDraw(() => { const d = h.drawnBlade(s.id); if (!d) return; off.copy(s.rpos || s.pos).sub(s.pos); d.tip.sub(off); d.from.sub(off); if (s.arc) { const q = s.arc.out && h.sim.bladePose(s, L); if (q) note(s.arc.stab ? 'stab' : 'cut', d.tip.distanceTo(q.tip)); }
+        else if (s.guard && h.world.tick - M.up > 25 && h.sim.heldSword(s, from, dir)) { M.side = s.guardG.slice(); from.addScaledVector(dir, d.tip.clone().sub(from).dot(dir)); note('guard', Math.max(d.tip.distanceTo(from), d.tip.sub(d.from).normalize().distanceTo(dir))); } }); M.up = h.world.tick; });
+    await page.mouse.down({ button: 'right' }); await run(40); await page.keyboard.down('KeyW'); await run(2); await page.mouse.down(); await run(2); await page.mouse.up(); await page.keyboard.up('KeyW'); await run(8); await page.mouse.up({ button: 'right' }); await run(60); await page.mouse.down(); await run(2); await page.mouse.up(); await run(50);
+    const m = await page.evaluate(() => { const h = __holdthat; h.onDraw(null); h.freecam(null); return { ...window.__hand, lefty: h.player.lefty }; });
+    check(`hand: a ${lefty ? 'left' : 'right'}-hander's sword is drawn where the rules have it through a cut, a stab and a guard, and a guard with no flick faces his sword's side`, m.lefty === !!lefty && ['cut', 'stab', 'guard'].every(k => m[k][0] > 3 && m[k][1] < (k === 'guard' ? 0.15 : 0.05)) && /* (a held guard sways with him, up to 0.12 m in either hand) */ m.side[0] === (lefty ? -1 : 1), m);
+  }
+  await ctx.close();
 }
 
 module.exports = { lineChecks };

@@ -67,3 +67,10 @@ test('the ball stays on the ground: the lowest point of the body itself is withi
     assert.ok(Math.abs(low) < 0.05, 'at ' + p.toFixed(2) + ' of the roll he is ' + low.toFixed(3) + ' m off the ground at his ' + BONES[at]); assert.notEqual(BONES[at], 'head', 'on his head at ' + p.toFixed(2));
     if (R.ball === 1) for (let s = 0; s < 2; s++) assert.ok(J.an[s].distanceTo(HIPJ[s]) < 0.42, 'the heel is by the seat'); }
 });
+
+test('a left-hander rolls over his other shoulder: every part of him is a right-hander\'s in a mirror, all the way round', () => {
+  const way = V(0, 0, 1), q = new THREE.Quaternion(), A = newRoll(), B = newRoll(), m = v => V(-v.x, v.y, v.z), far = (a, b) => a.distanceTo(b), room = (R, v) => v.clone().applyQuaternion(R.q);
+  for (let i = 1; i < 60; i++) { const p = i / 60; rollBody(p, q, UP, way, A, solveArm, HIPJ, LEG.thigh); rollBody(p, q, UP, way, B, solveArm, HIPJ, LEG.thigh, -1);
+    assert.ok(Math.abs(A.h - B.h) < 1e-9 && A.bend === B.bend, 'as high at ' + p); for (let k = 0; k < 2; k++) for (const part of ['feet', 'toe', 'up', 'poles']) assert.ok(far(m(room(A, A[part][k])), room(B, B[part][1 - k])) < 1e-9, part + ' ' + k + ' at ' + p);
+    const blade = V().fromArray(ROLLBODY.blade); assert.ok(far(m(room(A, blade)), room(B, m(blade))) < 1e-9, 'the sword at ' + p); }
+});

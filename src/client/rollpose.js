@@ -3,6 +3,7 @@
 // he tucks, goes once round over a shoulder the way he is travelling, and comes up on his feet. Through his own eyes nothing turns: the eye dips toward the ground and comes back.
 import * as THREE from 'three';
 import { rollOf, GRAV } from '../sim/index.js';
+import { mirX } from './gunside.js';
 
 // dip: how far his own eye goes down at the middle of the roll (m). low: how far the drawn body comes down, a ball on the ground (m). lean: how much of the turn's axis is the way he goes
 // (0 a somersault straight over the head, more: over a shoulder). in, out: the share of the roll by which he is fully tucked, and from which he opens again.
@@ -50,13 +51,14 @@ export const newRoll = () => ({ w: 0, ball: 0, bend: 0, h: 0, q: new THREE.Quate
 const ROUND = [[0, [0, -0.09, -0.03], 0.15], [1, [0, 0.2, -0.05], 0.17], [1, [-0.2, 0.46, -0.03], 0.13], [1, [0.2, 0.46, -0.03], 0.13], [1, [0, 0.42, -0.08], 0.14], [1, [-0.37, 0.25, -0.04], 0.035], [1, [0.37, 0.25, -0.04], 0.035], [2, [0, 0.12, 0], 0.17]];
 const FOOTED = [[-0.06, 0.05], [0.17, 0.04]], _nb = V3(), _w = V3(), _s = V3(), _qi = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _k = V3(), _an = V3(), _x = V3(1, 0, 0), _z = V3(0, 0, 1), _t = V3(), _f = V3(), _g = V3();
 // one frame of it, p of the way through. q: the way he faces, upright; n: the ground's up; way: the way he rolls; solve: rig.js solveArm; hip: where the legs hang from, in the body's frame; leg: how long a thigh and a shin are.
+// hd: 1, or -1 for a left-hander, who goes over his other shoulder: all of it in a mirror (gunside.js), so what is in his hand lies along the ground as it does for a right-hander, and does not stand up out of the ball
 // R.q is his turn; R.h how high the middle of him is over the ground; feet, poles, in the hips' frame, hands in the chest's
-export function rollBody(p, q, n, way, R, solve, hip, leg) {
+export function rollBody(p, q, n, way, R, solve, hip, leg, hd = 1) {
   const B = ROLLBODY, end = p > 0.5 ? 1 : 0, b = R.ball = bodyBall(p); R.w = bodyWeight(p); _w.copy(way).addScaledVector(n, -way.dot(n)).normalize(); _s.crossVectors(n, _w);
-  _a.copy(_s).addScaledVector(_w, ROLLPOSE.lean).normalize(); { const d = bodyTurn(p) * 180 / Math.PI, K = B.bank; R.q.setFromAxisAngle(_w, K[0] * b * sm(d / K[1]) * (1 - sm((d - K[2]) / (K[3] - K[2])))); } R.q.multiply(_qt.setFromAxisAngle(_a, bodyTurn(p))).multiply(q); _qi.copy(R.q).invert();
-  R.bend = B.bend[end * 2] + (B.bend[1] - B.bend[end * 2]) * b; R.neck.setFromAxisAngle(_x, B.chin * b).multiply(_qt.setFromAxisAngle(_z, B.side * b)); const c = B.crouch[end];
-  for (let i = 0; i < 2; i++) { _g.set(i ? 1 : -1, 0, 0).applyQuaternion(q); _d.copy(n).multiplyScalar(B.sole - c).addScaledVector(_g, B.plant[0]).addScaledVector(_w, (i ? 1 : -1) * B.plant[1] + 0.04).applyQuaternion(_qi); R.feet[i].copy(_d).lerp(_g.fromArray(B.foot[i]), b);
-    _d.copy(_w).applyQuaternion(_qi); R.poles[i].copy(_d).lerp(_g.fromArray(B.knee[i]), b).normalize(); R.hands[i].fromArray(B.hand[i]); }
+  _a.copy(_s).addScaledVector(_w, ROLLPOSE.lean * hd).normalize(); { const d = bodyTurn(p) * 180 / Math.PI, K = B.bank; R.q.setFromAxisAngle(_w, K[0] * hd * b * sm(d / K[1]) * (1 - sm((d - K[2]) / (K[3] - K[2])))); } R.q.multiply(_qt.setFromAxisAngle(_a, bodyTurn(p))).multiply(q); _qi.copy(R.q).invert();
+  R.bend = B.bend[end * 2] + (B.bend[1] - B.bend[end * 2]) * b; R.neck.setFromAxisAngle(_x, B.chin * b).multiply(_qt.setFromAxisAngle(_z, B.side * hd * b)); const c = B.crouch[end];
+  for (let i = 0; i < 2; i++) { const j = hd < 0 ? 1 - i : i; _g.set(i ? 1 : -1, 0, 0).applyQuaternion(q); _d.copy(n).multiplyScalar(B.sole - c).addScaledVector(_g, B.plant[0]).addScaledVector(_w, (j ? 1 : -1) * B.plant[1] + 0.04).applyQuaternion(_qi); R.feet[i].copy(_d).lerp(mirX(_g.fromArray(B.foot[j]), hd < 0), b);
+    _d.copy(_w).applyQuaternion(_qi); R.poles[i].copy(_d).lerp(mirX(_g.fromArray(B.knee[j]), hd < 0), b).normalize(); R.hands[i].fromArray(B.hand[i]); }
   // what is lowest of him stands on the ground
   let low = 0; const at = (v, r) => { low = Math.min(low, v.applyQuaternion(R.q).dot(n) - r); }; _qc.setFromAxisAngle(_x, R.bend);  for (const [k, o, r] of ROUND) { _g.fromArray(o); if (k === 2) { _g.applyQuaternion(R.neck); _g.y += 0.62; } if (k) _g.applyQuaternion(_qc); at(_g, r); }
   for (let i = 0; i < 2; i++) { solve(hip[i], R.feet[i], R.poles[i], leg, leg, _k, _an); 
