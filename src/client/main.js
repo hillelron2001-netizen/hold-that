@@ -35,7 +35,7 @@ import { drawHandCue } from './handhud.js';
 import { speedFeel } from './forest.js';
 import { springTo, springVec, spring, bankOf, BANK, swayOf, SWAY, bob, kick, strideStep, HITPAUSE } from './motion.js';
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './swingdir.js';
-import { makeKeyLook } from './keylook.js'; import { keyGuard, newRope, ropeOver, newRun, runOver, helpReach } from './nomouse.js';
+import { makeKeyLook } from './keylook.js'; import { keyGuard, newRope, ropeOver, newRun, runOver, helpReach , arrowOf } from './nomouse.js';
 import { MOUSE_ACTIONS, KEYBOARDS, playKeys, latch, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, keyboardOf, defaultKeys, bringKeys, ownKeys, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { updateNote, updateState, reloadOk } from './updatenote.js';
 import { V as VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE } from './voiceorders.js'; import { things, understand, sentences, woken } from './watchvoice.js';
@@ -1483,12 +1483,13 @@ window.addEventListener('keydown', e => {
   setPadMode(false);
   // Tell us: F5 over a battle (instead of reloading it) is the watch, held to talk; with no watch worn, and from the pause, it opens the form, and again sends it. While that is open every other key is the form's
   if (e.code === 'F5' && !LT.on && tellOn() && !e.ctrlKey && (state.mode === 'play' || state.mode === 'pause' || state.mode === 'tell') && !state.watching) { e.preventDefault(); if (!e.repeat) { if (state.mode === 'tell') tellKey(); else if (state.mode === 'play' && worn()) wristDown(true); else tellUs(); } return; }
-  if (state.mode === 'tell') { if (e.code === 'Escape' && !e.repeat) closeTell(); return; }
+  if (state.mode === 'tell') { if (e.code === 'Escape' && !e.repeat) closeTell(); else if (!typing(e)) walkKeys(e); return; }
   if (MW.up && e.code === 'Escape') { e.preventDefault(); if (!e.repeat) MW.lower(); return; }
-  if (wrist.menu && (MW.up || (state.mode === 'play' && !typing(e)))) { const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0, d = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0; if (n || d || e.code === 'Enter') { e.preventDefault(); if (d) wrist.turn(d); else if (!e.repeat) { if (n) wrist.pick(n - 1); else wrist.pick(); } return; } }
+  if (wrist.menu && (MW.up || (state.mode === 'play' && !typing(e)))) { const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0, to = arrowOf(e.code, KL.on && KEY_LOOKS[actionOf(e.code)] ? actionOf(e.code) : null), d = to ? to[1] : 0, back = e.code === 'Backspace' || !!to && to[0] < 0; if (n || d || back || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (d) wrist.turn(d); else if (!e.repeat) { if (back) wrist.back(); else if (n) wrist.pick(n - 1); else wrist.pick(); } return; } } // (left and Backspace are the right button's step back)
   if (state.mode === 'touchedit') { if (e.code === 'Escape' && !e.repeat) { closeKeysEdit(); } return; } // (before the fields' own rule: its slider is one)
-  if (typing(e)) { if (e.code === 'Escape' && LT.on) { e.target.blur(); return; } if (e.code === 'Escape' && state.mode === 'board' && !e.repeat) { board.back(); return; } if (e.code === 'Escape' && state.mode === 'settings' && !e.repeat) { e.target.blur(); closeSettings(); } return; } // the lobby's fields, a slider, a preset's name: Esc still backs out of Settings
-  if (e.repeat) { if (LT.on && !e.ctrlKey && !e.metaKey || keyBound(e) || e.code === KEY.push || e.code === KEY.map || (e.code === KEY.last && state.mode === 'play')) e.preventDefault(); return; }
+  if (e.target.type === 'range' ? e.code !== 'ArrowLeft' && e.code !== 'ArrowRight' && walkKeys(e) : e.target.tagName === 'INPUT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown') && walkKeys(e)) return; // (left and right are the slider's, or the cursor's in a field; up and down mean nothing in one line, so they go on to the next row)
+  if (typing(e)) { if (e.code === 'Escape' && state.mode === 'mp' && !e.repeat) { stepOut(e.target); return; } if (e.code === 'Escape' && LT.on) { e.target.blur(); return; } if (e.code === 'Escape' && state.mode === 'board' && !e.repeat) { board.back(); return; } if (e.code === 'Escape' && state.mode === 'settings' && !e.repeat) { e.target.blur(); closeSettings(); } return; } // the lobby's fields, a slider, a preset's name: Esc still backs out of Settings
+  if (e.repeat) { if (walkKeys(e)) return; if (state.mode === 'hudedit' && MENU_KEYS.includes(e.code) && HUDED.key(e) || PRESS.includes(e.code) && screens.includes(state.mode)) { e.preventDefault(); return; } /* (Enter held through one screen must not press the button lit on the next) */ if (LT.on && !e.ctrlKey && !e.metaKey || keyBound(e) || e.code === KEY.push || e.code === KEY.map || (e.code === KEY.last && state.mode === 'play')) e.preventDefault(); return; }
   // binding a key: the next one pressed is the answer (Esc leaves it as it was)
   if (bindingAction) { e.preventDefault(); finishBinding(e.code); return; }
   if ((state.mode === 'settings' || LT.on) && COMBOS.listening) { e.preventDefault(); if (e.code === 'Escape') COMBOS.press(null); else if (COMBOS.listening === 'key') COMBOS.press(e.code); return; }
@@ -1504,8 +1505,9 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape' && state.mode === 'giants') { if (GI.over) keepFighting(); else closeGiants(); return; } // over a fight still going, Esc goes back into it
   if (e.code === 'Escape' && state.mode === 'modes') { closeModes(); return; }
   if (e.code === 'Escape' && state.mode === 'dress') { closeDress(); return; }
-  // the arrows walk the main menu and Modes as the d-pad does; Enter and Space press the lit button on their own
-  if (MENU_ARROWS[e.code] && (state.mode === 'title' || state.mode === 'modes') && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); menuArrow(...MENU_ARROWS[e.code]); return; }
+  if (e.code === 'Escape' && (state.mode === 'mp' || state.mode === 'end')) { e.preventDefault(); goBack(state.mode); return; }
+  // the arrows walk every menu as the d-pad does; Enter and Space press the lit button on their own
+  if (walkKeys(e)) return;
   if (keyBound(e)) { e.preventDefault(); canvas.style.cursor = 'none'; } // without a mouse Tab, the arrows, / and ' are the game's: none of them moves the focus, scrolls or opens the browser's search (and the pointer, never locked, is out of the picture till it moves)
   if (state.mode === 'intro') { keys.add(e.code); skipIntro(); return; } // (the key is held: W pressed to skip the intro moves you the moment play starts, without a second press)
   // the tutorial's own keys, unless a key of the game's has been moved onto them: Enter skips (the first flight, or a step), the left arrow goes back a step
@@ -1514,7 +1516,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape') { if (state.mode === 'play') togglePause(); else if (state.mode === 'settings') closeSettings(); else if (state.mode === 'pause' && !e.repeat && (state.watching || e.timeStamp - pausedAt > 100)) { if (state.watching) togglePause(false); else resumeGame(true); } return; }
   if (state.mode === 'pause' && !state.watching && !e.ctrlKey && !e.altKey && !e.metaKey) { // the pause menu: Enter and Space press the lit button (Resume), the arrows walk the buttons
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { if (!e.target.closest || !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) resumeGame(false); } return; }
-    const d = e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 0;
+    const to = arrowOf(e.code, KL.on ? actionOf(e.code) : null), d = to ? to[0] + to[1] : 0;
     if (d) { e.preventDefault(); const bs = [...$('pause').querySelectorAll('button')].filter(b => !b.hidden && b.offsetParent), at = bs.indexOf(document.activeElement); (bs[(at + d + bs.length) % bs.length] || bs[0]).focus(); return; }
   }
   // the network readout: Shift+N in a battle on a server, watching too. Offline the key is what it always was
@@ -1611,7 +1613,7 @@ window.addEventListener('mouseup', e => { mouseDown = false; buttonUp(e.button, 
 window.addEventListener('mousedown', () => setPadMode(false), true); window.addEventListener('touchstart', () => setPadMode(false), { capture: true, passive: true });
 window.addEventListener('mousemove', e => {
   if (KL.on && (e.movementX || e.movementY)) { canvas.style.cursor = ''; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) KL.mouseAt = e.timeStamp; } // (moved, it is a mouse again: seen, a drag turns the view, and the aim help waits for the next look key)
-  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) setPadMode(false); // a knocked desk is not a change of hands
+  if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) { setPadMode(false); document.body.classList.remove('keymode'); } // a knocked desk is not a change of hands
   if (state.watching) { if (mouseDown && V.press) { V.press.far ||= Math.hypot(e.clientX - V.press.x, e.clientY - V.press.y) > 6; if (V.press.far) look((e.clientX - lastMX) * 2, (e.clientY - lastMY) * 2); lastMX = e.clientX; lastMY = e.clientY; } return; }
   if (document.pointerLockElement === canvas) look(e.movementX, e.movementY);
   else if (P.dragLook && mouseDown) { look((e.clientX - lastMX) * 2, (e.clientY - lastMY) * 2); lastMX = e.clientX; lastMY = e.clientY; }
@@ -1978,14 +1980,43 @@ function padPlay(b, hit, rel, dt) {
 }
 /* the menus on a pad: the d-pad or left stick walks the buttons of the screen on show, A presses the lit one, B goes back, the right stick scrolls */
 const PAD_BACK = { hudedit: ['hudDone'], touchedit: ['tkDone'], modes: ['modesBack'], giants: ['giantsKeep', 'giantsBack'], settings: ['settingsClose'], help: ['helpClose'], news: ['newsClose'], get: ['getClose'], credits: ['creditsClose'], board: ['boardBack'], pause: ['resumeBtn'], tell: ['tellClose'], end: ['menuBtn'], mp: ['mpBack', 'mpDisconnect', 'mpLeave'] };
-const padMenuAt = { screen: null, t: 0, i: -1, dir: '', next: 0 };
+const padMenuAt = { screen: null, t: 0, i: -1, dir: '', next: 0, fresh: false }, END_WAIT = 600; // END_WAIT: the push button is mashed as a battle ends, so the end screen answers nothing until it has been seen
+// one step back: the first of the screen's ways out that is there. From the end of a battle in a room that is the room
+function goBack(id) { if (id === 'end') { if (performance.now() - padMenuAt.t < END_WAIT || padMenuAt.screen !== 'end') return; if (state.online) { padPress('retryBtn'); return; } } for (const n of PAD_BACK[id] || []) if ($(n) && shown($(n))) { padPress(n); return; } }
 const shown = e => e.getClientRects().length > 0 && !e.disabled && (e.tagName === 'SUMMARY' || !e.closest('details:not([open])'));
-function padItems(root) { return [...root.querySelectorAll('button,summary,input,.title-strip a[href],#get a[href]')].filter(shown); }
-const MENU_ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+function padItems(root) { return [...root.querySelectorAll('button,summary,input,textarea,.title-strip a[href],#get a[href],.cr a[href]')].filter(shown); }
+// what is lit as a screen opens: its main button, or the tab Settings is on
+const mainOf = (root, items) => { const main = root.id === 'settings' ? root.querySelector('.set-tabs [aria-selected="true"]') : root.querySelector('[data-main]'); return items.includes(main) ? main : items.find(e => e.classList.contains('btn') && !e.classList.contains('ghost')) || items[0]; };
+const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], PRESS = ['Enter', 'NumpadEnter', 'Space'], WALK_EVERY = 110; let walkedAt = 0; // WALK_EVERY: a key held walks no faster than this, ms
+// a key that walks the screen on show: true when it was one. The pause and the editors have their own ways; a key being chosen, a battle tried under Settings and a shortcut are not for the menu
+function walkKeys(e) {
+  const id = state.mode; if (!screens.includes(id) || ['pause', 'hudedit', 'touchedit'].includes(id) || $(id).hidden || LT.on || bindingAction || COMBOS.listening || e.ctrlKey || e.altKey || e.metaKey) return false;
+  const to = arrowOf(e.code, KL.on ? actionOf(e.code) : null); if (!to) return false; e.preventDefault();
+  if (id === 'end' && (padMenuAt.screen !== 'end' || performance.now() - padMenuAt.t < END_WAIT) || e.repeat && e.timeStamp - walkedAt < WALK_EVERY) return true; walkedAt = e.timeStamp; menuArrow(...to); return true;
+}
+// out of a field he types in, onto the button after it (what he typed stays)
+function stepOut(field) { const root = $(state.mode), items = padItems(root).filter(e => e.tagName !== 'INPUT'); padMove(field, items, 0, 1); if (document.activeElement === field) mainOf(root, items).focus(); }
+// which screen is on show, and since when: the lobby changes screens within one overlay
+function menuView() {
+  const id = screens.find(n => !$(n).hidden); if (!id) { padMenuAt.screen = null; return null; } const view = id === 'mp' ? ['mpConnect', 'mpLobby', 'mpRoom'].find(n => !$(n).hidden) : id;
+  if (view !== padMenuAt.screen) { padMenuAt.screen = view; padMenuAt.t = performance.now(); padMenuAt.i = -1; padMenuAt.fresh = true; } return id;
+}
+const sigOf = e => e.id || ((e.parentElement && e.parentElement.closest('[id]')) || {}).id + JSON.stringify(e.dataset); // the same button after a redraw, wherever it now stands in the list
+/* once a frame, with no pad in hand: a screen that has just opened has a button lit, and one that a redraw took away while keys walk it is lit again in the same place. Nothing that has the focus loses it */
+function menuLit() {
+  const id = menuView(), keyed = document.body.classList.contains('keymode'); if (!id || !(padMenuAt.fresh || keyed) || isTouch && !keyed) return;
+  const root = $(id), cur = document.activeElement; if (cur && cur !== document.body && cur !== canvas) { if (root.contains(cur)) { padMenuAt.fresh = false; if (keyed && cur !== padMenuAt.cur) { padMenuAt.cur = cur; padMenuAt.sig = sigOf(cur); padMenuAt.i = padItems(root).indexOf(cur); } } return; }
+  if (id === 'end' && performance.now() - padMenuAt.t < END_WAIT || id === 'board' && padMenuAt.fresh && performance.now() - padMenuAt.t < 400 || padMenuAt.screen === 'mpRoom' && $('mpLeave').disabled) return; // (the board waits for its notes, to light a plus that is in sight then) // (a room's buttons wait too, lobby.js)
+  const items = padItems(root); if (!items.length) return; padMenuAt.fresh = false; (padMenuAt.i >= 0 ? items.find(e => sigOf(e) === padMenuAt.sig) || items[Math.min(padMenuAt.i, items.length - 1)] : id === 'board' && items.find(e => e.classList.contains('bd-add') && inSight(e)) || mainOf(root, items)).focus({ preventScroll: true });
+}
+const inSight = e => { const r = e.getBoundingClientRect(), on = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!on && e.contains(on); };
+// the ring round what is lit (style.css) is for keys and a pad: a key brings it, the mouse takes it away
+addEventListener('keydown', e => { if (!/^(Shift|Control|Alt|Meta)/.test(e.code)) document.body.classList.add('keymode'); }, true);
+for (const t of ['mousedown', 'touchstart']) addEventListener(t, () => document.body.classList.remove('keymode'), { capture: true, passive: true });
 // up and down on the title walk its menu in order
 function menuArrow(dx, dy) {
   const root = $(state.mode), items = padItems(root), cur = document.activeElement; if (!items.length) return;
-  if (!items.includes(cur)) { (root.querySelector('[data-main]') || items[0]).focus(); return; }
+  if (!root.contains(cur) || cur === root) { mainOf(root, items).focus(); return; }
   if (state.mode === 'title' && dx && !dy && (cur.id === 'modesBtn' || cur.id === 'mapBtn')) { stepPick(cur.id === 'mapBtn' ? 'map' : 'mode', dx > 0 ? 1 : -1); return; }
   if (!(state.mode === 'title' && titleStep(cur, items, dy))) padMove(cur, items, dx, dy);
 }
@@ -1998,6 +2029,8 @@ function titleStep(cur, items, dy) {
   list[Math.max(0, Math.min(list.length - 1, at + dy))].focus(); return true;
 }
 function padPress(id) { const e = $(id); if (e && shown(e)) e.click(); }
+// what scrolls round it; on the key card the list beside its button
+const scrollerOf = e => { for (let p = e; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return e.closest('.overlay,#tune,.keycard') || document.body; };
 function padMove(cur, items, dx, dy) {
   if (cur.type === 'range' && dx) { cur.value = +cur.value + dx * +cur.step; cur.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = Infinity;
@@ -2008,16 +2041,14 @@ function padMove(cur, items, dx, dy) {
     const sc = along + across * 2.5 + (dy > 0 && e.closest('.set-foot') && !cur.closest('.set-foot') ? 1e5 : 0); /* (Settings' foot stands over the page as it scrolls: down is the page's next row while it has one) */ if (sc < bs) { bs = sc; best = e; } }
   // the pause on a short screen is one row (Resume beside the icons): up and down walk it too
   if (!best && dy && cur.closest('#pause')) { padMove(cur, items, dy, 0); return; }
-  if (best) best.focus(); else if (dy) cur.closest('.overlay,#tune').scrollBy(0, dy * 140);
+  if (best) best.focus(); else if (dy) scrollerOf(cur).scrollBy(0, dy * 140);
 }
 function padMenu(b, hit, dt) {
-  const id = screens.find(n => !$(n).hidden), t = performance.now(); if (!id) return;
-  const view = id === 'mp' ? ['mpConnect', 'mpLobby', 'mpRoom'].find(n => !$(n).hidden) : id; // the lobby changes screens within one overlay
-  if (view !== padMenuAt.screen) { padMenuAt.screen = view; padMenuAt.t = t; padMenuAt.i = -1; }
+  const id = menuView(), t = performance.now(); if (!id) return;
   const root = $(id), items = padItems(root); if (!items.length) return;
   let cur = document.activeElement, at = items.indexOf(cur);
   // a redraw took the lit button away: the same place in the list. A new screen: its main button
-  if (at < 0) { const main = id === 'settings' ? root.querySelector('.set-tabs [aria-selected="true"]') : root.querySelector('[data-main]') || items.find(e => e.classList.contains('btn') && !e.classList.contains('ghost')); at = padMenuAt.i >= 0 ? Math.min(padMenuAt.i, items.length - 1) : Math.max(0, items.indexOf(main)); cur = items[at]; cur.focus(); }
+  if (at < 0) { at = padMenuAt.i >= 0 ? Math.min(padMenuAt.i, items.length - 1) : items.indexOf(mainOf(root, items)); cur = items[at]; cur.focus(); }
   padMenuAt.i = at;
   if (pad.ry) root.scrollBy(0, pad.ry * 24);
   const dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0) || (Math.abs(pad.ly) > 0.5 && Math.abs(pad.ly) >= Math.abs(pad.lx) ? Math.sign(pad.ly) : 0), dx = dy ? 0 : (b(15) ? 1 : 0) - (b(14) ? 1 : 0) || (Math.abs(pad.lx) > 0.5 ? Math.sign(pad.lx) : 0);
@@ -2025,11 +2056,10 @@ function padMenu(b, hit, dt) {
   const padStep = () => { if (!(id === 'title' && titleStep(cur, items, dy))) padMove(cur, items, dx, dy); };
   // held, it repeats; counted in capped frame time, so a slow frame cannot turn one tap into two steps
   if (dir !== padMenuAt.dir) { padMenuAt.dir = dir; padMenuAt.next = 0.38; if (dir) padStep(); } else if (dir && (padMenuAt.next -= dt) <= 0) { padMenuAt.next = 0.13; padStep(); }
-  // the push button is mashed as a battle ends: the end screen does not answer it until it has been seen
-  if (id === 'end' && t - padMenuAt.t < 600) return;
+  if (id === 'end' && t - padMenuAt.t < END_WAIT) return;
   if (id === 'pause' && state.watching && (hit(1) || hit(9))) { togglePause(false); return; } // no Resume on this menu
   if (hit(1) && id === 'settings' && settingsTab === 'keys' && settingsDev === 'combo' && COMBOS.up()) return;
-  if (hit(1)) { if (bindingAction) finishBinding('Escape'); else for (const n of PAD_BACK[id] || []) padPress(n); return; }
+  if (hit(1)) { if (bindingAction) finishBinding('Escape'); else goBack(id); return; }
   if ((hit(8) || hit(9)) && (id === 'help' || id === 'pause')) { padPress(PAD_BACK[id][0]); return; }
   if ((hit(0) || hit(9)) && cur.tagName !== 'INPUT') cur.click();
 }
@@ -2668,7 +2698,7 @@ function frameBody(now) {
   const hz = screenHz(gap); fpsN++; fpsT += gap; if (gap > 1) { fpsN = fpsT = 0; GFX.highStreak = 0; } else if (fpsT > 1) { fps = fpsN / fpsT; fpsN = 0; fpsT = 0; if ((++fpsLog % 5) === 0) dlog('fps', { fps: +fps.toFixed(1), calls: renderer.info.render.calls, q: GFX.level, ...(me() && state.mode === 'play' ? snap() : {}) });
     // auto quality: one judgement a second while something is on screen. A calm title only draws half its frames and a paused game does no sim, so neither shows there is room to climb
     if (GFX.auto && !document.hidden && (state.mode === 'play' || state.mode === 'attract' || state.mode === 'title')) { const seen = fpsForced ?? fps, was = GFX.level, d = judgeFps(GFX, seen, !calm && !state.paused, hz); if (d) { const to = d < 0 ? stepDown(GFX) : { level: was + d }, q = applyQuality(to.level, `fps ${seen.toFixed(0)}`, to.res); if (state.mode === 'play' && GFX.level !== was) log(d < 0 ? `Graphics set to ${q.name} to keep the frame rate up (Settings to change)` : `Graphics raised to ${q.name}, the frame rate has room (Settings to change)`, 'gold'); } } else GFX.highStreak = 0; }
-  pollGamepad(dt); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
+  pollGamepad(dt); if (!input.pad) menuLit(); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
   if (wrist.held && !MW.up && (state.mode !== 'play' || state.paused)) wrist.release(true); // paused, or the battle is over: what was said so far goes
   if (wrist.menu && state.mode !== 'play' && !MW.up) wrist.close();
   earsOpen(!!SET.voice && voiceBy() === 'vosk' && !document.hidden && document.hasFocus()); hearFree();
@@ -3380,7 +3410,7 @@ function closeCredits() { state.mode = 'title'; showOnly('title'); $('creditsBtn
 function closeHelp() { if (helpReturn === 'play') { $('help').hidden = true; helpReturn = 'title'; } else if (helpReturn === 'title') { state.mode = 'title'; showOnly('title'); } else { state.mode = 'pause'; showOnly('pause'); } }
 
 // the words on the page that name a key: a phone reads its buttons, and a pad in a phone's hand its own
-function settingWords() { for (const e of document.querySelectorAll('[data-words]')) e.textContent = say(WORDS.settings[e.dataset.words], {}, isTouch ? form() : 'key'); }
+function settingWords() { for (const e of document.querySelectorAll('[data-words]')) e.textContent = say(WORDS.settings[e.dataset.words], {}, isTouch ? form() : 'key'); for (const e of document.querySelectorAll('[data-w="set.watchTip"]')) e.textContent = WORDS.set.watchTip; }
 
 /* rebinding keys, in Settings */
 let bindingAction = null, keySel = null, keySaid = '', keyMoved = ''; // the action a key is awaited for; a free key an action is awaited for; the key the line over the drawing speaks of

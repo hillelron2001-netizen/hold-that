@@ -71,7 +71,7 @@ test('a setup brought in is his map from then on, one made without a mouse keeps
 test('a ghost and a watcher open the chat with Enter on every ready keyboard, and a step of the tutorial can be skipped on each', () => stored(() => {
   assert.ok(enterDoes('Enter', 'talk') && enterDoes('Enter', 'skip')); input.noMouse = true;
   for (const n in KEYBOARDS) { setKeyboard(n); assert.ok(enterDoes('Enter', 'talk'), n); assert.ok(say(WORDS.hud.ghost.online).includes('Enter to say'), n); assert.ok(enterFor('skip'), n); assert.ok(say(WORDS.tutorial.skipStep, {}, 'key').includes(enterFor('skip')), n); }
-  setKeyboard('laptop'); assert.equal(enterFor('skip'), 'Enter'); setKeyboard('arrows'); assert.ok(!enterDoes('Enter', 'skip')); rebind('forward', 'Enter'); assert.ok(!enterDoes('Enter', 'talk')); assert.ok(say(WORDS.hud.ghost.online).includes('Num'));
+  for (const n of ['laptop', 'lefty', 'left']) { setKeyboard(n); assert.equal(enterFor('skip'), 'Enter', n); } setKeyboard('arrows'); assert.ok(!enterDoes('Enter', 'skip')); rebind('forward', 'Enter'); assert.ok(!enterDoes('Enter', 'talk')); assert.ok(say(WORDS.hud.ghost.online).includes('Num'));
 }));
 test('the words name the keys that stand for the mouse while he plays without one, and the mouse again after', () => {
   const lines = () => [FIXED.fire, FIXED.scope, FIXED.look, say(WORDS.first.skip, {}, 'key')];

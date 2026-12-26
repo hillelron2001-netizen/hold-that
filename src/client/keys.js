@@ -91,9 +91,9 @@ export const KEYBOARDS = {
   lefty: { toggles: [], keys: {
     forward: 'KeyI', back: 'KeyK', left: 'KeyJ', right: 'KeyL', push: 'Space', grab: 'ShiftRight', tuck: 'Comma', lineL: 'KeyU', lineR: 'KeyO', stow: 'BracketLeft',
     lookL: 'KeyS', lookR: 'KeyF', lookU: 'KeyE', lookD: 'KeyD', fire: 'KeyA', blade: 'KeyV', kick: 'KeyQ', lookSlow: 'Period', turnBack: 'Slash', levelView: 'KeyM',
-    use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', throw: 'KeyY', last: 'Enter', nade: 'Semicolon', lay: 'Quote', detonate: 'Quote',
+    use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', throw: 'KeyY', last: 'Minus', nade: 'Semicolon', lay: 'Quote', detonate: 'Quote',
     follow: 'KeyZ', hold: 'KeyX', gate: 'KeyC', spread: 'KeyB', lock: 'KeyG', talk: 'KeyT', squad1: 'Digit1', squad2: 'Digit2', squad3: 'Digit3', squad4: 'Digit4', squad5: 'Digit5', squadAll: 'Digit6',
-    replay: 'KeyN', view: 'BracketRight', watch: 'Minus', ghost: 'KeyR', inspect: 'KeyW', film: 'Backslash', help: 'Tab', map: 'Backquote', mapRange: 'Equal', mute: 'KeyP', restart: 'Backspace' } },
+    replay: 'KeyN', view: 'BracketRight', watch: 'Enter', ghost: 'KeyR', inspect: 'KeyW', film: 'Backslash', help: 'Tab', map: 'Backquote', mapRange: 'Equal', mute: 'KeyP', restart: 'Backspace' } },
   // little finger Tab, ring A and Q, middle W and S, index D, E, R and F, thumb Space and C. The hand rests on the look (WASD), so he looks every way and fires at once; a press of R walks on until the next, or until he steps back.
   // Given up: stepping aside and looking to that same side, and walking back while looking right. What a fight does not need lies under the other half
   left: { toggles: ['forward', 'lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: {
