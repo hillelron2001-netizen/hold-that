@@ -71,8 +71,10 @@ export function rebind(id, code) {
 // the keys and the controller's buttons of a setup brought from elsewhere (combos.js readSetup)
 export function takeKeys(keys) { Object.assign(KEY, settleKeys(Object.fromEntries(Object.entries(keys).filter(([id]) => Object.hasOwn(DEFAULTS, id))))); save(); }
 export function takePad(map) { Object.assign(PAD_MAP, cleanPad(map)); store.set('pad', PAD_MAP); }
-export function resetKeys() { Object.assign(KEY, DEFAULTS); save(); }
-export const held = (keys, id) => (keys.has(KEY[id]) && means(KEY[id], id)) || (id === 'grab' && KEY.grab === 'ShiftLeft' && keys.has('ShiftRight') && !Object.values(KEY).includes('ShiftRight') && !(quiet.has('ShiftRight') && quiet.get('ShiftRight').has('grab')));
+export function resetKeys() { Object.assign(KEY, DEFAULTS); save(); store.set('keysMine', null); }
+// the actions a press turns on and the next one off (KEYBOARDS' toggles), and those that are on now. None with a mouse
+export const latch = { ids: [], on: new Set() };
+export const held = (keys, id) => latch.ids.includes(id) ? latch.on.has(id) : (keys.has(KEY[id]) && means(KEY[id], id)) || (id === 'grab' && KEY.grab === 'ShiftLeft' && keys.has('ShiftRight') && !Object.values(KEY).includes('ShiftRight') && !(quiet.has('ShiftRight') && quiet.get('ShiftRight').has('grab')));
 
 /* Playing without a mouse: whole key maps, the ready ones (setKeyboard), by name; their names are WORDS.set.keyboards. The first is what the setting starts with.
    toggles: what a press should turn on and the next press off, because one hand has no finger left to hold it.
@@ -80,32 +82,38 @@ export const held = (keys, id) => (keys.has(KEY[id]) && means(KEY[id], id)) || (
    No Ctrl, Alt, system or F key (the browser's). Shift is only ever held (five taps open Sticky Keys), and never beside the numpad, whose keys it changes */
 export const KEYBOARDS = {
   // the left hand as it always was. The right: middle and ring on the arrows, index on Enter and ', thumb on /
-  arrows: { toggles: [], keys: { ...DEFAULTS, lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', fire: 'Enter', blade: 'Slash', kick: 'Quote', lookSlow: 'KeyZ', turnBack: 'KeyX', levelView: 'KeyV',
+  arrows: { toggles: [], keys: { ...DEFAULTS, lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', fire: 'Enter', blade: 'Slash', kick: 'Quote', lookSlow: 'KeyX', turnBack: 'KeyZ', levelView: 'KeyV',
     follow: 'Semicolon', hold: 'BracketLeft', gate: 'BracketRight', watch: 'Backslash' } },
   // only keys every small keyboard has. The right hand: index J, middle I and K, ring L, little finger ; and P, thumb M
-  laptop: { toggles: [], keys: { ...DEFAULTS, lookL: 'KeyJ', lookR: 'KeyL', lookU: 'KeyI', lookD: 'KeyK', fire: 'Semicolon', blade: 'KeyM', kick: 'KeyP', lookSlow: 'KeyZ', turnBack: 'KeyX', levelView: 'KeyV',
+  laptop: { toggles: [], keys: { ...DEFAULTS, lookL: 'KeyJ', lookR: 'KeyL', lookU: 'KeyI', lookD: 'KeyK', fire: 'Semicolon', blade: 'KeyM', kick: 'KeyP', lookSlow: 'KeyX', turnBack: 'KeyZ', levelView: 'KeyV',
     throw: 'KeyR', detonate: 'KeyU', talk: 'KeyT', follow: 'Quote', hold: 'BracketLeft', gate: 'BracketRight', lock: 'Enter', watch: 'Slash', mute: 'Minus', mapRange: 'Equal', inspect: 'Backslash' } },
   // the laptop's mirror. The right hand moves; the left looks: index F, middle E and D, ring S, little finger A and Q, thumb V
   lefty: { toggles: [], keys: {
     forward: 'KeyI', back: 'KeyK', left: 'KeyJ', right: 'KeyL', push: 'Space', grab: 'ShiftRight', tuck: 'Comma', lineL: 'KeyU', lineR: 'KeyO', stow: 'BracketLeft',
-    lookL: 'KeyS', lookR: 'KeyF', lookU: 'KeyE', lookD: 'KeyD', fire: 'KeyA', blade: 'KeyV', kick: 'KeyQ', lookSlow: 'Slash', turnBack: 'Period', levelView: 'KeyM',
+    lookL: 'KeyS', lookR: 'KeyF', lookU: 'KeyE', lookD: 'KeyD', fire: 'KeyA', blade: 'KeyV', kick: 'KeyQ', lookSlow: 'Period', turnBack: 'Slash', levelView: 'KeyM',
     use: 'KeyH', slot1: 'Digit7', slot2: 'Digit8', slot3: 'Digit9', slot4: 'Digit0', reload: 'KeyY', throw: 'KeyY', last: 'Enter', nade: 'Semicolon', lay: 'Quote', detonate: 'Quote',
     follow: 'KeyZ', hold: 'KeyX', gate: 'KeyC', spread: 'KeyB', lock: 'KeyG', talk: 'KeyT', squad1: 'Digit1', squad2: 'Digit2', squad3: 'Digit3', squad4: 'Digit4', squad5: 'Digit5', squadAll: 'Digit6',
     replay: 'KeyN', view: 'BracketRight', watch: 'Minus', ghost: 'KeyR', inspect: 'KeyW', film: 'Backslash', help: 'Tab', map: 'Backquote', mapRange: 'Equal', mute: 'KeyP', restart: 'Backspace' } },
-  // little finger Tab, ring A and Q, middle W and S, index D, E, R and F, thumb Space and C. What a fight does not need lies under the other half
-  left: { toggles: ['lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: {
-    forward: 'KeyW', back: 'KeyS', left: 'KeyQ', right: 'KeyE', push: 'Space', grab: 'KeyZ', tuck: 'KeyG', lineL: 'KeyX', lineR: 'KeyV', stow: 'KeyY',
-    lookL: 'KeyA', lookR: 'KeyD', lookU: 'KeyR', lookD: 'KeyF', fire: 'Tab', blade: 'KeyC', kick: 'KeyT', lookSlow: 'Digit5', turnBack: 'Backquote', levelView: 'KeyU',
+  // little finger Tab, ring A and Q, middle W and S, index D, E, R and F, thumb Space and C. The hand rests on the look (WASD), so he looks every way and fires at once; a press of R walks on until the next, or until he steps back.
+  // Given up: stepping aside and looking to that same side, and walking back while looking right. What a fight does not need lies under the other half
+  left: { toggles: ['forward', 'lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: {
+    forward: 'KeyR', back: 'KeyF', left: 'KeyQ', right: 'KeyE', push: 'Space', grab: 'KeyZ', tuck: 'KeyG', lineL: 'KeyX', lineR: 'KeyV', stow: 'KeyY',
+    lookL: 'KeyA', lookR: 'KeyD', lookU: 'KeyW', lookD: 'KeyS', fire: 'Tab', blade: 'KeyC', kick: 'KeyT', lookSlow: 'Digit5', turnBack: 'Backquote', levelView: 'KeyU',
     use: 'KeyB', reload: 'KeyB', throw: 'KeyB', slot1: 'Digit1', slot2: 'Digit2', slot3: 'Digit3', slot4: 'Digit4', last: 'KeyH', nade: 'Digit6', lay: 'KeyJ', detonate: 'KeyJ',
     follow: 'Semicolon', hold: 'Quote', gate: 'BracketLeft', spread: 'BracketRight', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit7', squad2: 'Digit8', squad3: 'Digit9', squad4: 'Digit0', squad5: 'Minus', squadAll: 'Equal',
     replay: 'KeyN', view: 'Comma', watch: 'Enter', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyI', map: 'Slash', mapRange: 'Backslash', mute: 'KeyM', restart: 'Backspace' } },
-  // the numpad: index 7 4 1, middle 8 5 2, ring 9 6 3, little finger Enter, + and -, thumb 0 and the dot. The weapons are on the six keys beside it, the rest on the near side of the letters
-  right: { toggles: ['lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: { ...DEFAULTS,
-    forward: 'Numpad8', back: 'Numpad5', left: 'Numpad7', right: 'Numpad9', push: 'Numpad0', grab: 'Numpad2', tuck: 'ArrowRight', lineL: 'Numpad1', lineR: 'Numpad3', stow: 'ArrowLeft',
-    lookL: 'Numpad4', lookR: 'Numpad6', lookU: 'NumpadSubtract', lookD: 'NumpadAdd', fire: 'NumpadEnter', blade: 'NumpadDecimal', kick: 'NumpadMultiply', lookSlow: 'ArrowDown', turnBack: 'ArrowUp', levelView: 'Backslash',
+  // the numpad: index 7 4 1, middle 8 5 2, ring 9 6 3, little finger Enter, + and -, thumb 0 and the dot. The look is 4 8 5 6 and walking on is a press of +, as in the one above, and the same is given up (back is under the middle finger, with up and down). The weapons are on the six keys beside it, the rest on the near side of the letters
+  right: { toggles: ['forward', 'lineL', 'lineR', 'tuck', 'grab', 'lookSlow'], keys: { ...DEFAULTS,
+    forward: 'NumpadAdd', back: 'Numpad2', left: 'Numpad7', right: 'Numpad9', push: 'Numpad0', grab: 'NumpadSubtract', tuck: 'ArrowRight', lineL: 'Numpad1', lineR: 'Numpad3', stow: 'ArrowLeft',
+    lookL: 'Numpad4', lookR: 'Numpad6', lookU: 'Numpad8', lookD: 'Numpad5', fire: 'NumpadEnter', blade: 'NumpadDecimal', kick: 'NumpadMultiply', lookSlow: 'ArrowDown', turnBack: 'ArrowUp', levelView: 'Backslash',
     use: 'NumpadDivide', reload: 'NumpadDivide', throw: 'NumpadDivide', slot1: 'Insert', slot2: 'Home', slot3: 'PageUp', slot4: 'Delete', last: 'End', nade: 'PageDown',
-    follow: 'BracketLeft', hold: 'BracketRight', gate: 'Semicolon', spread: 'Quote', lock: 'Enter', watch: 'Equal', map: 'Minus' } },
+    follow: 'BracketLeft', hold: 'BracketRight', gate: 'Semicolon', spread: 'Quote', watch: 'Equal', map: 'Minus' } },
 };
+// Playing without a mouse on or off: a ready keyboard is put on and the player's own map kept (keysMine), or, with null, his own comes back
+export function playKeys(name) {
+  if (name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; if (!store.get('keysMine', null)) store.set('keysMine', { v: KEYS_V, keys: { ...KEY } }); return setKeyboard(name); }
+  const m = store.get('keysMine', null); if (m && m.keys) { Object.assign(KEY, settleKeys(m.keys, m.v)); save(); store.set('keysMine', null); } else resetKeys(); return true;
+}
 export function setKeyboard(name) { if (!Object.hasOwn(KEYBOARDS, name)) return false; Object.assign(KEY, KEYBOARDS[name].keys); save(); return true; }
 // which of them a map is, key for key. Null: the ordinary one, or one somebody changed
 export const keyboardOf = (map = KEY) => Object.keys(KEYBOARDS).find(n => Object.keys(DEFAULTS).every(id => map[id] === KEYBOARDS[n].keys[id])) || null;
@@ -119,7 +127,8 @@ export function keyName(code) {
   return ({ ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: 'Alt', AltRight: 'R Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '~', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', CapsLock: 'Caps', PageUp: 'PgUp', PageDown: 'PgDn', Insert: 'Ins', Delete: 'Del' })[code] || code;
 }
 // the pad's buttons, and whether a pad was the last thing touched: while it was, the same words name those instead
-export const input = { pad: false, ps: false, touch: false };
+// noMouse: the keys do what the mouse did, and the words name them
+export const input = { pad: false, ps: false, touch: false, noMouse: false };
 const PAD = { ghost: 'L3 + R3', forward: 'L stick ↑', back: 'L stick ↓', left: 'L stick ←', right: 'L stick →', push: 'A', grab: 'LB', tuck: 'X', kick: 'R3', lineL: 'hold RB, R stick ←', lineR: 'hold RB', line2: 'R3',
   last: 'L3', nade: 'Y', use: 'B', reload: 'hold B', stow: 'hold L3', throw: 'LT + Y', follow: 'D-pad ↑', hold: 'D-pad ↓', spread: 'D-pad ←', gate: 'D-pad →', lock: 'hold D-pad ↑', help: 'Back', fire: 'RT', blade: 'LT', scope: 'hold LT', look: 'R stick', pause: 'Start', toons: 'RB', skip: 'B' };
 const PS = { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Back: 'Share', Start: 'Options' };

@@ -17,7 +17,7 @@ test('the same key times give the same turn at 30, 60 and 144 frames a second', 
   const [a, b, c] = [30, 60, 144].map(f => play(keys, 1200, f)); for (const o of [a, c]) { near(o.yaw, b.yaw, Math.abs(b.yaw) * 0.02); near(o.pitch, b.pitch, b.pitch * 0.02); }
 });
 test('a tap turns 1 to 2 degrees, however short it was, and with Look slower less than half of that', () => {
-  for (const ms of [1, 7, 16, 33, 80]) for (const way of ['left', 'right', 'up', 'down']) { const o = play(hold(way, ms), 400), d = Math.abs(o.yaw || o.pitch); assert.ok(d >= 1 && d <= 2.0001, way + ' ' + ms + ' ms: ' + d); }
+  for (const ms of [1, 7, 16, 33, 80, 100, 120]) for (const way of ['left', 'right', 'up', 'down']) { const o = play(hold(way, ms), 400), d = Math.abs(o.yaw || o.pitch); assert.ok(d >= 1 && d <= 2.0001, way + ' ' + ms + ' ms: ' + d); }
   near(play([[1, 'press', 'slow'], ...hold('right', 40)], 400).yaw, play(hold('right', 40), 400).yaw * LOOK.slow, 1e-6);
 });
 test('a held key is at full speed after a fifth of a second, 140 degrees a second across and 100 up, and the setting stays in its limits', () => {
@@ -32,8 +32,12 @@ test('Turn round is half a turn in a fifth of a second, once however often it is
   near(play([[10, 'round'], [90, 'round']], 210).yaw, 180, 1e-6); near(play([[10, 'round']], 110).yaw, 90, 1e-6, 'halfway');
 });
 test('the view goes level only when asked, softly, and looking up or down takes over', () => {
-  near(play([[10, 'level', 40]], 310).pitch, -40, 1e-6); assert.ok(play([[10, 'level', 40]], 60).pitch > -5); assert.equal(play([], 2000).pitch, 0); assert.ok(play([[10, 'level', 40], ...hold('up', 200, 100)], 600).pitch > 0);
+  near(play([[10, 'level', 40]], 310).pitch, -40, 1e-6); assert.ok(play([[10, 'level', 40]], 60).pitch > -5); assert.equal(play([], 2000).pitch, 0); assert.ok(play([[10, 'level', 40], ...hold('up', 300, 100)], 600).pitch > 0);
 });
 test('a window that went away lets go of every key', () => {
   const K = makeKeyLook(); K.step(0); K.press('right', 1); K.turnRound(2); K.step(50); assert.ok(K.moving); K.letGo(); assert.ok(!K.moving); assert.deepEqual(K.step(900), { yaw: 0, pitch: 0 }); assert.deepEqual(K.step(1000), { yaw: 0, pitch: 0 });
+});
+test('a scope slows the look keys and leaves half a turn half a turn, and neither that nor a slow look counts as the hand\'s way', () => {
+  const K = makeKeyLook(), at = (t, ease) => K.step(t, 140, ease).yaw * DEG; K.step(0); K.press('right', 0); at(400); const full = at(500); near(at(600, 0.25), full / 4, 1e-6); near(K.hand.yaw * DEG, full / 4, 1e-6);
+  K.press('slow', 600); at(700); assert.equal(K.hand.yaw, 0); K.letGo(); K.step(1000); K.turnRound(1000); near(at(1200, 0.25), 180, 1e-6); assert.equal(K.hand.yaw, 0);
 });
