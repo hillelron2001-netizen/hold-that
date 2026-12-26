@@ -2,9 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { LEDGE, newLedgePose, stepLedge, restLedge, ledgeUp, ledgeFoot, ledgeHand, ledgeHold } from '../src/client/ledgepose.js';
-import { newFlow, flowMode, stepFlow, flowTrunk, flowLegs, flowCycle } from '../src/client/flowpose.js';
-import { LIMB, newFeet, stepFeet, leaps, stepWide } from '../src/client/limbcap.js';
+import { onEdge, ledgeSword, newReach, stepReach, ledgeShoulder, LEDGE, newLedgePose, stepLedge, restLedge, ledgeUp, ledgeFoot, ledgeHand, ledgeHold } from '../src/client/ledgepose.js';
+import { flowHand, newFlow, flowMode, stepFlow, flowTrunk, flowLegs, flowCycle } from '../src/client/flowpose.js';
+import { LIMB, newFeet, stepFeet, leaps, ruled, stepWide } from '../src/client/limbcap.js';
+import { groundBusy } from '../src/client/groundpose.js';
+import { newEase, stepEase, startEase, easeTo, edgeArm, onHilt } from '../src/client/gunside.js';
 import { HIP } from '../src/client/rig.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), DT = 1 / 60, UP = V(0, 1, 0);
@@ -15,7 +17,7 @@ const climb = (h, T, each) => { const E = newLedgePose(), e = { at: V(), n: V(1,
   stepLedge(E, e, pos, i === 0, null, 0, DT); E.hips.copy(pos).add(E.shift); each(E, u, pos); } return E; };
 
 test('up an edge his free hand is put on it and stays on that one place while he goes over it, and then lets go', () => {
-  for (const [h, T] of [[1.97, 0.46], [1.3, 0.34]]) { const to = V(), was = V(); let on = 0, held = false; climb(h, T, (E, u) => { const up = ledgeUp(E, V()), sh = E.hips.clone().addScaledVector(up, LEDGE.neck[0]).addScaledVector(E.side, LEDGE.neck[1]), w = ledgeHold(E, 1, sh, DT); ledgeHand(E, 1, to); if (held) assert.ok(to.distanceTo(was) < 1e-9); was.copy(to); held = true; if (w > 0.99) { on++; assert.ok(sh.distanceTo(to) < 0.72, 'the arm reaches it: ' + sh.distanceTo(to)); } });
+  for (const [h, T] of [[1.97, 0.46], [1.3, 0.34]]) { const to = V(), was = V(); let on = 0, held = false; climb(h, T, (E, u) => { const sh = ledgeShoulder(E, 1, E.hips, V()), w = ledgeHold(E, 1, sh, DT); ledgeHand(E, 1, to); if (held) assert.ok(to.distanceTo(was) < 1e-9); was.copy(to); held = true; if (w > 0.99) { on++; assert.ok(sh.distanceTo(to) < 0.72, 'the arm reaches it: ' + sh.distanceTo(to)); } });
     assert.ok(on >= 2, on + ' frames on the edge'); assert.ok(Math.abs(to.y - LEDGE.hand[2]) < 1e-9 && to.x < 0); }
 });
 test('the leading foot ends on the top of the edge, the other is behind it, and neither jumps', () => {
@@ -39,3 +41,23 @@ test('a foot asked to be somewhere else at once goes there at the speed of a foo
   const F = newFeet(), a = [V(), V()], b = [V(0, 0, 1), V(0, 0.05, 0)]; stepFeet(F, a, DT, false, 5); let n = 0; while (stepFeet(F, b, DT, false, 5)[0].distanceTo(b[0]) > 1e-9) { n++; assert.ok(n < 20); } assert.ok(n >= 1 / LIMB.foot / DT - 2); assert.ok(F.at[1].equals(b[1])); assert.ok(leaps(V(), V(0.3, 0, 0), DT) && !leaps(V(), V(0.1, 0, 0), DT));
 });
 test('the view opens for a kick over a fifth of a second and never past what was asked, at any frame rate', () => { for (const dt of [1 / 30, 1 / 60, 1 / 144]) { const W = { x: 0, v: 0 }; let t = 0, was = 0, most = 0; while (t < 0.3) { const x = stepWide(W, 10, dt); most = Math.max(most, (x - was) / dt); was = x; t += dt; assert.ok(x <= 10.001); } assert.ok(was > 9 && most / 30 < 2.6, was + ' ' + most / 30); } });
+test('his hand holds the edge until he is well over it, not half the way up, and in his own eyes, where the body is not drawn in to the wall, as long as in the others\'', () => {
+  let last = -9; climb(1.97, 0.46, E => { if (ledgeHold(E, 1, ledgeShoulder(E, 1, E.hips, V()), DT) > 0.95) last = E.y; }); assert.ok(last > 0.5, 'lets go at ' + last);
+});
+test('a second edge with no frame between it and the first is a new climb: the hand is planted again, on the new edge', () => {
+  const E = climb(1.97, 0.46, E => ledgeHold(E, 1, ledgeShoulder(E, 1, E.hips, V()), DT)); assert.ok(E.off[1]); const e = { at: V(-3, 2, 0), n: V(1, 0, 0), h: 1.9, T: 0.46 }; stepLedge(E, e, V(-1.3, 1.1, 0), false, null, 1, DT); assert.ok(!E.off[1] && E.lead === 1 && E.t === DT); const t = E.t; stepLedge(E, e, V(-1.3, 1.2, 0), false, null, 0, DT); assert.ok(E.t > t && E.lead === 1);
+});
+test('the hand sets out for an edge before the climb begins, some of the way, and goes on from there without a stop', () => {
+  const P = newReach(); for (let i = 0; i < 12; i++) stepReach(P, true, DT); assert.equal(P.k, LEDGE.ready); for (let i = 0; i < 60; i++) stepReach(P, false, DT); assert.equal(P.k, 0);
+  const first = set => { const E = newLedgePose(); stepLedge(E, { at: V(), n: V(1, 0, 0), h: 1.9, T: 0.46 }, V(1.8, -0.9, 0), true, null, 0, DT, set); return ledgeHold(E, 1, V(1, 0, 0), DT); }; assert.ok(first(true) > 0.06 && first(false) < 0.03);
+});
+test('a cut takes the hand at once where the rules have the blade, however fast, and a hand with nothing to do with it is still eased', () => {
+  const run = exact => { const E = newEase(); let off = 0; for (let i = 0; i < 12; i++) { stepEase(E, DT, i > 0); const to = V(i * 0.4, 0, 0), want = to.clone(); if (!exact && E.has && leaps(E.at[0], to, DT)) startEase(E); easeTo(E, 1, V()); easeTo(E, 0, to, exact); off = Math.max(off, to.distanceTo(want)); } return off; }; assert.equal(run(true), 0); assert.ok(run(false) > 0.2);
+  assert.ok(ruled({ arc: {} }, 1000, false, false, false) && ruled({ fxSlash: 900 }, 1000, true, false, false) && ruled({ fxThrow: 900 }, 1000, true, false, false) && ruled({ guard: true }, 1000, false, false, false) && ruled({ fxGuard: 900 }, 1000, true, false, false) && ruled({}, 1000, false, true, false) && ruled({}, 1000, false, false, true)); assert.ok(ruled({ fxAim: { t: 900 } }, 1000, true, false, false) && !ruled({ fxAim: { t: 900 } }, 1000, false, false, false)); assert.ok(!ruled({ fxSlash: 100 }, 1000, true, false, false));
+});
+test('up an edge one hand is free for it: never both on the hilt, and not the one the gun, the grenade or the sword is in', () => {
+  assert.ok(groundBusy({ twoT: 1 }, 1e4) && !groundBusy({ twoT: 1, ledge: {} }, 1e4)); assert.ok(onHilt({ twoT: 1 }) && !onHilt({ twoT: 1, ledge: {} }) && !onHilt({ twoT: -1 })); for (const h of ['gun', 'm24', 'pistol', 'grenade']) assert.ok(edgeArm({ hand: h }, 0, 0) === 1 && edgeArm({ hand: h }, 1, 0) === 0); assert.ok(edgeArm({ hand: 'blade' }, 0, 0) === 1 && edgeArm({ hand: 'blade' }, 0, 1) === 0);
+});
+test('up an edge the sword is out to its own side and points up, the same on either hand', () => { const a = V(), b = V(), p = V(), q = V(); ledgeSword(-1, a, p); ledgeSword(1, b, q); assert.ok(a.x < -0.3 && b.x === -a.x && p.y > 0.8 && p.x < -0.3 && q.x === -p.x && Math.abs(p.length() - 1) < 1e-9); });
+test('a hand on an edge, or on its way to one, is placed in the room and does not trail the body', () => { assert.ok(onEdge({ flow: { mode: 'ledge' } }) && onEdge({ flow: null, reach: { k: 0.2 } })); assert.ok(!onEdge({}) && !onEdge({ flow: { mode: 'swing' }, reach: { k: 0 } })); });
+test('a rope let go: the hand that had it comes down at once', () => { const F = newFlow(), o = V(), qi = new THREE.Quaternion(); F.mode = 'swing'; F.heavy = true; F.let = false; flowHand(F, 1, qi, 0, false, o); const up = o.y; F.let = true; flowHand(F, 1, qi, 0, false, o); assert.ok(o.y < up - 0.25 && o.y < 0.1); });

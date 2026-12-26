@@ -4,7 +4,7 @@
 // From one move into the next nothing is snapped and nothing trails: what was drawn last is kept as an offset from the new pose, and the offset dies away. The pose under it is exact from then on.
 import * as THREE from 'three';
 import { groundHand } from './groundpose.js';
-import { newLedgePose, stepLedge, restLedge, ledgeUp, ledgeBend, ledgeFoot, ledgeHand, ledgeHold, LEDGE } from './ledgepose.js';
+import { newLedgePose, stepLedge, restLedge, ledgeUp, ledgeBend, ledgeFoot, ledgeHand, ledgeHold, ledgeShoulder } from './ledgepose.js';
 
 // run.  gap: the hips' distance from the wall (own, sink: through his own eyes, where it comes in less, and lower, so that it is his feet he sees and not his chest). sole: from the ankle to the sole. below: how far down the wall from the hips the feet go. reach: how far ahead of them a foot is put down, and how far behind it leaves.
 //       cycle: the way of two steps, base and more a m/s, at most (m). off, high: how far off the wall and up it a foot swings, the leg nearer the wall and the other. lean, along: the body out from the wall, and forward (the tangent of each). bend: the trunk over the run (rad)
@@ -24,7 +24,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b)
 const _h = V(), _a = V(), _b = V(), _c = V(), _x = V(), _y = V(), _z = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UP = V(0, 1, 0);
 export const newFlow = () => ({ mode: null, k: 0, t: 0, in: 0, q: new THREE.Quaternion(), n: V(1, 0, 0), along: V(0, 0, -1), up: V(0, 1, 0), wall: -1e9, kickAt: 0, at: 0, phase: 0, speed: 0, last: V(), has: false, near: 0, leg: 0, dir: V(0, 0, 1), rope: V(0, 1, 0), swing: 0, sv: 0, heavy: false, slack: 0, loose: 0, offT: -1e9, bend: 0, gap: 1,
   feet: [V(), V()], shown: [V(), V()], off: [V(), V()], put: [V(), V()], left: 0, held: false, poles: [V(0, 0, 1), V(0, 0, 1)], toe: [V(0, 0, 1), V(0, 0, 1)], sole: [V(0, 1, 0), V(0, 1, 0)], flat: [0, 0],
-  gait: { phase: 0, speed: 0, mv: 1, air: 0, rise: 0, crouch: 0 }, edge: null, E: newLedgePose(), hands: null, lead: 0 });
+  gait: { phase: 0, speed: 0, mv: 1, air: 0, rise: 0, crouch: 0 }, edge: null, E: newLedgePose(), hands: null, lead: 0, reached: false, let: false });
 
 // which of them this body is in, or null. rope: how loose the tighter of his ropes is (m), or null with none. Only a room whose row has the run has any of this
 export function flowMode(s, row, F, now, rope) {
@@ -35,7 +35,7 @@ export function flowMode(s, row, F, now, rope) {
   if (s.fxKick && s.fxKick !== F.kickAt && !s.fxKickO) { F.kickAt = s.fxKick; F.at = F.wallN && now - F.wall < 250 ? now : 0; }
   if (F.at && now - F.at < FLOW.kick.time * 1000 && !(s.contact && (s.contact.n.y > 0.7 || s.grab || s.crawl || s.absorb))) return 'kick';
   if (s.contact) return null;
-  if (row.run) { F.slack = rope ?? 9; if (rope != null) F.offT = now; return !s.tucked && (rope != null || F.mode === 'swing' && now - F.offT < FLOW.heavy.coast * 1000) ? 'swing' : null; }
+  if (row.run) { F.slack = rope ?? 9; F.let = rope == null; if (rope != null) F.offT = now; return !s.tucked && (rope != null || F.mode === 'swing' && now - F.offT < FLOW.heavy.coast * 1000) ? 'swing' : null; }
   return rope != null && (rope < FLOW.swing.slack || F.mode === 'swing' && rope < FLOW.swing.slack * 2) && !s.tucked ? 'swing' : null;
 }
 // in such a room, falling with a wall in reach and no hand or foot on it: he falls as he would anywhere (groundpose.js 'air')
@@ -55,7 +55,7 @@ export function stepFlow(F, mode, pos, vel, q, n, rope, dt) {
     let ds = 0; if (F.has) { _b.subVectors(pos, F.last); if (_b.lengthSq() < 4) ds = _b.addScaledVector(n, -_b.dot(n)).length(); } F.last.copy(pos); F.has = true; F.phase += ds / flowCycle(F.speed, F.heavy);
     const rise = clamp(F.along.dot(F.up), -1, 1), f = Math.max(0, Math.abs(rise) - 0.5) * 2; _y.copy(F.up).addScaledVector(n, R.lean).addScaledVector(F.along, R.along * (1 - f)).normalize(); _z.copy(F.along).multiplyScalar(1 - f).addScaledVector(n, -f); bend = R.bend; F.gait.phase = F.phase; F.gait.speed = F.speed;
   } else { F.in *= Math.exp(-dt * FLOW.in); F.has = false; _z.set(0, 0, 1).applyQuaternion(q);
-    if (mode === 'ledge') { stepLedge(F.E, F.edge, pos, was !== 'ledge', F.hands, F.lead, dt); ledgeUp(F.E, _y); _z.lerp(_a.copy(F.E.n).negate(), 0.7); bend = ledgeBend(F.E); }
+    if (mode === 'ledge') { stepLedge(F.E, F.edge, pos, was !== 'ledge', F.hands, F.lead, dt, F.reached); ledgeUp(F.E, _y); _z.lerp(_a.copy(F.E.n).negate(), 0.7); bend = ledgeBend(F.E); }
     else if (mode === 'kick') { if (was !== 'kick') { F.n.copy(F.wallN); _x.set(1, 0, 0).applyQuaternion(F.q); F.leg = was === 'run' ? flowDown(F, 1 - F.near) ? 1 - F.near : F.near : _x.dot(F.n) < 0 ? 1 : 0; F.dir.copy(vel).normalize(); } const u = sm(F.t / 0.12) * (1 - 0.6 * sm((F.t - FLOW.kick.open) / (FLOW.kick.time - FLOW.kick.open))); _y.copy(vel).normalize().multiplyScalar(FLOW.kick.tilt * u); _y.addScaledVector(UP, 1).normalize(); bend = -0.12 * sm((F.t - 0.08) / 0.15); }
     else if (F.heavy) { const S = FLOW.heavy; if (was !== 'swing') { F.rope.copy(rope || UP); if (F.speed > 1) F.dir.copy(vel).divideScalar(F.speed); F.sv = F.swing = 0; F.loose = rope ? sm((F.slack - S.loose[0]) / (S.loose[1] - S.loose[0])) : 1; }
       F.loose += ((rope ? sm((F.slack - S.loose[0]) / (S.loose[1] - S.loose[0])) : 1) - F.loose) * to(dt, 7); _c.copy(rope || UP).lerp(UP, F.loose).normalize(); F.rope.lerp(_c, to(dt, 12)).normalize(); _y.copy(F.rope); const c = clamp(_y.y, -1, 1); if (Math.acos(c) > FLOW.swing.most) { _a.copy(_y).addScaledVector(UP, -c); if (_a.lengthSq() > 1e-6) _y.copy(_a.normalize()).multiplyScalar(Math.sin(FLOW.swing.most)).addScaledVector(UP, Math.cos(FLOW.swing.most)); }
@@ -111,9 +111,10 @@ export function flowHand(F, i, qi, gap, held, out) {
   if (held) return false;
   if (M === 'ledge') { const E = F.E, w = E.hold[i], H = ledgeHand(E, i, _a).sub(E.hips); if (E.off[i]) _b.set(sx * 0.36, 0.16, 0.2).applyQuaternion(_q.copy(qi).invert()); else if (E.has) _b.copy(E.rel[i]).sub(E.shift); else _b.set(sx * 0.36, 0.3, 0.3); out.copy(_b).lerp(H, w).applyQuaternion(qi); return true; } // (from where it was, to the edge, and there it stays)
   if (M === 'kick') { const u = sm(F.t / 0.1), o = sm((F.t - FLOW.kick.drive) / 0.2); out.set(sx * (0.4 + 0.16 * o), 0.3 + 0.42 * u - 0.36 * o, 0.3 * u - 0.38 * o); return true; } // up with the drive, then out and back as he opens
+  if (F.heavy && F.let) { out.set(sx * 0.42, 0.02 - 0.04 * F.swing, 0.16 - 0.14 * F.swing); return true; } // (the rope is let go: that hand comes down at once, ready for the next)
   out.set(sx * (0.62 - 0.06 * Math.abs(F.swing)), 0.36 + 0.1 * F.swing, -0.26 * F.swing + 0.06); return true; // out to the side, against the legs
 }
-/* up an edge: how far each hand is on it this frame. qi: the chest's turn, not inverted; hips: where the body is drawn. Before the hands are posed */
-export function flowEdge(F, q, hips, dt) { const E = F.E; E.hips.copy(hips); for (let i = 0; i < 2; i++) ledgeHold(E, i, _a.set((i ? 1 : -1) * LEDGE.neck[1], LEDGE.neck[0], 0).applyQuaternion(q).add(hips), dt); }
+/* up an edge: how far each hand is on it this frame. hips: where the body is drawn, or would be. Before the hands are posed */
+export function flowEdge(F, hips, dt) { const E = F.E; E.hips.copy(hips); for (let i = 0; i < 2; i++) ledgeHold(E, i, ledgeShoulder(E, i, hips, _a), dt); }
 // which way that arm's elbow bends
 export const flowElbow = (F, i, out) => F.mode === 'ledge' ? out.set((i ? 1 : -1) * 0.9, -0.1, -0.6) : F.mode === 'run' ? out.set((i ? 1 : -1) * 0.35, -0.6, -0.8) : out.set((i ? 1 : -1) * 0.3, -0.9, -0.5);
