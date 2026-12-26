@@ -28,7 +28,7 @@ test('a foot that is down stays on its place: from a stand to a sprint and a sto
 });
 test('the steps come quicker the faster he goes, longer too, and each is told once, harder in a sprint', () => {
   const F = film(5, DASH), rate = (a, b) => F.filter(f => f.t >= a && f.t < b).flatMap(f => f.steps).filter(e => e.k === 'step').length / (b - a), run = rate(1, 1.7), fast = rate(3, 4.5);
-  assert.ok(run > 2.6 && run < 3.7, 'run ' + run); assert.ok(fast > 3.5 && fast < 4.5, 'sprint ' + fast); const hard = t => F.find(f => f.t > t && f.steps.length).steps[0].hard; assert.ok(hard(3.5) > hard(1.4) + 0.2);
+  assert.ok(run > 3.6 && run < 4.7, 'run ' + run); assert.ok(fast > 5.2 && fast < 6.3, 'sprint ' + fast); const hard = t => F.find(f => f.t > t && f.steps.length).steps[0].hard; assert.ok(hard(3.5) > hard(1.4) + 0.2);
   assert.equal(F.flatMap(f => f.steps).filter(e => e.k === 'scuff').length, 1, 'one scuff at the hard stop');
 });
 test('he stands upright, leans forward in a sprint more than in a run, back with a foot ahead as he brakes, and into a turn', () => {

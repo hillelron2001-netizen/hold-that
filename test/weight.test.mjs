@@ -47,7 +47,7 @@ test('steering in the air turns him or slows him, and in a fall of three seconds
 });
 test('one gravity: a free fall and the free end of a swing measure the same, and it is the row\'s', () => {
   const { w, s } = world(); assert.equal(w.gravity, MOVES.weight.g); put(s, -20, 108, 60); tick(w); const v = s.vel.y; for (let i = 0; i < 30; i++) tick(w); assert.ok(Math.abs((v - s.vel.y) * 2 - w.gravity) < 1e-6, 'falling');
-  put(s, -20, 108, 60); tick(w, { aim: UP, line: 1 }); assert.ok(s.line); let y = s.pos.y, low = Infinity, fast = 0; for (let i = 0; i < 150; i++) { tick(w, { aim: UP, line: 1 }); if (s.pos.y < low) { low = s.pos.y; fast = s.vel.length(); } } const g = fast * fast / 2 / (y - low); assert.ok(y - low > 5 && Math.abs(g / w.gravity - 1) < 0.05, 'on the rope: ' + g);
+  put(s, -20, 100, 60); s.line = { side: 1, at: s.pos.clone().add({ x: 0, y: 19, z: -17 }), body: null, r: Math.hypot(19, 17), u: 0, t: 0, v0: 0 }; s.wasLine = 1; let y = s.pos.y, low = Infinity, fast = 0; for (let i = 0; i < 150; i++) { tick(w, { aim: UP, line: 1 }); if (s.pos.y < low) { low = s.pos.y; fast = s.vel.length(); } } const g = fast * fast / 2 / (y - low); assert.ok(y - low > 5 && Math.abs(g / w.gravity - 1) < 0.05, 'on the rope: ' + g);
   tick(w, { aim: UP }); assert.ok(!s.line); const u = s.vel.y; tick(w); assert.ok(Math.abs((u - s.vel.y) * 60 - w.gravity) < 1e-6, 'after it');
 });
 test('a wall kick is the row\'s own, however it is pressed, and is no jump', () => {

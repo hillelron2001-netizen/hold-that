@@ -36,7 +36,7 @@ export function legsGo(s, dir, dt) {
   // (no engine trigonometry in here: the turn is a push across the way he goes, and the way is made a unit again)
   const turning = cos < G.slack, a = G.turn * dt / Math.max(sp, EPS); _s.copy(_u).addScaledVector(v, -cos); const sin = _s.length();
   if (sin <= a * cos || sin < EPS) v.copy(_u); else v.addScaledVector(_s, a / sin).normalize();
-  if (sp > want) sp = Math.max(want, sp - (turning ? Math.max(G.shed, G.ease) : G.ease) * dt);
+  if (sp > want) sp = Math.max(want, sp - (turning ? Math.max(G.shed, G.ease) : s.sprints ? G.keep : G.ease) * dt); // (in a sprint what a swing, a drop or a slope gave him is kept a good while)
   else if (turning && sp > W.mv.walk) sp = Math.max(W.mv.walk, sp - G.shed * dt);
   else sp = Math.min(want, sp + gain(sp) * dt);
   v.multiplyScalar(sp); return true;

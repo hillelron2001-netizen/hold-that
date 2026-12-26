@@ -6,10 +6,13 @@ import { W, emit } from './ctx.js';
 import { gridOf, near } from './grid.js';
 import { outOfRoll } from './gravity.js';
 import { inJump } from './jump.js';
+import { releaseLine } from './line.js';
 import { collide, nearestSurface, kickThrough, rayEnv } from './physics.js';
 
 const OVER = R + 0.02, CLEAR = R + 0.005, _l = [], _q = V3(), _n = V3(), _h = V3(), _w = V3(), _down = V3(0, -1, 0), _found = { st: null, h: V3(), x: 0, top: 0, up: 0, end: 0 };
-const live = s => !s.full && !s.orb && !s.zombie && !s.heldBy && !s.hold && !s.block && !s.inHand && s.mount == null && !s.line && W.tick >= s.stunT;
+const able = s => !s.full && !s.orb && !s.zombie && !s.heldBy && !s.hold && !s.block && !s.inHand && s.mount == null && W.tick >= s.stunT, live = s => able(s) && !s.line;
+// wound up by a rope to the very edge it holds (ledge.rope, m), the way there still held: he lets go of it and goes over
+const hauled = s => s.reel > 0 && able(s) && !(s.contact && s.contact.n.y >= GRAV.footing) && [s.line, s.line2].every(l => !l || !l.body && s.pos.distanceTo(l.at) < W.mv.ledge.rope);
 const lerp = ([a, b], k) => a + (b - a) * Math.max(0, Math.min(1, k));
 // how far in (x, from the edge, minus outside) his middle may be when it is y over the top
 const most = y => y >= CLEAR ? Infinity : y > 0 ? -Math.sqrt(CLEAR * CLEAR - y * y) : -CLEAR;
@@ -54,7 +57,7 @@ function wayIn(go, x, y, v, T, t0) { let u = go; for (let t = t0, k = 1; t < T; 
 
 /* after a command has moved his legs (world.applyCommand): is there an edge to go up? way: where the move keys point over the ground, look: where he faces (both unit, or null) */
 export function edgeStep(s, way, look, tucked) {
-  const L = W.mv.ledge; if (s.kerb && !(s.crawl && s.contact)) s.kerb = null; if (s.ledge || !live(s) || s.prone) return;
+  const L = W.mv.ledge; if (s.kerb && !(s.crawl && s.contact)) s.kerb = null; if (s.ledge || s.prone || !(live(s) || hauled(s))) return;
   // (a jump has left the ground, near as it still is: he comes to the edge with the speed up that it gave him)
   const ground = !!s.contact && s.contact.n.y >= GRAV.footing && !inJump(s);
   const rolls = !!s.roll && !!s.roll.own, c = s.roll ? rolls && s.vel : s.crawl;
@@ -76,6 +79,7 @@ export function edgeStep(s, way, look, tucked) {
   const y = s.pos.y - f.top, v = ground ? 0 : s.vel.y, T = timeFor(y, v, lerp(L.time, (f.up - L.low) / (L.high - L.low)));
   const share = (f.up - L.low) / (L.high - L.low), at = _q.copy(s.pos).addScaledVector(f.h, -f.x).setY(f.top).clone(); at.x = Math.max(f.st.min.x, Math.min(f.st.max.x, at.x)); at.z = Math.max(f.st.min.z, Math.min(f.st.max.z, at.z));
   s.ledge = { t: 0, T, at, n: f.h.clone().negate(), from: s.pos.clone(), to: s.pos.clone().addScaledVector(f.h, f.end - f.x).setY(f.top + OVER), h: Math.max(0, f.up), y, v, end: f.end, go: Math.max(L.on, u * lerp(L.keep, share)), vel: s.vel.clone() };
+  while (s.line) releaseLine(s, false, s.line);
   s.grab = false; s.crawl = null; s.absorb = null; s.run = null; s.swing = null; s.roll = null; s.glove = null; s.contact = null; s.pushCd = 0; s.spin.set(0, 0, 0); if (s.hop) s.hop.up = null;
   emit('ledge', { id: s.id, at: at.toArray(), h: s.ledge.h });
 }

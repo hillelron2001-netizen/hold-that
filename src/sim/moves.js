@@ -3,7 +3,7 @@
 //   walk, climb  m/s on footing, and hand over hand
 //   run          null: a walk gathers GRAV.walkAcc and loses GRAV.walkStop, at any speed and any way. Or legs with weight (run.js), and `walk` is then the run, the pace with no other key. sprint: m/s with the command's `sprint` held and the move keys within
 //                `ahead` (the cosine) of the look over the ground; back: m/s at most with them more than `behind` (a sine) backward. curve: [speed, m/s2], what the legs give at the speed he has, straight between the points. ease: m/s2 at which speed over the pace he asks for
-//                runs off. stop: m/s2 with no key, or with the keys more than `about` (a cosine) against the way he goes, before he builds up again. turn: m/s2 across the way he goes, so the faster he is the wider he turns; shed: m/s2 it costs him over the run's pace,
+//                runs off, and keep in a sprint. stop: m/s2 with no key, or with the keys more than `about` (a cosine) against the way he goes, before he builds up again. turn: m/s2 across the way he goes, so the faster he is the wider he turns; shed: m/s2 it costs him over the run's pace,
 //                until the way he goes is within `slack` (a cosine) of the one he asks for. On footing Grab takes no hold of the ground, and of nothing at all in a sprint
 //   g            null: the room's own gravity. Or m/s2, one number for a jump, a fall, a swing and after a wall: what a room that has gravity has, unless the world is given its own (gravityOf)
 //   jump         null: a push off footing is any push (physics.pushExit). Or a person's jump (jump.js), straight up and as high as the legs make it, whatever the look; his speed along the ground is kept whole and not added to.
@@ -18,8 +18,13 @@
 //                `up` metres of it at most, less `off` for each unit of ring, and `ahead` a metre down the look, over the ground. level: a look under the horizon is taken as level, and these holds come before a thing just off the crosshair.
 //                down: how far under the horizon (the sine) a look on to a street or a roof still goes for these holds first, and only with none for the point it is on. A steeper look, or one at a wall or a body, is a rope to that very point
 //                past: the metres of open air the look must have beyond the hold, or the swing ends at a wall; one with less loses `shut`. long: what a hold loses for each metre it is farther than a swing from it clears the ground (rope.swing)
+//                aim: a grapple, and this is all of it (line.aimedAt; the rest is then only the weightless room's). What the look meets in range is what the rope catches, but the room's own sides and ceiling, which nobody sees. A wall under `near` metres is too near to pull on, and a top is no hold from his feet, nor for a look less than
+//                `down` (a sine) under the horizon. For those, and for a look into the open, the rings round the crosshair (their tangents: 0.7 is 35 degrees) from the inside out: the first wall or underside `least` metres off, `over` metres above his eye and `steep` (a sine) over the horizon,
+//                whose swing the ground is in the way of by no more than `short` metres, which the reel makes good (swing.rise). The rings past `wide` are for a look more than `low` (a sine) under the horizon. other: a hold on the other hand's side only when it is that share as far from the crosshair. None: no rope
+//   rope.refire, miss  s before a hand can fire again after its rope came off, and after a shot at nothing
+//   rope.through a rope that meets a thing it cannot bend round goes through it; without it, it parts
 //   rope.swing   null: a rope is as short as it has been, and lets a body go after its time. Or it keeps its length, slack or taut, until he lets go, W and S are the reel's alone, and on his feet it pulls nobody but with W. With neither key it takes in only what brings
-//                the lowest point of the swing `clear` metres over what is under him, `rise` of what is left a second, at `most` m/s. Slack under `slack` metres it takes up.
+//                the lowest point of the swing `clear` metres over what is under him, `rise` of what is left a second, at `most` m/s, gathered at `haul` m/s2 (0: the reel's own). Slack under `slack` metres is none, and in the air up to `up` metres of it is taken up as he comes nearer, but with S. lift: 0, or m/s up that W gives him off his feet as the rope pulls, and W then winds as fast as no key does while the ground is too near for the swing.
 //                Wound against something that holds him back it stays as long as it is, and a hand's pivot it has carried him out of opens (physics.physicsStep). draw: metres more than his speed makes that a hand closing on a surface may draw him in a tick meanwhile
 //                pay: where it runs out behind him no catch stops him. With more than `near` of his speed along the rope and `from` m/s of it, the catch turns all his speed along the swing at once. With `share` of it or more along the rope, straight away from the
 //                anchor (`two`, with a rope in each hand, which has no one swing to turn into), it runs out after him and turns him at `turn` rad/s and `more` for the share he has along the swing, down to `near`; at the end of its range it lets him go (gravity.payOut)
@@ -49,7 +54,7 @@
 //   ledge        null: an edge is a wall like any other. Or he goes up and over it by himself (ledge.js, s.ledge), with the move keys and his look both within `keys` (a cosine) of straight at it and Grab or no Grab: a top from `low` to `high` metres over his feet, from the ground or the air
 //                (in the air from just over his feet), with room for a body on it. It begins `lead` seconds before he would meet the wall, so that the wall takes nothing, and at most `early` metres from it; falling past it, as soon as the wall is within `reach` metres of his body.
 //                time: seconds up, for the lowest and the highest, longer where he falls and must be turned first; after: at most so many more on top, pushing off. fast: m/s up at most. turn, push: m/s2 at most of braking and of the climb, and of what the arms give forward.
-//                keep: the share of his speed at the wall that he has on top, for the lowest and the highest, and no less than `on` m/s; along: what he may keep along the edge at most, m/s. fall: seconds of a fall ahead that a top still under his feet is seen. over: metres in from the edge where he looks for room. again: seconds after a push out of it before the next.
+//                keep: the share of his speed at the wall that he has on top, for the lowest and the highest, and no less than `on` m/s; along: what he may keep along the edge at most, m/s. fall: seconds of a fall ahead that a top still under his feet is seen. over: metres in from the edge where he looks for room. again: seconds after a push out of it before the next. rope: with W held, a rope wound up to within so many metres of what it is on is let go for the edge.
 //                step: an edge under `low` is walked up, whatever way he walks (s.kerb): time, seconds of it, quicker the faster he comes; reach, how far ahead it begins at most. down: m/s at which feet follow the ground down off one
 //   grip         null: Grab holds walls. Or no bare hand holds or brakes on any surface, and Grab is for bodies, weapons and crates; in a world made with `gloves` it holds and climbs walls in the air (gloves.js, s.glove): reach, metres from his body; off, metres of clear air under his feet;
 //                time, seconds they take his speed off over, at `most` m/s2; climb, m/s; acc, m/s2 a climb gathers and turns by; pull, m/s at most toward the wall; ahead, metres before a second wall that he slows. A rope in hand is instead of it
@@ -74,22 +79,23 @@ export const MOVES = {
   city: over(forest, { climb: 7, rope: over(forest.rope, { kick: 3, pull: 18, power: 900, pullMost: 25.2, soft: 24, hard: 38, burn: 0, safe: true, find: NEAR }) }),
 };
 // one movement for every room with a street (docs/superpowers/specs/2026-12-26-one-movement-design.md): a swing at a held length, and the push of a floating room. The Playground's, and any room's that asks for it by name
-MOVES.swing = MOVES.playground = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, swing: { clear: 2, rise: 5, most: 24, slack: 0.05, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
+MOVES.swing = MOVES.playground = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, through: false, swing: { clear: 2, rise: 5, most: 24, haul: 0, slack: 0.05, up: 0.05, lift: 0, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
 // a body with weight (docs/superpowers/specs/2026-12-26-body-with-weight-design.md): the same, with one gravity that nothing he does in the air is stronger than. A world asks for it by name
 MOVES.weight = over(MOVES.swing, {
-  walk: 7,
-  run: { sprint: 11, back: 5.5, ahead: 0.64, behind: 0.3, curve: [[0, 24], [6, 14], [8, 4], [11, 1.4]], ease: 6, stop: 25, about: 0.5, turn: 36, shed: 6, slack: 0.94 },
-  g: 20, jump: { tap: 1, most: 1.4, from: 0.1, to: 0.25, lift: 14, coyote: 0.15, buffer: 0.15 }, air: { acc: 6, keep: 7 },
+  walk: 9,
+  run: { sprint: 16, back: 5.5, ahead: 0.64, behind: 0.3, curve: [[0, 30], [9, 18], [13, 12], [16, 8]], ease: 6, keep: 1.5, stop: 36, about: 0.5, turn: 50, shed: 6, slack: 0.94 },
+  g: 20, jump: { tap: 1, most: 1.4, from: 0.1, to: 0.25, lift: 14, coyote: 0.15, buffer: 0.15 }, air: { acc: 6, keep: 9 },
   // nothing takes or turns more than a few m/s in a tick: 190 m/s2 is 3.2
   wall: { ...RUN, give: 190, kick: { out: 5, up: 6, look: 2, stop: 8 },
     run: { from: 4, stay: 3, square: 0.82, swing: 0.12, bleed: 0.05, light: 0.3, time: 1, over: 1.75, turn: 0.7 } },
   land: { free: 9, hard: 17.5, some: 0.3, soon: 0.25, most: 0.5, late: 0.4, timed: 0.1, press: 0.25, flat: 3, feet: 0.12 },
   rope: over(MOVES.swing.rope, {
+    find: { ...STREET, aim: { rings: [0.05, 0.1, 0.16, 0.22, 0.29, 0.36, 0.44, 0.52, 0.61, 0.7, 0.839], wide: 0.7, low: 0.2, down: 0.574, near: 4, least: 10, over: 6, steep: 0.25, short: 28, other: 0.5 } }, refire: 0.1, miss: 0.1, through: true,
     reel: { in: 11, idle: 0, out: -8 },
-    swing: { ...MOVES.swing.rope.swing, clear: 3 },
+    swing: { ...MOVES.swing.rope.swing, clear: 3, most: 30, haul: 120, up: Infinity, lift: 6 },
     give: { pull: 118, two: 0.6, take: 0.1, end: 0.3, keep: 0.85, ease: 0.2, fast: 35, drag: 2.5, hand: 5 },
   }),
-  ledge: { low: 0.5, high: 2.2, keys: 0.5, reach: 0.9, early: 1.3, lead: 0.12, time: [0.2, 0.5], after: 0.1, fast: 7.8, turn: 150, push: 75, keep: [0.95, 0.6], on: 3, along: 4, fall: 0.12, over: 0.6, again: 0.4, down: 9, step: { time: [0.15, 0.3], reach: 1.3 } },
+  ledge: { low: 0.5, high: 2.2, keys: 0.5, reach: 0.9, early: 1.3, lead: 0.12, time: [0.2, 0.5], after: 0.1, fast: 7.8, turn: 150, push: 75, keep: [0.95, 0.6], on: 3, along: 4, fall: 0.12, over: 0.6, again: 0.4, rope: 4, down: 9, step: { time: [0.15, 0.3], reach: 1.3 } },
   grip: { reach: 0.8, off: 0.35, time: 0.2, most: 108, climb: 3.5, acc: 12, pull: 3, ahead: 0.4 } });
 
 // the gravity of a world that is not given its own: none in a room with none, else its row's, or the room's

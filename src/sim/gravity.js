@@ -77,12 +77,13 @@ export function reelRope(s, l, dt, other) {
   const c = other ? _d.subVectors(s.pos, anchorOf(other)).normalize().dot(_e) : 1, twin = other && c > 0.9, fought = other && !twin && r > l.r + 0.2;
   const G = W.mv.rope.swing, least = l.wraps && l.wraps.length ? WRAP.least : LINE.min; let far = Infinity, wind = 0;
   if (G) { far = Math.max(rangeOf(l), l.r); // S gives it out to its range and no farther
-    if (s.reel > 0) l.r = Math.min(l.r, Math.max(least, r)); // (W takes the slack in at once: it pulls nobody)
+    const low = () => { const most = clearOf(s, l, G); if (l.r > r) l.r = Math.max(Math.min(l.r, most), r); return Math.max(0, Math.min(G.most, (l.r - most) * G.rise)); }; // for the ground's sake: slack goes at once, for nobody feels it, and the rest is wound smoothly
+    if (s.reel > 0) { l.r = Math.min(l.r, Math.max(least, r)); if (!o && G.lift) { if (onFeet(s)) { if (!s.wantGrab && r > l.r - 0.3 && _e.y < -0.1 && s.vel.y < G.lift) { s.vel.y = G.lift; s.crawl = null; s.contact = null; } } else { wind = low(); if (wind <= V.in) wind = 0; } } } // (W takes the slack in at once: it pulls nobody. lift: where the ground is too near for the swing, W winds as fast as no key does, or he would be dragged along it)
     else if (!o && onFeet(s)) { l.r = Math.max(l.r, Math.min(r, far)); l.u = 0; return; } // on his feet it runs out as he walks
-    else if (!o && !s.reel) { const most = clearOf(s, l, G); if (l.r > r) l.r = Math.max(Math.min(l.r, most), r); wind = Math.max(0, Math.min(G.most, (l.r - most) * G.rise)); } } // for the ground's sake: slack goes at once, for nobody feels it, and the rest is wound smoothly
-  const v = G && !o && !s.reel ? wind : !V || o && !W.mv.rope.drift ? 0 : W.gravity && s.reel > 0 ? V.in : W.gravity && s.reel < 0 ? V.out : V.idle;
+    else if (!o && !s.reel) wind = low(); }
+  const v = wind ? wind : G && !o && !s.reel ? 0 : !V || o && !W.mv.rope.drift ? 0 : W.gravity && s.reel > 0 ? V.in : W.gravity && s.reel < 0 ? V.out : V.idle;
   const want = fought || !v || ac >= LINE.maxG ? 0 : wind ? v /* (the reel's power and its top speed are the keys') */ : _o.length() >= LINE.top ? 0 : Math.min(twin ? v * LINE.twin : other ? v * Math.sqrt(Math.max(0, (1 + c) / 2)) : v, LINE.power * (twin ? 2 : 1) / Math.max(ac, 1));
-  const quick = (W.gravity && W.mv.rope.give && !wind ? V.in / W.mv.rope.give.ease : LINE.accel) * dt; l.u += Math.max(-quick, Math.min(quick, want - l.u)); l.r = Math.max(least, l.r - l.u * dt); if (l.r > far) { l.r = far; l.u = 0; }
+  const quick = (W.gravity && W.mv.rope.give && !wind ? V.in / W.mv.rope.give.ease : wind && G.haul || LINE.accel) * dt; l.u += Math.max(-quick, Math.min(quick, want - l.u)); l.r = Math.max(least, l.r - l.u * dt); if (l.r > far) { l.r = far; l.u = 0; }
   if (W.gravity && !o && l.r <= least) l.u = 0; // (wound all the way in, the reel is still: here a body hangs from its rope, and a reel that went on would shake it)
   const wide = vt * vt / (LINE.maxG * 1.25); l.r = Math.max(l.r, G ? Math.min(wide, r + ac * dt * dt / 4) : wide); // come on too fast for this radius: it pays out rather than breaking you (a rope to swing on no faster than half of what he would fly out by himself: any slack, and the next tick would catch him with twice the turn)
 }
@@ -121,7 +122,7 @@ function wrapRope(s, l) {
   }
   for (let n = 0; n < 4; n++) {
     const a = anchorOf(l), h = through(a, s.pos); if (!h) break;
-    if (h.inAx === h.outAx || ws.length >= WRAP.most) { const side = l.side; releaseLine(s, false, l); emit('ropebreak', { id: s.id, side, g: 0 }); return false; }
+    if (h.inAx === h.outAx || ws.length >= WRAP.most) { if (W.mv.rope.through) break; const side = l.side; releaseLine(s, false, l); emit('ropebreak', { id: s.id, side, g: 0 }); return false; }
     // the edge is where the rope goes in on its way from the anchor and where it comes out
     const w = { st: h.st, f: { inAx: h.inAx, inSg: h.inSg, outAx: h.outAx, outSg: h.outSg }, at: V3(), sg: 1, span: 0 }; edgePoint(h.st, w.f, a, s.pos, w.at); w.span = w.at.distanceTo(a);
     if (w.span < 1e-4) break;
@@ -164,7 +165,7 @@ export function ropeLength(s, hit, most = Infinity) {
   for (const l of [s.line, s.line2]) { if (!l || !fixedRope(l) || !wrapRope(s, l)) continue;
     const at = anchorOf(l); _e.subVectors(s.pos, at); const r = _e.length(); if (r < 1e-6) continue;
     if (r > l.r + LINE.snap) { if (W.mv.rope.reel && r <= GRAV.rope + LINE.snap) l.r = r; /* (a rope that winds pays out, as the weightless one does) */ else { releaseLine(s, false, l); continue; } } // what it was on jumped, or you did
-    if (W.mv.rope.swing && r <= l.r) { if (r > l.r - W.mv.rope.swing.slack && !onFeet(s)) l.r = Math.max(LINE.min, r); continue; } // (a rope to swing on stays as long as it is, and catches him where it ends. Next to no slack, at the top of a swing, it takes up, or he would drop on to it)
+    if (W.mv.rope.swing && r <= l.r) { if (r > l.r - (s.reel < 0 ? W.mv.rope.swing.slack : W.mv.rope.swing.up) && !onFeet(s)) l.r = Math.max(LINE.min, r); continue; } // (a rope to swing on stays as long as it is, and catches him where it ends. Next to no slack, at the top of a swing, it takes up, or he would drop on to it)
     if (r < l.r - SLACK) { l.r = Math.min(l.r, Math.max(LINE.min, r)); continue; }
     if (r <= l.r) continue;
     _e.divideScalar(r); const vr = s.vel.dot(_e); _t.copy(s.vel).addScaledVector(_e, -vr); const g = _t.lengthSq() / l.r;
@@ -202,7 +203,7 @@ export function landing(s, n, speed) {
 function weigh(s, n, speed) {
   const L = W.mv.land; if (s.fr.legs || s.zombie || W.tick < s.stunT || s.heldBy || s.hold || s.block || s.inHand) return false;
   const fall = Math.min(speed, Math.max(0, -s.vel.y)), flat = Math.sqrt(sq(s.vel.x) + sq(s.vel.z)); s.vel.y = 0; // (on an edge of something low too: the room lifts him over it, and his speed over the ground is as it was)
-  const hard = fall > L.hard, tuck = s.tucked && s.tuckAt >= 0 && (W.tick - s.tuckAt) * STEP <= L.press, rolls = !!W.roll && flat >= L.flat && (hard || tuck && fall >= GRAV.rollFrom);
+  const hard = fall > L.hard, tuck = s.tucked && s.tuckAt >= 0 && (W.tick - s.tuckAt) * STEP <= L.press, rolls = !!W.roll && flat >= L.flat && !(s.line && !tuck) && (hard || tuck && fall >= GRAV.rollFrom);
   let lose = fall <= L.free ? 0 : hard ? L.most : L.some * (fall - L.free) / (L.hard - L.free), time = hard ? L.late : L.soon; if (rolls && tuck) { lose = Math.min(lose, L.timed); time = GRAV.rollLand * STEP; }
   s.grab = false; s.crawl = null; s.absorb = null; s.run = null; s.swing = null; s.hit = null; s.pay = lose > 0 ? { left: Math.round(time / STEP), k: dexp(dlog(1 - lose) / Math.round(time / STEP)) } : null;
   if (rolls) { for (const l of [s.line, s.line2]) if (l) releaseLine(s, false, l); s.roll = { start: W.tick, end: W.tick + GRAV.rollLand, kind: 'land', own: true }; emit('roll', { id: s.id, kind: 'land', speed, out: flat, at: s.pos.toArray() }); return true; }
