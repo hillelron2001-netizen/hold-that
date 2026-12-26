@@ -109,6 +109,12 @@ async function viewChecks({ browser, url, check, watch }) {
   check('view: every shot a bot fires leaves along the gun drawn in his hands', guns.length >= 8 && guns.every(a => a < 1), guns.map(a => +a.toFixed(1)));
   await d.ctx.close();
 
+  /* ---------- the Playground: the button, the body with weight, and Shift as a sprint ---------- */
+  { const c = await open({ width: 1280, height: 720 }), p = c.page; if (await p.evaluate(() => document.getElementById('trainSub').hidden)) await p.click('#trainMenu'); await p.click('#playgroundBtn');
+    const there = await p.waitForFunction(() => __holdthat.state.mode === 'play' && __holdthat.world.map === 'playground' && __holdthat.world.tick > 70, null, { timeout: 60000 }).then(() => true, () => false); await p.evaluate(() => __holdthat.setManual(true));
+    const pace = async () => { await p.evaluate(() => __holdthat.step(120)); await frames(p, 1); return p.evaluate(() => { const v = __holdthat.player.vel; return Math.hypot(v.x, v.z); }); }; await p.keyboard.down('KeyW'); const run = await pace(); await p.keyboard.down('ShiftLeft'); const sprint = await pace(); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
+    const alone = await p.evaluate(() => __holdthat.world.soldiers.filter(s => !s.dormant).length); check('view: Playground in the menu opens it with nobody else there; he runs, and Shift is a sprint', there && alone === 1 && run > 7 && run < 11 && sprint > 14, { there, alone, run, sprint }); await c.ctx.close(); }
+
   /* ---------- the City, and your up (surfaceview.js) ---------- */
   const c1 = await open({ width: 1280, height: 720 }), P = c1.page; if (await P.evaluate(() => document.getElementById('trainSub').hidden)) await P.click('#trainMenu'); await P.click('#cityBtn');
   const inCity = await P.waitForFunction(() => __holdthat.state.mode === 'play' && __holdthat.world.map === 'city', null, { timeout: 60000 }).then(() => true, () => false); await P.waitForFunction(() => __holdthat.world.tick > 70, null, { timeout: 60000 });
