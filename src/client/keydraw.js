@@ -5,7 +5,7 @@ import { BROWSER_KEYS } from './keys.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // the symbol of each action of keys.js: the phone's own where it has one, so an action looks the same everywhere
-const SAME = { push: 'tPush', grab: 'tGrab', tuck: 'tTuck', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', slot1: 'xGun', slot2: 'tBlade', slot3: 'xRifle', slot4: 'tNade', reload: 'tReload', last: 'xLast', nade: 'tNade', throw: 'tThrow', follow: 'follow', hold: 'hold', gate: 'gate', spread: 'spread', lock: 'lock' };
+const SAME = { push: 'tPush', grab: 'tGrab', tuck: 'tTuck', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', slot1: 'xGun', slot2: 'tBlade', slot3: 'xRifle', slot4: 'tNade', reload: 'tReload', last: 'xLast', nade: 'tNade', throw: 'tThrow', follow: 'follow', hold: 'hold', gate: 'gate', spread: 'spread', lock: 'lock', fire: 'tFire', blade: 'tBlade', kick: 'tKick' };
 const HEAD = '<circle cx="8" cy="8" r="3.500"/><path d="M2 20c0-4.500 2.500-7 6-7s6 2.500 6 7"/>', squad = n => HEAD + '<text x="19" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">' + n + '</text>';
 const OWN = {
   forward: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>', back: '<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>', left: '<path d="M20 12H5M11.500 5.500L5 12l6.500 6.500"/>', right: '<path d="M4 12h15M12.500 5.500L19 12l-6.500 6.500"/>',
@@ -14,6 +14,8 @@ const OWN = {
   watch: '<circle cx="12" cy="12" r="6.500"/><path d="M9 6l.700-4h4.600L15 6M9 18l.700 4h4.600l.700-4M12 9v3l2 1.500"/>', ghost: '<path d="M5 21V10a7 7 0 0 1 14 0v11l-3.500-2.500L12 21l-3.500-2.500zM9.500 10v1M14.500 10v1"/>', inspect: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   film: '<path d="M3 6h12v12H3zM15 10.500l6-3.500v10l-6-3.500"/>', help: '<path d="M8 8.500a4 4 0 1 1 5.500 3.700c-1 .5-1.500 1.300-1.500 2.800M12 19v.500"/>', map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', mapRange: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/>',
   mute: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/>', restart: '<path d="M20 9A8.500 8.500 0 1 0 20.500 14M20.500 3.500V9H15"/>', squad1: squad(1), squad2: squad(2), squad3: squad(3), squad4: squad(4), squad5: squad(5), squadAll: HEAD + '<path d="M19 7v8M15.500 9l7 4M22.500 9l-7 4"/>',
+  lookL: '<path d="M9 7l-5 5 5 5M4 12h8"/><circle cx="17" cy="12" r="3"/>', lookR: '<path d="M15 7l5 5-5 5M20 12h-8"/><circle cx="7" cy="12" r="3"/>', lookU: '<path d="M7 9l5-5 5 5M12 4v8"/><circle cx="12" cy="17" r="3"/>', lookD: '<path d="M7 15l5 5 5-5M12 20v-8"/><circle cx="12" cy="7" r="3"/>',
+  lookSlow: '<circle cx="12" cy="12" r="2.500"/><path d="M12 7v-2M12 17v2M7 12h-2M17 12h2"/><circle cx="12" cy="12" r="10" stroke-dasharray="2 4"/>', turnBack: '<path d="M7 20V10a5 5 0 0 1 10 0v9M12.500 15l4.500 4.500 4.500-4.500"/>', levelView: '<path d="M2 12h5M17 12h5"/><circle cx="12" cy="12" r="4"/>',
   pause: '<path d="M8 5v14M16 5v14"/>', look: '<circle cx="12" cy="12" r="2.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', wheel: '<path d="M3 9h13l-4-4M21 15H8l4 4"/>',
 };
 export const drawn = id => OWN[id] || ICONS[SAME[id] || id] || '';
@@ -44,7 +46,7 @@ function cap(k, S) {
 // bound: every key in use, so one no drawing has (a key of another country's keyboard) still gets a cap of its own under the board
 export function keyboardHtml(S, bound = []) {
   const rows = MAIN.map((r, y) => '<div class="kr">' + r.map(k => cap(k, S)).join('') + '<i class="gap" style="--w:.35"></i>' + (SIDE[y].length ? SIDE[y].map(k => cap(k, S)).join('') : '<i class="gap" style="--w:3"></i>') + '</div>').join('');
-  const other = [...new Set(bound)].filter(c => !DRAWN.has(c)), M = S.mouse;
+  const other = [...new Set(bound)].filter(c => c && !DRAWN.has(c)), M = S.mouse;
   return '<div class="kb">' + rows + (other.length ? '<div class="kr more">' + other.map(c => cap([c, 1.5], S)).join('') + '</div>' : '') + '</div>'
     + '<div class="ms" aria-hidden="true"><i data-mouse="0">' + icon(M[0].icon) + '</i><i data-mouse="1">' + icon(M[1].icon) + '</i><i data-mouse="2">' + icon(M[2].icon) + '</i><span>' + icon('look') + '</span></div>';
 }

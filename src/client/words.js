@@ -549,6 +549,8 @@ export const WORDS = {
     // Keys, by what is in the player's hands
     devs: { touch: 'Phone', key: 'Keyboard', pad: 'Controller', combo: 'Combos', voice: 'Voice' },
     padKeys: { start: 'Start from', standard: 'Standard', shooter: 'Shooter', press: 'Press a button…', acts: { 7: 'Fire', 6: 'Knife', 0: 'Push', 4: 'Grab', 5: 'Ropes, next squad', 2: 'Tuck', 11: 'Kick', 1: 'Use, Reload', 3: 'Grenade, Throw', 10: 'Last weapon, Hands' } },
+    // the ready key maps for playing without a mouse (keys.js KEYBOARDS)
+    keyboards: { arrows: 'WASD and arrows', laptop: 'Laptop', lefty: 'Left-handed', left: 'Left hand only', right: 'Right hand only' },
     // the keyboard and the controller drawn (keydraw.js): the line over them
     draw: { idle: 'Press a key to see what it does. Click one to move it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press anything.', toKey: 'Now its new key.', toPad: 'Now its new button.', free: 'Choose what it does, below.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, movedTo: a => `${a.a ?? ''} is on ${a.k ?? ''} now.`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
     live: { go: 'Try it', done: 'Done', still: 'Freeze everyone', view: 'From behind', mouse: 'Click the room to aim', locked: 'Esc frees the mouse' },
@@ -645,7 +647,8 @@ export const KEYCARD = [
 ];
 // the rows of Settings > Keys that are one of several on the card: the four of the move keys, the two ropes
 const KEY_NAMES = { watch: 'Watch', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', lineL: 'Rope left', lineR: 'Rope right',
-  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · knife', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads' };
+  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · knife', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads',
+  lookL: 'Look left', lookR: 'Look right', lookU: 'Look up', lookD: 'Look down', lookSlow: 'Look slower', turnBack: 'Turn round', levelView: 'Look level', fire: 'Fire', blade: 'Knife', kick: 'Kick' };
 export const keyLabel = id => KEY_NAMES[id] || KEYCARD.flatMap(([, rows]) => rows).find(r => r.id === id)?.name;
 // several controls on one row, by the device: a pad has one rope button, only a phone has an Orders button, only a keyboard has the weapons' numbers and a key a squad.
 // a.slots: the numbers this battle's arms answer to (the places in the rules' SLOTS that are carried), all four when not told

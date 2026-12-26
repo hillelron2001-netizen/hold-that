@@ -9,8 +9,8 @@ import { worldOptions, worldConfig } from '../src/net/config.js';
 const own = (o = {}) => createWorld({ own: true, crouch: true, battle: 0, seed: 7, pilots: 1, ...o }), steps = (w, n) => { for (let i = 0; i < n; i++) step(w); };
 const S = { keyName: c => c, padName: i => 'P' + i, sel: 'KeyR', mouse: [{ icon: 'tFire' }, { icon: 'wheel' }, { icon: 'tBlade' }], about: c => c === 'KeyR' ? { icon: 'reload', name: 'Reload <b>', group: 1 } : null };
 
-test('every action has a symbol, and its first key is on the drawn keyboard', () => {
-  for (const [, list] of ACTIONS) for (const [id, , code] of list) { assert.ok(icon(id), id); assert.ok(DRAWN.has(code) && !FIXED_KEYS.includes(code), code); }
+test('every action has a symbol, and its first key, where it has one, is on the drawn keyboard', () => {
+  for (const [, list] of ACTIONS) for (const [id, , code] of list) { assert.ok(icon(id), id); assert.ok(code === null || DRAWN.has(code) && !FIXED_KEYS.includes(code), code); }
   for (const r of MAIN.slice(1)) assert.equal(r.reduce((a, k) => a + (Array.isArray(k) ? k[1] : 1), 0), 15, 'the rows of the main block are as long as each other');
 });
 test('a key the drawing does not have gets a cap of its own while something is on it, and names are escaped', () => {
