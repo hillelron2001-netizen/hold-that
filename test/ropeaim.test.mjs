@@ -68,6 +68,9 @@ test('with a wall in his face the rope goes up that same wall, wherever on it he
 test('ropes alone, a second each, take him from the foot of a wall on to its roof, walking or sprinting, whatever part of it he looks at', () => {
   const x = PLAY.street.x[0]; for (const sprint of [false, true]) for (const d of [1.5, 8]) for (const up of [-10, 0, 20]) { const { w, s } = world(), aim = look(up, -90); put(s, x + R + d, 0, -80); let i = 0; while (i++ < 360 && !(s.contact && s.contact.n.y > 0.7 && s.pos.y > F + PLAY.wall.h)) tick(w, { aim, move: [0, 1], sprint, line: i % 67 ? (i / 67 | 0) % 2 ? -1 : 1 : 0 }); assert.ok(i < 360, [sprint, d, up, i, height(s)].join()); }
 });
+test('swung on to a wall and held too long, with W down, the rope never drags him back: he runs on past what it hangs from at the speed he came with', () => {
+  for (const v of [16, 24]) for (const up of [15, 30]) { const { w, s } = world(), aim = look(up, 25); put(s, X, 16, 90, [0, -2, -v]); let hit = 0, came = 0, least = Infinity, i = 0; for (; i < 160 && !(hit && i > hit + 14); i++) { const was = Math.hypot(s.vel.x, s.vel.z); tick(w, { aim, move: [0, 1], sprint: true, line: 1 }); if (!hit && s.run) { hit = i; came = was; } if (hit && s.run) least = Math.min(least, -s.vel.z); } assert.ok(hit && least > came * 0.6, [v, up, hit, came, least].join()); }
+});
 test('from any height on a wall ropes take him over its edge: there is no place under it where he hangs or falls', () => {
   const x = PLAY.street.x[0]; for (let from = 0; from < PLAY.wall.h - 0.3; from += 0.7) { const { w, s } = world(), aim = look(0, -90); put(s, x + R + 0.05, from, -80); let i = 0; while (i++ < 400 && !(s.contact && s.contact.n.y > 0.7 && s.pos.y > F + PLAY.wall.h)) tick(w, { aim, move: [0, 1], line: i % 95 < 89 ? (i / 95 | 0) % 2 ? -1 : 1 : 0 }); assert.ok(i < 400, from.toFixed(1) + ' m up: ' + height(s)); }
 });

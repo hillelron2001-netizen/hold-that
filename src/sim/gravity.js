@@ -68,8 +68,10 @@ const _down = V3(0, -1, 0), onFeet = s => !!s.contact && !s.full && s.contact.n.
 const clearOf = (s, l, G) => { const most = anchorOf(l).y - s.pos.y + sweepEnv(s.pos, _down, R) - G.clear; return most < LINE.min ? Infinity : most; };
 // how long the free part of a rope may be: its range, less what lies round corners. A rope with some give (moves.js, rope.give) is as long as the longest throw there is (line.pickAnchor: the reach, a late press's grace, from the eye), or one thrown farther than its range would be let go as it catches
 const rangeOf = l => { let far = W.mv.rope.give ? ropeRangeOf(W) + LINE.grace + EYE : LINE.range; if (l.wraps) for (const b of l.wraps) far -= b.span; return far; };
+// (moves.js, rope.give) he runs along a wall and what the rope is on is behind him: W is his legs' there, and no rope holds him back. e: the way from the anchor to him
+const ranPast = (s, e) => !!s.run && !!W.mv.rope.give && s.vel.x * e.x + s.vel.z * e.z > 0.1 * Math.sqrt(s.vel.x * s.vel.x + s.vel.z * s.vel.z);
 export function reelRope(s, l, dt, other) {
-  _e.subVectors(s.pos, anchorOf(l)); const r = _e.length(); if (r < 1e-6) return; _e.divideScalar(r); const V = W.mv.rope.reel, o = fixedRope(l) ? null : l.body;
+  _e.subVectors(s.pos, anchorOf(l)); const r = _e.length(); if (r < 1e-6) return; _e.divideScalar(r); if (!l.body && ranPast(s, _e)) { l.u = 0; l.r = Math.max(l.r, Math.min(r, rangeOf(l))); return; } const V = W.mv.rope.reel, o = fixedRope(l) ? null : l.body;
   _o.copy(s.vel); if (o) _o.sub(o.vel); const vr = _o.dot(_e); _t.copy(_o).addScaledVector(_e, -vr); const vt = _t.length(), ac = vt * vt / Math.max(r, 1);
   // the reel winds up, and stalls against the turn it is making: its power is the pull times its speed, and the pull has a limit
   // two reels on one point wind faster. On two points they work against each other as much as with: taut against the other rope, this one has nothing to wind, and you hang between them
@@ -148,7 +150,7 @@ function payOut(s, l, r, e, vr, hit, two) {
    Where he moves across it, it only turns him, and his speed goes into the swing; the straighter he moves against it the more of it is taken off along the rope, as a real one does. vr: his speed along the rope, _t the rest of it. False: the rope only has to hold him (physics.tether) */
 function takeUp(s, l, r, e, vr, hit, two) {
   const G = W.mv.rope.give, feet = onFeet(s), most = G.pull * (two ? G.two : 1) * STEP;
-  if (s.reel <= 0 && (feet || s.run)) { if (r >= rangeOf(l) && vr > 0) { releaseLine(s, false, l); return true; } l.r = r; l.u = 0; return true; }
+  if (s.reel <= 0 && (feet || s.run) || ranPast(s, e)) { if (r >= rangeOf(l) && vr > 0) { releaseLine(s, false, l); return true; } l.r = r; l.u = 0; return true; }
   const t2 = _t.lengthSq(), need = vr + l.u, swing = Math.max(0, t2 / r - W.gravity * e.y) * STEP, over = need - swing;
   if (hit) { l.r = r; if (vr > 0) s.vel.addScaledVector(e, -Math.min(vr, most)); return true; }
   if (over <= G.end && need <= most) return false;
