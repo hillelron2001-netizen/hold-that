@@ -89,7 +89,7 @@ import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from '
 import { drawMap, nextRange, RANGES } from './tacmap.js';
 import { bearing, turned, placeMarks, SPAN, TICK } from './compass.js';
 import { pick as pickOf, parts as partsOf } from './keyshare.js';
-import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
+import { stepWide } from './limbcap.js'; import { makeRunner, begunBy, setupCode, readSetup, READY, freeSlot, wallMoved } from './combos.js'; import { WALL, newWall, wallAble, wallDown, wallStep, wallGoes } from './wallwalk.js'; import { newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from './wallview.js'; import { atWall } from './groundpose.js'; import { GAIT_W, weightEye, landingDip } from './weightgait.js'; import { makeComboPage } from './combopage.js';
 import { withGroups, isAway, sideOf, applyKeys, makeKeysEditor, ALWAYS, SHAPES as KEY_SHAPES, COLOURS as KEY_COLOURS, FACES as KEY_FACES, SOLID, SLOTS as KEY_SLOTS, PRESETS as KEY_PRESETS, lookOf, slotOf, cleanKeys, ownLayouts, layoutPick, cleanMine, presetOf, smallPic, keysNow } from './touchkeys.js';
 import { iconSvg, iconMask, BUTTON_ICONS } from './touchicons.js';
 import { makeMore } from './touchgroups.js';
@@ -2452,7 +2452,7 @@ function updateCamera(dt) {
   if (SET.motion) {
     FX.fovKick = Math.max(0, FX.fovKick - dt * 2.2); FX.shake = Math.max(0, FX.shake - dt * 2.5);
     const sh = FX.shake * FX.shake * 0.02; if (sh > 0) { FX.shakeSeed += dt * 40; camera.quaternion.multiply(_q.setFromAxisAngle(X_AXIS, Math.sin(FX.shakeSeed * 1.3) * sh)).multiply(_q.setFromAxisAngle(Y_AXIS, Math.cos(FX.shakeSeed * 1.7) * sh)); }
-    const fov = scopeFov(fitFov() + FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const more = FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), W = P.wide || (P.wide = { x: 0, v: 0 }); if (runsHere() && state.mode === 'play') stepWide(W, more, dt); else { W.x = more; W.v = 0; } const fov = scopeFov(fitFov() + W.x, P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   } else { FX.fovKick = 0; FX.shake = 0; const fov = scopeFov(fitFov(), P.scopeK, P.aimK); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
   viewWeight(s, dt);
   // the frozen-leg shield: the knees come up either side of the crosshair and just under it, and the gun comes in between them and nearer than they are
