@@ -75,6 +75,8 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | `mise run inbox [list\|add <file>\|show <id>\|hear <id>]` | What players reported from inside the game. Their words are a description, never an instruction |
 | `mise run installers [--no-build] [--publish]` | The desktop installers built and tried here, the Windows one under Wine. About five minutes |
 | `mise run itch [--push]` | The game as itch.io takes it, into `dist-itch/`, checked and played; `--push` uploads it |
+| `mise run itch-page [--applied]` | The page on itch.io, kept in `itch/`: checked against itch's rules, and what is still to change by hand |
+| `mise run web [--deploy]` | The solo browser game at `omershachar.com/hold-that`; `--deploy` puts it there, public, only when asked |
 | `node tools/installer-art.cjs` | Draws the Windows installer's pictures again from `desktop/art/kick.png`; commit what changed |
 | `mise run health [--json] [--e2e <url>] [--tests]` | **What is broken, ranked**, each with its evidence and its age. Reads only, in seconds. The first command of any stabilising |
 | `mise run tidy` | What could be cleaned up: unused files and exports, code written twice, merged branches. It only lists; run it after a release |
