@@ -126,6 +126,8 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
       sound: b.Audio.health(), picture: null };
     return { shot, picture: new Promise(ok => requestAnimationFrame(() => { try { const k = Math.min(1, most / c.width), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); ok(o.toDataURL('image/jpeg', 0.8)); } catch { ok(null); } })) };
   }
+  /* what this browser keeps for this address (settings, keys, layouts), with a verdict: how he has the game set is part of what he judged, and settings are kept by address */
+  const keptNow = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), v = localStorage.getItem(k); if (v != null && v.length < 20000) o[k] = v; } } catch { } return o; };
   const post = (to, body) => fetch(to, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
   // a note on a held replay (main.js lkHold): the picture as it stands, larger, with where in the battle it is; it is no verdict on the moment
   b.noteSend = async (words, note) => {
@@ -134,7 +136,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   // written down while he plays on. Each press is a verdict of its own, whatever the one before is still waiting for
   async function verdict(v) {
     const name = S.at ? S.at.name : '', at = S.at, { shot, picture } = capture(), slow = setTimeout(() => tell('Saving…', { ms: 25000 }), 600); let got = null;
-    try { const r = await post('/try/report', { ...shot, verdict: v, wrong: [], words: '', build: S.state.build, picture: await picture }); if (r.ok) got = await r.json(); } catch { } clearTimeout(slow);
+    try { const r = await post('/try/report', { ...shot, verdict: v, wrong: [], words: '', build: S.state.build, kept: keptNow(), picture: await picture }); if (r.ok) got = await r.json(); } catch { } clearTimeout(slow);
     if (!got) { tell(savedLine(v, false), { sub: S.at === at ? `Press ${KEYS[v]} again.` : name, ms: 6000, wrong: true }); return; }
     S.state = { ...S.state, verdicts: got.verdicts }; if (S.at === at && list.hidden) S.bad = v === 'bad' ? { n: got.n, wrong: new Set() } : null; drawStrip(); if (!list.hidden) drawList();
     tell(savedLine(v, true), { sub: S.bad && !isTouch ? `${KEYS.why} to say why` : '' });
