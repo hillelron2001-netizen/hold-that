@@ -2031,3 +2031,5 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 @keyframes phbeat{50%{transform:scale(1.35)}}
 @media (max-height:640px){#phone{bottom:8px;padding:12px 10px 10px;--w:min(400px,calc(100vw - 16px))}#phone .ph-rows{columns:2;column-gap:6px}#phone .ph-map{width:50%;margin:4px auto}}
 @media (prefers-reduced-motion:reduce){#phone[data-face="listen"] .ph-dot{animation:none}}
+#phone h3{margin:8px 0 2px;font-size:12px;font-weight:600;color:#6d8299;break-after:avoid}#phone .ph-head b{flex:1}#phone .ph-x{display:none;min-width:40px;min-height:40px;margin:-8px -8px -8px 0;background:none;border:0;font-size:22px;color:#a9b8ca}
+@media (pointer:coarse){#phone .ph-x{display:block}#phone .ph-rows button{min-height:40px}}

@@ -14,19 +14,19 @@ export function faceLines(o, T, touch = false) {
 export const rowSide = (it, W) => it.on !== undefined && it.level === undefined ? { kind: 'switch', on: !!it.on, text: it.mark || (it.on ? W.on : W.off) } : it.level !== undefined ? { kind: 'level', level: Math.max(0, Math.min(1, it.level)), text: it.mark || '' } : { kind: 'mark', text: it.mark || (it.now ? '●' : '') };
 
 export function makePhone({ words: T, isTouch = false, pick, hover, close, root = document.body }) {
-  const el = document.createElement('div'); el.id = 'phone'; el.hidden = true; el.dataset.over = '1'; el.innerHTML = '<i class="ph-eye"></i><div class="ph-screen"><div class="ph-head"><b></b><em></em></div><canvas class="ph-map" width="220" height="220" hidden></canvas><div class="ph-body"></div></div>'; root.append(el);
+  const el = document.createElement('div'); el.id = 'phone'; el.hidden = true; el.dataset.over = '1'; el.innerHTML = '<i class="ph-eye"></i><div class="ph-screen"><div class="ph-head"><b></b><em></em><button type="button" class="ph-x" aria-label="Close">×</button></div><canvas class="ph-map" width="220" height="220" hidden></canvas><div class="ph-body"></div></div>'; root.append(el);
   const head = el.querySelector('.ph-head b'), clock = el.querySelector('.ph-head em'), body = el.querySelector('.ph-body'), map = el.querySelector('.ph-map'), mx = map.getContext('2d'), W = T.apps; let drawn = '', mapAt = 0, up = false;
   const label = it => it.label || W[it.as || it.id] || (it.id === '|' ? W.hide : it.id === '<' ? W.back : it.id);
   function rows(m) {
     const held = !!m.grab && !m.carry;
     return m.items.map((it, i) => { const s = rowSide(it, W), on = i === m.sel, side = s.kind === 'switch' ? `<i class="ph-sw" data-on="${s.on}">${esc(s.text)}</i>` : s.kind === 'level' ? `<i class="ph-lv"><u style="width:${Math.round(s.level * 100)}%"></u></i><i>${esc(s.text)}</i>` : `<i>${esc(s.text)}</i>`;
-      return `<button type="button" data-i="${i}" class="${on ? 'on' : ''}${on && held ? ' held' : ''}${on && m.carry ? ' carry' : ''}${it.tone === 'dim' || it.away || it.on === false ? ' dim' : ''}" data-tone="${it.tone || ''}"><kbd>${isTouch || i > 8 ? '' : i + 1}</kbd><span>${esc(label(it))}</span>${side}</button>`; }).join('');
+      return `${it.head ? `<h3>${esc(it.head)}</h3>` : ''}<button type="button" data-i="${i}" class="${on ? 'on' : ''}${on && held ? ' held' : ''}${on && m.carry ? ' carry' : ''}${it.tone === 'dim' || it.away || it.on === false ? ' dim' : ''}" data-tone="${it.tone || ''}"><kbd>${isTouch || i > 8 ? '' : i + 1}</kbd><span>${esc(label(it))}</span>${side}</button>`; }).join('');
   }
-  el.addEventListener('click', e => { const t = e.target.closest('button[data-i]'); if (t) { hover(+t.dataset.i); pick(); } else if (e.target.closest('.ph-head')) close(); });
+  el.addEventListener('click', e => { const t = e.target.closest('button[data-i]'); if (t) { hover(+t.dataset.i); pick(); } else if (e.target.closest('.ph-x')) close(); });
   return { el, get up() { return up; },
     draw(o, now) {
       up = o.face !== 'rest'; if (el.hidden === up) { el.hidden = !up; document.body.classList.toggle('phoneup', up); if (!up) drawn = ''; } if (!up) return;
-      const m = o.face === 'menu' ? o.menu : null, lines = m ? null : faceLines(o, T, isTouch), key = m ? JSON.stringify([m.app, m.title, m.sel, !!m.grab, !!m.carry, m.items.map(it => [it.id, it.label, it.mark, it.on, it.level, it.now, it.away])]) : o.face + '|' + lines.join('|');
+      const m = o.face === 'menu' ? o.menu : null, lines = m ? null : faceLines(o, T, isTouch), key = m ? JSON.stringify([m.app, m.title, m.sel, !!m.grab, !!m.carry, m.items.map(it => [it.id, it.label, it.mark, it.on, it.level, it.now, it.away, it.head])]) : o.face + '|' + lines.join('|');
       if (key !== drawn) { drawn = key; el.dataset.face = o.face;
         if (m) { head.textContent = m.title || (m.app && W[m.app]) || ''; body.innerHTML = `<div class="ph-rows">${rows(m)}</div>`; const s = body.querySelector('.on'); if (s) s.scrollIntoView({ block: 'nearest' }); }
         else { head.textContent = ''; body.innerHTML = `<div class="ph-say"><i class="ph-dot"></i><b>${esc(lines[0] || '')}</b><span>${esc(lines[1] || '')}</span><i class="ph-level"><u></u></i></div>`; } }
