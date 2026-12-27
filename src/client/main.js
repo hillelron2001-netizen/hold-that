@@ -78,7 +78,7 @@ import { makeGhost, leave as ghostLeave, reel as ghostReel, TIMES, MIND } from '
 import { crateAt, hasCrates, looseNear, canPick, LOOSE, kitOf, magNear, canReclaim, gunInReach } from '../sim/index.js';
 import { flagSwing, renderLoose, addTake, magLeft, vmTakeAt, render as drawFrame, gunPlace, canvas as glCanvas, startGuns, VM_LENS, FP_OFF, FP_EYE } from './render.js'; import { FEED, sameLine } from './feedline.js';
 import { initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportNow, sendReport, tellKeeps, hasNotes, openNotes } from './tellpanel.js';
-import { startExtras, extrasFrame, extrasStep, XAPPS } from './extras.js'; import { makeWrist } from './wrist.js'; import { makeApps } from './watchapps.js'; import { menuWatch } from './menuwatch.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
+import { startExtras, extrasFrame, extrasStep, XAPPS } from './extras.js'; import { makeWrist } from './wrist.js'; import { makeApps } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { TELL } from '../net/report.js';
@@ -1459,14 +1459,19 @@ const watchApps = (() => {
   // (a menu opened by the press itself is returned to it; any later one is put up here)
   return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: MW && MW.up ? 60000 : PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || id === 'kit' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : true });
 })();
-// over the menus it stands at the pointer (menuwatch.js); not over the form, nor where a key is being chosen, nor in a room online with a fight going on under it
-MW = menuWatch({ can: () => watchWorn() && MENUS.includes(state.mode) && !bindingAction && !state.watching, wrist, open: () => { Audio.init(); Audio.tick(0.5); watchApps.home(); },
-  pick: () => { Audio.click(); watchPick(); }, hover: i => { if (wrist.at(i)) Audio.tick(0.2); }, turn: d => { wrist.turn(d); Audio.tick(0.3); } });
-window.addEventListener('wheel', e => { if (!MW.up) return; e.preventDefault(); e.stopPropagation(); MW.still(); watchWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); }, { passive: false, capture: true });
+// over the title and the menus it is the same phone (phone.js), for everybody: the watch's key brings it, and puts it away. Not over the form, nor where a key is being chosen, nor in a room online with a fight going on under it
+const menuPhone = () => MENUS.includes(state.mode) && !bindingAction && !state.watching;
+MW = { on: false, get up() { return MW.on; }, show() { if (menuPhone()) MW.on = true; }, lower() { MW.on = false; wrist.close(); }, raise() { if (!menuPhone()) return; MW.on = true; Audio.init(); Audio.tick(0.5); watchApps.home(); },
+  draw() { if (MW.on && (!menuPhone() || wrist.face === 'rest')) { MW.on = false; wrist.close(); } document.body.classList.toggle('phonemenu', MW.on); } }; /* (on: the phone is up over a menu; it goes down with what is on it) */
+window.addEventListener('wheel', e => { if (!MW.up) return; e.preventDefault(); e.stopPropagation(); watchWheel(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); }, { passive: false, capture: true });
+/* the wheel's press, for who wears the watch: held, you talk to it; short, the list, or away with it. A press beside the phone puts its list away, and sends a note that is being said */
+window.addEventListener('mousedown', e => { if (e.button === 1 && worn() && menuPhone()) { e.preventDefault(); Audio.init(); MW.show(); wrist.press(true); } }, true);
+window.addEventListener('pointerdown', e => { if (!MW.up || e.button !== 0 || PHONE.el.contains(e.target)) return; if (wrist.free) wrist.press(); else if (wrist.menu) MW.lower(); }, true);
 $('wristdial').append(wristWatch.canvas);
 // in a battle the watch's screen is the phone on the glass (phone.js): the arm stays down
-const PHONE = makePhone({ words: WORDS.watch, isTouch, pick: () => { Audio.click(); watchPick(); }, hover: i => { if (wrist.at(i)) Audio.tick(0.2); }, close: () => wrist.close() });
-const armUp = () => false;
+const PHONE = makePhone({ words: WORDS.watch, isTouch, pick: () => { Audio.click(); watchPick(); }, hover: i => { if (wrist.at(i)) Audio.tick(0.2); }, close: () => wrist.close(), back: () => wrist.back(), tap: () => { if (wrist.free) wrist.press(); },
+  open: () => { if (state.mode === 'play') { if (wristHook.can()) { Audio.init(); Audio.tick(0.5); watchApps.home(); } } else MW.raise(); } });
+const armUp = () => false, phoneTab = () => isTouch && !wristHook.menuFor && (state.mode === 'play' ? wristHook.can() : menuPhone());
 // Tell us, from anywhere: it listens at once and the next press sends it, with the picture. With no microphone allowed yet it is the form, where the browser may ask and where words can be typed
 async function tellNow() { if (!tellOn()) { wrist.say(WORDS.watch.failed); return; } const menu = state.mode !== 'play'; if ((await hearing()) !== 'granted') { tellUs(); return; } if (menu) MW.show(); wrist.note(); }
 const watchInView = () => state.mode === 'play' && wristWatch.group.visible && vmLeftShown(); // the arm is down and its face in view: the map lives there too
@@ -1506,6 +1511,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'F5' && !LT.on && tellOn() && !e.ctrlKey && (state.mode === 'play' || state.mode === 'pause' || state.mode === 'tell') && !state.watching) { e.preventDefault(); if (!e.repeat) { if (state.mode === 'tell') tellKey(); else if (state.mode === 'play' && worn()) wristDown(true); else tellUs(); } return; }
   if (state.mode === 'tell') { if (e.code === 'Escape' && !e.repeat) closeTell(); else if (e.target.tagName === 'TEXTAREA') leaveText(e); else if (!typing(e) || e.target.tagName === 'INPUT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) walkKeys(e); return; }
   if (MW.up && e.code === 'Escape') { e.preventDefault(); if (!e.repeat) MW.lower(); return; }
+  if (e.code === KEY.watch && menuPhone() && !typing(e) && !keyShows(e) && !COMBOS.listening && !LT.on && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) { Audio.init(); MW.show(); wrist.press(true); } return; } /* the watch's key over a menu: a tap is the list, or puts it away; held, you talk to it */
   if (wrist.menu && (MW.up || (state.mode === 'play' && !typing(e)))) { const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0, to = arrowOf(e.code, KL.on && KEY_LOOKS[actionOf(e.code)] ? actionOf(e.code) : null), d = to ? to[1] : 0, back = e.code === 'Backspace' || !!to && to[0] < 0; if (n || d || back || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (d) wrist.turn(d); else if (!e.repeat) { if (back) wrist.back(); else if (n) wrist.pick(n - 1); else wrist.pick(); } return; } } // (left and Backspace are the right button's step back)
   if (state.mode === 'touchedit') { if (e.code === 'Escape' && !e.repeat) { closeKeysEdit(); } return; } // (before the fields' own rule: its slider is one)
   if (e.target.type === 'range' ? e.code !== 'ArrowLeft' && e.code !== 'ArrowRight' && walkKeys(e) : e.target.tagName === 'INPUT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown') && walkKeys(e)) return; // (left and right are the slider's, or the cursor's in a field; up and down mean nothing in one line, so they go on to the next row)
@@ -1598,7 +1604,7 @@ function keyDoes(act, e) {
 // the moments a shared key asks about
 function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; bind(world);
   return when === 'near' ? s.mount != null || usableHere(s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
-window.addEventListener('keyup', e => { if (COMBOS.listening === 'key') COMBOS.lift(e.code); if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch && !MW.up) wrist.release(); if (e.code === KEY.talk) talkUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
+window.addEventListener('keyup', e => { if (COMBOS.listening === 'key') COMBOS.lift(e.code); if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch) wrist.release(); if (e.code === KEY.talk) talkUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
   if (KL.on) for (const id of MOUSE_ACTIONS) if (means(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
   if (means(e.code, 'lineL')) lineUp(-1); if (means(e.code, 'lineR')) lineUp(1); if (means(e.code, 'tuck')) tuckUp(); if (means(e.code, 'push')) { pushUp(); if (state.mode === 'play') e.preventDefault(); } });
 // (the button's let-go is missed too while the window is away: drag-look and a watcher's press stop here, or the view goes on turning)
@@ -1633,7 +1639,7 @@ canvas.addEventListener('mousedown', e => {
   if (live || (wrist.free && e.button === 0)) { if (buttonDown(e.button, e.timeStamp) === 'watch') return; }
   if (e.button !== 1) { mouseDown = true; lastMX = e.clientX; lastMY = e.clientY; }
 });
-window.addEventListener('mouseup', e => { mouseDown = false; buttonUp(e.button, e.timeStamp); const pr = V.press; V.press = null; if (pr && !pr.far && e.button === 0 && state.watching && state.mode === 'play' && !V.free) cycleFollow(1); if (e.button === 1 && !MW.up) wrist.release(); });
+window.addEventListener('mouseup', e => { mouseDown = false; buttonUp(e.button, e.timeStamp); const pr = V.press; V.press = null; if (pr && !pr.far && e.button === 0 && state.watching && state.mode === 'play' && !V.free) cycleFollow(1); if (e.button === 1) wrist.release(); });
 window.addEventListener('mousedown', () => setPadMode(false), true); window.addEventListener('touchstart', () => setPadMode(false), { capture: true, passive: true });
 window.addEventListener('mousemove', e => {
   if (KL.on && (e.movementX || e.movementY)) { canvas.style.cursor = ''; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) KL.mouseAt = e.timeStamp; } // (moved, it is a mouse again: seen, a drag turns the view, and the aim help waits for the next look key)
@@ -2730,8 +2736,8 @@ function frameBody(now) {
   if (wrist.held && !MW.up && (state.mode !== 'play' || state.paused)) wrist.release(true); // paused, or the battle is over: what was said so far goes
   if (wrist.menu && state.mode !== 'play' && !MW.up) wrist.close();
   earsOpen(!!SET.voice && voiceBy() === 'vosk' && !document.hidden && document.hasFocus()); hearFree();
-  MW.draw({ seconds: wrist.seconds, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, level: ear ? ear.level() : Math.min(1, VOICE.level * 8), kept: tellKeeps(), face: wrist.face, menu: wrist.menu, word: wrist.word, clock: hourNow(), fresh: !(SET.watchUsed >= 3), map: mapOnWatch() && fighting() ? mapC : null }, performance.now());
-  PHONE.draw(state.mode === 'play' && !MW.up ? { seconds: wrist.seconds, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, level: ear ? ear.level() : Math.min(1, VOICE.level * 8), kept: tellKeeps(), face: wrist.face, menu: wrist.menu, word: wrist.word, clock: hourNow(), map: mapOnWatch() && fighting() ? mapC : null } : { face: 'rest' }, performance.now());
+  MW.draw(); /* a finger has no key for it: the tab at the edge (the test room has its own body to tap) */
+  PHONE.draw(state.mode === 'play' || MW.up ? { seconds: wrist.seconds, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, level: ear ? ear.level() : Math.min(1, VOICE.level * 8), kept: tellKeeps(), face: wrist.face, menu: wrist.menu, word: wrist.word, clock: hourNow(), map: mapOnWatch() && fighting() ? mapC : null, tab: phoneTab() } : { face: 'rest', tab: phoneTab() }, performance.now());
   document.body.classList.toggle('watchup', armUp()); document.body.classList.toggle('norings', !SET.preview); // (the screen's own map gives way to the watch)
   if (wrist.face !== wristHook.was) { if (wrist.face === 'sent') Audio.tick(0.6); else if (wrist.face === 'done') Audio.chime(2); wristHook.was = wrist.face; }
   const simRate = state.mode === 'outro' ? 0.18 : state.mode === 'play' ? chaseRate(world) : 1;
@@ -2889,7 +2895,7 @@ function behaveKey(e, act, s) {
 function behaveKeyUp(e) {
   if (e.code === KEY.grab || (e.code === 'ShiftRight' && KEY.grab === 'ShiftLeft')) GU.used = false;
   if (e.code === KEY.lay && MK.down) { const s = mySoldier(), r = MK.release(performance.now() / 1000, !!s && !(s.mines > 0)); if (r === 'lay') layMine(); else if (r === 'detonate') setOffMines(); }
-  if (behaveOn('wheel') && e.code === watchKeyIn(KEY) && !MW.up) wrist.release();
+  if (behaveOn('wheel') && e.code === watchKeyIn(KEY)) wrist.release();
   if (behaveOn('capstalk') && e.code === 'CapsLock') talkUp();
 }
 // free hands (the rules' handsFree), wherever there are ropes: the trigger and the blade's button are a rope from each hand, whatever they are on (the mouse, a phone, a pad).
