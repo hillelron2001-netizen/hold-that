@@ -2871,7 +2871,7 @@ function loadScene(id, seat = false) { const sc = typeof id === 'string' ? SCENE
 /* the Sandbox (the title's button, the watch's row): the duel in the Dojo, the white room, a battle of your own with nothing else on screen */
 function enterSandbox() { Audio.init(); loadScene('duel-swing'); lockMouse(); }
 function enterPlayground() { Audio.init(); loadScene('playground'); lockMouse(); }
-function enterCity() { Audio.init(); loadScene('city2'); lockMouse(); }
+function enterCity() { Audio.init(); loadScene('city3'); lockMouse(); }
 /* the behaviour experiments (rules in sbxbehave.js): each in any battle of your own (never online, never the title's), and only while it is on in the watch's Experiments.
    They turn a key or a button into a command the rules already know, so nothing of them is in the rules, the wire or a recording but that command. Off, none of this runs */
 const ownNow = () => !!world && !state.online && !state.attract && !(state.training && !state.practice);
@@ -3080,7 +3080,7 @@ $('flyBtn').addEventListener('click', () => { Audio.init(); flyIn(); }); // the 
 $('creditsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openCredits(); }); $('creditsClose').addEventListener('click', () => { Audio.click(); closeCredits(); });
 // Extras opens under its row the way Training does; one group open at a time, so the column stays on the screen
 const UPRIGHT = matchMedia('(max-width:640px) and (orientation:portrait)');
-const INLINE = matchMedia('(min-width:760px) and (min-height:640px)');
+const INLINE = matchMedia('(min-width:760px) and (min-height:1050px)');
 function subMenu(btn, sub, other, otherSub) { $(btn).addEventListener('click', () => { Audio.init(); Audio.click(); const col = $('title').querySelector('.title-col'), y0 = $(btn).getBoundingClientRect().top;
   const rows = [...$(btn).parentElement.children], tops = new Map(rows.filter(e => !e.hidden).map(e => [e, e.getBoundingClientRect().top]));
   const open = $(sub).hidden; $(sub).hidden = !open; $(btn).setAttribute('aria-expanded', open); if (open) { $(otherSub).hidden = true; $(other).setAttribute('aria-expanded', 'false'); $(sub).querySelector('button').focus({ preventScroll: true }); }
