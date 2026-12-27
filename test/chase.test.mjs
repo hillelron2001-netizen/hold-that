@@ -1,7 +1,7 @@
 // The chase (src/sim/chase.js): the police after one player in the Playground.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, step, setCommand, emptyCommand, drainEvents, PLAY, CHASE } from '../src/sim/index.js';
+import { createWorld, step, setCommand, emptyCommand, drainEvents, PLAY, CHASE, WARDEN, ARC, STEP } from '../src/sim/index.js';
 import { playScene, recordScene, replayScene } from '../src/sim/scenes.js';
 import { caseById } from '../src/sandbox/cases.js';
 
@@ -42,8 +42,32 @@ test('the three who walk him face the way they walk, all the way to the car and 
 });
 test('a world made with chase: jail begins in the cell, with the inmates in theirs and a guard in the corridor; hurt, he has no rope', () => {
   for (const mode of ['jail', 'hurt']) { const w = playScene({ ...scene, world: { ...scene.world, chase: mode } }); until(w, 4, () => false); const C = w.chase, me = w.pilots[0].soldier, J = PLAY.jail;
-    assert.equal(C.phase, 'jail'); assert.equal(C.inmates.length, J.inmates.length); assert.ok(C.guard && !C.guard.dormant); assert.equal(!!me.noHands, mode === 'hurt');
-    const c = emptyCommand(); c.aim = [0, 0, 1]; c.line = 1; setCommand(w, 0, c); until(w, 5, () => false); assert.equal(!!(me.line || me.line2), mode === 'jail', mode); }
+    assert.equal(C.phase, 'jail'); assert.equal(C.inmates.length, J.inmates.length); assert.ok(C.guard && !C.guard.dormant); assert.equal(!!me.noHands, mode === 'hurt'); assert.equal(!!me.prone, mode === 'hurt');    const c = emptyCommand(); c.aim = [0, 0, 1]; c.line = 1; setCommand(w, 0, c); until(w, 5, () => false); assert.equal(!!(me.line || me.line2), mode === 'jail', mode); }
+});
+test('while he has his sword only a few policemen at a time have the turn to swing, and only they wind a rod up', () => {
+  const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier; let turns = 0, most = 0, others = 0;
+  while (w.time < 40 && me.blade) { step(w); const go = w.chase.cops.filter(s => s.cop && s.cop.go); most = Math.max(most, go.length); turns += go.length; for (const e of drainEvents(w)) if (e.type === 'strikeWindup' && !go.some(s => s.id === e.id) && e.id !== me.id) others++; }
+  assert.ok(turns > 0, 'somebody had a turn'); assert.ok(most <= CHASE.turns[0], most + ' at once'); assert.equal(others, 0);
+});
+test('a rod is drawn back for CHASE.wind ticks where everybody can read it, far longer than a sword', () => {
+  const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier, winds = []; let lost = 0;
+  while (w.time < 40 && !lost) { step(w); for (const e of drainEvents(w)) if (e.type === 'strikeWindup' && e.id !== me.id) winds.push([w.time, e.T]); else if (e.type === 'chase' && e.what === 'shock') lost = w.time; }
+  assert.ok(winds.length && lost, 'a rod was swung and landed'); for (const [, T] of winds) assert.ok(Math.abs(T - CHASE.wind * STEP) < 1e-9); assert.ok(CHASE.wind >= 6 * ARC.wind);
+  // the blow that took his sword came no sooner than its wind-up after it was shown
+  assert.ok(lost - winds[0][0] >= CHASE.wind * STEP - 1e-9, 'shown at ' + winds[0][0] + ', landed at ' + lost);
+});
+test('a policeman whose swing is over gives the turn up and rests before he has another', () => {
+  const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier; let gave = 0; const had = new Set();
+  while (w.time < 40 && me.blade) { step(w); for (const s of w.chase.cops) { if (!s.cop) continue; if (s.cop.go) had.add(s.id); else if (had.delete(s.id) && s.cop.swung) { gave++; assert.ok(s.cop.restT > w.time + CHASE.rest - 0.1, 'he rests'); } } }
+  assert.ok(gave > 0, 'a turn was given up');
+});
+test('the guard who comes in calls three more: two beat him with the guard, one only films, he loses his hands and his legs, goes down in the middle of the cell where boots come too, the guard has the last blow, and they go out and shut the gate', () => {
+  const w = playScene({ ...scene, world: { ...scene.world, chase: 'beat' } }), me = w.pilots[0].soldier, J = PLAY.jail, said = [], blows = []; let most = 0, out = false, filmed = 0;
+  while (w.time < 60) { step(w); for (const e of drainEvents(w)) if (e.type === 'chase') { said.push(e.what); if (e.what === 'blow') blows.push(e); } const C = w.chase; if (C.angry === 'beat') { most = Math.max(most, [C.guard, ...C.gang].filter(s => s !== C.filmer && s.pos.distanceTo(me.pos) < 2.6).length); if (C.filmer && C.filmer.cop.film) filmed++; } if (me.pos.z > J.z[1] || me.pos.x < J.x[0] || me.pos.x > J.x[1]) out = true; if (said.includes('left') && !C.angry) break; }
+  const C = w.chase, by = new Set(blows.map(e => e.by));
+  assert.deepEqual(said.filter(x => ['angry', 'hands', 'left'].includes(x)), ['angry', 'hands', 'left']); assert.ok(blows.length >= 12, 'blows ' + blows.length); assert.equal(most, 3); assert.equal(by.size, 3); assert.ok(filmed > 120, 'filmed ' + filmed);
+  assert.ok(me.noHands && me.fr.legs && !out); assert.ok(me.prone && blows.find(e => e.down).n === WARDEN.legs, 'down from the blow that takes his legs'); assert.ok(blows.some(e => e.how === 'boot') && blows.every(e => e.how !== 'boot' || e.down), 'boots only once he is down'); assert.equal(blows.at(-1).how, 'last'); assert.equal(blows.at(-1).by, C.guard.id);
+  assert.ok(blows.slice(1).every(e => e.at[0] >= J.x[0] + WARDEN.mid - 1e-6 && e.at[0] <= J.x[1] - WARDEN.mid + 1e-6 && e.at[2] <= J.z[1] - WARDEN.mid + 1e-6), 'never in a corner'); assert.equal(C.gate, false); assert.equal(C.angry, null); assert.ok(w.time < 45, 'over at ' + w.time);
 });
 test('a world that does not ask has no police, and the Playground no cell', () => {
   const w = createWorld({ battle: 'duel', map: 'playground', seats: [0], sandbox: true, seed: 3 }); assert.equal(w.chase, undefined); assert.ok(!w.stars.some(s => s.part === 'bar'));

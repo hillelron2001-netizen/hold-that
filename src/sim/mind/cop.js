@@ -9,7 +9,8 @@ import { swingFight } from './sword.js';
 
 // ahead: squares of the way he looks along. far: metres before a wall that he sends his rope up it, tall walls from farther. most: seconds one rope is held. off: metres he keeps from the next man
 // fight: metres inside which, while he has his sword, they go at him with the rod; step: how near they come for it
-const COP = { fight: 5, step: 1.7, ahead: 9, far: [5, 20], most: 6, off: 3.2, direct: 14 };
+// ring: metres from him at which the ones whose turn it is not wait, round: how hard they walk round him there (a share of the sideways key)
+const COP = { fight: 5, step: 1.7, ahead: 9, far: [5, 20], most: 6, off: 3.2, direct: 14, ring: 4, round: 0.35 };
 const _to = V3(), _p = V3(), _e = V3(), _d = V3();
 const look = (s, c, x, y, z) => { const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-6) return; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; };
 // the body stands upright and faces the way he looks over the ground (a command's q is a camera's, looking along -Z)
@@ -18,10 +19,12 @@ function stand(c) { const x = c.aim[0], z = c.aim[2], l = Math.sqrt(x * x + z * 
 export function copThink(s, dt) {
   const c = s.ai.cmd, C = W.chase, m = s.cop, K = W.ways, me = runner(W); if (s.inmate) return;
   c.move[0] = c.move[1] = 0; c.grab = c.both = c.tuck = c.trim = c.autoCatch = c.guard = c.fire = c.slash = c.thrust = c.sprint = false; c.push = null; c.charge = 0; c.line = 0; s.ai.keysOut = false; s.ai.target = me;
-  if (!m || !me || !K || !K.ready) return;
+  if (!m || !me) return;
   _to.subVectors(me.pos, s.pos); const flat = Math.sqrt(_to.x * _to.x + _to.z * _to.z);
   if (C.phase === 'caught' && C.stage !== 'hold' && C.holders && C.holders.includes(s)) return; // (he walks the caught man: chase.js turns him the way they go)
+  if (C.phase === 'jail' && (m.beat || m.film)) { look(s, c, _to.x, m.beat ? _to.y - (me.prone ? 0.75 : 0.25) : me.prone ? _to.y - 0.6 : _to.y, _to.z); stand(c); if (m.beat && W.tick - m.swing < 3) c.slash = true; if (m.beat && W.tick === m.boot) c.kick = 1; return; } /* (down, he is on the floor: the rod comes down on him there, and a boot) */ /* (the one who films only looks at him: the page puts a phone before his face) */ // (in the cell with him: chase.js says when his rod comes down, and one of them only films)
   if (C.phase !== 'run' || m.walk) { const v = s.vel; if (v.x * v.x + v.z * v.z > 0.04) look(s, c, v.x, 0, v.z); else look(s, c, _to.x, 0, _to.z); stand(c); return; } // (he is walked, or stands and watches: chase.js moves him)
+  if (!K || !K.ready) return; // (the ways are for the street only: in the cell he looks and strikes without them, and a world begun there never makes them)
   const feet = s.pos.y - R, own = cellAt(s.pos), ground = !!s.contact && s.contact.n.y >= 0.7;
   if (K.cost[own] < m.best - 0.5) { m.best = K.cost[own]; m.bestT = W.time; } else if (K.cost[own] < 3 || K.cost[own] > m.best + 3) { m.best = K.cost[own]; m.bestT = W.time; }
   // on the rope: wound in, his face to the wall, until the edge has him or he is over it
@@ -33,6 +36,8 @@ export function copThink(s, dt) {
   }
   if (s.ledge) { look(s, c, m.to.x - s.pos.x, 0, m.to.z - s.pos.z); stand(c); c.move[1] = 1; return; }
   // he has his sword: the rod, swung as a sword is, with the real swing's own timing (sword.js). One that lands knocks the sword out of his hand
+  // (one or two at a time, chase.js's turns: the others stand off round him, facing him, and walk round)
+  if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2 && !m.go) { look(s, c, _to.x, _to.y, _to.z); stand(c); c.move[1] = Math.max(-1, Math.min(1, (flat - COP.ring) * 1.5)); c.move[0] = m.side * COP.round; return; }
   if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2) { look(s, c, _to.x, _to.y, _to.z); stand(c); const my = Math.max(-0.5, Math.min(1, (flat - COP.step) * 1.5)); c.move[1] = my; c.sprint = flat > 3; s.ai.reach = 2.15; swingFight(s); if (!c.slash && !s.ai.keysOut) { c.move[0] = 0; c.move[1] = my; } return; }
   // near him and on his level: straight at him, a little ahead of him
   let wall = -Infinity, wx = 0, wz = 0, foot = 0; const dy = me.pos.y - s.pos.y;
