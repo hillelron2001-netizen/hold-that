@@ -2007,3 +2007,27 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseRing.low{top:80%}
 #chaseRing.low i{width:74px;height:74px;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px);margin-bottom:6px}
+
+/* the phone (phone.js): the watch's screen in a battle. The same body as the test room's (tryroom.css) */
+#phone[hidden]{display:none}
+#phone{--w:min(292px,calc(100vw - 24px));position:fixed;z-index:58;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:var(--w);box-sizing:border-box;padding:16px 14px 18px;color:#e8eef6;font:14px/1.3 var(--body,system-ui,sans-serif);
+  background:linear-gradient(100deg,#39424f,#1c232d 18%,#171d26 80%,#0d1117);border:1px solid #4d5a6c;border-radius:26px 26px 34px 34px;box-shadow:inset 0 1px 0 #7d8b9e,inset -3px 0 6px rgba(0,0,0,.5),0 18px 40px rgba(0,0,0,.55);transform-origin:100% 100%;transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotateZ(-1.5deg)}
+#phone .ph-eye{position:absolute;top:-7px;left:50%;width:46px;height:10px;margin-left:-23px;border-radius:8px 8px 0 0;background:radial-gradient(circle at 50% 40%,#ff5a4a,#5a1612 60%,#2a0b09)}
+#phone .ph-screen{background:#06121a;border:1px solid #05080c;border-radius:10px;box-shadow:inset 0 0 18px rgba(127,200,255,.16),0 1px 0 #46536a;padding:8px 10px;min-height:150px;max-height:calc(100dvh - 120px);box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
+#phone .ph-head{display:flex;justify-content:space-between;gap:8px;min-height:22px}#phone .ph-head b{font-size:15px;color:#9fd8ff}#phone .ph-head em{font-style:normal;color:#6d8299;font-variant-numeric:tabular-nums}
+#phone .ph-map{display:block;width:100%;aspect-ratio:1;border-radius:8px;margin:4px 0 6px}#phone .ph-map[hidden]{display:none}
+#phone button{font:inherit;color:inherit;cursor:pointer}#phone kbd{font:11px var(--mono,monospace);opacity:.65}#phone kbd:empty{visibility:hidden}
+#phone .ph-rows button{display:grid;grid-template-columns:18px 1fr auto auto;gap:0 8px;align-items:center;width:100%;min-height:30px;padding:3px 6px;background:none;border:0;border-radius:5px;text-align:left}
+#phone .ph-rows i{font-style:normal;color:#9fd8ff;font-size:13px;white-space:nowrap}#phone .ph-rows .dim span{color:#7f93a8}
+#phone .ph-rows [data-tone="live"] span{color:#ff9a7a}#phone .ph-rows [data-tone="done"] span{color:#7fe0a0}
+#phone .ph-rows button.on{background:#7fc8ff;color:#06101a;font-weight:600}#phone .ph-rows button.on i,#phone .ph-rows button.on span{color:inherit}
+#phone .ph-rows button.held{background:#ffd27a}#phone .ph-rows button.carry{background:#7fe0a0}
+#phone .ph-sw{padding:1px 8px;border-radius:10px;background:#26323a;color:#a9b8ca}#phone .ph-sw[data-on="true"]{background:#2f7d4f;color:#e8fff0}#phone .ph-rows button.on .ph-sw{background:rgba(6,16,26,.18)}
+#phone .ph-lv{display:inline-block;width:54px;height:6px;border-radius:3px;background:#26323a;overflow:hidden}#phone .ph-lv u{display:block;height:100%;background:#7fc8ff}#phone .ph-rows button.on .ph-lv{background:rgba(6,16,26,.25)}#phone .ph-rows button.on .ph-lv u{background:#06101a}
+#phone .ph-say{display:grid;justify-items:center;gap:6px;padding:22px 6px 16px;text-align:center}#phone .ph-say b{font-size:22px}#phone .ph-say span{color:#a9b8ca;min-height:18px}
+#phone .ph-dot{width:14px;height:14px;border-radius:50%;background:#7fc8ff}#phone[data-face="listen"] .ph-dot{background:#ff5a4a;animation:phbeat 1s ease-in-out infinite}#phone[data-face="done"] .ph-dot,#phone[data-face="undone"] .ph-dot{background:#7fe0a0}
+#phone[data-face="none"] .ph-dot,#phone[data-face="ask"] .ph-dot,#phone[data-face="deaf"] .ph-dot,#phone[data-face="quiet"] .ph-dot,#phone[data-face="failed"] .ph-dot{background:#ff9a4a}
+#phone .ph-level{display:none;width:70%;height:6px;border-radius:3px;background:#26323a;overflow:hidden}#phone[data-face="listen"] .ph-level{display:block}#phone .ph-level u{display:block;height:100%;width:0;background:#ff5a4a}
+@keyframes phbeat{50%{transform:scale(1.35)}}
+@media (max-height:640px){#phone{bottom:8px;padding:12px 10px 10px;--w:min(400px,calc(100vw - 16px))}#phone .ph-rows{columns:2;column-gap:6px}#phone .ph-map{width:50%;margin:4px auto}}
+@media (prefers-reduced-motion:reduce){#phone[data-face="listen"] .ph-dot{animation:none}}
