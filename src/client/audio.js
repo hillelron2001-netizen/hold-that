@@ -6,6 +6,7 @@ import { giantVoice } from './giantsound.js';
 import { leadOf, mgAt } from './soundgate.js';
 
 const STAGE_FAR = 0.06, STAGE_WET = 0.12, STAGE_LP = 700, STAGE_OPEN = 18000; // the effects behind the title: the dry level, the send into the far reverb, the low-pass, and the low-pass wide open
+export const MUSIC_HERE = { on: true }; // off in the second half of a game for two (duoseat.js): one music for one room
 const FAR_PEAK = 0.1; // the title's far-away shots, before their low-pass: well under the music
 export const Audio = (() => {
   let ctx = null, master = null, sfxBus = null, uiBus = null, sfxOut = null, stageG = null, stageF = null, stageW = null, verbFar = null, farStage = true, musicBus = null, verb = null, noise = null, muted = false, humG = null, voice = null;
@@ -44,7 +45,7 @@ export const Audio = (() => {
   function pageShown() { if (!ctx) return; if (document.hidden) ctx.suspend().then(wake, () => { }); else wake(); } // back before the suspend settled: wake once it has
   const soon = () => ctx.currentTime + leadOf(ctx.baseLatency); // when a sound asked for now begins (soundgate.js)
   const ok = () => ctx && !muted && !document.hidden;
-  const musicLevel = () => SET.musicOn ? SET.music / 100 : 0;
+  const musicLevel = () => SET.musicOn && MUSIC_HERE.on ? SET.music / 100 : 0;
   function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(peak, 0.0002), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   function out(pan, wet = 0.6) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(sfxBus); if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w); w.connect(verb); } return p; }
   function burst(t, dur, filterType, freq, peak, dest, q = 1) { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); env(g, t, 0.003, peak, dur); n.connect(f); f.connect(g); g.connect(dest); n.start(t, Math.random() * Math.max(0, noise.duration - dur - 0.05)); n.stop(t + dur + 0.05); }

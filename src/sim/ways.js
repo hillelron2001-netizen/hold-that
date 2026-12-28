@@ -16,9 +16,10 @@ export const stepCost = (a, b, d) => { const up = b - a; return d / 14 + (up > S
 export function topAround(K, x, z, r) { const i0 = clampC(Math.floor((x + HALF) / CELL)), j0 = clampC(Math.floor((z + HALF) / CELL)); let m = -Infinity; for (let j = Math.max(0, j0 - r); j <= Math.min(N - 1, j0 + r); j++) for (let i = Math.max(0, i0 - r); i <= Math.min(N - 1, i0 + r); i++) if (K.h[i + N * j] > m) m = K.h[i + N * j]; return m; }
 export const WAYS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
+// goal: a place, or a list of them (more than one player: the way to the nearest)
 export function waysStep(goal) {
   let K = W.ways; if (!K) { K = { h: heights(), cost: new Float64Array(N * N), work: new Float64Array(N * N), heap: [], ready: false, busy: false }; Object.defineProperty(W, 'ways', { value: K, enumerable: false, configurable: true }); }
-  const { h, heap } = K; if (!K.busy) { K.work.fill(Infinity); heap.length = 0; const c = cellAt(goal); K.work[c] = 0; heap.push([0, c]); K.busy = true; }
+  const { h, heap } = K; if (!K.busy) { K.work.fill(Infinity); heap.length = 0; for (const g of Array.isArray(goal) ? goal : [goal]) { const c = cellAt(g); if (K.work[c]) heap.push([0, c]); K.work[c] = 0; } K.busy = true; }
   const work = K.work; let n = 0;
   while (heap.length && n++ < (K.ready ? A_TICK : 1e9)) {
     const top = heap[0], last = heap.pop(); if (heap.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= last[0]) break; heap[i] = heap[k]; i = k; } heap[i] = last; }

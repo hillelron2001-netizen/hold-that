@@ -46,8 +46,15 @@ export const POLICE = { ...RIVAL_ARMY, name: 'Police', short: 'Police', color: 0
 const _a = V3(), _b = V3(), _c = V3(), HALF = PLAY.size / 2, J = PLAY.jail, FOOT = PLAY.floor + R, GX = (J.gate[0] + J.gate[1]) / 2, HZ = (J.hall.z[0] + J.hall.z[1]) / 2, DZ = (J.door.z[0] + J.door.z[1]) / 2;
 const STAGES = ['hold', 'march', 'load', 'fly', 'out', 'walk', 'open', 'thrown'], P3 = (x, z) => V3(x, FOOT, z), clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
-export function startChase(w, mode = true) { w.chase = { mode, phase: 'run', stage: null, stT: 0, t0: null, hidden: 0, seen: false, met: false, grip: 0, on: 0, next: 0, shockT: -1, cops: [], inmates: [], n: 0, car: null, caughtT: 0, at: null, door: null, dir: V3(1, 0, 0), tug: V3(), strain: 0, zapT: -1, path: null, pi: 0, in: false, holders: [], gate: false, guard: null, angry: null, hands: true }; }
+/* Two or more players in one chase (men: one entry a pilot, null when he is alone). Each has his own circle, his own rod's blow and his own cuffs: held long enough by three he is cuffed where he stands, and the police go after whoever is left.
+   A friend beside him for PAIR.cut seconds has him out of them, with a sword in his hand again and PAIR.grace seconds in which no hand is laid on him. All of them cuffed: lost ('lost'). Free: nobody has seen any of them for CHASE.lose seconds, with nobody in cuffs. There is no way to the cell
+   near: metres from him a friend works at the cuffs. keep: a policeman changes the man he is after only for one this share as near */
+export const PAIR = { cut: 1.6, near: 2.4, grace: 3, keep: 0.7 };
+export function startChase(w, mode = true, pilots = 1) { w.chase = { men: pilots > 1 ? Array.from({ length: pilots }, () => ({ grip: 0, on: 0, shockT: -1, cuffed: false, cut: 0, graceT: -1, at: null })) : null, mode, phase: 'run', stage: null, stT: 0, t0: null, hidden: 0, seen: false, met: false, grip: 0, on: 0, next: 0, shockT: -1, cops: [], inmates: [], n: 0, car: null, caughtT: 0, at: null, door: null, dir: V3(1, 0, 0), tug: V3(), strain: 0, zapT: -1, path: null, pi: 0, in: false, holders: [], gate: false, guard: null, angry: null, hands: true }; }
 export const runner = w => { const p = w.pilots[0]; return p ? p.soldier : null; };
+const manOf = i => { const p = W.pilots[i]; return p ? p.soldier : null; };
+// the one a policeman is after: the only one there is, or of several the one pairStep gave him
+export const quarry = s => { const C = W.chase; return C && C.men && s.cop ? manOf(s.cop.who | 0) || runner(W) : runner(W); };
 // whoever the rules move has no turn of his own either: they stand him closer to another than two bodies, every tick pushes the two apart, and a push off the middle is a spin nothing took away (he turned like a top)
 const still = s => { s.spin.set(0, 0, 0); for (const l of [s.line, s.line2]) if (l) releaseLine(s, false, l); s.crawl = s.contact = s.absorb = s.run = s.ledge = s.kerb = s.roll = s.swing = null; s.grab = false; };
 const slow = (s, k) => { s.vel.x *= k; s.vel.z *= k; };
@@ -59,18 +66,18 @@ function walkTo(s, to, v, dt) { _a.subVectors(to, s.pos); _a.y = 0; const d = _a
 
 function comeIn(s) {
   // somewhere on the ground, so far from him, that he cannot see: ahead of him, when he runs
-  const K = W.ways, me = runner(W); if (!K || !K.ready) return false; let best = null;
+  const K = W.ways, me = quarry(s); if (!K || !K.ready) return false; let best = null;
   for (let i = 0; i < 90 && best == null; i++) { const c = Math.floor(rand() * N * N); cellPos(c, _a); const ax = _a.x - me.pos.x, az = _a.z - me.pos.z, d = Math.sqrt(ax * ax + az * az); if (!(d >= CHASE.near && d <= CHASE.far && K.cost[c] < 1e6) || K.h[c] > PLAY.floor + 0.1) continue;
     if (i < 40 && me.vel.x * me.vel.x + me.vel.z * me.vel.z > 64 && (_a.x - me.pos.x) * me.vel.x + (_a.z - me.pos.z) * me.vel.z < 0) continue;
-    _a.y = K.h[c] + R + 0.02; _b.copy(me.pos); _b.y += EYE; if (i < 70 && los(_b, _a)) continue; best = c; }
+    if (W.chase.men && W.pilots.some(p => { if (!p.soldier) return false; const x = p.soldier.pos.x - _a.x, z = p.soldier.pos.z - _a.z; return x * x + z * z < CHASE.near * CHASE.near; })) continue; _a.y = K.h[c] + R + 0.02; _b.copy(me.pos); _b.y += EYE; if (i < 70 && los(_b, _a)) continue; best = c; }
   if (best == null) return false;
   still(s); s.pos.copy(_a); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); faceBody(s); return true;
 }
-const newMind = s => ({ rope: 0, side: 1, since: 0, to: V3(), top: 0, best: 1e9, bestT: W.time, wait: 0, back: s.cop ? s.cop.back : 0, walk: null, go: false, goT: 0, restT: 0, swung: false });
+const newMind = s => ({ rope: 0, side: 1, since: 0, to: V3(), top: 0, best: 1e9, bestT: W.time, wait: 0, back: s.cop ? s.cop.back : 0, who: s.cop ? s.cop.who : 0, walk: null, go: false, goT: 0, restT: 0, swung: false });
 const army = def => { let a = W.armies.find(x => x.name === def.name); if (!a) { a = makeArmy(W, def, W.armies.length, 1, 'sandbox'); initOrders(a); } return a; };
 const enlist = (a, s) => { s.home = s.pos.clone(); a.soldiers.push(s); a.toons[0].push(s); W.soldiers.push(s); };
 function recruit() {
-  const C = W.chase, a = army(POLICE), s = makeSoldier(W, a, 0, a.soldiers.length); s.cop = null; if (!comeIn(s)) return false;
+  const C = W.chase, a = army(POLICE), s = makeSoldier(W, a, 0, a.soldiers.length); s.cop = null; if (C.men) { const l = C.men.map((m, i) => i).filter(i => !C.men[i].cuffed); s.cop = { who: l.length ? l[C.n % l.length] : 0, back: 0 }; } if (!comeIn(s)) return false;
   // (the sword he is made with is his rod)
   enlist(a, s); C.cops.push(s); C.n++; emit('chase', { what: 'cop', id: s.id }); return true;
 }
@@ -94,16 +101,17 @@ function inmatesStep(dt) {
 }
 // a rod's blow (combat.freezePart sends it here): the sword out of his hand, his hands gone for a moment, a shove. It freezes nothing
 export function shock(o, by) {
-  const C = W.chase; if (o.full || o.cop || o.inmate || C.phase !== 'run') return false; _a.subVectors(o.pos, by.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize();
+  const C = W.chase, man = C.men && C.men[o.pilot]; if (o.full || o.cop || o.inmate || C.phase !== 'run' || man && (man.cuffed || W.time < man.graceT)) return false; _a.subVectors(o.pos, by.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize();
   const had = !!o.blade; lowerGuard(o); if (had) knockBlade(o, _a);
-  o.staggerT = Math.max(o.staggerT, W.time + CHASE.reel); o.slashCd = Math.max(o.slashCd, CHASE.reel); o.vel.addScaledVector(_a, 3); C.shockT = W.time + CHASE.slow;
+  o.staggerT = Math.max(o.staggerT, W.time + CHASE.reel); o.slashCd = Math.max(o.slashCd, CHASE.reel); o.vel.addScaledVector(_a, 3); (man || C).shockT = W.time + CHASE.slow;
   emit('chase', { what: 'shock', id: o.id, by: by.id, disarmed: had, at: o.pos.toArray() }); return false;
 }
 // (before the soldiers think)
 export function chaseStep(dt) {
   const C = W.chase, me = runner(W); if (!me) return;
   if (C.t0 == null) { if (W.tick < 62) return; C.t0 = W.time; C.next = W.time + CHASE.begin; populate(); if (C.mode !== true) { jail(me, true); if (C.mode === 'hurt') { C.hands = false; me.noHands = true; me.fr.legs = true; me.hitT = W.time; me.prone = true; } /* (as the beating left him: on the floor, his hands gone, his legs for a while yet) */ if (C.mode === 'beat') enrage(C.guard); } }
-  inmatesStep(dt); if (C.phase === 'jail') { jailStep(dt, me); return; } if (C.phase === 'free') return;
+  inmatesStep(dt); if (C.phase === 'jail') { jailStep(dt, me); return; } if (C.phase === 'free' || C.phase === 'lost') return;
+  if (C.men) { pairStep(dt); return; }
   waysStep(me.pos); if (W.ways.ready) carStep(dt, me); if (C.phase === 'caught') { taken(dt, me); return; }
   if (C.cops.length < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
   let seen = false, on = 0; const free = isActive(me), bare = !me.blade;
@@ -114,7 +122,7 @@ export function chaseStep(dt) {
     if (bare && d < CHASE.reach && W.time >= s.staggerT && W.tick >= s.stunT) on++;
     if (W.time - s.cop.bestT > CHASE.stuck && d > 25) comeIn(s);
   }
-  turns(me, bare);
+  turns();
   if (seen) C.met = true; C.seen = seen; C.on = on; C.hidden = seen || !C.met ? 0 : C.hidden + dt; // (one has to have seen him first)
   // one or two pairs of hands slow him; three hold him where he is
   const fast = on >= CHASE.need; if (W.time < C.shockT) slow(me, CHASE.numb); if (fast) { slow(me, 0); if (me.vel.y > 0) me.vel.y = 0; } else if (on) slow(me, CHASE.held);
@@ -122,14 +130,43 @@ export function chaseStep(dt) {
   if (C.grip >= 1) catchHim(me);
   else if (C.hidden >= CHASE.lose) { C.phase = 'free'; if (C.car) C.car.mode = 'gone'; emit('chase', { what: 'free' }); }
 }
+// the run with more than one player: every policeman after the nearest who is not in cuffs, every man with his own circle
+function pairStep(dt) {
+  const C = W.chase, men = C.men, loose = []; men.forEach((m, i) => { const s = manOf(i); if (s && !m.cuffed && isActive(s)) loose.push(i); });
+  const after = loose.length ? loose : [0]; waysStep(after.map(i => manOf(i).pos)); if (W.ways.ready) carStep(dt, manOf(after[0]));
+  if (C.cops.length < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
+  let seen = false; for (const m of men) m.on = 0;
+  for (const s of C.cops) {
+    if (s.respawns && s.respawns !== s.cop.back) { const n = s.respawns; if (comeIn(s)) s.cop.back = n; }
+    if (!isActive(s) || s.dormant) continue; const c = s.cop; let bi = -1, bd = Infinity;
+    for (const i of after) { const d = s.pos.distanceTo(manOf(i).pos) * (i === c.who ? PAIR.keep : 1); if (d < bd) { bd = d; bi = i; } } if (bi !== c.who) { c.who = bi; c.best = 1e9; c.bestT = W.time; c.go = false; }
+    const me = manOf(bi), m = men[bi], d = s.pos.distanceTo(me.pos);
+    if (!seen) { _a.copy(s.pos); _a.y += EYE; for (const i of loose) { const o = manOf(i); if (s.pos.distanceTo(o.pos) < CHASE.see && los(_a, o.pos)) { seen = true; break; } } }
+    if (!me.blade && !m.cuffed && W.time >= m.graceT && d < CHASE.reach && W.time >= s.staggerT && W.tick >= s.stunT) m.on++;
+    if (W.time - c.bestT > CHASE.stuck && d > 25) comeIn(s);
+  }
+  turns(); if (seen) C.met = true; C.seen = seen;
+  men.forEach((m, i) => { const me = manOf(i); if (!me) return;
+    if (m.cuffed) {
+      // he stays where they left him, and falls if there is nothing under him; whoever is free and beside him works at the cuffs
+      for (const l of [me.line, me.line2]) if (l) releaseLine(me, false, l); me.grab = false; me.crawl = me.run = me.roll = me.swing = null; me.vel.x = me.vel.z = 0; me.pos.x = m.at[0]; me.pos.z = m.at[1]; me.stunT = W.tick + 3;
+      const by = loose.find(k => manOf(k).pos.distanceTo(me.pos) < PAIR.near); m.cut = by == null ? Math.max(0, m.cut - dt) : m.cut + dt / PAIR.cut;
+      if (m.cut >= 1) { m.cuffed = false; m.cut = m.grip = 0; m.graceT = W.time + PAIR.grace; me.noHands = false; me.stunT = W.tick; for (let k = W.blades.length - 1; k >= 0; k--) if (W.blades[k].owner === me.id) W.blades.splice(k, 1); me.blade = true; me.stowed = false; me.hand = 'blade'; emit('chase', { what: 'loose', id: me.id, by: manOf(by).id }); }
+      return; }
+    const fast = m.on >= CHASE.need; if (W.time < m.shockT) slow(me, CHASE.numb); if (fast) { slow(me, 0); if (me.vel.y > 0) me.vel.y = 0; } else if (m.on) slow(me, CHASE.held);
+    m.grip = m.on && isActive(me) ? Math.min(fast ? 1 : Math.max(m.grip, CHASE.short), m.grip + dt / CHASE.hold) : Math.max(0, m.grip - dt * CHASE.slip);
+    if (m.grip >= 1) { m.cuffed = true; m.at = [me.pos.x, me.pos.z]; m.grip = m.cut = 0; lowerGuard(me); me.arc = null; me.noHands = true; emit('chase', { what: 'cuffed', id: me.id }); } });
+  const held = men.filter(m => m.cuffed).length; C.hidden = seen || held || !C.met ? 0 : C.hidden + dt;
+  if (held === men.length) { C.phase = 'lost'; if (C.car) C.car.mode = 'gone'; emit('chase', { what: 'lost' }); }
+  else if (C.hidden >= CHASE.lose) { C.phase = 'free'; if (C.car) C.car.mode = 'gone'; emit('chase', { what: 'free' }); }
+}
 // whose turn it is to go at him with the rod (cop.js: the others wait round him). A turn is over with his swing, when he reels (a parry) or is cut, or after `turn` seconds; the nearest who has rested takes the next
-function turns(me, bare) {
-  const C = W.chase; let n = 0;
+function turns() {
+  const C = W.chase, bare = s => !quarry(s).blade; let n = 0;
   for (const s of C.cops) { const m = s.cop; if (!m || !m.go) continue; if (s.arc) m.swung = true;
-    if (bare || !isActive(s) || s.dormant || W.time >= m.goT || W.time < s.staggerT || (m.swung && !s.arc)) { m.go = false; m.restT = W.time + CHASE.rest; } else n++; }
-  if (bare) return;
+    if (bare(s) || !isActive(s) || s.dormant || W.time >= m.goT || W.time < s.staggerT || (m.swung && !s.arc)) { m.go = false; m.restT = W.time + CHASE.rest; } else n++; }
   for (const most = CHASE.turns[W.time - C.t0 >= CHASE.hot ? 1 : 0]; n < most; n++) { let best = null, bd = CHASE.call;
-    for (const s of C.cops) { const m = s.cop; if (!m || m.go || !isActive(s) || s.dormant || W.time < m.restT || W.time < s.staggerT) continue; const d = s.pos.distanceTo(me.pos); if (d < bd) { bd = d; best = s; } }
+    for (const s of C.cops) { const m = s.cop; if (!m || m.go || !isActive(s) || s.dormant || W.time < m.restT || W.time < s.staggerT || bare(s)) continue; const d = s.pos.distanceTo(quarry(s).pos); if (d < bd) { bd = d; best = s; } }
     if (!best) break; const m = best.cop; m.go = true; m.swung = false; m.goT = W.time + CHASE.turn; }
 }
 // where the car comes down: `away` metres from him, on his own level if it can be
@@ -261,4 +298,4 @@ function jailStep(dt, me) {
 }
 // how fast they run now, a share of a sprint
 export const copPace = () => { const C = W.chase, k = Math.min(1, Math.max(0, (W.time - (C.t0 ?? W.time)) / CHASE.hot)); return CHASE.pace[0] + (CHASE.pace[1] - CHASE.pace[0]) * k; };
-export const chaseMix = (w, mix) => { const C = w.chase; mix(['run', 'caught', 'jail', 'free'].indexOf(C.phase)); mix(STAGES.indexOf(C.stage)); mix(C.grip); mix(C.hidden); mix(C.next); mix(C.strain); mix(C.gate ? 1 : 0); mix(C.hands ? 1 : 0); mix(C.blows | 0); { const p = w.pilots[0], me = p && p.soldier; mix(me && me.prone ? 1 : 0); } if (C.fling) { mix(C.fling.x); mix(C.fling.z); } mix(['in', 'beat', 'out'].indexOf(C.angry)); for (const s of C.cops) { mix(s.cop.rope); mix(s.cop.bestT); mix(s.cop.go ? 1 : 0); } if (C.car) { mix(C.car.pos.x); mix(C.car.pos.y); mix(C.car.pos.z); } if (C.at) { mix(C.at.x); mix(C.at.y); mix(C.at.z); } };
+export const chaseMix = (w, mix) => { const C = w.chase; if (C.men) for (const m of C.men) { mix(m.grip); mix(m.cut); mix(m.cuffed ? 1 : 0); mix(m.shockT); mix(m.graceT); } mix(['run', 'caught', 'jail', 'free'].indexOf(C.phase)); mix(STAGES.indexOf(C.stage)); mix(C.grip); mix(C.hidden); mix(C.next); mix(C.strain); mix(C.gate ? 1 : 0); mix(C.hands ? 1 : 0); mix(C.blows | 0); { const p = w.pilots[0], me = p && p.soldier; mix(me && me.prone ? 1 : 0); } if (C.fling) { mix(C.fling.x); mix(C.fling.z); } mix(['in', 'beat', 'out'].indexOf(C.angry)); for (const s of C.cops) { mix(s.cop.rope); mix(s.cop.bestT); mix(s.cop.go ? 1 : 0); } if (C.car) { mix(C.car.pos.x); mix(C.car.pos.y); mix(C.car.pos.z); } if (C.at) { mix(C.at.x); mix(C.at.y); mix(C.at.z); } };

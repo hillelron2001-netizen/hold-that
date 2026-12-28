@@ -3,7 +3,7 @@ import { R, EYE, V3 } from '../constants.js';
 import { W } from '../ctx.js';
 import { los } from '../physics.js';
 import { ropeOn, pickAnchor, canLine } from '../line.js';
-import { CHASE, copPace, runner } from '../chase.js';
+import { CHASE, copPace, quarry } from '../chase.js';
 import { WAYS8, CELL, N, cellAt, cellPos, stepCost } from '../ways.js';
 import { swingFight } from './sword.js';
 
@@ -17,7 +17,7 @@ const look = (s, c, x, y, z) => { const l = Math.sqrt(x * x + y * y + z * z); if
 function stand(c) { const x = c.aim[0], z = c.aim[2], l = Math.sqrt(x * x + z * z); if (l < 1e-6) return; const cos = -z / l, w = Math.sqrt(Math.max(0, (1 + cos) / 2)), y = Math.sqrt(Math.max(0, (1 - cos) / 2)); c.q[0] = 0; c.q[1] = x > 0 ? -y : y; c.q[2] = 0; c.q[3] = w; }
 
 export function copThink(s, dt) {
-  const c = s.ai.cmd, C = W.chase, m = s.cop, K = W.ways, me = runner(W); if (s.inmate) return;
+  const c = s.ai.cmd, C = W.chase, m = s.cop, K = W.ways, me = quarry(s); if (s.inmate) return;
   c.move[0] = c.move[1] = 0; c.grab = c.both = c.tuck = c.trim = c.autoCatch = c.guard = c.fire = c.slash = c.thrust = c.sprint = false; c.push = null; c.charge = 0; c.line = 0; s.ai.keysOut = false; s.ai.target = me;
   if (!m || !me) return;
   _to.subVectors(me.pos, s.pos); const flat = Math.sqrt(_to.x * _to.x + _to.z * _to.z);
