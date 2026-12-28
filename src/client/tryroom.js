@@ -29,7 +29,7 @@ function gpuName(gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); r
 export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, waiting }) {
   // it is the live game's settings and keys that are tried (2026-12-28, the owner): the server here answers /api/setup with the live game's (tools/try.mjs). Settings are kept by address, so what this one had kept of its own is put by once, under tryBefore, and from then on a change made here sticks
   if (!store.get('tryLive', false)) askEveryone().then(o => { if (!o || !o.setup) return; store.set('tryBefore', Object.fromEntries(['settings', 'keys', 'keysV', 'keysMine', 'everyone'].map(k => [k, store.get(k, null)])));
-    store.set('everyone', o.setup); resetSettings(); SET.teaser = 0; saveSettings(); resetKeys(); store.set('tryLive', true); if (b.state.mode === 'title') location.reload(); });
+    store.set('everyone', o.setup); resetSettings(); SET.teaser = 0; saveSettings(); resetKeys(); store.set('tryLive', true); if (b.state.mode !== 'play') location.reload(); });
     const gl = b.renderer.getContext(), chip = gpuName(gl); frames.timer = gpuTimer(gl, ms => frames.gpu(ms));
   const S = { state: { build: '', note: '', verdicts: {} }, at: null, order: 0, asked: null, bad: null };
   const mk = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.dataset.over = '1'; document.body.appendChild(e); return e; };
