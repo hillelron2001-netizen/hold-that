@@ -181,7 +181,7 @@ function boxOp(p, o) {
   const got = takeBoxes(boxesIn(x - r, z - r, x + r, z + r).filter(b => takeable(b) && meets(b)).slice(0, SBX.box.most)); if (!got) return no(p, 'box', 'Nothing there to take out');
   edit('box', got); return say(p, 'box', { n: got.n });
 }
-/* ---- a live world reshaped from outside its battle (server/extras.mjs: a server plug-in's own call, never a player's command): the box op above in any world, a room's included.
+/* ---- a live world reshaped from outside its battle (beside/services/extras/extras.mjs: a server plug-in's own call, never a player's command): the box op above in any world, a room's included.
    Every change is written in w.edLog as rows a room's people are sent (net/protocol.js, a snapshot's `ed`) and a mirror copies (applyEdits):
      [0, star, x, y, z, hx, hy, hz, part]   a box as it is now (star === the list's length: one put in)
    A glass-ball room (the Sphere, the Deep, the Hull) is made of stars: there a box op takes its stars and pieces out, and nothing is put in. A world nobody reshaped has no edLog ---- */

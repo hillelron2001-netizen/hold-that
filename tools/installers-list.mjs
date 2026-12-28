@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes src/client/installers.js, the list behind the Download buttons of What's new, from this project's releases on GitHub. The page itself never asks GitHub.
+// Writes beside/services/news/installers.js, the list behind the Download buttons of What's new, from this project's releases on GitHub. The page itself never asks GitHub.
 //   node tools/installers-list.mjs 0.76.0         before that release: the list as GitHub has it, and a row for 0.76.0, whose Windows file goes up after its commit is tagged
 //   node tools/installers-list.mjs                the list as GitHub has it now (after a release: its row gets its size)
 //   node tools/installers-list.mjs --none 0.76.0  that version gets no installer
@@ -7,9 +7,9 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { FILES, fileOf, byVersion } from '../src/client/getgame.js';
-import { INSTALLERS, NO_INSTALLER, SINCE } from '../src/client/installers.js';
-import { NEWS } from '../src/client/news.js';
+import { FILES, fileOf, byVersion } from '../beside/services/news/getgame.js';
+import { INSTALLERS, NO_INSTALLER, SINCE } from '../beside/services/news/installers.js';
+import { NEWS } from '../beside/services/news/news.js';
 
 // the new list, out of what GitHub has ([{ v, files: { name: bytes } }]), the list as it is, and what was asked. protocolOf(v) is that version's
 export function listOf({ released, rows, none, news, next = null, not = null, protocolOf }) {
@@ -38,6 +38,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!released.length) { console.error('GitHub gave no releases: nothing was changed.'); process.exit(1); }
   const protocolOf = t => { const m = /export const PROTOCOL = (\d+)/.exec(run('git', ['show', `v${t}:src/net/protocol.js`])); if (!m) throw new Error(`v${t} names no PROTOCOL`); return +m[1]; };
   const list = listOf({ released, rows: INSTALLERS, none: NO_INSTALLER, news: NEWS.map(n => n.v), next: off ? null : v || null, not: off ? v : null, protocolOf });
-  writeFileSync(new URL('../src/client/installers.js', import.meta.url), textOf(list));
+  writeFileSync(new URL('../beside/services/news/installers.js', import.meta.url), textOf(list));
   console.log(`${list.rows.length} versions with an installer, the newest ${list.rows[0].v}${list.none.length ? `; none for ${list.none.join(', ')}` : ''}`);
 }

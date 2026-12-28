@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const kept = new Map(); globalThis.localStorage = { get length() { return kept.size; }, key: i => [...kept.keys()][i], getItem: k => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
 const { cleanShare, readShare, shareOf, forEveryone, SHARED } = await import('../src/net/share.js');
-const { cleanChange, applyChange, emptyBoard } = await import('../src/net/board.js');
 let n = 0; const visit = () => import(`../src/client/settings.js?share=${++n}`), stored = k => JSON.parse(kept.get('hold-that.' + k) ?? 'null');
 const card = (settings, more = {}) => ({ holdThat: 'settings', name: 'Omer', game: '0.82.0', settings, ...more });
 
@@ -46,9 +45,4 @@ test('keys nobody changed follow everyone\'s default, a list with one changed st
   kept.clear(); kept.set('hold-that.keysV', String(KEYS_V)); kept.set('hold-that.keys', JSON.stringify(plain)); await keys('b'); assert.deepEqual(stored('keys'), {}, 'the whole list as the game has it is no change');
   kept.set('hold-that.keys', JSON.stringify({ ...plain, push: 'KeyN' })); assert.equal((await keys('c')).KEY.push, 'KeyN'); assert.equal(stored('keys').push, 'KeyN');
   const s = await import('../src/client/settings.js'), k = await import('../src/client/keys.js'); s.takeEveryone(all); k.resetKeys(); assert.equal(k.KEY.grab, 'KeyN'); assert.deepEqual(stored('keys'), {}); s.takeEveryone(null); k.followKeys(); assert.equal(k.KEY.grab, plain.grab); kept.clear();
-});
-
-test('a note on the Board carries settings, cleaned, and an ordinary note has none', () => {
-  const b = emptyBoard(), at = '2026-12-27T00:00:00Z'; applyChange(b, cleanChange({ op: 'add', text: 'mine', area: 'todo', by: 'Omer', setup: card({ fov: 95, bad: 1 }) }), { id: 'aaaa1', at }); applyChange(b, cleanChange({ op: 'add', text: 'x', area: 'todo', setup: { evil: 1 } }), { id: 'aaaa2', at });
-  assert.deepEqual(b.notes[0].setup, card({ fov: 95 })); assert.ok(!('setup' in b.notes[1]));
 });

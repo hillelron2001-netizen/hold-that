@@ -1,6 +1,7 @@
 import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import path from 'node:path';
 
 // The client is a plain static bundle; server/serve.mjs serves dist/ in production.
 // In dev, the server's API, multiplayer socket and diagnostics are proxied to a running game server
@@ -35,12 +36,27 @@ function serviceWorker() {
   };
 }
 
+// What is not the game (beside/services/: the Board, Tell us, What's new, play moments, Voice orders, extras) comes in by one door, src/client/beside.js. With BESIDE=0, or
+// with no such folder, the door finds null behind it: none of their code is in the build, and the speech model is not copied
+function services() {
+  const folder = new URL('./beside/services/', import.meta.url), here = process.env.BESIDE !== '0' && fs.existsSync(new URL('client.js', folder)), NONE = '\0no-services', model = new URL('voice/model/', folder);
+  return {
+    name: 'hold-that-services',
+    enforce: 'pre',
+    resolveId: id => !here && id.endsWith('/beside/services/client.js') ? NONE : null,
+    load: id => id === NONE ? 'export const services = null;' : null,
+    // Voice orders' speech model (tools/voice-model.mjs puts it there) is asked for at voice/<its name>: from the folder in dev, copied beside the page in a build
+    configureServer(s) { if (here) s.middlewares.use('/voice/', (req, res, next) => { const f = new URL(path.basename(req.url.split('?')[0]) || '-', model); if (!fs.existsSync(f)) return next(); res.setHeader('content-type', 'application/zip'); fs.createReadStream(f).pipe(res); }); },
+    writeBundle(o) { if (here && fs.existsSync(model)) fs.cpSync(model, path.join(o.dir, 'voice'), { recursive: true }); },
+  };
+}
+
 const { version } = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
-  plugins: [serviceWorker()],
+  plugins: [services(), serviceWorker()],
   // (two pages: the game, and duo.html, two players on one machine. A build for the test room, VITE_TRY=1, has the Bot Lab too, which watches bots fight and says why: beside/lab/)
   build: { target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 900, rollupOptions: { input: { main: 'index.html', duo: 'duo.html', ...(process.env.VITE_TRY && { lab: 'beside/lab/lab.html' }) } } },
   // allowedHosts: the dev server answers by this machine's tailnet name too, not only by address

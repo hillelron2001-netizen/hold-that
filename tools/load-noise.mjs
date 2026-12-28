@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-// rates are a second: boardPages = pages with the Board open (each asks every 2.5 s, as src/client/board.js), the others are events a second
+// rates are a second: boardPages = pages with the Board open (each asks every 2.5 s, as beside/services/board/board.js), the others are events a second
 export const KEYS = ['boardPages', 'boardOpens', 'add', 'say', 'pic', 'voice', 'tell', 'journey', 'status', 'pageLoads'];
 export const LEVELS = {
   off: null,
@@ -109,7 +109,7 @@ export function startNoise({ port, token, rates, seeded, dist, base: at = null }
   // Tell us: a note with the screen's picture (a JPEG of about 150 KB) and a voice of 15 s, as data URLs, like src/client/main.js sends them
   const shot = 'data:image/jpeg;base64,' + rnd(150_000).toString('base64'), voice = 'data:audio/webm;base64,' + webm(45_000).toString('base64');
   every(rates.tell, () => hit('tell us', 'POST', '/api/report', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, nid: crypto.randomBytes(8).toString('hex'), kind: 'bug', text: sentence(18), name: 'noise', contact: '', shot, voice, meta: { battle: 'versus', map: 'sphere', ours: 20, theirs: 20, pilots: 4, time: 61.2, tick: 3672, seed: 7, gravity: 0, arms: 'rifle', grenades: false }, build: { version: '0.0.0', branch: 'main', online: true, room: 'ABCD', ua: 'noise', screen: '1920x1080' } }) }));
-  // play moments: one batch the way the page builds it (src/net/journey.js)
+  // play moments: one batch the way the page builds it (beside/services/counts/moments.js)
   every(rates.journey, () => hit('play moments', 'POST', '/api/journey', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, inst: crypto.randomBytes(8).toString('hex'), sid: crypto.randomBytes(8).toString('hex'), ev: [{ n: 'start', t: 0, layout: 'desk', ver: '0.0.0', back: true }, { n: 'input', t: 2 }, { n: 'match', t: 9, kind: 'versus', room: true, humans: 8 }] }) }));
   every(rates.status, () => hit('status page', 'GET', '/api/status', { headers: { authorization: 'Bearer ' + token } }));
   every(rates.pageLoads, async () => { await hit('page', 'GET', '/'); await hit('page', 'GET', '/api/info'); if (!staticSkipped) await Promise.all(assets.map(a => hit('page files', 'GET', a))); });

@@ -11,7 +11,7 @@ const REPO = 'omershachar/hold-that';
 // public_repo is the smallest OAuth scope that can open an issue or a discussion on a public repository: with no scope a token only reads.
 // It is also every public repository the player has, which is why the token never leaves main.cjs
 const SCOPE = 'public_repo';
-// where each kind of report goes (TELL.kinds in src/net/report.js). A category is found by its name when posting, so the owner only has to keep the name.
+// where each kind of report goes (TELL.kinds in beside/services/tellus/report.js). A category is found by its name when posting, so the owner only has to keep the name.
 // slug: the category's part of GitHub's new-discussion address, for the page a non-contributor gets. Ideas is a category GitHub makes itself; the slug
 // of one made by hand is not known for sure from its name, so that page opens on GitHub's own choice of category instead
 const PLACE = { bug: { issue: true, label: 'bug' }, idea: { category: 'Ideas', slug: 'ideas' }, other: { category: 'Balance & tactics' } };

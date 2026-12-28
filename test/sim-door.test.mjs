@@ -14,7 +14,7 @@ const files = (dir, out = []) => {
   for (const f of readdirSync(dir)) {
     if (f === 'node_modules' || f === 'sim') continue;
     const p = join(dir, f), s = statSync(p);
-    if (s.isDirectory()) files(p, out); else if (/\.(m?js|cjs)$/.test(f)) out.push(p);
+    if (s.isDirectory()) files(p, out); else if (/(?<!\.test)\.(m?js|cjs)$/.test(f)) out.push(p);
   }
   return out;
 };

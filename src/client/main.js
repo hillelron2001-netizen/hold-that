@@ -36,15 +36,11 @@ import { springTo, springVec, spring, bankOf, BANK, swayOf, SWAY, bob, kick, str
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './swingdir.js';
 import { makeKeyLook } from './keylook.js'; import { keyGuard, helpReach, arrowOf } from './nomouse.js';
 import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, mirrorKey, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, keepKeys, followKeys, mapOf, plainMap, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, setKeys, takers, held, keyName, kbd, padName, input, touchName } from './keys.js';
-import { updateNote, updateState, reloadOk } from './updatenote.js';
-import { V as VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE } from './voiceorders.js'; import { things, understand, sentences, woken } from './watchvoice.js';
-import { ORDER_KINDS, settleWords, plain as plainWords, matchTyped } from './voicewords.js';
+import { BESIDE, updateNote, updateState, reloadOk, NEWS, drawGet, getButton, initBoard, boardHere, NOTE_LINK, initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportNow, sendReport, tellKeeps, hasNotes, openNotes, TELL, startJourney, startExtras, extrasFrame, extrasStep, XAPPS } from './beside.js';
+import { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE, things, understand, sentences, woken, ORDER_KINDS, settleWords, plainWords, matchTyped } from './beside.js';
 import { WORDS, say, form, keyCard, keyLabel, gravHint, gravImpact, gravSay, gravityOn, sayIn, tookDown, gravSurfaceKey } from './words.js';
-import { NEWS } from './news.js';
-import { drawGet, getButton } from './getpanel.js';
 import { creditLists } from './credits.js';
 import { lookFor, isLook, contextAct, GESTURE, fingerKind, isDouble, swipeDir, makeTeach, teachTick, learned, thumbSizes, floatStick, makeLookFinger, lookTake, lookMove, lookLift, AIM_FROM } from './touchlook.js';
-import { initBoard, boardHere, NOTE_LINK } from './board.js';
 import { ropesOf } from './hullplan.js';
 import { mountable, gunOf, gunState, gunMark, weaponStrip } from './mgview.js';
 import { makeGate } from './soundgate.js';
@@ -72,12 +68,9 @@ import { shotCam, subjectOf, middle } from './shots.js';
 import { makeGhost, leave as ghostLeave, reel as ghostReel, TIMES, MIND } from './ghost.js';
 import { crateAt, hasCrates, looseNear, canPick, LOOSE, kitOf, magNear, canReclaim, gunInReach } from '../sim/index.js';
 import { flagSwing, renderLoose, addTake, magLeft, vmTakeAt, render as drawFrame, gunPlace, canvas as glCanvas, startGuns, VM_LENS, FP_OFF, FP_EYE } from './render.js'; import { FEED, sameLine } from './feedline.js';
-import { initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportNow, sendReport, tellKeeps, hasNotes, openNotes } from './tellpanel.js';
-import { startExtras, extrasFrame, extrasStep, XAPPS } from './extras.js'; import { makeWrist } from './wrist.js'; import { makeApps } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
+import { makeWrist } from './wrist.js'; import { makeApps } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
-import { TELL } from '../net/report.js';
-import { startJourney } from './journeywire.js';
 import { chaseEvent, chaseFrame, chaseRate, caughtAs } from './chaseplay.js';
 import { shiftPress, ringStep, makeMineKey, watchKeyIn, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
@@ -861,7 +854,7 @@ $('dictate').addEventListener('input', () => { clearTimeout(DICT.quiet); clearTi
 $('dictate').addEventListener('keydown', e => { if (e.code === KEY.talk && e.repeat) { e.preventDefault(); return; } if (e.key === 'Enter') { e.preventDefault(); dictateSend(); } else if (e.key === 'Escape') { e.preventDefault(); dictateClose(); } });
 $('dictate').addEventListener('blur', () => setTimeout(() => { if (DICT.open && document.activeElement !== $('dictate')) dictateClose(); }, 0));
 // the talk key with voice orders off turns them on (the built-in listener unless the player chose their own), rather than doing nothing
-function voiceByKey() { SET.voice = 1; saveSettings(); renderKeymap(); if (voiceBy() === 'vosk') { TALK.asked = true; voiceOn(orderWords()); } voiceSays(VOICE); if (voiceBy() === 'own') talkDown(); }
+function voiceByKey() { if (!BESIDE) return; SET.voice = 1; saveSettings(); renderKeymap(); if (voiceBy() === 'vosk') { TALK.asked = true; voiceOn(orderWords()); } voiceSays(VOICE); if (voiceBy() === 'own') talkDown(); }
 function talkDown() { ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
 function talkUp() { if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
 // the badge in the middle of the screen: Listening with the microphone's level while the key is held, then what was heard and the order it gave, so a player talking sees he was heard
@@ -1238,7 +1231,7 @@ function hearFree() { FREE.on = worn() && !!SET.voiceFree && !!SET.voice && voic
 // it cannot hear: the one press that lets it, which fetches the words once and asks for the microphone, so a battle of your own stands still meanwhile
 function talkWhy(why) {
   const W = WORDS.watch; if (why === 'wait') return { title: voiceText(VOICE), items: [{ id: 'ok', label: W.apps.back }], pick: () => { } };
-  return { title: W.talkOff, items: [{ id: 'on', label: W.turnOn }, { id: 'no', label: W.apps.back, tone: 'dim' }], ms: 15000, pick: id => { if (id === 'on') talkTurnOn(); } };
+  return { title: W.talkOff, items: [...(BESIDE ? [{ id: 'on', label: W.turnOn }] : []), { id: 'no', label: W.apps.back, tone: 'dim' }], ms: 15000, pick: id => { if (id === 'on') talkTurnOn(); } };
 }
 async function talkTurnOn() {
   if (state.mode === 'play') togglePause(true); SET.voice = 1; SET.voiceBy = 'vosk'; TALK.asked = true; saveSettings(); renderKeymap(); voiceSays(VOICE);
@@ -1343,18 +1336,18 @@ const watchApps = (() => {
         { id: 'plain', label: W.plain, stay: true, run: () => { WARD = cleanWardrobe(null); put(); } }]; }, // (the game's own colours)
     // the other screens: over a battle only those that give it back
     go: () => { const T = WORDS.title, at = menuBase(), to = (id, label, fn) => ({ id: 'to-' + id, label, run: () => { if (state.mode === 'play') togglePause(true); else leaveMenu(at); fn(at === 'play' ? 'pause' : at); } });
-      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), ...(import.meta.env.VITE_TRY ? [to('lab', T.lab, () => $('labBtn').click())] : []), to('news', WORDS.news.open, () => openNews())] : [])]; },
+      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), ...(import.meta.env.VITE_TRY ? [to('lab', T.lab, () => $('labBtn').click())] : []), ...(BESIDE ? [to('news', WORDS.news.open, () => openNews())] : [])] : [])]; },
     // what stands on the glass: all of it at once, or one at a time
     screen: () => { const some = PANELS.some(id => !HUDED.isOff(id)); return [{ id: 'all', label: W.all, mark: onOff(some), stay: true, every: true, on: some, turn: v => HUDED.show(PANELS, v), run: () => HUDED.show(PANELS, !some) }, ...PANELS.map(id => ({ id, label: WORDS.set.hud.panels[id], mark: onOff(!HUDED.isOff(id)), stay: true, place: panelPlace(id), on: !HUDED.isOff(id), turn: v => HUDED.show([id], v), run: () => HUDED.show([id], HUDED.isOff(id)) })), flip('sPreview', 'preview', WORDS.set.rings)]; },
     look: () => [flip('sComic', 'comic', WORDS.set.comic), flip('sMotion', 'motion', WORDS.set.motion), flip('sHints', 'hints', WORDS.set.hints), flip('sMapTurn', 'mapTurn', WORDS.set.map + ' ' + WORDS.set.mapTurns.toLowerCase()), steps('mapRange', W.reach, RANGES.length, Math.max(0, RANGES.indexOf(SET.mapRange)), W.reaches[RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid'], i => { SET.mapRange = RANGES[i]; saveSettings(); }),
       { id: 'quality', label: WORDS.set.quality, mark: SET.quality < 0 ? 'Auto' : QUALITY[SET.quality].name, level: (SET.quality + 1) / 3, stay: true, nudge: d => press('sQuality', Math.max(-1, Math.min(2, SET.quality + d))), run: () => press('sQuality', SET.quality >= 2 ? -1 : SET.quality + 1) }, slide('sFov', 'fov', W.view, [60, 70, 80, 90, 100, 110]), KL.on ? { ...slide('sTurn', 'turnSpeed', WORDS.set.noMouse.turn, [60, 100, 140, 180, 220, 260, 300]), id: 'sens' } : slide('sSens', 'sens', W.aim, [0.4, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5])],
-    sound: () => [{ id: 'free', label: W.free, mark: onOff(SET.voiceFree), on: !!SET.voiceFree, stay: !!SET.voiceFree || VOICE.state === 'ready', turn: v => { SET.voiceFree = v ? 1 : 0; saveSettings(); if (v && VOICE.state !== 'ready') talkTurnOn(); }, run() { this.turn(!SET.voiceFree); } }, flip('sMusicOn', 'musicOn', W.music), slide('sMusic', 'music', W.volume, [0, 20, 40, 60, 80, 100]), slide('sSfx', 'sfx', W.sfx, [0, 20, 40, 60, 80, 100])],
+    sound: () => [...(!BESIDE ? [] : [{ id: 'free', label: W.free, mark: onOff(SET.voiceFree), on: !!SET.voiceFree, stay: !!SET.voiceFree || VOICE.state === 'ready', turn: v => { SET.voiceFree = v ? 1 : 0; saveSettings(); if (v && VOICE.state !== 'ready') talkTurnOn(); }, run() { this.turn(!SET.voiceFree); } }]), flip('sMusicOn', 'musicOn', W.music), slide('sMusic', 'music', W.volume, [0, 20, 40, 60, 80, 100]), slide('sSfx', 'sfx', W.sfx, [0, 20, 40, 60, 80, 100])],
     tell: () => [{ id: 'note', label: W.tell, run: () => tellNow() }],
     // the experiments (experiments.js): one switch each, the one place they are turned
     exp: () => EXPERIMENTS.map(({ id }) => { const is = on(id); return { id: 'exp-' + id, label: WORDS.exp.names[id], mark: onOff(is), on: is, stay: true, turn: v => expTurn(id, v), run: () => expTurn(id, !is) }; }),
   };
   // (a menu opened by the press itself is returned to it; any later one is put up here)
-  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: MW && MW.up ? 60000 : PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || id === 'kit' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : true });
+  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: MW && MW.up ? 60000 : PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || id === 'kit' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : id === 'tell' ? BESIDE : true });
 })();
 // over the title and the menus it is the same phone (phone.js), for everybody: the watch's key brings it, and puts it away. Not over the form, nor where a key is being chosen, nor in a room online with a fight going on under it
 const menuPhone = () => MENUS.includes(state.mode) && !state.watching;
@@ -2923,7 +2916,7 @@ $('pauseHear').addEventListener('click', () => { Audio.click(); askToHear().then
 $('pauseReplay').addEventListener('click', () => { Audio.click(); resumeGame(false); lkQuick(); });
 $('pauseTell').addEventListener('click', () => { Audio.click(); tellUs(); });
 $('helpClose').addEventListener('click', () => { Audio.click(); closeHelp(); });
-$('newsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openNews(); });
+$('newsBtn').disabled = !BESIDE; $('newsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openNews(); });
 $('flyBtn').addEventListener('click', () => { Audio.init(); flyIn(); }); // the ghost's key as a button: into the battle behind the title (a phone has no key)
 $('creditsBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openCredits(); }); $('creditsClose').addEventListener('click', () => { Audio.click(); closeCredits(); });
 // Extras opens under its row the way Training does; one group open at a time, so the column stays on the screen
@@ -3165,7 +3158,7 @@ function renderVoice() {
   box.innerHTML = `<h3>${esc(S.words)}</h3>` + ORDER_KINDS.map(k => `<div class="srow"><label for="vw-${k}">${esc(S.orders[k])}</label><input type="text" id="vw-${k}" data-order="${k}" maxlength="40" spellcheck="false" autocomplete="off" value="${esc(w[k])}"></div>`).join('');
   voiceSays(VOICE);
 }
-$('sVoice').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Audio.click(); const on = +b.dataset.v;
+$('sVoice').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !BESIDE) return; Audio.click(); const on = +b.dataset.v;
   // On again over a failure (no microphone, no model, no network) tries again; the setting itself stays on through one, and the next visit tries too
   if (on === (SET.voice ? 1 : 0) && !(on && ['nomic', 'missing', 'failed'].includes(VOICE.state))) return; SET.voice = on; saveSettings(); renderKeymap();
   if (on && voiceBy() === 'vosk') voiceOn(orderWords()); else { voiceOff(); dictateClose(); } voiceSays(VOICE); });
@@ -3226,7 +3219,7 @@ const SHARE = makeSharePage({ box: $('shareBox'), mine: () => shareNow(baseSetti
   heard: s => { if (takeEveryone(s)) { followKeys(); settingsTaken(); } }, goTo: id => { if (LT.on) { liveOff(true); LT.dock = false; } boardFrom = 'settings'; saveSettings(); state.mode = 'board'; showOnly('board'); board.goTo(id); } });
 // everyone's default as the host has it now: put on at once at the title, and after a battle or a menu that is open, the next time the page is
 function everyonesNow() { askEveryone().then(o => { if (!o) return; if (state.mode !== 'title') store.set('everyone', o.setup); else if (takeEveryone(o.setup)) { followKeys(); settingsTaken(); } }); } // (asked where there is a Board: the default is kept beside it)
-// the status page's link (server/status.html): Settings at Extras, where the host sees everyone's default. Once the title is up, and once: the address is put back, so a reload is the title
+// the status page's link (beside/services/status/status.html): Settings at Extras, where the host sees everyone's default. Once the title is up, and once: the address is put back, so a reload is the title
 if (location.hash === '#settings') { let n = 0; const t = setInterval(() => { if (state.mode === 'title' && bootDrawn) { clearInterval(t); history.replaceState(null, '', location.pathname + location.search); openSettings('title', 'extra'); } else if (++n > 200) clearInterval(t); }, 150); }
 /* a teaser in the menu (teaser.js): the hat opens its film at once, with sound and full screen; closed, the hat goes until Settings brings it back.
    The game's own sound is held down under the film and given back after */
@@ -3409,7 +3402,7 @@ const shownAct = id => keyActs().some(([, l]) => l.some(([i]) => i === id));
 const bindCombo = (k, code) => takeTouch(withGroups(SET.touchKeys, G => bindTo(G, k, 'key', code ? keysOfChord(code) : null)));
 let kpBack = null; const kpKeep = () => { const back = keepKeys(), t = SET.touchKeys && JSON.parse(JSON.stringify(SET.touchKeys)); kpBack = () => { back(); takeTouch(t); }; };
 const KP = makeKeyPanel({ host: $('settings'), words: () => WORDS.set.panel, icon: id => actIcon(id), combIcon: i => iconSvg(i || 'star'), name: c => capName(c, keyName), label: id => keyLabel(id) || id, keyOf: keyOfX, fixed: c => FIXED_KEYS.includes(c) || !!FIXED_SAYS[c] && !!FIXED_SAYS[c](),
-  groups: () => actionsFor(true, KL.on).map(([t, l]) => [t, l.map(([id]) => id)]), on: c => ({ ids: actionsOn(c).filter(shownAct), combo: comboAlone(c) }), combos: allCombos, click: () => Audio.click(), hearing: () => !!COMBOS.listening, changed: () => renderKeymap(),
+  groups: () => actionsFor(BESIDE, KL.on).map(([t, l]) => [t, l.map(([id]) => id)]), on: c => ({ ids: actionsOn(c).filter(shownAct), combo: comboAlone(c) }), combos: allCombos, click: () => Audio.click(), hearing: () => !!COMBOS.listening, changed: () => renderKeymap(),
   ask(x, code) { const w = inTheWay(x, code), others = [...w.leave.map(id => ({ id })), ...w.stay.map(id => ({ id })), ...(w.combo ? [w.combo] : [])]; if (!others.length) return null; const from = x.k === -1 ? null : keyOfX(x), go = w.leave.length || w.combo ? [...w.leave.map(id => ({ id })), ...(w.combo ? [w.combo] : [])] : others;
     return { what: kpNames(go), both: !w.leave.length && !w.combo, swap: from && from !== code && !(w.combo && modOf(from)) && go.every(i => !i.id || fitsOn(i.id, from, x.id ?? x.k)) ? from : '' }; },
   put(x, code, how) { kpKeep(); const w = inTheWay(x, code), from = keyOfX(x), only = how !== 'both' && !w.leave.length && !w.combo, out = only ? w.stay : w.leave, map = {}, said = []; if (x.id === 'talk' && !SET.voice) voiceTurn(true);
@@ -3421,7 +3414,7 @@ const KP = makeKeyPanel({ host: $('settings'), words: () => WORDS.set.panel, ico
   fresh(code) { const k = freeSlot(allCombos()); if (k < 0) return null; kpKeep(); takeTouch(withGroups(SET.touchKeys, G => { G.push({ k, n: WORDS.set.combos.fresh({ n: k + 1 }), i: GROUP_ICONS[k % GROUP_ICONS.length], all: 1, c: [], key: keysOfChord(code) }); })); return k; },
   // the combo's own page, in the panel while it is open there. One left with nothing in it goes
   combo(k, box) { const page = $('combos'); if (box) { box.append(page); page.classList.remove('devoff'); COMBOS.open(k); } else { COMBOS.stop(); document.querySelector('#settings .set-pane[data-tab=keys]').append(page); const g = allCombos().find(q => q.k === k); if (g && !g.c.length) takeTouch(withGroups(SET.touchKeys, G => { G.splice(G.findIndex(q => q.k === k), 1); })); showRows(); } },
-  voice: { on: () => !!SET.voice, turn: v => voiceTurn(v), words: id => ORDER_ACTIONS.includes(id) ? orderWords()[id] : null, say: (id, t) => { const saved = store.get('voiceWords', {}); saved[id] = plainWords(t); store.set('voiceWords', saved); voiceWords(orderWords()); renderVoice(); } } });
+  voice: { on: () => !!SET.voice, turn: v => voiceTurn(v), words: id => BESIDE && ORDER_ACTIONS.includes(id) ? orderWords()[id] : null, say: (id, t) => { const saved = store.get('voiceWords', {}); saved[id] = plainWords(t); store.set('voiceWords', saved); voiceWords(orderWords()); renderVoice(); } } });
 const voiceTurn = v => { const b = $('sVoice').querySelector(`[data-v="${v ? 1 : 0}"]`); if (b) b.click(); };
 function renderOrderKeys() { const up = OL.until > 0, on = ORDER_KEYS(); $('orders').classList.toggle('pick', up);
   [...$('orders').querySelectorAll('button[data-order]')].forEach(b => { const id = b.dataset.order, i = ORDER_ACTIONS.indexOf(id); b.classList.toggle('at', up && OL.at === i); b.querySelector('kbd').textContent = input.pad ? padName(id).replace('D-pad ', '') : up ? keyName(on[i]) : KEY[id] ? keyName(KEY[id]) : ''; });

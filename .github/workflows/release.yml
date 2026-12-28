@@ -74,9 +74,9 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/download-artifact@v8
         with: { path: dist, pattern: "installers-*", merge-multiple: true } # the installers and the update feed's files (latest*.yml, blockmaps), not the image job's build record
-      # "What's new" is this version's entry of src/client/news.js, put above GitHub's generated list. A version with no
+      # "What's new" is this version's entry of beside/services/news/news.js, put above GitHub's generated list. A version with no
       # entry still gets its release, with the generated list alone
-      - name: Release notes from src/client/news.js
+      - name: Release notes from beside/services/news/news.js
         id: notes
         run: |
           if node tools/release-notes.mjs "${GITHUB_REF_NAME#v}" > notes.md; then echo "file=--notes-file notes.md" >> "$GITHUB_OUTPUT"; else echo "No entry for $GITHUB_REF_NAME: generated notes only"; fi

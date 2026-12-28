@@ -29,8 +29,12 @@ const RULES = [
   [/^src\/sim\/(line|gravity|physics)\.js$/, ['smoke', 'line', 'grab', 'view']],
   [/^src\/sim\//, ['smoke', 'desktop', 'flow', 'line']],
   [/^src\/net\/share\.js$|^server\/setup\.mjs$|^src\/client\/(share\w*|everyone)\.js$/, ['share', 'smoke']],
-  [/^(src\/net|server)\/board\.m?js$|^src\/client\/board\w*\.js$/, ['board-editor', 'board-view', 'smoke']],
-  [/^src\/client\/(voice\w*|wrist\w*|tellpanel)\.js$/, ['voice', 'watch', 'smoke']],
+  [/^beside\/.*\.test\.mjs$/, []],
+  [/^beside\/services\/board\//, ['board-editor', 'board-view', 'share', 'smoke']],
+  [/^beside\/services\/(voice|tellus)\/|^src\/client\/(voice|wrist\w*)\.js$|^src\/net\/voicenote\.js$/, ['voice', 'watch', 'smoke']],
+  [/^beside\/services\/news\//, ['dock', 'flow', 'desktop', 'smoke']],
+  [/^beside\/services\/(client\.js|server\.mjs)$|^src\/client\/beside\.js$|^server\/beside\.mjs$/, ['voice', 'board-editor', 'board-view', 'share', 'watch', 'flow', 'desktop', 'smoke']],
+  [/^beside\/services\//, ['smoke', 'watch']],
   [/^(src\/net\/|server\/)/, ['smoke', 'watch', 'line']],
   [/^src\/client\/net\.js$/, ['watch', 'line', 'smoke']],
   [/^src\/client\/(render|sphere|bladelist|motion|autoquality|aimmark|strikecue)\.js$/, ['render', 'view', 'smoke']],
@@ -39,7 +43,7 @@ const RULES = [
   [/^src\/client\/(key(panel|chord|draw)|livetry|hudlayout|combopage)\.js$/, ['dock', 'pad', 'flow']],
   [/^src\/client\/(keys|input|touch|pad)\w*\.js$/, ['dock', 'pad', 'touch', 'desktop', 'share']],
   [/^src\/client\/(main|page|reelshow|lastfreeze|ghostplay|watching)\.js$/, ['dock', 'flow', 'desktop', 'smoke', 'touch', 'pad']], // (the phone's and the controller's input is in it too)
-  [/^src\/client\/(words|juice|news|getgame|getpanel|installers|score|firstflight|logo)\.js$|^src\/client\/style\.css$/, ['dock', 'flow', 'desktop', 'smoke']],
+  [/^src\/client\/(words|juice|score|firstflight|logo)\.js$|^src\/client\/style\.css$/, ['dock', 'flow', 'desktop', 'smoke']],
   [/^src\/client\/settings\.js$/, ['flow', 'desktop', 'smoke', 'share']],
   [/^src\/client\/audio\.js$/, ['smoke']],
 ];

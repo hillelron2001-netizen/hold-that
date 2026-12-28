@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Board's note editor (src/client/board.js): no Keep button, a press outside closes it and keeps what was changed, Escape the same, a drag from inside to outside does not close it,
+// The Board's note editor (beside/services/board/board.js): no Keep button, a press outside closes it and keeps what was changed, Escape the same, a drag from inside to outside does not close it,
 // the drawn cross puts the note away and the undo arrow brings it back.
 //   node tools/e2e-board-editor.cjs <url>     a server of your own with BOARD_DIR set (the Board button shows only then); never the live game
 const { chromium } = require('playwright'), { ARGS, flownPlayers, wait } = require('./e2e-lib.cjs');

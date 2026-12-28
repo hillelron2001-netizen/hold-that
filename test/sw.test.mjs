@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { VOICE_CACHE } from '../src/client/voicemodel.js';
 
 const line = fs.readFileSync(new URL('../src/client/sw.js', import.meta.url), 'utf8').match(/^const stale = (k => .+);$/m);
 const stale = new Function('CACHE', `return ${line[1]}`)('hold-that-new');
@@ -12,5 +11,5 @@ test('a new build drops the caches of the builds before it, under both names, an
 });
 
 test('the speech model Voice orders keeps outlives every release', () => {
-  assert.ok(!stale(VOICE_CACHE), `${VOICE_CACHE} would be dropped by the next release`);
+  assert.ok(!stale('holdthat-voice'), 'the model would be dropped by the next release'); // (VOICE_CACHE of beside/services/voice/voicemodel.js, whose own test holds it to this name)
 });

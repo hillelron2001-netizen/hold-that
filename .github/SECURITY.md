@@ -11,8 +11,8 @@ Only the latest release is looked after. The parts that face other people:
 | Part | Where | What would matter |
 |---|---|---|
 | The room server | `server/` | Reaching another room's world, crashing or starving the server from one connection, getting past the rate limits or `ALLOWED_ORIGINS` |
-| Players' reports (Tell us) | `POST /api/report`, `server/inbox.mjs`, `src/net/report.js` | Writing outside the inbox, reading another player's report, getting past the size and rate limits |
-| The host's status page | `/status`, `server/status.mjs` | Reading it without `STATUS_TOKEN` |
+| Players' reports (Tell us) | `POST /api/report`, `beside/services/tellus/inbox.mjs`, `beside/services/tellus/report.js` | Writing outside the inbox, reading another player's report, getting past the size and rate limits |
+| The host's status page | `/status`, `beside/services/status/status.mjs` | Reading it without `STATUS_TOKEN` |
 | The desktop app | `desktop/` | Running code outside the page's Content-Security-Policy, the `app://` scheme serving a file outside the app, the updater taking an installer the feed did not name |
 | The MCP server | `beside/agents/` | An agent reaching anything but its own seat |
 
