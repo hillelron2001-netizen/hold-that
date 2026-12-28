@@ -1959,7 +1959,7 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseMate.held{color:#ff5a45;animation:chasemate .7s ease-in-out infinite alternate}
 @keyframes chasemate{to{opacity:.45}}
 #chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
-body.duokeys #hint{display:none!important} /* (his keys are a controller to the game, and the line would name its buttons) */
+body.duokeys #hint{display:none!important} /* (their keys are a controller to the game, and the line would name its buttons) */
 #chaseRing.good{color:#9fe8c0}#chaseRing.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0)}
 #chaseRing.low{top:80%}
 #chaseRing.low i{width:74px;height:74px;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px);margin-bottom:6px}

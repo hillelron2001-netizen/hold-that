@@ -1,7 +1,7 @@
 // One half of a game for two on one machine (duo.js, duo.html): this page is in a frame, its address ends in #seat0 or #seat1, and the page round it holds both. Alone, DUO is null and there is none of this.
 // Both halves step the same battle: the page round them asks each for its command and gives both commands to both, a tick at a time, so nothing crosses a network and nobody waits for anybody.
-// Imported first of all by main.js: the keyboard is one for both, and the second player's keys must be taken out before the game hears them
+// Imported first of all by main.js: the keyboard is one for both, and the keys of a player with no mouse must be taken out before the game hears them
 const asked = () => { try { const m = /^#seat([01])$/.exec(location.hash), hub = window.parent !== window && window.parent.__duo; return m && hub ? { seat: +m[1], hub } : null; } catch { return null; } };
 const A = asked();
-export const DUO = A && { seat: A.seat, pads: () => A.hub.pads(A.seat), join: api => A.hub.join(A.seat, api), again: () => A.hub.again(), leave: () => A.hub.leave() };
+export const DUO = A && { seat: A.seat, pads: () => A.hub.pads(A.seat), hands: () => A.hub.hands(A.seat), join: api => A.hub.join(A.seat, api), again: () => A.hub.again(), leave: () => A.hub.leave() };
 if (A) for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => { if (A.hub.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);

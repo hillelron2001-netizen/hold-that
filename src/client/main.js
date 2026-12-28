@@ -1,6 +1,6 @@
 // Client: screens and battle flow, input -> per-tick commands, sim events -> sound/particles/HUD, camera.
 // The rules live in ../sim; this file only reads the world and sends commands to it.
-import { DUO } from './duoseat.js'; // (first: it takes the second player's keys before anything here hears them)
+import { DUO } from './duoseat.js'; // (first: it takes the keys of a player with no mouse before anything here hears them)
 import { cleanWardrobe, suitFor, SWATCH } from './wardrobe.js';
 import { SHIELD, shielding } from './rig.js';
 import * as THREE from 'three';
@@ -1778,7 +1778,7 @@ const padPrev = []; let padRest = null, padLine = null, padBlade = 0, padGrabSpe
 // a trigger is read by its travel: a browser may call one pressed at a hair of a touch
 const padDown = (gp, i) => { const b = gp.buttons[i]; return !!b && (i === 6 || i === 7 ? b.value > 0.3 : b.pressed || b.value > 0.5); };
 function setPadMode(on) {
-  if (DUO && DUO.seat) on = true; // (the mouse is the first player's)
+  if (DUO && DUO.hands() !== 'mouse') on = true; // (one of two on one machine who has no mouse: the other's hand on it changes nothing here)
   if (input.pad === on) return; input.pad = on; document.body.classList.toggle('padmode', on);
   renderOrderKeys(); settingWords(); if (!isTouch) document.querySelector('#introcard .skip').textContent = say(WORDS.intro.skip);
   if (state.mode === 'help' || cardUp()) renderHelp();
@@ -1790,7 +1790,7 @@ function setPadMode(on) {
 const KEY_LOOKS = { lookL: 'left', lookR: 'right', lookU: 'up', lookD: 'down', lookSlow: 'slow' }, KEY_BUTTON = { fire: 0, kick: 1, blade: 2 }, ROPE_SIDE = { lineL: -1, lineR: 1 };
 // on when a ready keyboard was asked for and the key map still has keys to look with (never on a phone). The pointer is then never locked: P.dragLook says so to everything that waits for a click, and a mouse still turns the view by a drag and clicks as ever
 function noMouseOn() {
-  const was = KL.on; KL.on = !isTouch && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
+  const was = KL.on; KL.on = !isTouch && !DUO && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
   input.noMouse = KL.on; settingWords(); if (KL.on === was) return;
   P.dragLook = KL.on; canvas.style.cursor = ''; if (KL.on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
   $('lockhint').textContent = 'Click to play'; $('lockhint').hidden = KL.on || state.mode !== 'play' || isTouch || input.pad || state.watching || !!document.pointerLockElement;
@@ -1819,16 +1819,16 @@ function keyFrame(dt) {
   if (KL.K.moving) { const K = KL.K, o = K.step(now, SET.turnSpeed, scopeLook(P.scopeK, P.aimK)); if (o.yaw || o.pitch) look(o.yaw / LOOK_RAD, -o.pitch / LOOK_RAD, 1, keyGuard(SET.turnSpeed, LOOK_RAD), [K.hand.yaw / LOOK_RAD, -K.hand.pitch / LOOK_RAD]); }
 }
 noMouseOn();
-let padSticks = false, padFireWait = false, padBinding = null; // both sticks pressed just now, whatever the player made of them; and the act a new button is awaited for in Settings
+let padKeys = false, padSticks = false, padFireWait = false, padBinding = null; // both sticks pressed just now, whatever the player made of them; and the act a new button is awaited for in Settings
 const padCombo = new Map(); // a button down for a combo, by its place: which combo, or null for one that only has to be let go
 function pollGamepad(dt) {
   const gps = DUO ? DUO.pads() : navigator.getGamepads ? [...(navigator.getGamepads() || [])].filter(g => g && g.connected) : [];
-  const gp = gps.find(g => g.mapping === 'standard') || gps[0]; const had = pad.connected; pad.connected = !!gp;
+  const gp = gps.find(g => g.mapping === 'standard') || gps[0]; const had = pad.connected; pad.connected = !!gp; padKeys = !!DUO && !!gp && gp.id === 'keys';
   if (!gp) {
     if (padCombo.size) { padCombo.clear(); CB.stop(); }
     pad.lx = pad.ly = pad.rx = pad.ry = 0; pad.fire = false; padGrab = false; padReload = false; /* (B was reload: a pad gone with it held must not change magazines for ever) */ padRest = null; padPrev.length = 0; if (padLine && padLine.side) { lineUp(padLine.side); if (padLine.both) lineUp(-padLine.side); } padLine = null;
-    // unplugged with your hands on it: nothing stays held, and the battle waits for you
-    if (had && input.pad) { P.charge = null; P.bladeHold = null; if (state.mode === 'play' && !state.watching) togglePause(true); setPadMode(false); }
+    // unplugged with your hands on it: nothing stays held, and the battle waits for you (two on one machine: duo.js stops them both)
+    if (had && input.pad) { P.charge = null; P.bladeHold = null; if (state.mode === 'play' && !state.watching && !DUO) togglePause(true); setPadMode(false); }
     return;
   }
   // a device with no standard layout (some are not pads at all) may rest an axis at full tilt: such an axis is never read
@@ -1889,7 +1889,7 @@ function padPlay(b, hit, rel, dt) {
   // LB stays down through a throw or a kick: it asks for nothing more until it is pressed again, or what you just threw is back in your hands
   if (P.pendingPush) padGrabSpent = true; if (!b(4)) padGrabSpent = false; padGrab = b(4) && !padGrabSpent;
   if (hit(2)) toggleTuck(); if (rel(2)) tuckUp(); if (hit(3)) { if (guardHeld()) bladeThrow(); else if (nadeCarried()) throwNade(); } if (hit(1) && state.training && !state.practice) tutorialSkip(); else if (hit(1)) useAction(); // with the real swing on and the guard held, B is the blade's style; in the training it skips; anywhere else it is the action
-  if (hit(10)) padSwap = 0; else if (padSwap != null && b(10)) { padSwap += Math.min(dt, 0.05); if (padSwap >= L3_HOLD) { padSwap = null; stowHands(); } } if (rel(10) && padSwap != null) { padSwap = null; drawLast(); }
+  if (hit(10)) padSwap = 0; else if (padSwap != null && b(10)) { padSwap += Math.min(dt, 0.05); if (padSwap >= L3_HOLD) { padSwap = null; (padKeys ? drawLast : stowHands)(); } } if (rel(10) && padSwap != null) { padSwap = null; (padKeys ? stowHands : drawLast)(); } // (keys that come as a controller, duokeys.js: the tap is the hands, as X is on the ordinary keys)
   for (const [i, kind] of [[12, 'follow'], [13, 'hold'], [14, 'spread'], [15, 'gate']]) if (hit(i)) orderFromPlayer(kind);
   if (hit(12)) padLock = 0; else if (padLock != null && b(12)) { padLock += Math.min(dt, 0.05); if (padLock >= LOCK_HOLD) { padLock = null; orderFromPlayer('lock'); } } else padLock = null;
   if (hit(11) && !(padLine && padLine.side)) kickDown(); if (rel(11)) P.kickAt = null; // R3 is the kick, a tap or a hold; with a rope out on RB it is the other hand's rope
@@ -3561,8 +3561,8 @@ if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump
   const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
 if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
-  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, forward: () => KEY.forward, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
-    start() { DUO.on = true; Audio.init(); enterScene(SCENE.pair, true, true); SBX.rec = null; myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); if (DUO.seat) setPadMode(true); else { waitFor(); lockMouse(); } } };
+  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, keys: () => ({ ...KEY }), place: padButton, says: v => document.body.classList.toggle('duokeys', v),
+    start() { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ enterScene(SCENE.pair, true, true); SBX.rec = null; myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two
 if (import.meta.env.VITE_TRY && !LAB_ASKS && !DUO) import('../../beside/testroom/tryroom.js').then(m => { TRY = m; FR = m.makeFrameLog(); m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }); });
