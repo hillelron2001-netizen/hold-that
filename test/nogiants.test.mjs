@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, drainEvents, stateHash } from '../src/sim/index.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 
 const run = (w, sec) => { const seen = new Set(); for (let i = 0; i < 60 * sec; i++) { step(w); for (const e of drainEvents(w)) seen.add(e.type); } return seen; };
 

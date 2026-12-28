@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The page on itch.io, kept in itch/: page.json (every field of its Edit form), page.html (its text) and media/. itch has no documented way to change a page's text or pictures from a program, so this says what to
+// The page on itch.io, kept in beside/shops/itch/: page.json (every field of its Edit form), page.html (its text) and media/. itch has no documented way to change a page's text or pictures from a program, so this says what to
 // change by hand: `node tools/itch-page.mjs` checks the folder against itch's rules and lists what differs from what was last put on the page; `--applied` writes down that the page now has all of it.
 // `mise run itch-page` runs it. No network but butler's, and butler only reads here.
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -40,9 +40,9 @@ export function marks(dir) {
 export const changed = (now, was) => Object.keys(now).filter(k => now[k] !== was[k]);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'itch'), at = path.join(dir, 'applied.json'), p = JSON.parse(fs.readFileSync(path.join(dir, 'page.json'), 'utf8')), version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), dir = path.join(root, 'beside/shops/itch'), at = path.join(dir, 'applied.json'), p = JSON.parse(fs.readFileSync(path.join(dir, 'page.json'), 'utf8')), version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   const bad = check(dir); for (const b of bad) console.log('FAIL  ' + b); if (bad.length) process.exit(1); console.log("ok    the page is inside itch's rules");
-  if (process.argv.includes('--applied')) { fs.writeFileSync(at, JSON.stringify(marks(dir), null, 2) + '\n'); console.log('ok    written down: the page has all of it. Commit itch/applied.json'); process.exit(0); }
+  if (process.argv.includes('--applied')) { fs.writeFileSync(at, JSON.stringify(marks(dir), null, 2) + '\n'); console.log('ok    written down: the page has all of it. Commit beside/shops/itch/applied.json'); process.exit(0); }
   const list = changed(marks(dir), JSON.parse(fs.readFileSync(at, 'utf8'))); console.log(list.length ? `todo  on ${p.edit} change: ${list.join(', ')}. Then: mise run itch-page --applied` : 'ok    the page has all of it');
   let rows = null; try { rows = execFileSync('butler', ['status', p.page], { encoding: 'utf8', timeout: 20000, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { }
   if (!rows) console.log('skip  the builds: butler is not here, or not signed in');

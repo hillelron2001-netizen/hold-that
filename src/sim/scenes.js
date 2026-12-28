@@ -112,7 +112,7 @@ export function playScene(scene, log = [], { tick, old, seed, each } = {}) {
   while (w.tick < end) { feed(w); step(w); if (each) each(w); }
   return w;
 }
-// what a scene and a log give the world just before each step: feed(w) before step(w). The page's replay (src/sandbox/replay.js) uses it too
+// what a scene and a log give the world just before each step: feed(w) before step(w). The page's replay (beside/testroom/replay.js) uses it too
 export function sceneFeeder(scene, log = []) {
   const at = byTick(sceneOf(scene), log);
   return w => { for (const e of at.get(w.tick) || []) { const p = w.pilots[e.p]; if (!p) continue; if (e.sbx) setCommand(w, e.p, { ...p.cmd, sbx: e.sbx }); else setCommand(w, e.p, e.c); } };

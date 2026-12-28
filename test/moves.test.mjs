@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, bind, stateHash, applyOps, GRAV, MOVES, movesOf } from '../src/sim/index.js';
 import { worldConfig, worldOptions } from '../src/net/config.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { ownConfig } from '../src/client/lastkill.js';
 
 // every tick's hash folded into one, so a difference that comes and goes shows too

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, STEP, MODES } from '../src/sim/index.js';
-import { AgentView, observe } from '../src/agent/agent.js';
+import { AgentView, observe } from '../beside/agents/agent.js';
 
 test('an agent in a duel reads the duel\'s own time limit on its clock, not the world\'s, as the page does', () => {
   const w = createWorld({ battle: 'duel', seats: [0], seed: 21 }), v = new AgentView(); v.faceRoom(0);

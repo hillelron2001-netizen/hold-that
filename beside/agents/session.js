@@ -1,9 +1,9 @@
 // A seat for an agent: either a battle of its own run in-process (time only moves when the agent acts,
 // so a slow thinker is not punished, but every action costs a human reaction time), or a seat in a
 // room on a multiplayer server, in real time, next to people.
-import { createWorld, setCommand, step, drainEvents, finishTraining, isArena, bind, overGate, GAME_MIND, STEP, GATE_Z } from '../sim/index.js';
-import { PROTOCOL, createMirror, applySnapshot, advanceMirror } from '../net/protocol.js';
-import { worldOptions } from '../net/config.js';
+import { createWorld, setCommand, step, drainEvents, finishTraining, isArena, bind, overGate, GAME_MIND, STEP, GATE_Z } from '../../src/sim/index.js';
+import { PROTOCOL, createMirror, applySnapshot, advanceMirror } from '../../src/net/protocol.js';
+import { worldOptions } from '../../src/net/config.js';
 import { AgentView, narrate } from './agent.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

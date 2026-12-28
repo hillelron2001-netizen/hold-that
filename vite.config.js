@@ -41,8 +41,8 @@ export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [serviceWorker()],
-  // (two pages: the game, and the Bot Lab, which watches bots fight and says why: src/lab/)
-  build: { target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 900, rollupOptions: { input: { main: 'index.html', duo: 'duo.html', lab: 'lab.html' } } },
+  // (two pages: the game, and duo.html, two players on one machine. A build for the test room, VITE_TRY=1, has the Bot Lab too, which watches bots fight and says why: beside/lab/)
+  build: { target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 900, rollupOptions: { input: { main: 'index.html', duo: 'duo.html', ...(process.env.VITE_TRY && { lab: 'beside/lab/lab.html' }) } } },
   // allowedHosts: the dev server answers by this machine's tailnet name too, not only by address
   // fs.allow: a worktree (the preview, an agent's) links node_modules to the main checkout's; serve from where it really is, or the fonts are refused
   server: { port: 5173, allowedHosts: ['.ts.net'], fs: { allow: [searchForWorkspaceRoot(process.cwd()), fs.realpathSync('node_modules')] }, proxy: { '/api': target, '/log': target, '/logs': target, '/ws': { target, ws: true } } },

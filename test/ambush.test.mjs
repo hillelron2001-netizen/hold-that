@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as sim from '../src/sim/index.js';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, stateHash, GIANT } from '../src/sim/index.js';
 import { moveGiant } from '../src/sim/giants.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 
 const hunt = (o = {}) => createWorld({ map: 'forest', battle: 'hunt', seats: [0], team: 1, seed: 5, ...o });
 const run = (w, n) => { for (let i = 0; i < n; i++) step(w); return stateHash(w); };

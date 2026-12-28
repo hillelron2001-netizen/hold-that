@@ -11,4 +11,4 @@ if [ "${usage_deploy:-false}" = true ]; then
 fi
 [ "${usage_no_build:-false}" = true ] || npm run build
 node tools/web-pack.mjs dist "$out"
-if [ "${usage_deploy:-false}" = true ]; then wrangler deploy -c web/wrangler.jsonc; echo "on https://omershachar.com/hold-that/"; fi
+if [ "${usage_deploy:-false}" = true ]; then wrangler deploy -c beside/shops/web/wrangler.jsonc; echo "on https://omershachar.com/hold-that/"; fi

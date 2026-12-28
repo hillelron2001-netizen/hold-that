@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../mcp/server.mjs';
-import { LocalSession } from '../src/agent/session.js';
-import { observe } from '../src/agent/agent.js';
+import { buildServer } from '../beside/agents/server.mjs';
+import { LocalSession } from '../beside/agents/session.js';
+import { observe } from '../beside/agents/agent.js';
 import { bind, V3 } from '../src/sim/index.js';
 
 async function agent() {

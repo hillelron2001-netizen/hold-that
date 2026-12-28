@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../mcp/server.mjs';
+import { buildServer } from '../beside/agents/server.mjs';
 import { createGameServer } from '../server/app.mjs';
 import { sleep } from './helpers.mjs';
 

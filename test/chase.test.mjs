@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, PLAY, CHASE, WARDEN, ARC, STEP } from '../src/sim/index.js';
 import { playScene, recordScene, replayScene } from '../src/sim/scenes.js';
-import { caseById } from '../src/sandbox/cases.js';
+import { caseById } from '../beside/testroom/cases.js';
 
 const scene = caseById('chase').scene, at = (p, seed = 1) => ({ ...scene, world: { ...scene.world, seed }, ops: { 60: [...scene.ops[60], { op: 'set', id: 0, at: p, vel: [0, 0, 0] }] } });
 const until = (w, secs, done) => { const said = []; while (w.time < secs && !done(w)) { step(w); for (const e of drainEvents(w)) if (e.type === 'chase') said.push(e.what); } return said; };

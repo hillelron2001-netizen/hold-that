@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as I from '../src/sim/index.js';
-import { caseById } from '../src/sandbox/cases.js';
+import { caseById } from '../beside/testroom/cases.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), OUT = ['cut', 'glance', 'clang', 'guard'];
 // one man, one held still ahead of him, nothing else in the room; the strike is pressed on tick 30. Everything that came of it: [ticks after the press, the event]

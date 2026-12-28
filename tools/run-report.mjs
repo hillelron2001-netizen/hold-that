@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createWorld, step, drainEvents, stateHash, TUNE, STEP, LINE, GRAV, TRIM, R } from '../src/sim/index.js';
-import { startReplay } from '../src/sandbox/replay.js';
+import { startReplay } from '../beside/testroom/replay.js';
 
 export const OVER = 4, JUMP = 0.25, FLIPS = 4, HEAD_ON = 0.7, WINDOW = 30;
 const SEEN = 0.05; // a write smaller than this (m/s, or m) is not traced: gravity and the keys make hundreds a second

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { changed, check, marks, sizeOf } from '../tools/itch-page.mjs';
 
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'itch');
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'beside', 'shops', 'itch');
 const copy = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'itch-page-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); fs.cpSync(DIR, d, { recursive: true }); return d; };
 const edit = (d, f) => { const at = path.join(d, 'page.json'), p = JSON.parse(fs.readFileSync(at, 'utf8')); f(p); fs.writeFileSync(at, JSON.stringify(p)); };
 

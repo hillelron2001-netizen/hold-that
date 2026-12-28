@@ -20,7 +20,7 @@ import { SET, store, saveSettings, resetSettings, resetSome, on, setExp, baseSet
 import { myPick, picksFor, armToSend, kitLine } from './arms.js';
 import { weaponIcon, ROOM_IDS, ARMS_IDS, planSvg } from './chooser.js';
 import { MODE_IDS, modeFacts, modePic, startPlan, swordDuel, sizes, stepTeam, fightTeams, TEAM_MAX, bodyStays, bodiesRow, bodiesNormal, minesOpt, commandRoom, fireRateOf } from './setupscreen.js';
-import { viewFov } from './view.js'; import { cityRoom } from './citylook.js';
+import { viewFov, startsAtOnce } from './view.js'; import { cityRoom } from './citylook.js';
 import { turnSince, withoutRoll, heldSide, GRIP_VIEW, clearAlong, gripEase, gripOffset, HIDE_AT } from './heldview.js';
 import { newThird, stepThird, thirdOff, place as thirdPlace, depthOf, keepOn, narrowOf, strays, railGap, railsOf, ease as thirdEase } from './thirdcam.js';
 import { SV, newSurfaceView, resetSurfaceView, stepSurfaceView, levelView, surfaceWay, newClimbWay, climbWay, doubleTap, surfaceTurns, bumpShake } from './surfaceview.js'; import { NEAR } from './nearfade.js';
@@ -70,7 +70,6 @@ import { makeMenuBack, menuShot } from './menuback.js';
 import { placeCrates } from './cratedraw.js';
 import { armsState } from './cratepick.js';
 import { roundsOf } from '../sim/index.js';
-import { labAsks, makeJump } from './jumpin.js';
 import { makeTale, tell } from './timeback.js';
 import { shotCam, subjectOf, middle } from './shots.js';
 import { makeGhost, leave as ghostLeave, reel as ghostReel, TIMES, MIND } from './ghost.js';
@@ -100,7 +99,6 @@ import { changeAt, changePlan, wallKick } from '../sim/index.js';
 import { jumpIn, jumpOut, GHOST } from '../sim/index.js';
 import { rollNow, rollLeft, rollEye, rollTuck, pressCounts } from './rollpose.js';
 import { keyboardHtml, padHtml, icon as actIcon, FIXED_KEYS, capName } from './keydraw.js'; import { pickModel, copyBattle, standIn, standOut, tend } from './livetry.js'; import { worldOptions, worldConfig } from '../net/config.js';
-import { makeFrameLog, startsAtOnce, makeRec, logCommand, logHash, recording } from './trylog.js';
 import { initModes, MSEL, modePlan, openModes } from './modesscreen.js';
 import { teaserPlayer, teaserShown, teaserWatched } from './teaser.js';
 import { net, connecting, initLobby, MP, LINK, openMp, connectOnce, leaveOnline, backToLobby, showLobby, renderMpBodies, shareLink, joinCode, watchCode, enterByLink } from './lobby.js';
@@ -161,8 +159,8 @@ const label = s => s ? `${s.army.short} ${s.toon + 1}-${s.idx + 1}` : 'a wall';
 const HC = makeHandCue(); // the hand and the guard, for the cue by the crosshair and the reaching hand (handcue.js)
 const GH = makeGhost(); // the ghost (ghost.js): on while you are out of your body
 const MB = makeMenuBack(scene); // the back of the menu, in a battle flown into from the title (menuback.js)
-// the Bot Lab opened this page to put you into one of its soldiers (jumpin.js); null in the game itself
-const LAB_ASKS = labAsks(); let JUMP = null;
+// the Bot Lab opened this page to put you into one of its soldiers (jumpin.js, in the test room's build only); null in the game itself
+const LAB_ASKS = import.meta.env.VITE_TRY ? (() => { try { return (location.hash === '#jump' && window.parent !== window && window.parent.__labJump) || null; } catch { return null; } })() : null; let JUMP = null;
 // time running backwards (timeback.js): tale is the story of a battle of your own from its first tick, B the past on screen, real the battle that waits, how: 'stop' or 'go' once you have chosen the second; wait: time stands until you do something
 const PAST = { tale: null, B: null, real: null, how: null, wait: false, cfg: null }, makeOwn = cfg => { PAST.cfg = cfg; return createWorld(cfg); };
 // Try it (livetry.js): on, whose body (id), back: the paused battle put by while its copy is played, null from the title. third: seen from behind; Settings' own Third person stays as it is. T: tend's own
@@ -171,10 +169,10 @@ const NOBODY = Object.freeze({}); // who `mine` is with no pilot: equal to no so
 
 /* ================= battle lifecycle ================= */
 const HUNT = { eaten: 0, mine: 0 };
-// the staged battle (a scene of src/sim/scenes.js or src/sandbox/cases.js): scene, rec every command your seat was given since it began, feed the scene's own ops still to come; last the battle Restart builds again when it is none
+// the staged battle (a scene of src/sim/scenes.js or beside/testroom/cases.js): scene, rec every command your seat was given since it began, feed the scene's own ops still to come; last the battle Restart builds again when it is none
 const SBX = { scene: null, rec: null, feed: null, last: null, seat: false };
-// the test room's frame log (trylog.js): only a build made for it has one (mise run try), so a released game measures nothing
-const FR = import.meta.env.VITE_TRY ? makeFrameLog() : null;
+// the test room (beside/testroom/) and its frame log: only a build made for it has them (mise run try, the last lines here), so a released game measures nothing and records nothing
+let TRY = null, FR = null;
 // a moment of the test room opened with the pointer free: drawn, and its world on its tick until the press that starts it, which does nothing else (tryroom.js asks for it; in the game itself it is never on)
 const WAIT = { on: false };
 function waitFor(going) {
@@ -1443,7 +1441,7 @@ const watchApps = (() => {
         { id: 'plain', label: W.plain, stay: true, run: () => { WARD = cleanWardrobe(null); put(); } }]; }, // (the game's own colours)
     // the other screens: over a battle only those that give it back
     go: () => { const T = WORDS.title, at = menuBase(), to = (id, label, fn) => ({ id: 'to-' + id, label, run: () => { if (state.mode === 'play') togglePause(true); else leaveMenu(at); fn(at === 'play' ? 'pause' : at); } });
-      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), to('lab', T.lab, () => $('labBtn').click()), to('news', WORDS.news.open, () => openNews())] : [])]; },
+      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), ...(import.meta.env.VITE_TRY ? [to('lab', T.lab, () => $('labBtn').click())] : []), to('news', WORDS.news.open, () => openNews())] : [])]; },
     // what stands on the glass: all of it at once, or one at a time
     screen: () => { const some = PANELS.some(id => !HUDED.isOff(id)); return [{ id: 'all', label: W.all, mark: onOff(some), stay: true, every: true, on: some, turn: v => HUDED.show(PANELS, v), run: () => HUDED.show(PANELS, !some) }, ...PANELS.map(id => ({ id, label: WORDS.set.hud.panels[id], mark: onOff(!HUDED.isOff(id)), stay: true, place: panelPlace(id), on: !HUDED.isOff(id), turn: v => HUDED.show([id], v), run: () => HUDED.show([id], HUDED.isOff(id)) })), flip('sPreview', 'preview', WORDS.set.rings)]; },
     look: () => [flip('sComic', 'comic', WORDS.set.comic), flip('sMotion', 'motion', WORDS.set.motion), flip('sHints', 'hints', WORDS.set.hints), flip('sMapTurn', 'mapTurn', WORDS.set.map + ' ' + WORDS.set.mapTurns.toLowerCase()), steps('mapRange', W.reach, RANGES.length, Math.max(0, RANGES.indexOf(SET.mapRange)), W.reaches[RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid'], i => { SET.mapRange = RANGES[i]; saveSettings(); }),
@@ -2698,8 +2696,8 @@ function simStep(both) {
   for (const m of world.soldiers) (m.ppos || (m.ppos = V3())).copy(m.pos);
   const tp = world.pilots[seatWas ?? myPilot];
   // a staged battle keeps the commands your seat was given, each that changed what the seat held: with the scene they are the whole battle (trylog.js)
-  if (SBX.rec && world.sandbox && tp && !tp.consumed) logCommand(SBX.rec, world.tick, seatWas ?? myPilot, tp.cmd, held, asked);
-  if (!state.online) extrasStep(world); if (tap) tap(world, 0); step(world); if (tap) tap(world, 1); if (SBX.rec && world.sandbox) logHash(SBX.rec, world, stateHash); if (FR) FR.tick();
+  if (SBX.rec && world.sandbox && tp && !tp.consumed) TRY.logCommand(SBX.rec, world.tick, seatWas ?? myPilot, tp.cmd, held, asked);
+  if (!state.online) extrasStep(world); if (tap) tap(world, 0); step(world); if (tap) tap(world, 1); if (SBX.rec && world.sandbox) TRY.logHash(SBX.rec, world, stateHash); if (FR) FR.tick();
   handleEvents();
   if (LK.rec.on && !LK.play) { const t0 = performance.now(); recordTick(LK.rec, world); lkCost(t0); }
   if (state.mode === 'play') tutorialStep(STEP);
@@ -2861,7 +2859,7 @@ function enterScene(scene, soon = true, seat = false) {
   { const k = scene.world && scene.world.chase === true && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
-  startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
+  startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
   const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250) spectateOwn(true); // a scene that holds your seat out of the way is watched
 }
 // a test moment that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
@@ -2923,8 +2921,8 @@ function restartOnSpot() {
   if (state.late) SBX.last = { n: world.battle, opts: againOpts(world) }; // (the side of the body you are in now)
   if (!SBX.last) return; const { n, opts } = SBX.last; startBattle(n, opts); skipIntro(); lockMouse();
 }
-// what has been played since the scene began, as a recording src/sim/scenes.js replays; null in any other battle
-const sceneRecording = () => sbxOn() && SBX.rec ? recording(SBX.scene, SBX.rec, sbxWorld(), stateHash) : null;
+// what has been played since the scene began, as a recording src/sim/scenes.js replays; null in any other battle, and in a build without the test room
+const sceneRecording = () => sbxOn() && SBX.rec ? TRY.recording(SBX.scene, SBX.rec, sbxWorld(), stateHash) : null;
 
 /* ================= screens ================= */
 const screens = ['title', 'board', 'modes', 'pause', 'tell', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'get', 'credits', 'hudedit', 'touchedit'];
@@ -3062,7 +3060,8 @@ $('cityBtn').addEventListener('click', () => { Audio.click(); enterCity(); });
 $('swordBtn').addEventListener('click', () => { Audio.init(); Audio.click(); const p = swordDuel(); startBattle(p.battle, p.opts); lockMouse(); });
 $('helpBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openHelp('title'); });
 $('tellBtn').addEventListener('click', () => { Audio.init(); Audio.click(); tellUs(); });
-$('labBtn').addEventListener('click', () => { location.href = 'lab.html'; }); // a page of its own (src/lab/); its Back to the game comes back here
+// the Bot Lab is a page of its own (beside/lab/), in the test room's build only; its Back to the game comes back here
+if (import.meta.env.VITE_TRY) $('labBtn').addEventListener('click', () => { location.href = 'beside/lab/lab.html'; }); else $('labBtn').remove();
 $('restartBtn').addEventListener('click', () => { Audio.click(); sure($('restartBtn'), restartOnSpot); });
 $('pauseHelp').addEventListener('click', () => { Audio.click(); openHelp('pause'); });
 // the microphone's question, for the watch: here and never in a fight. Shown while the browser has still to be asked
@@ -3696,7 +3695,7 @@ window.__holdthat = {
   onDraw(fn) { drawHook = typeof fn === 'function' ? fn : null; }, drawnBlade, unseen: UNSEEN, scene, viewModel, C: SIM_C, sim: { bladePose, bladePoseAt, swordOf, heldSword, hitR },
   // watch a battle of your own with the game's watching camera, and take your seat back. While you watch, your suit gets no command: it is as a watcher has it, no pilot on this page
   spectate: spectateOwn, restart: restartOnSpot,
-  // the staged battles, for the tools: load(a scene's id, or a scene) straight into play, scenes (the rules' ids), scene (the one in play), recording() what was played in it
+  // the staged battles, for the tools: load(a scene's id, or a scene) straight into play, scenes (the rules' ids), scene (the one in play), recording() what was played in it (the test room's build only)
   wrist: wristHook, // the watch: face, menu, lost (notes not sent yet), busy, can() it be used now, open(a menu), close(), say(lines), menuFor (what a short press opens)
   sandbox: { load: loadScene, scenes: SCENES.map(s => s.id), recording: sceneRecording, get on() { return sbxOn(); }, get scene() { return SBX.scene ? SBX.scene.id : null; } },
   follow(id) { const s = world && world.soldiers[id]; if (s) follow(s); }, cycleFollow, toggleFree, // the watching camera's own moves
@@ -3722,15 +3721,15 @@ window.__holdthat = {
   get wakeLock() { return wakeLock; }, camera, renderer, composer, beams, fx, Music, Audio, stateHash: () => stateHash(world), get lastShot() { return lastShot; },
 };
 // the Bot Lab's Jump in, once the first pictures are drawn (a room built before the first picture is drawn compiles its instanced materials wrong): the battle up to its second, you in the body, looking where he looked, and time standing still until you do something
-if (LAB_ASKS) { JUMP = makeJump(LAB_ASKS, { words: WORDS.jump, device: () => isTouch ? 'touch' : input.pad ? 'pad' : 'key', playing: () => state.mode === 'play' && !state.paused, looking: () => !!document.pointerLockElement || P.dragLook,
+if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump }) => { JUMP = makeJump(LAB_ASKS, { words: WORDS.jump, device: () => isTouch ? 'touch' : input.pad ? 'pad' : 'key', playing: () => state.mode === 'play' && !state.paused, looking: () => !!document.pointerLockElement || P.dragLook,
   enter(w) { const s = w.pilots[0].soldier; startBattle(w.battle, { world: w, noIntro: true }); skipIntro(); onTakeover(s); if (isActive(s)) quatFromUpFwdCam(P.bodyQ, s.up, s.aim); if (w.pilots[0].ghost) { const v = LAB_ASKS.view; P.bodyQ.fromArray(v.q); ghostLeave(GH, v.p, [0, 0, 0], true); document.body.classList.add('ghost'); } lockMouse(); } });
-  const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); }
+  const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
 if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
   const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, forward: () => KEY.forward, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
     start() { DUO.on = true; Audio.init(); enterScene(SCENE.pair, true, true); SBX.rec = null; myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); if (DUO.seat) setPadMode(true); else { waitFor(); lockMouse(); } } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
-// the test room (tryroom.js, mise run try): only its own build has it
-if (import.meta.env.VITE_TRY && !DUO) import('./tryroom.js').then(m => m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }));
+// the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two
+if (import.meta.env.VITE_TRY && !LAB_ASKS && !DUO) import('../../beside/testroom/tryroom.js').then(m => { TRY = m; FR = m.makeFrameLog(); m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }); });
 startExtras({ sim: SIM_C, world: () => world, me: () => mySoldier(), net: () => net && net.ws ? net : null, camera, scene, cancelHold: () => wrist.release(true),
   ops: (...l) => { if (!state.online) OPS.push(...l); }, play: (id, o) => { if (typeof id !== 'string' || !Object.hasOwn(SCENE, id) || state.online) return false; Audio.init(); if (state.mode !== 'play') leaveMenu('title'); loadScene(id, !!(o && o.seat === true)); lockMouse(); return true; } }); // a server's extras, when it has them (extras.js)

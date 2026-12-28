@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, stateHash, emptyCommand, GRAV } from '../src/sim/index.js';
-import { makeRecorder } from '../src/sandbox/record.js';
+import { makeRecorder } from '../beside/testroom/record.js';
 import { replay, report } from '../tools/bench-replay.mjs';
 import { stillBots } from './helpers.mjs';
 

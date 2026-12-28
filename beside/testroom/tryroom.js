@@ -1,13 +1,14 @@
 // The test room's page (mise run try): the list of moments to play, the phone on the glass that changes the moment while you play and holds Good and Bad (on a computer and on a phone alike; it can be put away), and the report a verdict sends.
 // A verdict stops nothing and moves nobody (2026-12-26): F8 or F9 is written down under the fight, a line says so, and another moment is only ever his own press on its name.
-// Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are src/sandbox/cases.js.
+// Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are beside/testroom/cases.js.
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
-import { CASES, caseById } from '../sandbox/cases.js';
-import { store, SET, saveSettings, resetSettings } from './settings.js'; import { resetKeys } from './keys.js'; import { askEveryone } from './sharepage.js';
+import { CASES, caseById } from './cases.js';
+import { store, SET, saveSettings, resetSettings } from '../../src/client/settings.js'; import { resetKeys } from '../../src/client/keys.js'; import { askEveryone } from '../../src/client/sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
-import { hearing, askToHear } from './voice.js';
-import { esc, canRecord } from './util.js';
+export { makeFrameLog, makeRec, logCommand, logHash, recording } from './trylog.js'; // (main.js has them by this door)
+import { hearing, askToHear } from '../../src/client/voice.js';
+import { esc, canRecord } from '../../src/client/util.js';
 
 const WRONG = ['Laggy', 'Sound broke', 'Did not hit', 'Looks wrong', 'Feels wrong', 'Too hard'];
 const KEYS = { good: 'F8', bad: 'F9', again: 'F7', remote: 'F6', why: 'F10' };

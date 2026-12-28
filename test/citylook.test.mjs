@@ -1,6 +1,6 @@
 // What the rooms with a street are drawn with (src/client/citylook.js): which rooms they are, and in the Playground a bare warm wall for every place to run, kick or climb and windows on nothing but the towers.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, PLAY, CITY, mulberry } from '../src/sim/index.js'; import { cityRoom } from '../src/client/citylook.js'; import { soldierLook } from '../src/client/kitlook.js'; import { CASES } from '../src/sandbox/cases.js';
+import { createWorld, PLAY, CITY, mulberry } from '../src/sim/index.js'; import { cityRoom } from '../src/client/citylook.js'; import { soldierLook } from '../src/client/kitlook.js'; import { CASES } from '../beside/testroom/cases.js';
 
 const drawn = map => { const w = createWorld({ battle: 'duel', map, seed: 11 }), skin = cityRoom(map).skins(mulberry(5)); return w.stars.map(s => ({ s, k: skin(s) })); };
 const F = PLAY.floor, up = s => s.max.y - F;

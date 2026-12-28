@@ -57,7 +57,7 @@ async function openDuel({ browser, url, watch, viewport, label }) {
   return { A, G, pa, pb };
 }
 
-// The City with nobody in it but you and ropes without end, its clock held and your body placed: the test room's City moments (src/sandbox/cases.js) with a place, a speed and a look of the check's own. The two wall combos
+// The City with nobody in it but you and ropes without end, its clock held and your body placed: the test room's City moments (beside/testroom/cases.js) with a place, a speed and a look of the check's own. The two wall combos
 // (Shift+Ctrl+C, Shift+V) are put in by the page's own installer, as the test room does: a plain build has none. From there window.__city has a line for every tick, written in the page as it is stepped
 async function cityAt(page, { at, vel = [0, 0, 0], look = [0, 0, -1] }) {
   await page.evaluate(({ at, vel, look }) => { const b = __holdthat, T = b.THREE, V = T.Vector3; b.setManual(true); b.GFX.auto = false; b.SET.hints = 0;

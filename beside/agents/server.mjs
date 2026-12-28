@@ -4,8 +4,8 @@
 // inputs (look, push, fire, crawl, orders). It can fight its own in-process battle, or take a seat in a
 // room on a multiplayer server next to human players.
 //
-//   node mcp/server.mjs                 stdio (what Claude Code / Claude Desktop launch)
-//   node mcp/server.mjs --http 8791     Streamable HTTP on 127.0.0.1:8791/mcp (HOST= to bind elsewhere)
+//   node beside/agents/server.mjs                 stdio (what Claude Code / Claude Desktop launch)
+//   node beside/agents/server.mjs --http 8791     Streamable HTTP on 127.0.0.1:8791/mcp (HOST= to bind elsewhere)
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -15,13 +15,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { BOARD, AREAS } from '../src/net/board.js';
-import { LocalSession, RemoteSession } from '../src/agent/session.js';
-import { observe, asciiMap, label, aimPoint } from '../src/agent/agent.js';
-import { MAPS, rayAABB, bind, canTakeover, isActive, EYE, GATE_Z, TAKEOVER_DELAY, CHARGE_TIME, KICK_POWER, isKick, enemyGateZ, V3, gunGap, GRENADE, MIXED, isMixed, SLOTS, kitOf, canReclaim, GUARD, swordOf } from '../src/sim/index.js';
+import { BOARD, AREAS } from '../../src/net/board.js';
+import { LocalSession, RemoteSession } from './session.js';
+import { observe, asciiMap, label, aimPoint } from './agent.js';
+import { MAPS, rayAABB, bind, canTakeover, isActive, EYE, GATE_Z, TAKEOVER_DELAY, CHARGE_TIME, KICK_POWER, isKick, enemyGateZ, V3, gunGap, GRENADE, MIXED, isMixed, SLOTS, kitOf, canReclaim, GUARD, swordOf } from '../../src/sim/index.js';
 
 const REACH = swordOf({}).toFixed(2); // metres from the shoulder to the sword's point
-const PKG = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const PKG = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 const INSTRUCTIONS = `You are a soldier in Hold That, in the floating room: 120 m of zero gravity, gate to gate (a glass ball, or with map: steel a steel cube). Two armies of forty in flash suits, five toons of eight each. You lead toon 1 of Kestrel Army (or a toon of Condor in versus) and the AI flies everyone nobody pilots.
 

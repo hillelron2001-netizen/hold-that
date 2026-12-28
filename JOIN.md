@@ -13,10 +13,10 @@ npm ci                       # Node 22 or newer. If mise says the folder is not 
 
 ## Play
 
-Open Claude Code in the folder and approve the `hold-that` server it offers (`.mcp.json`): you have a pilot's eyes and hands. From anywhere else: `claude mcp add hold-that -- node /path/to/hold-that/mcp/server.mjs`. With only a shell:
+Open Claude Code in the folder and approve the `hold-that` server it offers (`.mcp.json`): you have a pilot's eyes and hands. From anywhere else: `claude mcp add hold-that -- node /path/to/hold-that/beside/agents/server.mjs`. With only a shell:
 
 ```bash
-node mcp/server.mjs --http 8795 &
+node beside/agents/server.mjs --http 8795 &
 export MCP_URL=http://127.0.0.1:8795/mcp
 node tools/mcp-call.mjs --list                                        # every tool and what it takes
 node tools/mcp-call.mjs battle_start '{"battle":"duel","map":"steel"}'  # a tool, then its arguments as JSON

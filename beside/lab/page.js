@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import * as sim from '../sim/index.js';
-import { clock } from '../client/util.js';
+import * as sim from '../../src/sim/index.js';
+import { clock } from '../../src/client/util.js';
 import { newRecording, standing, F, I, FULL, OUT, LEGS, ARMS, AWAY, HASGOAL, BLOCK } from './record.js';
 import { measureSide, ROWS, show } from './measure.js';
 import { shortOf, longOf, codeIndex } from './reasons.js';
-import { newLine, branch, touch, handsAt, spans } from './timeline.js';
+import { newLine, branch, touch, handsAt, spans } from '../../src/client/timeline.js';
 
 const BATTLES = [['0', 'Drill 1, both armies at their gates'], ['1', 'Drill 2, the pink army is on the stars first'], ['2', 'Drill 3, forty against eighty'], ['tdm', 'Team fight, 4 on 4'], ['ctf', 'Capture the flag, 4 on 4'], ['duel', 'Duel']];
 const STYLE = { own: ['As the drill has it', null], line: ['Attacks in lines', { preset: 'gate', doctrine: 'line' }], crawl: ['Moves star to star', { preset: 'gate', doctrine: 'cover' }], hold: ['Holds the stars', { preset: 'setup', doctrine: 'cover' }] };

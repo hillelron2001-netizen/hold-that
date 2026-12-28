@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { createWorld, step, setCommand, emptyCommand, bind, stateHash, LINE, STEP } from '../src/sim/index.js';
 import { SCENES } from '../src/sim/scenes.js';
-import { CASES } from '../src/sandbox/cases.js';
+import { CASES } from '../beside/testroom/cases.js';
 
 const PINNED = 'ce3c9000'; // (stateHash of this very flight on the commit before reelRope)
 const AIM = new Vector3(0, 0.55, -1).normalize().toArray();

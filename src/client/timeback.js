@@ -1,10 +1,10 @@
 // Time running backwards, for a ghost in a battle of his own. Two things together: the picture is the last seconds' own snapshots (lastkill.js's record) shown the other way round, and the battle he comes out in is the real
-// one, built again from its first tick by everything he did in it (src/lab/timeline.js) up to the second he stops at. So what had happened after it has not happened: he may be back in his own body, not hit yet.
+// one, built again from its first tick by everything he did in it (src/client/timeline.js) up to the second he stops at. So what had happened after it has not happened: he may be back in his own body, not hit yet.
 // The battle is built while the picture runs, a slice a frame, so there is little left to do when he stops. No DOM and no renderer: tests run it
 import { createWorld, step, drainEvents, stateHash, emptyCommand, setCommand, jumpIn, jumpOut, applyOps, STEP } from '../sim/index.js';
 import { recordSnaps } from './lastkill.js';
 import { applySnapshot, advanceMirror } from '../net/protocol.js';
-import { newLine, upTo, keepLine, playLine } from '../lab/timeline.js';
+import { newLine, upTo, keepLine, playLine } from './timeline.js';
 const sim = { jumpIn, jumpOut, applyOps, setCommand, emptyCommand, stateHash };
 
 // keep: seconds of the past there are to run back through. every: ticks between two hashes, which prove that the battle built again is the same one. least: ticks it must be possible to go back

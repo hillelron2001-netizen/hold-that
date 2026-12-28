@@ -4,8 +4,8 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as sim from '../src/sim/index.js';
-import { recordBattle } from '../src/lab/record.js';
-import { measureSide } from '../src/lab/measure.js';
+import { recordBattle } from '../beside/lab/record.js';
+import { measureSide } from '../beside/lab/measure.js';
 
 import { TEAM } from '../src/sim/index.js';
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };

@@ -36,8 +36,7 @@ import { SIGN_LOOK, signAlpha, signHand } from './signfx.js';
 import { HIPJ, newJoints, shoulderAt, holdGrip, restHand, restFoot, gripAt, SHEATH } from './figure.js'; import { makeBodies } from './figuredraw.js'; import { nearFade } from './nearfade.js'; import FIGURE_FILE from './models/figure.json'; import BOSS_FILE from './models/boss.json';
 import { SUITS, bodyParts, bodyMaterial, bodyFrame, ICE_MARK } from './bodies.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { opRoom, soldierLook, CITY_BODY, camoOf, LIGHT, BALACLAVA, GLOVE as OP_GLOVE, PAD, GLASS, strobeAt, jointFrame, helmetShape, glassesShape, vestShape, padShape, bandShape, KIT_LIGHTS, KNEE, ELBOW, BAND, BACK_Z } from './kitlook.js';
-import { camoMap, corduraMap, weaveNormal } from './kitpaint.js';
+import { soldierLook, CITY_BODY, BACK_Z } from './kitlook.js';
 import { RING, ringScale } from './aimmark.js';
 
 // fog is mixed in before tone mapping, in linear light, in every built-in material: three mixes it after, in the screen's colours, so a picture drawn straight to the
@@ -705,9 +704,9 @@ function setCity(stars) {
   const key = roomMap + stars.map(s => `${s.c.x},${s.c.y},${s.c.z},${s.h.x},${s.h.y}`).join('|'); if (key === cityKey) return; if (cityNow) { scene.remove(cityNow.group); cityNow.dispose(); }
   cityKey = key; cityNow = buildCityRoom(roomMap, stars, FOREST_SUN, FOREST_HAZE, FOREST_ZENITH); if (!cityShade) cityShade = shadeDiscs(); cityNow.group.add(cityShade); scene.add(cityNow.group);
 }
-let opMap = false, roomMap = ''; // a weightless room a player can pick: its soldiers wear the operator's kit (opLook)
+let roomMap = '';
 export function setRoom(map, beads = null) {
-  opMap = opRoom(map); roomMap = map;
+  roomMap = map;
   const rm = map === 'cube' || (isArenaRoom(map) && !ARENAS[map].round) ? 'steel' : cityRoom(map) ? 'city' : map; // (an arena is the Steel Cube's room drawn to its size: the same walls, gates and light, its own boxes)
   const blocky = rm === 'wilds' || rm === 'deepwood', on = rm !== 'steel' && rm !== 'dojo' && rm !== 'forest' && rm !== 'lab' && rm !== 'city' && !blocky, k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : blocky || rm === 'city' ? 'forest' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; forestOn = map === 'forest'; wildsOn = blocky; labOn = map === 'lab'; const grav = forestOn || wildsOn || labOn || cityOn; // (the deepwood is drawn as the wilds are)
   if (forestOn && !forestRoom) forestRoom = buildForest(); if (forestRoom) forestRoom.visible = forestOn; scene.fog = forestOn ? forestFog : wildsOn ? wildsFog : cityOn ? cityFog : null;
@@ -781,7 +780,6 @@ const gunMat = new THREE.MeshStandardMaterial({ color: 0x14181b, roughness: 0.55
 const ICE_EDGE = new THREE.Color(1.1, 2.4, 3.0);
 const edgeMat = new THREE.MeshBasicMaterial({ color: ICE_EDGE, transparent: true, opacity: 0.92 });
 const hiltMat = new THREE.MeshStandardMaterial({ color: 0x2b3d48, roughness: 0.5, metalness: 0.55 });
-const BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
 const instanced = (mat, n, geo = new THREE.BoxGeometry(1, 1, 1)) => { const im = new THREE.InstancedMesh(geo, nearFade(mat), n); im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; scene.add(im); return im; };
 for (const k in PARTS) partMeshes[k] = instanced(PARTS[k].basic ? visorMat : soldierMat, MAX_SOLDIERS, PART_GEO[k]);
 const GLOVE = k => k.startsWith('hand') || k.startsWith('fing');
@@ -795,70 +793,16 @@ const PILOT_OF = k => k === 'torso' || k === 'head' || k === 'visor' ? k : k.rep
 // a mesh's own shape: the kind's, copied for a mesh with per-soldier attributes of its own (the two sides of a limb share a shape but not those)
 const pilotShapes = lo => { const P = pilotParts(lo), out = {}; for (const k of [...Object.keys(PARTS), ...RIG]) { const I = pilotInst[k]; out[k] = I ? (k === 'torso' || k === 'head' ? P[k] : P[PILOT_OF(k)].clone()) : P[PILOT_OF(k)]; if (I) { out[k].setAttribute('iWind', I.iWind); out[k].setAttribute('iFx', I.iFx); } } return out; };
 const PILOT_SHAPES = [pilotShapes(true), pilotShapes(false)], PM = pilotMaterials(), SUIT_LOOK = {}; for (const m of [PM.plain, PM.glass, PM.accent]) nearFade(m);
-let pilotOn = false, pilotLo = null, opOn = false;
-// the suits' look: the pilots' (on), the operators' (op: opLook) or the plain suit's
-function pilotLook(on, lo, op = false) {
-  if (on === pilotOn && op === opOn && (!on || lo === pilotLo)) return; pilotOn = on; pilotLo = lo; opOn = op && !on; const P = PILOT_SHAPES[lo ? 0 : 1];
+let pilotOn = false, pilotLo = null;
+// the suits' look: the pilots' (on) or the plain suit's
+function pilotLook(on, lo) {
+  if (on === pilotOn && (!on || lo === pilotLo)) return; pilotOn = on; pilotLo = lo; const P = PILOT_SHAPES[lo ? 0 : 1];
   for (const k of [...Object.keys(PARTS), ...RIG]) { const m = partMeshes[k]; if (!SUIT_LOOK[k]) SUIT_LOOK[k] = { geo: m.geometry, mat: m.material };
     if (on && !m.instanceColor) m.setColorAt(0, WHITE); // (the pilots' shader reads it, and is built before the first of them is drawn)
-    m.geometry = on ? P[k] : opOn ? OP_LOOK[k].geo : SUIT_LOOK[k].geo; m.material = on ? (k === 'visor' ? PM.glass : pilotInst[k] ? PM.accent : PM.plain) : opOn ? OP_LOOK[k].mat : SUIT_LOOK[k].mat; }
-  for (const m of KIT_ALL) { m.visible = opOn; if (!opOn) m.count = 0; } vmPilot(on, opOn);
+    m.geometry = on ? P[k] : SUIT_LOOK[k].geo; m.material = on ? (k === 'visor' ? PM.glass : pilotInst[k] ? PM.accent : PM.plain) : SUIT_LOOK[k].mat; }
+  vmPilot(on);
 }
-/* the operators (the weightless rooms; kitlook.js has the numbers and shapes, kitpaint.js the fabric): the same body parts in camo and plain fabric, and the kit over them as instanced
-   meshes, each placed from the body part it rides on, so every pose, swing, tuck and carry keeps it on, and a part torn away or hidden takes its kit with it (kitDraw). A suit's cloth takes
-   the side's camo (the instance colour is the side's, the map the pattern), so a frozen or hurt part still turns pale or dull as before; the lights (armbands, chest patch, strobe, nozzles)
-   and a thin rim round every suit, strongest where the surface turns away from the eye, are the army's own colour: a dark suit still reads against a dark wall at 60 m */
-const opRim = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SOLDIERS * 3), 3).setUsage(THREE.DynamicDrawUsage); // (one a soldier, shared by every shape that wears it: index i is soldier i in all of them)
-function rimmed(m, key) {
-  m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec3 iRim;\nvarying vec3 vRim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRim = iRim;');
-    sh.fragmentShader = 'varying vec3 vRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat rimF = 1. - clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.);\n\ttotalEmissiveRadiance += vRim * rimF * rimF * rimF;'); };
-  m.customProgramCacheKey = () => 'oprim-' + key; return m;
-}
-const withRim = g => { g.setAttribute('iRim', opRim); return g; };
-const KP = { camo: camoMap(2), cord: corduraMap(), weave: weaveNormal(6) };
-const opFabric = rimmed(new THREE.MeshStandardMaterial({ map: KP.camo, normalMap: KP.weave, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.92 }), 'fabric');
-const opPlain = rimmed(new THREE.MeshStandardMaterial({ normalMap: KP.weave, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9 }), 'plain');
-const opGear = rimmed(new THREE.MeshStandardMaterial({ map: KP.cord, normalMap: KP.weave, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.85, vertexColors: true }), 'gear');
-const opGlass = new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0.6 }), opGlow = new THREE.MeshBasicMaterial();
-for (const m of [opFabric, opPlain, opGlass]) nearFade(m);
-const OP_GEO = { ball: withRim(GEO.ball.clone()), limb: withRim(GEO.limb.clone()), box: withRim(GEO.box.clone()) };
-const OP_LOOK = Object.fromEntries([...Object.keys(PARTS), ...RIG].map(k => [k, k === 'visor' ? { geo: glassesShape(), mat: opGlass } : k === 'head' ? { geo: OP_GEO.ball, mat: opPlain } : k === 'torso' ? { geo: OP_GEO.box, mat: opFabric }
-  : GLOVE(k) || k.startsWith('boot') ? { geo: OP_GEO.box, mat: opPlain } : { geo: OP_GEO.limb, mat: opFabric }]));
-const kitMesh = (geo, mat, n = MAX_SOLDIERS) => { const m = instanced(mat, n, geo); m.visible = false; return m; };
-const KNEE_GEO = withRim(padShape(KNEE.w, KNEE.h, KNEE.d)), ELBOW_GEO = withRim(padShape(ELBOW.w, ELBOW.h, ELBOW.d));
-const KIT = { helmet: kitMesh(withRim(helmetShape()), opGear), vest: kitMesh(withRim(vestShape()), opGear), kneeL: kitMesh(KNEE_GEO, opGear), kneeR: kitMesh(KNEE_GEO, opGear),
-  elbowL: kitMesh(ELBOW_GEO, opGear), elbowR: kitMesh(ELBOW_GEO, opGear), lights: kitMesh(BOX_GEO, opGlow, MAX_SOLDIERS * 4), band: kitMesh(bandShape(), opGlow, MAX_SOLDIERS * 2) };
-// what each soldier-indexed piece rides on: hidden with it
-const KIT_ALL = Object.values(KIT), KIT_ON = { helmet: 'head', vest: 'torso', kneeL: 'shinL', kneeR: 'shinR', elbowL: 'foreL', elbowR: 'foreR' };
-const CAMO_C = [0, 1].map(k => ({ cloth: new THREE.Color(camoOf(k).camo[3]), gear: new THREE.Color(camoOf(k).gear) })), BALA_C = new THREE.Color(BALACLAVA), GLOVE_C = new THREE.Color(OP_GLOVE), PAD_C = new THREE.Color(PAD);
-const BACK_OP = [V3(0.16, 0.72, BACK_Z), V3(0.1, 0.58, BACK_Z), V3(-0.14, -0.2, BACK_Z)]; // the sword on the back, behind the pack
-// a soldier's joints this frame, in its own frame, kept by renderSoldiers for kitDraw: the knees and ankles (legs, in qL), the elbows and hands (arms, in qA), the head's and torso's middles in the room
-const KJ = { kn: [V3(), V3()], an: [V3(), V3()], el: [V3(), V3()], hd: [V3(), V3()], qL: new THREE.Quaternion(), qA: new THREE.Quaternion(), qT: new THREE.Quaternion(), head: V3(), headQ: new THREE.Quaternion(), torso: V3() };
-let kl = 0, kb = 0; const _ko = new THREE.Matrix4(), _kz = V3(), _km = new THREE.Matrix4(), _kl = new THREE.Matrix4(), _ks = V3(), _kq = new THREE.Quaternion(), _kv = V3(), _kd = V3(), _kc = new THREE.Color();
-const shown = (k, i) => { const a = partMeshes[k].instanceMatrix.array, o = i * 16; return a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2] > 1e-10; };
-function kitHide(i) { for (const k in KIT_ON) KIT[k].setMatrixAt(i, HIDE); }
-// a light box on a piece of kit placed at `base`: at `at` in its frame, `size` big, tilted `tilt` about X
-function kitLight(base, L, x, col) { if (kl >= KIT.lights.instanceMatrix.count) return; _kl.makeRotationX(L.tilt || 0).setPosition(x ?? L.at[0], L.at[1], L.at[2]).scale(_kz.set(...L.size)); KIT.lights.setMatrixAt(kl, _ko.copy(base).multiply(_kl)); KIT.lights.setColorAt(kl++, col); }
-// the kit on soldier i, after its body is drawn (and torn): each piece from its body part, hidden where the part is
-function kitDraw(s, i, pos, sc, armyCol, fz, t) {
-  const side = CAMO_C[((s.army.side | 0) % 2 + 2) % 2], fr = s.fr, lit = s.full ? 0.15 : 1; _ks.setScalar(sc);
-  opRim.setXYZ(i, armyCol.r * LIGHT.rim, armyCol.g * LIGHT.rim, armyCol.b * LIGHT.rim);
-  if (shown('torso', i)) { _km.compose(KJ.torso, KJ.qT, _ks); KIT.vest.setMatrixAt(i, _km); KIT.vest.setColorAt(i, fr.torso ? fz : side.gear);
-    _kc.copy(armyCol).multiplyScalar(LIGHT.patch * lit); kitLight(_km, KIT_LIGHTS.patch, null, _kc); _kc.copy(armyCol).multiplyScalar(LIGHT.nozzle * lit * (s.pulling > 0 ? 1.8 : 1));
-    for (const x of [-1, 1]) kitLight(_km, KIT_LIGHTS.nozzle, x * KIT_LIGHTS.nozzle.at[0], _kc); }
-  else KIT.vest.setMatrixAt(i, HIDE);
-  if (shown('head', i)) { _km.compose(KJ.head, KJ.headQ, _ks); KIT.helmet.setMatrixAt(i, _km); KIT.helmet.setColorAt(i, fr.head ? fz : side.gear);
-    kitLight(_km, KIT_LIGHTS.strobe, null, _kc.copy(armyCol).multiplyScalar(LIGHT.glow * lit * strobeAt(t, s.id, SET.motion))); }
-  else KIT.helmet.setMatrixAt(i, HIDE);
-  for (let k = 0; k < 2; k++) { const L = k ? 'R' : 'L';
-    if (shown('shin' + L, i)) { jointFrame(HIP[k], KJ.kn[k], KJ.an[k], _kd.subVectors(KJ.an[k], KJ.kn[k]), KNEE.out, _kl, Z_AXIS); _km.compose(pos, KJ.qL, _ks).multiply(_kl); KIT['knee' + L].setMatrixAt(i, _km); KIT['knee' + L].setColorAt(i, fr.legs ? fz : PAD_C); }
-    else KIT['knee' + L].setMatrixAt(i, HIDE);
-    if (shown('fore' + L, i)) { jointFrame(SHOULDER[k], KJ.el[k], KJ.hd[k], _kd.subVectors(KJ.hd[k], KJ.el[k]), ELBOW.out, _kl, _kv.set(0, -1, -1)); _km.compose(pos, KJ.qA, _ks).multiply(_kl); KIT['elbow' + L].setMatrixAt(i, _km); KIT['elbow' + L].setColorAt(i, fr.arms ? fz : PAD_C); }
-    else KIT['elbow' + L].setMatrixAt(i, HIDE);
-    if (shown('upper' + L, i) && kb < KIT.band.instanceMatrix.count) { _kv.copy(SHOULDER[k]).lerp(KJ.el[k], BAND.at).multiplyScalar(sc).applyQuaternion(KJ.qA).add(pos); _kd.subVectors(KJ.el[k], SHOULDER[k]).normalize().applyQuaternion(KJ.qA);
-      _kq.setFromUnitVectors(Y_AXIS, _kd); KIT.band.setMatrixAt(kb, _km.compose(_kv, _kq, _ks)); KIT.band.setColorAt(kb++, _kc.copy(armyCol).multiplyScalar(LIGHT.glow * lit)); }
-  }
-}
+const BACK_BODY = [V3(0.16, 0.72, BACK_Z), V3(0.1, 0.58, BACK_Z), V3(-0.14, -0.2, BACK_Z)]; // the sword on the back of a floating room's suit
 /* the suits of the weightless rooms (bodies.js): pieces that go together, chosen a soldier at a time by number-per-soldier buffers every mesh shares: iTwo and iThree
    (his second colour and his accent). Made the first time a room wants them. */
 let bodyOn = false, BODY_LOOK = null; const bodyInst = { iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
@@ -867,7 +811,7 @@ function bodyLook(on) {
   if (on && !BODY_LOOK) { const P = bodyParts(), pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture, mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; pm.dispose(); Object.values(mats).forEach(nearFade);
     for (const k in P) for (const a in bodyInst) P[k].setAttribute(a, bodyInst[a]); BODY_LOOK = {}; for (const k of ['head', 'torso', ...RIG]) BODY_LOOK[k] = { geo: P[k.replace(/[LR]$/, '')], mat: mats[k] || mats.limb }; }
   for (const k of ['head', 'torso', ...RIG]) { const m = partMeshes[k]; if (on) { m.geometry = BODY_LOOK[k].geo; m.material = BODY_LOOK[k].mat; } else { m.geometry = SUIT_LOOK[k].geo; m.material = SUIT_LOOK[k].mat; } }
-  partMeshes.visor.visible = !on; vmPilot(on, false, on);
+  partMeshes.visor.visible = !on; vmPilot(false, on);
 }
 // what a soldier wears: the one suit in his army's colours (s.suit, main.js dressAll)
 const suitOf = s => s.suit || SUITS.base;
@@ -1071,19 +1015,14 @@ const GLOVE_VM = 0xa9a498, vmGloveMat = new THREE.MeshStandardMaterial({ color: 
 export const vmSleeveMat = new THREE.MeshStandardMaterial({ color: 0x4f9fd8, roughness: 0.6 });
 /* a pilot's first-person arms (a room with gravity): the same gloves and sleeves rounded, the gloves in the pilot's leather, the sleeves in the suit's slate with a cuff of the
    army's colour at the wrist (vmSleeveMat, which main.js colours). vmPilot swaps them in and out with the bodies' look (pilotLook) */
-const GLOVE_PILOT = 0x5c3f2b, vmSuitMat = new THREE.MeshStandardMaterial({ color: PILOT_SUIT, roughness: 0.75, emissive: 0x15181b }), VM_SWAP = [], VM_CUFFS = [], VM_BANDS = [];
-/* an operator's first-person arms (the weightless rooms, opLook): the sleeves in the side's camo at a finer scale than on a body (it is a hand's width from the eye), black gloves and the
-   armband, dimmed (LIGHT.fp): next to the eye a full-bright band would glare. renderSoldiers sets the camo's colour and the band's, updateViewModel the glove's */
-const vmCamo = KP.camo.clone(); vmCamo.repeat.set(5, 5); vmCamo.needsUpdate = true;
-const vmCamoMat = new THREE.MeshStandardMaterial({ map: vmCamo, normalMap: KP.weave, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9 }), vmOpGloveMat = new THREE.MeshStandardMaterial({ color: OP_GLOVE, roughness: 0.7, metalness: 0.1 });
-const OP_GLOVE_VM = 0x5b646b; vmOpGloveMat.emissive.setHex(0x1b2126); // (the operator's black glove a shade up in your own view: black on a dark room was no hand at all)
-const vmBandMat = new THREE.MeshBasicMaterial(), vmSleeveC = new THREE.Color(CAMO_C[0].cloth);
-const vmReg = (m, geo, mat = m.material) => { VM_SWAP.push({ m, box: m.geometry, boxMat: m.material, geo, mat, op: mat === vmSuitMat ? vmCamoMat : vmOpGloveMat }); return m; };
+const GLOVE_PILOT = 0x5c3f2b, vmSuitMat = new THREE.MeshStandardMaterial({ color: PILOT_SUIT, roughness: 0.75, emissive: 0x15181b }), VM_SWAP = [], VM_CUFFS = [];
+// the floating rooms' glove, a shade up in your own view: black on a dark room was no hand at all
+const BODY_GLOVE_VM = 0x5b646b, vmBodyGloveMat = new THREE.MeshStandardMaterial({ color: BODY_GLOVE_VM, roughness: 0.7, metalness: 0.1, emissive: 0x1b2126 });
+const vmReg = (m, geo, mat = m.material) => { VM_SWAP.push({ m, box: m.geometry, boxMat: m.material, geo, mat }); return m; };
 const vmSleeve = (parent, w, len, x, y, z) => { const sl = vmReg(new THREE.Mesh(new THREE.BoxGeometry(w, w, len), vmSleeveMat), new THREE.CylinderGeometry(w * 0.62, w * 0.5, len, 14).rotateX(Math.PI / 2), vmSuitMat); sl.position.set(x, y, z); parent.add(sl);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.6, w * 0.6, 0.05, 14).rotateX(Math.PI / 2), vmSleeveMat); cuff.position.z = -len / 2 + 0.03; cuff.visible = false; sl.add(cuff); VM_CUFFS.push(cuff);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.64, w * 0.64, 0.035, 14, 1, true).rotateX(Math.PI / 2), vmBandMat); band.position.z = len / 2 - 0.07; band.visible = false; sl.add(band); VM_BANDS.push(band); return sl; };
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.6, w * 0.6, 0.05, 14).rotateX(Math.PI / 2), vmSleeveMat); cuff.position.z = -len / 2 + 0.03; cuff.visible = false; sl.add(cuff); VM_CUFFS.push(cuff); return sl; };
 const vmGlove = (w, h, d) => vmReg(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), vmGloveMat), new RoundedBoxGeometry(w, h, d, 3, 0.042));
-function vmPilot(on, op = false, body = false) { for (const v of VM_SWAP) { v.m.geometry = on || op ? v.geo : v.box; v.m.material = body && v.op === vmOpGloveMat ? v.op : on ? v.mat : op ? v.op : v.boxMat; } for (const c of VM_CUFFS) c.visible = on; for (const b of VM_BANDS) b.visible = op; }
+function vmPilot(on, body = false) { for (const v of VM_SWAP) { v.m.geometry = on ? v.geo : v.box; v.m.material = body && v.mat !== vmSuitMat ? vmBodyGloveMat : on ? v.mat : v.boxMat; } for (const c of VM_CUFFS) c.visible = on; }
 /* the hands themselves (handmodel.js): a soldier's glove, every finger its own, in one material whose shades are in the mesh. In a glove's units (one is 0.75 m) and in the glove's frame: the palm at the
    middle, the fingers along -Z, the back of the hand up. vmHandOnGrip: a hand closed round a handle that runs along the frame's Z, the first finger toward -Z, the wrist down (-Y) */
 const vmHandMat = new THREE.MeshStandardMaterial({ color: GLOVE_VM, vertexColors: true, roughness: 0.82, metalness: 0.04 }), HAND_GEO = handGeometry(HAND_FILE), HAND_U = 1 / 0.75;
@@ -1218,7 +1157,6 @@ const vmArmBuild = () => { const part = (geo, mat = vmSleeveMat, reg = true) => 
   const on = (P, mat) => { const m = new THREE.Mesh(vmLathe(P), mat); fore.add(m); return m; };
   on([[0.24, 0.06], [0.25, 0.071], [0.5, 0.066], [0.76, 0.055], [0.77, 0.046]], vmGuardMat); on([[0.43, 0.064], [0.435, 0.0705], [0.53, 0.0675], [0.535, 0.062]], vmSleeveMat); on([[0.86, 0.039], [0.865, 0.0445], [0.95, 0.042], [0.955, 0.036]], vmLeatherMat);
   const up = part(vmLathe([[-0.05, 0.02], [0, 0.062], [0.12, 0.074], [0.4, 0.071], [0.8, 0.06], [0.97, 0.056], [1, 0.03]])), el = part(new THREE.SphereGeometry(0.058, 16, 12)), pad = part(new RoundedBoxGeometry(0.086, 0.1, 0.05, 2, 0.02), vmGuardMat, false);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.1, 18, 1, true), vmBandMat); band.position.y = 0.4; band.visible = false; up.add(band); VM_BANDS.push(band); // (a child of the upper arm: shown with it, in the operator's look)
   return { fore, up, el, pad }; };
 // [0] the view's left arm, [1] its right. gun: where the shoulder is while the hands are not in the room's own space
 const vmArmSets = [vmArmBuild(), vmArmBuild()], VM_SIDE = [{ gun: V3(-0.5, -0.95, 0.02), pole: V3(-0.9, -0.5, 0.35) }, { gun: V3(0.62, -1.05, 0.02), pole: V3(0.9, -0.5, 0.35) }];
@@ -1515,10 +1453,10 @@ export function updateViewModel(o, dt) {
   vmBlade.visible = !!o.blade && o.hand === 'blade' && !o.zombie && !o.carry; vmFlag.visible = !!o.carry && !o.zombie; vmFlag.rotation.x = -(o.flagSwing || 0); vmFlag.position.y = o.flagSwing < 0 ? -o.flagSwing * 0.08 : 0; // (the strike: back over the shoulder, then down through the front. The view looks down -z, a body forward along +z: the sign turns)
   if (!vmSw.on) vmBlade.rotation.set(VM_BLADE.x, VM_BLADE.y, VM_BLADE.z); vmEdge(vmBlade, KNIFE_U * (1 + BRACE.reach / BLADE.knife * bk)); // one knife in every room
   if (o.carry && o.flagColor != null) vmFlag.userData.cloth.material.color.setHex(o.flagColor);
-  vmHandMat.color.set(o.frozen ? FROZEN_COLOR_VM : o.zombie ? 0x6f9a3e : pilotOn ? GLOVE_PILOT : opOn || bodyOn ? OP_GLOVE_VM : GLOVE_VM); vmHandMat.emissive.setHex(pilotOn ? 0x000000 : 0x14181b);
+  vmHandMat.color.set(o.frozen ? FROZEN_COLOR_VM : o.zombie ? 0x6f9a3e : pilotOn ? GLOVE_PILOT : bodyOn ? BODY_GLOVE_VM : GLOVE_VM); vmHandMat.emissive.setHex(pilotOn ? 0x000000 : 0x14181b);
   vmGloveMat.emissive.setHex(pilotOn && !o.frozen && !o.zombie ? 0x000000 : 0x2a2924); // (a pilot's glove is brown leather, as the others see it: lit from within it went to the suit's teal)
   vmGloveMat.color.set(o.frozen ? FROZEN_COLOR_VM : o.zombie ? 0x6f9a3e : pilotOn ? GLOVE_PILOT : GLOVE_VM);
-  if (opOn || bodyOn) { vmOpGloveMat.color.set(o.frozen ? FROZEN_COLOR_VM : o.zombie ? 0x6f9a3e : OP_GLOVE_VM); vmCamoMat.color.copy(o.frozen ? FROZEN_COLOR_VM : vmSleeveC); }
+  if (bodyOn) vmBodyGloveMat.color.set(o.frozen ? FROZEN_COLOR_VM : o.zombie ? 0x6f9a3e : BODY_GLOVE_VM);
   // the right glove's weapon: the flash gun, the M24 (its bolt lifted, drawn back and closed again while the rules make the shooter wait: o.bolt, 1 just fired to 0 ready) or a grenade with the spares beside it.
   // o.scoped: the eye is at the scope, and the hands are out of the picture
   const hand = mover.shown || o.hand, mv = mover.out; if (!o.move || dr || o.frozen || o.zombie || o.out) mv.fill(0);
@@ -2051,7 +1989,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   swW = world; mg3 = 0; camera.getWorldPosition(_camB); looksBegin(scene, dt, world);
   const list = world.soldiers, n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
   drawTick = world.tick;
-  const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body', op = lookNow === 'kit'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0, op); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0) + (op ? 4 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, kit or the new bodies, writes other meshes: every hidden suit is written once more) */ kl = kb = 0; if (op) for (const k in KIT_ON) KIT[k].count = n; if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
+  const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, writes other meshes: every hidden suit is written once more) */ if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
   farN.gun = farN.m24 = farN.pistol = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
   for (const k of ALL) partMeshes[k].count = n;
   const spin = now / 700, ease = 1 - Math.exp(-dt * 14), g = world.gravity || 0; drawFrame++;
@@ -2060,7 +1998,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   if (cull) { camera.getWorldDirection(_uf); const t = Math.tan(camera.fov * Math.PI / 360); cos = Math.cos(Math.min(Math.PI, Math.atan(t * Math.hypot(1, camera.aspect)) + Math.PI / 6)); }
   for (let i = 0; i < n; i++) {
     const s = list[i]; let pos = s.rpos || s.pos;
-    if (cull && s !== hide && !s.dormant && !s.orb && s.anim && unseen(s, pos, cos)) { UNSEEN.n++; s.anim.unseen = true; s.anim.hadArc = false; s.anim.arcEnd = -1e9; (s.rq || (s.rq = s.q.clone())).copy(s.q); s.anim.pv.copy(s.vel); s.anim.pq.copy(s.rq); s.anim.hOn[0] = s.anim.hOn[1] = false; if (!hidden(i)) { if (op) kitHide(i); for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); } continue; }
+    if (cull && s !== hide && !s.dormant && !s.orb && s.anim && unseen(s, pos, cos)) { UNSEEN.n++; s.anim.unseen = true; s.anim.hadArc = false; s.anim.arcEnd = -1e9; (s.rq || (s.rq = s.q.clone())).copy(s.q); s.anim.pv.copy(s.vel); s.anim.pq.copy(s.rq); s.anim.hOn[0] = s.anim.hOn[1] = false; if (!hidden(i)) { for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); } continue; }
     if (!s.rq) s.rq = s.q.clone(); else if (s.pilot != null || s.full || ease >= 1) s.rq.copy(s.q); else s.rq.slerp(s.q, ease);
     const limp = hurt && (s.full || (goreOn && !!s.inHand && !!s.torn)); // down, in a room with gravity: it falls forward onto its knees (and one being eaten hangs limp in the fist)
     const A = s.anim || (s.anim = makeAnim(s)); A.unseen = false;
@@ -2070,7 +2008,6 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     else A.downT = -1;
     const off = s.dormant || s.aside; // (aside: in front of the replay's camera, lastkill.js)
     const wasHid = (s === hide || off) && hidden(i); // (written hidden the frame before: nothing to write again)
-    if (op && (s === hide || off || s.orb)) { if (!wasHid && s !== hide) kitHide(i); if (s === hide && !viewModel.visible && !wasHid) kitHide(i); if (s === hide) { vmSleeveC.copy(CAMO_C[((s.army.side | 0) % 2 + 2) % 2].cloth); vmBandMat.color.copy(colorOf(s.army)).multiplyScalar(LIGHT.glow * LIGHT.fp); } } // your own: the first-person sleeves' camo and band
     const own = s === hide && !off && viewModel.visible && !s.orb && !(s.look && lookReady(s.look)); // your own body in first person: drawn, but for what the view model draws (FP_HIDE)
     if ((s === hide && !own) || off) { if (!wasHid) for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); continue; }
     if (own) { pos = ownBodyAt(s, _ownP); _ownQ.copy(s.rq); }
@@ -2086,7 +2023,6 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     const armyCol = colorOf(s.army), sc = s.brute ? 1.2 : 1;
     // the sphere's suits are the same slate on both sides, tinted with the army; the visor is what you read a soldier by
     const col = slate && !s.zombie ? _suit.copy(SUIT_SLATE).lerp(armyCol, 0.32) : armyCol;
-    const camoC = op ? CAMO_C[((s.army.side | 0) % 2 + 2) % 2].cloth : null; // an operator's cloth: the side's camo
     const fz = bd ? ICED : hurt ? _bruise.copy(col).lerp(BRUISE, 0.68).multiplyScalar(0.8) : FROZEN_COLOR; // a hurt limb under gravity: the suit's own colour gone dull and dark, so the side still shows
     // caught in the chase (heldpose.js): seen from outside he is a man held, turned the way they take him and hanging a little from their hands, and each of the two at his sides has a hand on his arm
     let HP = null; { const C = world.chase, role = C && !own && !limp && !s.full ? heldRole(C, s, world.pilots[0] && world.pilots[0].soldier) : 0; if (role || A.held) { HP = stepHeld(A.held || (A.held = newHeld()), role, dt); if (!HP) A.held = null; else if (HP.man > 1e-3 && C && C.dir) { HP.strain = C.strain || 0; q = _hpQ.copy(q).slerp(heldFace(C.dir, _tq), HP.man); pos = _hpP.copy(pos).addScaledVector(Y_AXIS, -HELD.sag * HP.man); } } } figHeld = HP;
@@ -2191,8 +2127,6 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
         if (k === 'torso') { _qi.copy(qUp).invert(); _wv.copy(s.vel).applyQuaternion(_qi); _wd.set(0, -1, 0).applyQuaternion(_qi); scarfWind(_wv, _wd, _wind); I.iWind.setXYZW(i, _wind[0], _wind[1], _wind[2], _wind[3]); }
         if (frozen) frost(); continue; }
       partMeshes[k].setMatrixAt(i, _m4);
-      if (op) { if (k === 'head') { KJ.head.copy(_v); KJ.headQ.copy(_hqw); } else if (k === 'torso') { KJ.torso.copy(_v); KJ.qT.copy(qUp); } // (the torso's own turn: a swing's twist, a cut's lean, a landing's fold) // (where the kit rides: kitDraw)
-        if (!s.zombie) { partMeshes[k].setColorAt(i, base.basic ? (frozen ? _c.set(1.2, 1.8, 2.0) : _c.copy(armyCol).multiplyScalar(GLASS)) : frozen ? fz : k === 'head' ? BALA_C : camoC); if (frozen && !base.basic) frost(); continue; } }
       if (base.basic && pl) partMeshes[k].setColorAt(i, frozen ? _c.setRGB(1, 0.45, 0.4) : s.zombie ? ZOMBIE_EYES : WHITE); // a pilot's visor is dark glass
       else if (base.basic) partMeshes[k].setColorAt(i, frozen ? (hurt ? HURT_VISOR : _c.set(1.2, 1.8, 2.0)) : s.zombie ? ZOMBIE_EYES : _c.copy(armyCol).multiplyScalar(slate ? 2.6 : 1.9));
       else partMeshes[k].setColorAt(i, frozen ? fz : (k === 'head' ? (slate ? SUIT_DARK : _c.copy(col).multiplyScalar(0.5)) : s.zombie && k === 'torso' ? _c.copy(col).multiplyScalar(s.armor ? 0.45 : 0.7) : col));
@@ -2200,12 +2134,11 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     }
     if (pl) { for (let k = 0; k < 2; k++) A.hip[k].copy(PILOT.launch[k]).multiplyScalar(sc).applyQuaternion(qUp).add(pos); A.hipF = drawFrame; } // the launchers' muzzles: where its ropes leave from
     // the arms. A pilot's limbs are the suit's slate, and a hurt one the army's colour bruised, so the side still shows
-    const cloth = bd ? armyCol : pl && !s.zombie ? armyCol : op && !s.zombie ? camoC : col, legsCol = s.fr.legs ? fz : cloth; // (a pilot's limb: its own colours, and the instance's, the army's, on its stripes; hurt, the bruise all over)
+    const cloth = bd ? armyCol : pl && !s.zombie ? armyCol : col, legsCol = s.fr.legs ? fz : cloth; // (a pilot's limb: its own colours, and the instance's, the army's, on its stripes; hurt, the bruise all over)
     for (let side = 0; side < 2; side++) {
       const L = side ? 'R' : 'L'; solveArm(fig ? HIPJ[side] : HIP[side], ownO ? _ownFt.subVectors(feet[side], _ownO) : feet[side], legs.poles[side], LEG.thigh, LEG.shin, _kn, _an);
       if (fig) { FJ.kn[side].copy(_kn); FJ.an[side].copy(_an); FJ.kp[side].copy(legs.poles[side]); if (legs.set > 0.3 && legs.hasN) restFoot(FJ, side, 0, _fw2.copy(legs.n).applyQuaternion(_qi.copy(qHip).invert())); else restFoot(FJ, side, KP && (KP.both || KP.side === side) ? 0.55 - 0.65 * KP.k : s.tucked ? 0.2 : 0.55); if (GP && GP.W && GP.k > 0.01) { const Wg = GP.W; FJ.toe[side].lerp(Wg.toe[side], GP.k).normalize(); FJ.up[side].lerp(Wg.sole[side], GP.k); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); (A.foot || (A.foot = [V3(), V3()]))[side].copy(_an).addScaledVector(FJ.toe[side], GAIT_W.ball).multiplyScalar(sc).applyQuaternion(qHip).add(pos); } if (rw > 0) { FJ.toe[side].lerp(RS.toe[side], rw).normalize(); FJ.up[side].lerp(RS.up[side], rw); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); } if (FL && FL.flat[side] > 0.01) { FJ.toe[side].lerp(FL.toe[side], FL.flat[side]).normalize(); FJ.up[side].lerp(FL.sole[side], FL.flat[side]); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); } continue; }
       partMeshes['thigh' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, HIP[side], _kn, sc) : boneMatrix(pos, qHip, HIP[side], _kn, 0.21, 0.24, sc)); partMeshes['thigh' + L].setColorAt(i, legsCol); limbFx(pl, 'thigh' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost();
-      if (op) { KJ.kn[side].copy(_kn); KJ.an[side].copy(_an); KJ.qL.copy(qHip); }
       partMeshes['shin' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, _kn, _an, sc) : boneMatrix(pos, qHip, _kn, _an, 0.16, 0.2, sc)); partMeshes['shin' + L].setColorAt(i, legsCol); limbFx(pl, 'shin' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost();
       // the boot: along the shin, the toes turned up toward the chest
       _toe.subVectors(_an, _kn).normalize(); _toe.z += 0.8; _toe.normalize(); _v2.copy(_an).addScaledVector(_toe, -0.06); _v3.copy(_an).addScaledVector(_toe, LEG.sole + 0.16);
@@ -2232,20 +2165,20 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
         if (A.figOut && world.mv && world.mv.run && !exact && !A.ease.on && A.ease.has && leaps(A.ease.at[arm], mirX(_hk.copy(_hd), mr), dt)) startEase(A.ease); /* (one rule for every cause: limbcap.js) */
         if (A.figOut && easeTo(A.ease, arm, mirX(_hk.copy(_hd), mr), exact)) { solveArm(FJ.sh[side], mirX(_hk, mr), FJ.ep[side], ARM.upper * st, ARM.fore * st, FJ.el[side], FJ.hd[side]); _el.copy(FJ.el[side]); _hd.copy(FJ.hd[side]); } } // a hand on a suit held at arm's length reaches it
       if (mr) { mirX(_hd, true); mirX(_el, true); } // (from here to the end of the arm they are the body's own)
-      A.hand[arm].copy(_hd).multiplyScalar(sc).applyQuaternion(q).add(pos); A.handF = drawFrame; if (HP && HP.man > 0.5) { heldGrip(fig ? mirX(_hpV.copy(FJ.sh[side]), mr) : SHOULDER[arm], _el, HELD_AT.grip[arm]).multiplyScalar(sc).applyQuaternion(q).add(pos); HELD_AT.f = drawFrame; } /* (where a policeman's hand has him: heldArm) */ const roped = !!(s.line || s.line2); if (roped || A.roped) { (A.cuffAt || (A.cuffAt = [V3(), V3()]))[arm].copy(_hd).lerp(_el, 0.17).multiplyScalar(sc).applyQuaternion(q).add(pos); (A.cuffAx || (A.cuffAx = [V3(), V3()]))[arm].subVectors(_hd, _el).normalize().applyQuaternion(q); const P = (A.ropeAt || (A.ropeAt = [V3(), V3()]))[arm]; if (fig) P.copy(mirX(gripAt(FJ, side, _fg), mr)).multiplyScalar(sc).applyQuaternion(q).add(pos); else P.copy(_hd).addScaledVector(_sh.subVectors(_hd, _el).normalize(), 0.1).multiplyScalar(sc).applyQuaternion(q).add(pos); } if (side) A.roped = roped; if (op) { KJ.el[arm].copy(_el); KJ.hd[arm].copy(_hd); KJ.qA.copy(q); }
+      A.hand[arm].copy(_hd).multiplyScalar(sc).applyQuaternion(q).add(pos); A.handF = drawFrame; if (HP && HP.man > 0.5) { heldGrip(fig ? mirX(_hpV.copy(FJ.sh[side]), mr) : SHOULDER[arm], _el, HELD_AT.grip[arm]).multiplyScalar(sc).applyQuaternion(q).add(pos); HELD_AT.f = drawFrame; } /* (where a policeman's hand has him: heldArm) */ const roped = !!(s.line || s.line2); if (roped || A.roped) { (A.cuffAt || (A.cuffAt = [V3(), V3()]))[arm].copy(_hd).lerp(_el, 0.17).multiplyScalar(sc).applyQuaternion(q).add(pos); (A.cuffAx || (A.cuffAx = [V3(), V3()]))[arm].subVectors(_hd, _el).normalize().applyQuaternion(q); const P = (A.ropeAt || (A.ropeAt = [V3(), V3()]))[arm]; if (fig) P.copy(mirX(gripAt(FJ, side, _fg), mr)).multiplyScalar(sc).applyQuaternion(q).add(pos); else P.copy(_hd).addScaledVector(_sh.subVectors(_hd, _el).normalize(), 0.1).multiplyScalar(sc).applyQuaternion(q).add(pos); } if (side) A.roped = roped;
       const L = arm ? 'R' : 'L';
       partMeshes['upper' + L].setMatrixAt(i, bd ? bodyBone(pos, q, SHOULDER[arm], _el, sc) : boneMatrix(pos, q, SHOULDER[arm], _el, 0.15, 0.15, sc)); partMeshes['upper' + L].setColorAt(i, armsCol); limbFx(pl, 'upper' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost();
       partMeshes['fore' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _el, _hd, sc) : boneMatrix(pos, q, _el, _hd, 0.13, 0.13, sc)); partMeshes['fore' + L].setColorAt(i, armsCol); limbFx(pl, 'fore' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost();
       // the glove: a short box past the wrist, along the forearm
       _sh.subVectors(_hd, _el).normalize(); _v2.copy(_hd).addScaledVector(_sh, 0.1);
       partMeshes['hand' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _hd, _v2, sc) : boneMatrix(pos, q, _hd, _v2, s.zombie ? 0.15 : 0.12, 0.1, sc));
-      partMeshes['hand' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : op ? GLOVE_C : _c.setRGB(0.62, 0.6, 0.55));
+      partMeshes['hand' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : _c.setRGB(0.62, 0.6, 0.55));
       // the fingers, one slab past the glove: straight on when the hand is open, folded over what it holds when it is closed. On the room they fold into the steel; on a grip, a hilt or a body, across the palm
       { const g = side ? rig.gR : rig.gL; if (rig.on && (side === 0 || g > 0.5)) mirX(_fb.copy(rig.into), mr); else _fb.set(arm ? -1 : 1, -0.55, 0.25);
         _fb.addScaledVector(_sh, -_fb.dot(_sh)); if (_fb.lengthSq() < 1e-4) _fb.set(0, -1, 0); _fb.normalize().multiplyScalar(g).addScaledVector(_sh, 1 - g).normalize();
         _fa.copy(_v2).addScaledVector(_sh, -0.02); _fb.multiplyScalar(0.13).add(_fa);
         partMeshes['fing' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _fa, _fb, sc) : boneMatrix(pos, q, _fa, _fb, s.zombie ? 0.15 : 0.12, 0.07, sc));
-        partMeshes['fing' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : op ? GLOVE_C : _c.setRGB(0.74, 0.72, 0.66)); }
+        partMeshes['fing' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : _c.setRGB(0.74, 0.72, 0.66)); }
       if (side === 0) (s.handL || (s.handL = V3())).copy(_v2).multiplyScalar(sc).applyQuaternion(q).add(pos); // where a carried flag goes
       if (side === (rig.sword || 0)) {
         // the ice blade, gripped in the left glove and pointing on along the forearm
@@ -2263,7 +2196,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
           _v3.copy(_v2).multiplyScalar(sc).applyQuaternion(q).add(pos); _kfD.copy(mirX(_sh, mr)).applyQuaternion(q); if (s.guard) { const h = rig.held || (rig.held = { h: V3(), d: V3(), t: 0 }); h.h.copy(_hd).multiplyScalar(sc).applyQuaternion(q); h.d.copy(_kfD); h.t = drawTick; } if (fig) figSword(side, _kfD, q, sc, pos, mr); soldierKnifeIn(i, _gl, _v3, _kfD, KNIFE_REACH * sc, sc);
         } else if (s.blade && !s.zombie && fig) sheathed(i, pos, q, sc, s.lefty);
         else if (s.blade && !s.zombie) { // on the back, hilt over the shoulder
-          const B = op || bd ? BACK_OP : BACK_SUIT; mirX(_v3.copy(B[0]), s.lefty).multiplyScalar(sc).applyQuaternion(q).add(pos); mirX(_kfD.subVectors(B[2], B[0]), s.lefty); const L = _kfD.length() * sc; _kfD.normalize().applyQuaternion(q); soldierKnife(i, _v3, _kfD, Math.min(KNIFE_REACH * sc, L), sc);
+          const B = bd ? BACK_BODY : BACK_SUIT; mirX(_v3.copy(B[0]), s.lefty).multiplyScalar(sc).applyQuaternion(q).add(pos); mirX(_kfD.subVectors(B[2], B[0]), s.lefty); const L = _kfD.length() * sc; _kfD.normalize().applyQuaternion(q); soldierKnife(i, _v3, _kfD, Math.min(KNIFE_REACH * sc, L), sc);
         } else soldierKnifeHide(i);
       } else if (fig && !own && !s.zombie && rig.G && farGuns.gun) { // a figure's: the gun where figGun put it, the grenade in the closed hand
         const G = rig.G, k = G.kind; partMeshes.gun.setMatrixAt(i, HIDE);
@@ -2294,8 +2227,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       const k = streakOf(s.vel.length()); if (k > 0 && ai + STREAK.length <= arcTrail.instanceMatrix.count) { _wd.copy(s.vel).normalize(); const len = 1.2 + 2.6 * k;
         for (const o of STREAK) { _v.copy(o).multiplyScalar(sc).applyQuaternion(q).add(pos); _v2.copy(_v).addScaledVector(_wd, -0.35); _v3.copy(_v).addScaledVector(_wd, -0.35 - len);
           arcTrail.setMatrixAt(ai, boneMatrix(ORIGIN, NO_TURN, _v2, _v3, 0.035, 0.035, 1)); arcTrail.setColorAt(ai++, _c.copy(armyCol).lerp(WHITE, 0.55).multiplyScalar(ink ? 0.5 : 0.75 * k)); } } }
-    if (s.torn && goreOn) tearDraw(s, A, i, pos, q, sc, pl ? PILOT_SUIT : op ? camoC : col);
-    if (op) { kitDraw(s, i, pos, sc, armyCol, fz, now / 1000); if (own) for (const k of ['helmet', 'elbowL', 'elbowR']) KIT[k].setMatrixAt(i, HIDE); }
+    if (s.torn && goreOn) tearDraw(s, A, i, pos, q, sc, pl ? PILOT_SUIT : col);
     if ((pl || city) && !s.full && !s.disabled && !s.zombie && rangeMark(pos.distanceTo(_camW), _mk).k > 0) { // the side's mark over a pilot past 40 m
       _v.copy(pos).addScaledVector(s.up, _mk.lift); _s.setScalar(_mk.size); markFill.setMatrixAt(mi, _m4.compose(_v, _camQ, _s)); markFill.setColorAt(mi, _c.copy(armyCol).multiplyScalar(1.15));
       _s.multiplyScalar(1.5); markEdge.setMatrixAt(mi++, _m4.compose(_v, _camQ, _s)); }
@@ -2314,7 +2246,6 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   if (pl) for (const k in pilotInst) { pilotInst[k].iWind.needsUpdate = pilotInst[k].iFx.needsUpdate = true; }
   frostMesh.count = fi; frostMesh.instanceMatrix.needsUpdate = true;
   if (bd) { for (const a in bodyInst) { const at = bodyInst[a]; at.addUpdateRange(0, n * at.itemSize); at.needsUpdate = true; } }
-  if (op) { KIT.lights.count = kl; KIT.band.count = kb; for (const m of KIT_ALL) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } opRim.needsUpdate = true; }
   renderFlashes(now);
   arcTrail.count = ai; arcTrail.instanceMatrix.needsUpdate = true; if (arcTrail.instanceColor) arcTrail.instanceColor.needsUpdate = true;
   orbDark.count = od; orbLit.count = ol; orbDark.instanceMatrix.needsUpdate = orbLit.instanceMatrix.needsUpdate = true;

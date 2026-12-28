@@ -1,6 +1,6 @@
 // The test room's black box, with no page in it, so node --test runs it: every frame of the last minute and what it was spent on, the commands your seat was given,
 // and the short report made of both. The page is tryroom.js; the reports are read with node tools/try.mjs report.
-import { emptyCommand, sanitizeCommand } from '../sim/index.js';
+import { emptyCommand, sanitizeCommand } from '../../src/sim/index.js';
 
 /* ---- the frames ---- */
 // the parts of a frame, in the order the game's loop does them (main.js frame): the rules' ticks, the suits posed, the HUD and the camera, the effects, the picture handed to the graphics chip
@@ -51,11 +51,6 @@ export const savedLine = (verdict, ok) => `${verdict === 'good' ? 'Good' : 'Bad'
 export const keyLine = k => [[k.good, 'good'], [k.bad, 'bad'], [k.remote, 'other places']];
 // the other moments as the watch offers them: from the one after `at` round to the one before it, the one an agent asks for first
 export function placesFrom(all, at = null, asked = null) { const i = all.indexOf(at), l = i < 0 ? all.slice() : [...all.slice(i + 1), ...all.slice(0, i)]; return asked && l.includes(asked) ? [asked, ...l.filter(c => c !== asked)] : l; }
-
-/* ---- the start ---- */
-// a moment waits for the player's first press unless he is in play already. locked: the page holds the pointer. going: the moment before this one was being played.
-// free: he plays with no pointer to take (a phone, a pad, a browser that refused the mouse)
-export const startsAtOnce = ({ locked = false, going = false, free = false } = {}) => locked || (going && free);
 
 /* ---- the commands: with the scene they are the whole battle ---- */
 const same = (a, b) => Object.is(a, b) || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])));

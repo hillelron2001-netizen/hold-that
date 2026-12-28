@@ -7,7 +7,7 @@ import { checkSource } from '../tools/check-comments.mjs';
 const hits = src => checkSource(src).map(c => c.line);
 
 test('src/, tools/ and test/ have no code swallowed by a comment', () => {
-  assert.doesNotThrow(() => execFileSync(process.execPath, ['tools/check-comments.mjs', 'src', 'tools', 'test'], { encoding: 'utf8' }));
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['tools/check-comments.mjs', 'src', 'beside', 'tools', 'test'], { encoding: 'utf8' }));
 });
 
 test('an object entry whose value is a call, swallowed after a comment in a one-line object, is found; a prose colon is not', () => {

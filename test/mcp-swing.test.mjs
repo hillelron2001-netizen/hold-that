@@ -3,8 +3,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../mcp/server.mjs';
-import { AgentView } from '../src/agent/agent.js';
+import { buildServer } from '../beside/agents/server.mjs';
+import { AgentView } from '../beside/agents/agent.js';
 import { createGameServer } from '../server/app.mjs';
 import { sleep, wsClient } from './helpers.mjs';
 
