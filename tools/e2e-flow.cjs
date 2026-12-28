@@ -539,6 +539,22 @@ async function flowChecks({ browser, check, watch }) {
     await host.context().close(); await guest.context().close(); await app.close();
   }
 
+  /* ---------- Settings, from a pause and from the title: no page of it scrolls, and Back is on the screen ---------- */
+  {
+    const { app, url } = await serve(), bad = []; let pages = 0;
+    for (const [w, h, touch] of [[1920, 1080], [1280, 720], [1024, 600], [844, 390, 1], [390, 844, 1]]) {
+      const c = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', ...(touch ? { hasTouch: true, isMobile: true } : {}) }), p = await c.newPage(); watch(p); await p.goto(url); await until(p, () => window.__holdthat && __holdthat.state.mode === 'title');
+      const look = name => p.evaluate(name => { const s = document.getElementById('settings'), g = s.querySelector('.set-pane:not([hidden])'), b = document.getElementById('settingsClose').getBoundingClientRect(), over = Math.max(s.scrollHeight - s.clientHeight, g.scrollHeight - g.clientHeight); return over > 1 || b.bottom > innerHeight + 1 || g.classList.contains('long') || +(g.style.zoom || 1) < 0.8 ? [name, over, g.style.zoom, Math.round(b.bottom)].join(' ') : null; }, name);
+      for (const from of ['title', 'pause']) {
+        if (from === 'pause') await p.evaluate(() => { const b = __holdthat; b.closeSettings(); b.startBattle('duel'); b.skipIntro(); b.togglePause(true); }); await p.evaluate(from => __holdthat.openSettings(from, 'keys'), from);
+        for (const [tab, dev] of [...(touch ? ['touch'] : ['key']).concat('pad', 'combo', 'voice').map(d => ['keys', d]), ['screen'], ['battle'], ['sound'], ['extra']]) { await p.evaluate(([t, d]) => __holdthat.showTab(t, d), [tab, dev]); await p.waitForTimeout(60); pages++; const o = await look([w, from, tab, dev || ''].join(' ')); if (o) bad.push(o); }
+        if (!touch) { await p.evaluate(() => __holdthat.showTab('keys', 'key')); await p.click('#keyList'); await p.waitForTimeout(60); pages++; const o = await look(w + ' ' + from + ' every key'); if (o) bad.push(o); }
+      }
+      await c.close();
+    }
+    check('settings: no page of it scrolls, from the title or a pause, on a desk or a phone, and Back is on the screen', pages === 86 && !bad.length, { pages, bad }); await app.close();
+  }
+
   /* ---------- the sword: one of them, everywhere ---------- */
   {
     const { app, url } = await serve(), host = await open(url), guest = await open(url);

@@ -120,7 +120,7 @@ async function padChecks({ browser, url, check, watch = () => { }, shotsDir = pr
   await tap(BTN.A); const inSettings = await mode();
   check('pad: d-pad walks the pause screen to Settings and A opens it', toSettings === 'pauseSettings' && inSettings === 'settings', { toSettings, inSettings });
   guard = 0; while ((await focus()) !== 'setTab-keys' && guard++ < 8) await tap(BTN.RIGHT); await tap(BTN.A); // Settings is in tabs: Keys, open at the controller because it is in use, holds its look speed
-  guard = 0; while ((await focus()) !== 'sPadLook' && guard++ < 12) await tap(BTN.DOWN);
+  guard = 0; while ((await focus()) !== 'sPadLook' && guard++ < 16) { const at = await B(() => (document.activeElement.closest('.seg') || {}).id); await tap(at === 'sLefty' ? BTN.RIGHT : at === 'sInvert' ? BTN.UP : BTN.DOWN); } // (it stands beside Left-handed, over Invert Y)
   await shot('settings');
   const lookRow = await focus();
   const before = await B(() => __holdthat.SET.padLook); await tap(BTN.RIGHT); await tap(BTN.RIGHT); await tap(BTN.LEFT);
@@ -425,7 +425,8 @@ async function padChecks({ browser, url, check, watch = () => { }, shotsDir = pr
   check('pad: out of your body by both sticks pressed and never by moving one, RT takes, LT freezes, X stops time, A enters and both sticks leave', !byStick && gone && took.on && took.id === foe && iced && stopped && into === foe && out2, { byStick, gone, took, foe, iced, stopped, into, out2 });
 
   /* ---------- combos: one press that does several things, on a key and on the pad ---------- */
-  { await enter(0); await tap(BTN.START); await wait(100); await B(() => { __holdthat.openSettings('pause'); }); await page.click('#setDev [data-dev=combo]'); const co = q => page.click('#combos ' + q), orders = () => B(() => { __holdthat.step(2); return __holdthat.world.armies[0].orders.map(o => o && o.kind); }), G = () => B(() => (__holdthat.SET.touchKeys || { groups: [] }).groups);
+  { await enter(0); await tap(BTN.START); await wait(100); await B(() => { __holdthat.openSettings('pause'); }); await page.click('#setDev [data-dev=combo]'); const co = async q => { const k = await B(q => { const b = document.querySelector('#combos ' + q), g = b && b.closest('.cbg'); return g && !g.getClientRects().length ? [...document.querySelectorAll('#combos .cbg')].indexOf(g) : -1; }, q); if (k >= 0) await page.click(`#combos .cbk button:nth-child(${k + 1})`); await page.click('#combos ' + q); }, // (on a small screen what to add is one kind at a time)
+      orders = () => B(() => { __holdthat.step(2); return __holdthat.world.armies[0].orders.map(o => o && o.kind); }), G = () => B(() => (__holdthat.SET.touchKeys || { groups: [] }).groups);
   await co('[data-new]'); await co('[data-add-o=gate]'); await co('[data-add=tTuck]'); await co('[data-bind=key]'); await page.keyboard.press('KeyG'); const g1 = await G(), told = await B(() => document.querySelector('#combos .cbn').textContent);
   check('combos: made on its page, saved as it is made, and put on a key, which says what the key did before', g1.length === 1 && g1[0].c.length === 2 && g1[0].key.join() === 'KeyG' && /Grenade/.test(told), { g1, told });
   await co('[data-bind=pad]'); await down(BTN.LB); await down(BTN.X); await up(BTN.X); await up(BTN.LB); const g2 = await G(), still = await mode(); check('combos: two buttons of the controller held together are taken as a pair, and press nothing on the page', g2[0].pad.join() === '4,2' && still === 'settings', { pad: g2[0].pad, still });

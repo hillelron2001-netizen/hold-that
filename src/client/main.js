@@ -36,7 +36,7 @@ import { speedFeel } from './forest.js';
 import { springTo, springVec, spring, bankOf, BANK, swayOf, SWAY, bob, kick, strideStep, HITPAUSE } from './motion.js';
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './swingdir.js';
 import { makeKeyLook } from './keylook.js'; import { keyGuard, helpReach, arrowOf } from './nomouse.js';
-import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, mirrorKey, SHORT, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, keepKeys, followKeys, mapOf, plainMap, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
+import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, rebind, mirrorKey, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, keepKeys, followKeys, mapOf, plainMap, enterDoes, PAD_ACTS, PAD_PRESETS, PAD_MAP, padButton, padButtonName, padPlace, rebindPad, setPad, takePad, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { updateNote, updateState, reloadOk } from './updatenote.js';
 import { V as VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE } from './voiceorders.js'; import { things, understand, sentences, woken } from './watchvoice.js';
 import { ORDER_KINDS, settleWords, plain as plainWords, matchTyped } from './voicewords.js';
@@ -2072,7 +2072,7 @@ function padMove(cur, items, dx, dy) {
     // how far along, centre to centre, and how far off the line: nothing at all if the two overlap sideways, so a stack of different widths walks in order
     const along = (r.left + r.width / 2 - ax) * dx + (r.top + r.height / 2 - ay) * dy, across = dx ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right);
     if (along <= 0 || (dx && (dx > 0 ? r.left < a.right - 1 : r.right > a.left + 1)) || (dy && (dy > 0 ? r.top < a.bottom - 1 : r.bottom > a.top + 1))) continue;
-    const sc = along + across * 2.5 + (dy > 0 && e.closest('.set-foot') && !cur.closest('.set-foot') ? 1e5 : 0); /* (Settings' foot stands over the page as it scrolls: down is the page's next row while it has one) */ if (sc < bs) { bs = sc; best = e; } }
+    const sc = along + across * 2.5 + ((dy > 0 || dx) && e.closest('.set-foot') && !cur.closest('.set-foot') ? 1e5 : 0); /* (Settings' foot is the last of it: down and across are the page's own while it has any) */ if (sc < bs) { bs = sc; best = e; } }
   // the pause on a short screen is one row (Resume beside the icons): up and down walk it too
   if (!best && dy && cur.closest('#pause')) { padMove(cur, items, dy, 0); return; }
   if (best) best.focus(); else if (dy) (input.pad && cur.closest('.overlay,#tune') || scrollerOf(cur)).scrollBy(0, dy * 140);
@@ -3129,7 +3129,7 @@ let settingsReturn = 'title', settingsTab = 'keys', settingsDev = '', devPicked 
 // The tuning (its cards and its sets) is the Tune panel's alone (F2 in a battle of your own); a tab named that is gone (feel, presets, hands) opens Keys
 function openSettings(from, tab) { settingsReturn = from; $('tryLive').hidden = !liveMay(); settingsDev = ''; $('setTab-play').hidden = from !== 'mp'; $('setTab-suit').hidden = from !== 'title'; renderMatch(); state.mode = 'settings'; bindingAction = null; padBinding = null; $('keyNote').hidden = true; disarmReset(); renderKeymap(); renderPadmap(); renderVoice(); syncSettingsUI(); showOnly('settings'); showTab(tab || settingsTab); $('settings').scrollTop = 0; }
 // Keys, one of its four at a time; none chosen yet, the one in use
-function showDev(dev) { const can = isTouch ? ['touch', 'pad', 'combo', 'voice'] : ['key', 'pad', 'combo', 'voice']; if (!can.includes(dev)) dev = input.pad ? 'pad' : can[0]; if (dev === 'combo') { if (settingsDev !== dev || COMBOS.listening) COMBOS.open(comboAt); comboAt = null; } else COMBOS.stop(); $('resetSettings').hidden = settingsTab === 'keys' && dev === 'combo'; settingsDev = dev; $('settings').dataset.dev = settingsTab === 'keys' ? dev : ''; padBinding = null; renderPadmap(); bindingAction = keySel = null; keySaid = ''; renderKeymap(); // (a combo may have taken a key since)
+function showDev(dev) { const can = isTouch ? ['touch', 'pad', 'combo', 'voice'] : ['key', 'pad', 'combo', 'voice']; if (!can.includes(dev)) dev = input.pad ? 'pad' : can[0]; if (dev === 'combo') { if (settingsDev !== dev || COMBOS.listening) COMBOS.open(comboAt); comboAt = null; } else COMBOS.stop(); $('resetSettings').hidden = settingsTab === 'keys' && dev === 'combo'; settingsDev = dev; $('settings').dataset.dev = settingsTab === 'keys' ? dev : ''; padBinding = null; renderPadmap(); keyListOn = false; bindingAction = keySel = null; keySaid = ''; renderKeymap(); // (a combo may have taken a key since)
   for (const b of $('setDev').children) b.setAttribute('aria-pressed', String(b.dataset.dev === dev)); showRows(); }
 // the rows of what is in his hands; on the keyboard's page, a mouse's own only with a mouse, and those of playing without one only then
 function showRows() { const without = KL.on ? 'keys' : 'mouse'; for (const e of $('settings').querySelectorAll('[data-for]')) e.classList.toggle('devoff', !e.dataset.for.split(' ').includes(settingsDev) || settingsDev === 'key' && !!e.dataset.with && e.dataset.with !== without); }
@@ -3142,6 +3142,14 @@ function showTab(tab, dev) {
 }
 $('settings').addEventListener('click', e => { const r = e.target.closest('.srow,.info'); for (const o of $('settings').querySelectorAll('.tipon')) if (o !== r) o.classList.remove('tipon'); if (r && r.querySelector('.tip')) r.classList.add('tipon'); });
 $('setTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; showTab(b.dataset.tab); Audio.click(); });
+/* Settings never scrolls: a page is laid out to the height there is, and one that is still too tall (a small window, a long list of a player's own combos) is drawn a little smaller until it fits.
+   Only when that would make it unreadable does the page itself scroll */
+const FIT_LEAST = 0.6;
+function fitSettings() { const p = $('settings').querySelector('.set-pane:not([hidden])'); if (!p || $('settings').hidden) return; const over = () => p.scrollHeight > p.clientHeight + 1; p.classList.remove('long'); p.style.zoom = '';
+  if (!LT.on) { let z = 1; while (over() && z > FIT_LEAST) p.style.zoom = z = Math.round((z - 0.04) * 100) / 100; if (over()) { p.style.zoom = ''; p.classList.add('long'); } } FITS.takeRecords(); }
+// (what the line over a drawing says changes under the pointer: the page is fitted again only when it no longer fits)
+const FITS = new MutationObserver(l => { const p = $('settings').querySelector('.set-pane:not([hidden])'); if (l.some(m => !m.target.closest('.say') && !(m.attributeName === 'class' && m.target.matches('.srow,.info,.cap,.pb'))) || p && p.scrollHeight > p.clientHeight + 1) fitSettings(); });
+FITS.observe($('settings'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-dev'] }); window.addEventListener('resize', fitSettings);
 function closeSettings() { disarmReset(); COMBOS.stop(); saveSettings(); Audio.applyVolumes(); renderPlayLine();
   const back = settingsReturn; state.mode = back; showOnly(back);
   if (back === 'giants') renderGiantsMenu(); else if (back === 'mp' && !$('mpLobby').hidden) showLobby(); renderPicks(); }
@@ -3477,14 +3485,14 @@ function closeHelp() { if (helpReturn === 'play') { $('help').hidden = true; hel
 function settingWords() { for (const e of document.querySelectorAll('[data-words]')) e.textContent = say(WORDS.settings[e.dataset.words], {}, isTouch ? form() : 'key'); for (const e of document.querySelectorAll('[data-w="set.watchTip"]')) e.textContent = WORDS.set.watchTip; }
 
 /* rebinding keys, in Settings */
+let keyListOn = false; // every action and its key, shown in the place of the drawn keyboard
 let bindingAction = null, keySel = null, keySaid = '', keyMoved = ''; // the action a key is awaited for; a free key an action is awaited for; the key the line over the drawing speaks of
 // the title's own list of controls follows the keymap, a saved one from the first frame
 function renderTitleKeys() { for (const k of $('title').querySelectorAll('kbd[data-k]')) k.textContent = keyName(KEY[k.dataset.k]); }
 renderTitleKeys();
 function renderKeymap() {
   renderTitleKeys(); settingWords(); renderKeyboard(); renderKeyFrom(); showRows();
-  const open = $('moreKeys') ? $('moreKeys').open : false, near = id => SHORT.includes(id) || KL.on && MOUSE_ACTIONS.slice(0, 7).includes(id), rows = pickRow => keyActs().map(([group, list], g) => [group, list.filter(([id]) => pickRow(id)), g]).filter(([, l]) => l.length).map(([group, list, g]) => `<h3>${group}</h3>${list.map(([id, label]) => `<div class="srow g${g}" tabindex="0"><label>${actIcon(id)}${esc(keyLabel(id) || label)}</label><button class="keybtn${bindingAction === id ? ' listening' : comboFor('key', KEY[id], () => false) ? ' taken' : ''}" data-act="${id}">${bindingAction === id ? 'Press a key…' : esc(keyName(KEY[id]))}</button><span class="tip">${label}</span></div>`).join('')}`).join('');
-  $('keymap').innerHTML = `${rows(near)}<details id="moreKeys"${open || bindingAction && !near(bindingAction) ? ' open' : ''}><summary>${esc(WORDS.set.moreKeys)}</summary>${rows(id => !near(id))}</details>`;
+  $('keymap').innerHTML = keyActs().map(([group, list], g) => `<h3>${group}</h3>${list.map(([id, label]) => `<div class="srow g${g}" tabindex="0"><label>${actIcon(id)}${esc(keyLabel(id) || label)}</label><button class="keybtn${bindingAction === id ? ' listening' : comboFor('key', KEY[id], () => false) ? ' taken' : ''}" data-act="${id}">${bindingAction === id ? 'Press a key…' : esc(keyName(KEY[id]))}</button><span class="tip">${label}</span></div>`).join('')}`).join('');
 }
 // the mouse, or the ready keyboard he plays on without one. A key of it moved is his: a button beside says so, and puts the ready one back
 function renderKeyFrom() { const now = KL.on ? SET.noMouse : ''; for (const b of $('keyFrom').querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === now)); $('keyBack').hidden = !KL.on || keyboardOf() === now; }
@@ -3508,7 +3516,7 @@ const drawSay = (el, a, on, tail = '') => { el.innerHTML = a ? `${on ? `<kbd>${e
 function saySay() { const W = WORDS.set.draw, el = $('keySay'); el.classList.toggle('on', !!(bindingAction || keySel));
   if (bindingAction) drawSay(el, { icon: bindingAction, name: keyLabel(bindingAction) || bindingAction }, keyName(KEY[bindingAction]), W.toKey); else if (keySel) drawSay(el, null, keyName(keySel), W.free);
   else if (keySaid) { const a = aboutKey(keySaid); drawSay(el, a, capName(keySaid, keyName), a ? a.combo ? W.combo : a.fixed ? W.stays : keyMoved : FIXED_KEYS.includes(keySaid) ? W.browser : W.nothing); } else drawSay(el, null, '', LT.on ? W.live : W.idle); }
-function renderKeyboard() { if (isTouch) return; document.querySelector('#settings details.keys').classList.toggle('free', !!keySel); const sel = bindingAction ? KEY[bindingAction] : keySel, W = KL.on ? WORDS.set.noMouse.off : WORDS.set.draw.mouse; $('keyboard').innerHTML = keyboardHtml({ about: aboutKey, keyName, sel, mouse: KL.on ? null : [{ icon: 'tFire' }, { icon: 'tKick' }, { icon: 'tBlade' }] }, keyActs().flatMap(([, l]) => l.map(([id]) => KEY[id]))); $('keyboard').classList.toggle('asking', !!(bindingAction || keySel)); $('keyboard').classList.toggle('mleft', readyNow === LEFT_MOUSE); $('keyboard').querySelector('.ms').title = W; saySay(); }
+function renderKeyboard() { if (isTouch) return; document.querySelector('#settings .keys').classList.toggle('free', !!keySel); $('settings').classList.toggle('list', keyListOn || !!keySel); $('keyList').setAttribute('aria-pressed', String(keyListOn || !!keySel)); const sel = bindingAction ? KEY[bindingAction] : keySel, W = KL.on ? WORDS.set.noMouse.off : WORDS.set.draw.mouse; $('keyboard').innerHTML = keyboardHtml({ about: aboutKey, keyName, sel, mouse: KL.on ? null : [{ icon: 'tFire' }, { icon: 'tKick' }, { icon: 'tBlade' }] }, keyActs().flatMap(([, l]) => l.map(([id]) => KEY[id]))); $('keyboard').classList.toggle('asking', !!(bindingAction || keySel)); $('keyboard').classList.toggle('mleft', readyNow === LEFT_MOUSE); $('keyboard').querySelector('.ms').title = W; saySay(); }
 const keyShown = code => { if (code !== keySaid) keyMoved = ''; keySaid = code; saySay(); };
 const capOf = e => { const b = e.target.closest('[data-code]'); return b && b.dataset.code; };
 $('keyboard').addEventListener('click', e => {
@@ -3548,6 +3556,7 @@ function renderOrderKeys() { const up = OL.until > 0, on = ORDER_KEYS(); $('orde
   // folded, the panel's five keys stand in a row; with Voice orders on, each order also says the words for it
   const w = SET.voice ? orderWords() : null; for (const b of $('orders').querySelectorAll('button[data-order]')) { let q = b.querySelector('q'); if (w && !isTouch) { if (!q) { q = document.createElement('q'); b.append(q); } q.textContent = w[b.dataset.order]; } else if (q) q.remove(); } }
 $('keymap').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; $('keyNote').hidden = true; bindingAction = b.dataset.act; if (keySel) { const to = keySel; finishBinding(to); keyShown(to); } else renderKeymap(); Audio.click(); });
+$('keyList').addEventListener('click', () => { keyListOn = !(keyListOn || keySel); keySel = bindingAction = null; $('keyNote').hidden = true; renderKeymap(); Audio.click(); });
 $('keysReset').addEventListener('click', () => { plainKeys(); renderKeymap(); renderOrderKeys(); Audio.click(); });
 renderOrderKeys();
 

@@ -372,7 +372,7 @@
       <!-- the buttons as they are now, a tap from the editor, beside every layout there is to choose -->
       <div data-for="touch" class="touch-only" id="tkeysRow"><button id="tkeysOpen"><span id="tkeysPic"></span><b data-w="set.keys.open">Change</b></button><div class="tlooks" id="sTouchLook" role="radiogroup" aria-label="Your buttons"></div></div>
       <div data-for="pad" id="padDraw"><p class="say" id="padSay" role="status"></p><div id="padPic"></div></div>
-      <div data-for="key" id="keyDraw"><p class="say" id="keySay" role="status"></p><div id="keyboard"></div></div>
+      <div data-for="key" id="keyDraw"><div class="keybar"><p class="say" id="keySay" role="status"></p><button class="chip" id="keyList" aria-pressed="false" data-w="set.moreKeys">More keys</button><button class="chip" id="keysReset" data-w="set.defaultKeys">Default keys</button></div><p class="note-plain" id="keyNote" role="status" hidden></p><div id="keyboard"></div></div>
       <!-- the hand he plays with, and, for a left-hander with a keyboard, the one on the mouse: Left puts every key under the right hand (keys.js LEFT_MOUSE) -->
       <div data-for="touch key pad" class="srow"><label><i class="si lefty"></i><span data-w="set.lefty">Left-handed</span></label><div class="seg sw" id="sLefty"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.leftyTip">Gun and sword in your left hand.</span></div>
       <div data-for="key" data-with="mouse" class="srow desk-only" id="mouseIn" hidden><label><i class="si mouse"></i><span data-w="set.mouseIn">Mouse in</span></label><div class="seg" id="sMouseLeft"><button data-v="0" aria-pressed="true" data-w="set.mouseRight">Right hand</button><button data-v="1" aria-pressed="false" data-w="set.mouseLeft">Left hand</button></div><span class="tip" data-w="set.mouseTip">Left hand: the same keys, turned over for your right. I J K L to move.</span></div>
@@ -387,7 +387,8 @@
       <div data-for="touch key pad" data-with="mouse" class="srow"><label><i class="si invert"></i><span data-w="set.invert">Invert Y</span></label><div class="seg sw" id="sInvert"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       <div data-for="touch key pad" class="srow"><label><i class="si autograb"></i><span data-w="set.autoGrab">Auto grab</span></label><div class="seg sw" id="sAutoGrab"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.autoGrabTip">On: every surface stops you. Off: only while you hold Grab.</span></div>
       <div data-for="pad" id="padmap"></div>
-      <details data-for="key" class="keys" open><summary>Keys</summary><p class="note-plain" id="keyNote" role="status" hidden></p><div id="keymap"></div><div class="actions"><button class="btn ghost" id="keysReset" data-w="set.defaultKeys">Default keys</button></div></details>
+      <!-- every action and its key, in the place of the drawing: with More keys, or while a free key waits for what it is to do -->
+      <div data-for="key" class="keys"><div id="keymap"></div></div>
       <!-- one press that does several things, for a key, a controller's button and a phone's (combopage.js) -->
       <div data-for="combo" id="combos"></div>
       <!-- Voice orders (voiceorders.js): off unless turned on here, the only place the browser asks for the microphone. Each order's words are the player's own.

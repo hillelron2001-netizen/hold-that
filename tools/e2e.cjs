@@ -115,7 +115,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   for (const [id, v] of [['sSens', '2'], ['sPadLook', '2'], ['sFov', '100'], ['sMusic', '30'], ['sSfx', '0']]) { await shown(page, '#' + id); await page.fill('#' + id, v); await page.dispatchEvent('#' + id, 'input'); }
   for (const [id, v] of [['sInvert', 1], ['sMotion', 0], ['sHints', 0], ['sPreview', 1], ['sMusicOn', 0]]) await turn(page, '#' + id, v);
   await B(page, () => { const S = __holdthat.SET; S.autoCatch = 0; S.trim = 0; }); // (trim is no longer a row in Settings, still stored: Reset puts it back too)
-  await B(page, () => { __holdthat.showTab('keys', 'key'); document.querySelector('#settings #moreKeys').open = true; }); await page.click('#keymap [data-act="follow"]'); await page.keyboard.press('KeyN'); await page.click('#keymap [data-act="push"]'); await page.keyboard.press('KeyJ');
+  await B(page, () => { __holdthat.showTab('keys', 'key'); document.getElementById('keyList').click(); }); await page.click('#keymap [data-act="follow"]'); await page.keyboard.press('KeyN'); await page.click('#keymap [data-act="push"]'); await page.keyboard.press('KeyJ');
   await wait(300);
   const changed = await B(page, () => ({ fov: __holdthat.SET.fov, q: __holdthat.GFX.level, auto: __holdthat.GFX.auto, music: __holdthat.Music.level(), sfx: __holdthat.Audio.sfxLevel(), follow: document.querySelector('#keymap [data-act="follow"]').textContent, order: document.querySelector('#orders button[data-order="follow"] kbd').textContent }));
   const changedOk = changed.fov === 100 && changed.music === 0 && changed.sfx === 0 && changed.q === 0 && !changed.auto && changed.follow === 'N' && changed.order === 'N';
@@ -425,7 +425,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   // keys, help and the match setup
   await B(page, () => { const b = __holdthat; b.toTitle(); b.openSettings('title'); }); await wait(200);
   await page.evaluate(() => __holdthat.showTab('keys'));
-  await page.click('.keybtn[data-act="tuck"]'); await page.keyboard.press('KeyJ'); await B(page, () => { document.querySelector('#settings #moreKeys').open = true; }); await page.click('#settings #keymap .keybtn[data-act="help"]'); await page.keyboard.press('KeyH'); // (the key card comes with no key: he gives it one)
+  await page.click('#keyList'); await page.click('.keybtn[data-act="tuck"]'); await page.keyboard.press('KeyJ'); await page.click('#settings #keymap .keybtn[data-act="help"]'); await page.keyboard.press('KeyH'); // (the key card comes with no key: he gives it one)
   const bound = await B(page, () => { const txt = document.querySelector('.keybtn[data-act="tuck"]').textContent; __holdthat.closeSettings(); __holdthat.startBattle(0); __holdthat.skipIntro(); return txt; });
   await wait(300); const tk0 = await B(page, () => __holdthat.P.tucked); await page.keyboard.press('KeyJ'); const tk1 = await B(page, () => __holdthat.P.tucked); await page.keyboard.press('KeyC'); const tk2 = await B(page, () => __holdthat.P.tucked);
   check('a rebound key works, and the old key no longer does', bound === 'J' && tk1 !== tk0 && tk2 === tk1, { bound, tk0, tk1, tk2 });
