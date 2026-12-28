@@ -35,7 +35,7 @@ const SLOW = 120000;
 const STEP_LIMIT = GPU ? 8000 : SLOW;
 function flownPlayers(browser) {
   const make = browser.newContext.bind(browser);
-  browser.newContext = async ({ newPlayer, reel, replay, ...o } = {}) => { const c = await make(o); if (!GPU) c.setDefaultTimeout(SLOW); if (!newPlayer) await c.addInitScript(seedFlown); if (!reel) await c.addInitScript(seedReelOff); if (!replay) await c.addInitScript(seedReplayOff); return c; };
+  browser.newContext = async ({ newPlayer, reel, replay, dock, ...o } = {}) => { const c = await make(o); if (!dock) await c.addInitScript(() => { window.__noDock = true; }); /* (Settings as a page by itself; dock: true is a player's own, under the game) */ if (!GPU) c.setDefaultTimeout(SLOW); if (!newPlayer) await c.addInitScript(seedFlown); if (!reel) await c.addInitScript(seedReelOff); if (!replay) await c.addInitScript(seedReplayOff); return c; };
   return make;
 }
 // runs in the page, in a giants' fight with the clock held (setManual(true)): the pilot is stood at the feet of the nearest giant still up, tick after tick,

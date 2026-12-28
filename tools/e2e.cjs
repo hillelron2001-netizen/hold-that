@@ -609,6 +609,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   if (on('flow')) await require('./e2e-flow.cjs').flowChecks({ browser, check, watch });
   if (on('watch')) await require('./e2e-watch.cjs').watchChecks({ browser, url: URL_, check, watch });
   if (on('render')) await require('./e2e-render.cjs').renderChecks({ browser, url: URL_, check, watch });
+  if (on('dock')) await require('./e2e-dock.cjs').dockChecks({ browser, url: URL_, check, watch });
   if (on('view')) await require('./e2e-view.cjs').viewChecks({ browser, url: URL_, check, watch });
 
   check('no console errors, page errors or failed requests across all of it', errors.length === 0, errors.slice(0, 5));

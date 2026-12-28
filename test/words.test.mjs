@@ -73,11 +73,9 @@ test('a key map saved with the grenade on V and Rush the gate on G, as they came
   const since = settleKeys(was, KEYS_V); assert.equal(since.nade, 'KeyV', 'put back since: it stays');
 });
 
-test('Ctrl, Alt and the system key cannot be an action\'s key, bound or saved: with a move key they are the browser\'s shortcuts (Ctrl+W closes the tab)', () => {
-  const was = KEY.tuck;
-  for (const code of ['ControlLeft', 'ControlRight', 'AltLeft', 'MetaLeft']) { assert.equal(rebind('tuck', code), false, code); assert.equal(KEY.tuck, was, code + ' left Tuck where it was'); }
-  assert.equal(settleKeys({ tuck: 'ControlLeft' }).tuck, 'KeyC', 'a saved map with Tuck on Ctrl gets C back');
-  assert.equal(settleKeys({ grab: 'AltLeft', push: 'MetaLeft' }).grab, 'ShiftLeft');
+test('the system key cannot be an action\'s key, bound or saved, and Ctrl and Alt can', () => {
+  const was = KEY.tuck; assert.equal(rebind('tuck', 'MetaLeft'), false); assert.equal(KEY.tuck, was);
+  const k = settleKeys({ tuck: 'ControlLeft', grab: 'AltLeft', push: 'MetaLeft' }); assert.equal(k.tuck, 'ControlLeft'); assert.equal(k.grab, 'AltLeft'); assert.equal(k.push, settleKeys({}).push, 'the system key gives way to the default');
 });
 
 // the key card (Help): one list of what a player can do, its keys read from the live key map

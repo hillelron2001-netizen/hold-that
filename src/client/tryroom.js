@@ -39,15 +39,14 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     const gl = b.renderer.getContext(), chip = gpuName(gl); frames.timer = gpuTimer(gl, ms => frames.gpu(ms));
   const S = { state: { build: '', note: '', verdicts: {} }, at: null, order: 0, asked: null, bad: null };
   const mk = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.dataset.over = '1'; document.body.appendChild(e); return e; };
-  const list = mk('tryList'), strip = mk('tryRemote'), tab = mk('tryTab'), keysAt = mk('tryKeys'), saidAt = mk('trySaid'), why = mk('tryWhy');
-  keysAt.innerHTML = keyLine(KEYS).map(([k, t]) => `<span><kbd>${k}</kbd>${esc(t)}</span>`).join(''); saidAt.setAttribute('role', 'status');
+  const list = mk('tryList'), strip = mk('tryRemote'), tab = mk('tryTab'), saidAt = mk('trySaid'), why = mk('tryWhy');
+  saidAt.setAttribute('role', 'status');
   why.innerHTML = '<input type="text" maxlength="300" placeholder="What was wrong? Enter saves it." aria-label="What was wrong">'; const words = why.querySelector('input');
-  // the keys are on the screen while a moment is played, and after it has ended: a pause and the menus have words of their own
-  const showKeys = () => { keysAt.hidden = isTouch || !on || !away_ || !['play', 'end', 'replay'].includes(b.state.mode) || !!b.state.paused; if (!why.hidden && b.state.mode !== 'play') closeWhy(); };
+  const showKeys = () => { if (!why.hidden && b.state.mode !== 'play') closeWhy(); };
   let hush = 0; const tell = (text, { sub = '', ms = 2500, wrong = false } = {}) => { clearTimeout(hush); saidAt.innerHTML = `<b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`; saidAt.dataset.wrong = wrong; saidAt.hidden = false; hush = setTimeout(() => { saidAt.hidden = true; }, ms); };
-  // the phone (2026-12-27): on a computer as on a phone. It can be put away (kept in this browser): then only its small button is left, and F6 or a tap on that brings it back
-  let on = false, away_ = !!store.get('tryPhoneAway', false); const service = v => { on = v; strip.hidden = !v || away_; tab.hidden = !v || !away_; showKeys(); };
-  const hide = yes => { away_ = yes; store.set('tryPhoneAway', yes); if (yes) raise(false); drawStrip(); service(on); };
+  // the phone (2026-12-27): on a computer as on a phone. It is folded until he opens it (2026-12-28, and kept in this browser): only its small button is left, with no key named on the screen. F6 or a tap on that brings the moments, and closing them leaves it folded
+  let on = false, away_ = !!store.get('tryPhoneFold', true); const service = v => { on = v; strip.hidden = !v || away_; tab.hidden = !v || !away_; showKeys(); };
+  const hide = yes => { away_ = yes; store.set('tryPhoneFold', yes); if (yes) raise(false); drawStrip(); service(on); };
   const away = () => b.state.mode !== 'title' && b.state.mode !== 'attract';
   // the moment being played, as long as it is the one on screen: a battle begun from a menu since is not it
   const moment = () => S.at && b.sandbox.on && b.sandbox.scene === S.at.scene.id ? S.at : null, askLock = () => { if (!navigator.userActivation || navigator.userActivation.isActive) lockMouse(); };
@@ -84,25 +83,25 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   const whyRows = (pre = '') => WRONG.map((w, i) => ({ id: pre + w, label: w, mark: S.bad.wrong.has(w) ? '✓' : '', head: i ? '' : 'What was wrong?' })).concat({ id: '/write', label: 'Write it', tone: 'dim' });
   // what is on it, top to bottom: what was wrong (after a Bad), the moments under their rooms, the list, Hide, More. It opens on the first other place (a phone: on the one being played)
   function menuOf() {
-    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: 'Hide', tone: 'dim' }, { id: '/more', label: 'More', tone: 'dim' }];
+    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: away_ ? 'Show' : 'Hide', tone: 'dim' }, { id: '/more', label: 'More', tone: 'dim' }];
     return { test: true, ms: 60000, title: S.at ? S.at.name : 'The whole game', items, sel: Math.max(0, items.findIndex(i => i.id === (isTouch ? S.at && S.at.id : first && first.id))), pick: id => { if (id[0] === '/') act(id.slice(1)); else if (id.startsWith('w:')) because(id.slice(2)); else { b.Audio.init(); play(id); } } };
   }
   const isUp = () => !!(b.wrist.menu && b.wrist.menu.test);
   let line = null;
   function drawStrip(busy) {
     const say = busy || (S.at ? S.at.look : 'Press Bad the moment something is wrong.');
-    strip.innerHTML = `<i class="rc-eye"></i><div class="rc-screen"><button type="button" class="rc-head" data-a="remote"><b>${esc(S.at ? S.at.name : 'The whole game')}</b><em id="tryFps"></em></button><p>${esc(say)}</p></div>
+    strip.innerHTML = `<i class="rc-eye"></i><div class="rc-screen"><button type="button" class="rc-fold" data-a="hide" aria-label="Fold">×</button><button type="button" class="rc-head" data-a="remote"><b>${esc(S.at ? S.at.name : 'The whole game')}</b><em id="tryFps"></em></button><p>${esc(say)}</p></div>
       <div class="rc-keys"><button type="button" data-a="again"${S.at ? '' : ' disabled'}>Again<kbd>${KEYS.again}</kbd></button><button type="button" data-a="good" class="good">Good<kbd>${KEYS.good}</kbd></button><button type="button" data-a="bad" class="bad">Bad<kbd>${KEYS.bad}</kbd></button></div>
       <div class="rc-foot"><button type="button" data-a="remote">Change<kbd>${KEYS.remote}</kbd></button></div>`;
     line = strip.querySelector('#tryFps');
   }
-  tab.innerHTML = `<button type="button" aria-label="Show the phone"><i></i>${isTouch ? '' : `<kbd>${KEYS.remote}</kbd>`}</button>`; tab.addEventListener('click', () => { hide(false); raise(true); });
+  tab.innerHTML = `<button type="button" aria-label="Show the phone"><i></i></button>`; tab.addEventListener('click', () => raise(true));
   function raise(yes, why = false) {
     if (!yes) { if (isUp()) b.wrist.close(); return; }
     if (on && (b.state.mode === 'end' || b.state.mode === 'replay')) { openList(); return; } // (the battle is over: the list itself)
-    if (away_) hide(false); if (on && b.state.mode === 'play') b.wrist.open(why && S.bad ? { test: true, ms: 60000, title: 'What was wrong?', items: whyRows(), sel: 0, pick: because } : menuOf());
+    if (on && b.state.mode === 'play') b.wrist.open(why && S.bad ? { test: true, ms: 60000, title: 'What was wrong?', items: whyRows(), sel: 0, pick: because } : menuOf());
   }
-  const act = a => { if (a === 'list') openList(); else if (a === 'hide') hide(true); else if (a === 'more') b.wrist.home(); else if (a === 'remote') raise(!isUp()); else if (a === 'again') { if (S.at) play(S.at.id); } else if (a === 'good' || a === 'bad') verdict(a); else if (a === 'why') askWhy(); };
+  const act = a => { if (a === 'list') openList(); else if (a === 'hide') { b.wrist.close(); hide(!away_); } else if (a === 'more') b.wrist.home(); else if (a === 'remote') raise(!isUp()); else if (a === 'again') { if (S.at) play(S.at.id); } else if (a === 'good' || a === 'bad') verdict(a); else if (a === 'why') askWhy(); };
   strip.addEventListener('click', e => { const t = e.target.closest('button'); if (t) act(t.dataset.a); });
   // (the phone is there in the test room whatever Settings say, and a short press of its own key is the game's list: the moments are F6's)
   b.wrist.menuFor = () => null;

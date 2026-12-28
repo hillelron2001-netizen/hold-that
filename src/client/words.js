@@ -244,8 +244,6 @@ export const WORDS = {
     trim: { key: () => `In the air ${wasd()} steers a little. Off: a flight is a straight line, by the book`, pad: () => `In the air ${padName('forward').replace(' ↑', '')} steers a little. Off: a flight is a straight line, by the book`, touch: () => `In the air the ${touchName('forward').replace(' ↑', '')} steers a little. Off: a flight is a straight line, by the book` },
     // the real swing, an experiment: the line under its row
     swing: { key: () => SWING_LINE, pad: () => SWING_LINE, touch: () => SWING_LINE },
-    // a key refused while binding (keys.js BROWSER_KEYS): the browser's own, and the binding goes on listening
-    browserKey: 'Ctrl, Alt and the system key belong to the browser: with a move key they are its shortcuts (Ctrl+W closes the tab). Press another key.',
     hints: { key: 'What you can do right now, in your own keys', pad: 'What you can do right now, in your own keys', touch: 'What you can do right now, by the buttons on screen' },
   },
   pause: {
@@ -559,7 +557,7 @@ export const WORDS = {
     keyboards: { arrows: 'WASD and arrows' }, moreKeys: 'More keys',
     noMouse: { label: 'Play without a mouse', mouse: 'Off', back: 'Changed · put back', off: 'Not in use', turn: 'Turn speed', help: 'Aim help', helpTip: 'Helps up and down while you aim with keys.' },
     // the keyboard and the controller drawn (keydraw.js): the line over them
-    draw: { idle: 'Press a key to see what it does. Click one to move it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press anything.', toKey: 'Now its new key.', toPad: 'Now its new button.', free: 'Choose what it does, below.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, movedTo: a => `${a.a ?? ''} is on ${a.k ?? ''} now.`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
+    draw: { idle: 'Press a key to see what it does. Click one to change it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press a key: it plays. Click one here to change it.', toPad: 'Now its new button.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
     live: { go: 'Try it', done: 'Done', still: 'Freeze everyone', view: 'From behind', mouse: 'Click the room to aim', locked: 'Esc frees the mouse' },
     // the bots' skill, one name everywhere: the stored values are the same 0, 1, 2 as before (SET.diff, the giants' pick, a level in Tune)
     bots: 'Bots', levels: ['Easy', 'Even', 'Hard'], room: 'Room', arms: 'Arms', myArms: 'Your arms', myArmsTip: 'What you carry in a Mixed battle.', ropes: 'Ropes', ropesOpts: { on: 'On', off: 'Off', endless: 'Endless' }, teams: 'Teams', yours: 'Yours', theirs: 'Theirs', auto: 'Auto',
@@ -575,6 +573,9 @@ export const WORDS = {
       groups: 'Combos', count: a => a.n === 1 ? '1 step' : `${a.n ?? 0} steps`, who: a => a.n ? `Squad ${a.n}` : 'Everyone', back: 'Back', empty: 'Nothing here yet', orders: { hold: 'Hold that star', gate: 'Rush the gate', follow: 'Follow me', spread: 'Spread out', lock: 'Lock on me' },
       names: { stick: 'Move', tFire: 'Fire', tPush: 'Push', tGrab: 'Grab', tBlade: 'Knife', tTuck: 'Tuck', tKick: 'Kick', tThrow: 'Throw, Scope', tOrders: 'Orders', tLineL: 'Left rope', tLineR: 'Right rope', tStow: 'Hands', tUse: 'Gun', tReload: 'Reload', tNade: 'Grenade', tPause: 'Pause', tAll: 'More', xGun: 'Gun out', xKnife: 'Knife out', xRifle: 'M24 out', xNades: 'Grenades out', xPistol: 'Handgun out', xWall: 'Wall', xView: 'View', xLast: 'Last weapon', xScope: 'Scope' } },
     // one press that does several things (combopage.js)
+    // the panel at a key (keypanel.js)
+    panel: { alone: 'Alone', nothing: 'Nothing on it yet. Choose below.', none: 'No key', other: 'Another key', off: 'Take off', edit: 'Change', undo: 'Undo', close: 'Close', cancel: 'Cancel', combos: 'Combos', fresh: 'New combo', press: 'Press its new key. Hold Shift, Ctrl or Alt for a pair.', browser: 'The browser keeps that one. Press another.', warn: 'The browser listens to Ctrl and Alt too. Ctrl+W closes the tab.', freeFirst: 'Take it off first.',
+      taken: a => `${a.k ?? ''} is taken: ${a.what ?? ''}.`, both: 'Keep both', swap: a => `Swap. ${a.what ?? ''} → ${a.k ?? ''}`, take: a => `Take it. ${a.what ?? ''} → no key`, now: a => a.k ? `${a.a ?? ''} is on ${a.k} now.` : `${a.a ?? ''} has no key now.`, says: 'You say', voice: 'Voice orders', voiceOn: 'Voice on', voiceOff: 'Voice off' },
     combos: { names: { tThrow: 'Throw knife', tUse: 'Use', tBlade: 'Cut' }, new: 'New combo', fresh: a => `Combo ${a.n ?? 1}`, ready: 'Ready made', readyNames: { pull: 'Both ropes', rush: 'Rush', split: 'Split up', duck: 'Throw, tuck', wall: 'Wall', view: 'View' }, name: 'Name', symbol: 'Symbol', back: 'All combos', del: 'Delete', gone: a => `${a.name || 'Combo'} is gone.`, undo: 'Undo', try: 'Try it',
       steps: 'Steps', first: 'Tap what it should do, in order.', tapStep: 'Tap a step to change it.', add: { moves: 'Moves', arms: 'Weapons', orders: 'Orders' }, cut: 'Take out', sooner: 'Sooner', later: 'Later',
       when: 'When', whens: ['Together', 'Next', '½ s', '1 s', '2 s'], hold: 'Press', holds: ['Tap', '½ s', '1 s', 'Held'], whoLabel: 'Who', everyone: 'All', who: a => a.n ? `Squad ${a.n}` : 'Everyone',
@@ -586,7 +587,7 @@ export const WORDS = {
     watch: 'Watch', get watchTip() { return `On your wrist. ${key('watch')} opens it. Hold ${key('watch')} and talk to it.`; },
     journey: 'Play moments', journeyTip: 'Help improve the game: send anonymous play moments. No name, no address.',
     hints: 'Hints', rings: 'Rings', ringsTip: 'Where a rope catches and you land.',
-    music: 'Music', effects: 'Effects', mute: 'Mute', defaultKeys: 'Default keys',
+    music: 'Music', effects: 'Effects', police: 'Police', mute: 'Mute', defaultKeys: 'Default keys',
     // Voice orders (voiceorders.js): the switch, what it is doing, and a field for each order's words, which start as the order's name below (voicewords.js)
     voice: { on: 'Voice orders', tip: { key: () => `Hold ${key('talk')} and say an order. Heard here, sent nowhere. The microphone stays open while you play.`, pad: 'Needs a keyboard: hold a key and say an order.', touch: 'Needs a keyboard: hold a key and say an order.' }, words: 'Your words',
       // the badge in play while the talk key is held, and what was heard after it is let go

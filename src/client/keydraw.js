@@ -40,8 +40,8 @@ const NAMES = { Comma: ',', Period: '.', Escape: 'Esc', ContextMenu: 'Menu', Met
 export const capName = (code, keyName) => NAMES[code] || keyName(code);
 function cap(k, S) {
   if (typeof k === 'number') return '<i class="gap" style="--w:' + k + '"></i>';
-  const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed);
-  return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + '</button>';
+  const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed), pairs = S.pairs ? S.pairs(code) : ''; // (pairs: S, C or A, when something is on it with Shift, Ctrl or Alt held)
+  return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + (pairs ? '<u>' + pairs + '</u>' : '') + '</button>';
 }
 // S.mouse null: played without one, so it is drawn empty and crossed out
 // bound: every key in use, so one no drawing has (a key of another country's keyboard) still gets a cap of its own under the board

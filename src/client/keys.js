@@ -1,7 +1,7 @@
 // The keyboard: what each action is bound to, kept in this browser. Everything else asks here, so a rebind reaches the
 // controls, the hints, the help screen and the tutorial's words at once.
 import { store, SET, everyone } from './settings.js';
-import { clash } from './keyshare.js';
+import { clash } from './keyshare.js'; import { splitChord } from './keychord.js';
 
 /* What a fight needs is within the left hand's reach from W A S D, as the big shooters have it: twenty keys (SHORT). Left of T, G and B, nothing further.
    An action that means something only now and then stands on one of those keys and does its part when its moment comes (keyshare.js): the blade thrown with Reload's, a ghost's and a dead man's keys, mines, talking, the watch.
@@ -52,9 +52,9 @@ export const KEYS_V = 6;
 const WAS = { stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0',
   replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' };
 const SQUADS_5 = { squad1: 'Digit6', squad2: 'Digit7', squad3: 'Digit8', squad4: 'Digit9', squad5: 'Digit0', squadAll: 'Minus' };
-// Ctrl, Alt and the system key are the browser's: held with a move key they are its shortcuts, which a page cannot stop (Ctrl+W closes the tab,
-// Ctrl+S and Ctrl+D open a dialog that takes the mouse, Alt alone goes to the browser's menu). None of them can be an action's key, and a saved map that has one gets its default back
-export const BROWSER_KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
+// The system key is never an action's: the system takes it before the page hears of it. Ctrl and Alt may be (the panel at the key warns of what the browser does with them, and main.js asks before a tab closes in a fight),
+// alone or with another key (keychord.js). A saved map with a system key in it gets that one's default back
+export const BROWSER_KEYS = ['MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
 // what a browser calls a key: letters and digits, nothing else. A map comes from storage or from another player's code, and its keys are written into the page
 const isKey = code => typeof code === 'string' && /^[A-Za-z0-9]{1,32}$/.test(code);
 export function settleKeys(saved, v = KEYS_V) {
@@ -91,6 +91,9 @@ export function rebind(id, code) {
   const way = left ? actionsOn(left).filter(o => !SHORT.includes(o) && moved.some(m => SHORT.includes(m) && clash(o, m))) : []; for (const o of [...moved, ...way]) KEY[o] = null;
   for (const m of moved) KEY[m] = fits(m, left) ? left : spare() || old; for (const o of way) KEY[o] = fits(o, code) ? code : spare() || old; save(); return [...moved, ...way];
 }
+// who is on a key an action is to go to: those that contradict it, and those it could share the key with. And keys put as they are given (null: none): the panel at the key asks first (keypanel.js)
+export const takers = (id, code) => { const l = actionsOn(code).filter(o => o !== id); return { leave: l.filter(o => clash(o, id)), stay: l.filter(o => !clash(o, id)) }; };
+export function setKeys(map) { Object.assign(KEY, map); save(); }
 // the keys and the controller's buttons of a setup brought from elsewhere (combos.js readSetup)
 export function takeKeys(keys, v = KEYS_V) { Object.assign(KEY, settleKeys(Object.fromEntries(Object.entries(keys).filter(([id]) => Object.hasOwn(DEFAULTS, id))), v)); save(); }
 export function takePad(map) { Object.assign(PAD_MAP, cleanPad(map)); store.set('pad', PAD_MAP); }
@@ -146,7 +149,7 @@ export const keyboardOf = (map = KEY) => Object.keys(MAPS_BY).find(n => Object.k
 
 // a code as a person reads it
 export function keyName(code) {
-  if (!code) return 'No key';
+  if (!code) return 'No key'; const pair = splitChord(code); if (pair.mod) return pair.mod + '+' + keyName(pair.code);
   if (code.startsWith('Numpad')) { const k = code.slice(6); return 'Num ' + ({ Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: '.' }[k] || k); }
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
