@@ -9,7 +9,7 @@ import { unload, loadedTo, takeMag, magOffer, magNear, catchMag } from './ammo.j
 
 const _n = V3();
 // hands that can take a weapon: working arms, nothing else in them that rules it out
-export const canPick = s => !s.full && !s.fr.arms && !s.zombie && !s.orb && !s.dormant && !s.carry && s.mount == null && !s.inHand;
+export const canPick = s => !s.full && !s.fr.arms && !s.zombie && !s.orb && !s.dormant && !s.carry && s.mount == null;
 // would s take this kind: one of each, grenades up to LOOSE.grenades
 const wants = (s, kind) => kind === 'grenade' ? s.grenades < LOOSE.grenades : !kitOf(s).includes(kind);
 // a body whose weapons can be taken: frozen whole, a soldier (not a drifter or an orb), carrying something

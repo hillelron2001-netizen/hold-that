@@ -33,7 +33,7 @@ export const PLAY = { ...P, jail: { ...JAIL, ...STN, at: [mid(JAIL.x), foot, mid
   { id: 'drop', at: [CX[1] - 12, up, P.climb.z - 2], face: [0, 0, 1] },
   { id: 'back', at: [-46, foot, P.street.z[1] + 10], face: [-1, 0, 0] } ] };
 
-// { boxes: [[x, y, z, sx, sy, sz, part]], starts, giants, town, ground(x, z) }, as city.js gives them
+// { boxes: [[x, y, z, sx, sy, sz, part]], starts, ground(x, z) }, as city.js gives them
 export function playgroundLayout(seed, jail = false) {
   const r = mulberry(Math.imul((seed >>> 0) ^ 0x91a7, 0x9E3779B1)), boxes = [], half = P.size / 2, y0 = P.floor, S = P.street, A = P.alley, C = P.climb, long = S.z[1] - S.z[0], vary = h => Math.round(h + (r() * 2 - 1) * P.vary);
   // from side to side, never past the room's walls
@@ -67,5 +67,5 @@ export function playgroundLayout(seed, jail = false) {
   // (after the low things, so that nothing the seed has placed moves)
   P.edges.h.forEach((h, i) => { const x = P.edges.x - i * P.edges.apart; box(x - P.edges.deep, x, ...P.edges.z, 0, h, 'building'); });
   // (a duel's one soldier is the first of a row of eight, world.placeAtGateWall: 9.8 m to the left of the row's middle)
-  const [x, , z] = PLAY.stops[0].at, row = 9.8; return { boxes, starts: [[x + row, y0, z], [x + row, y0, S.z[0] + 10]], giants: [], town: null, ground: () => y0 };
+  const [x, , z] = PLAY.stops[0].at, row = 9.8; return { boxes, starts: [[x + row, y0, z], [x + row, y0, S.z[0] + 10]], ground: () => y0 };
 }

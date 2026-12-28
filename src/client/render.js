@@ -5,9 +5,9 @@ import { looksBegin, lookReady, placeLook } from './looks.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { carries, L, H, HX, HY, R, EYE, GATE_HALF, CORRIDOR, CORNERS, GATE_Z, MAX_SOLDIERS, V3, clamp, mulberry, setRoomSize, ARC, GRAV, isArenaRoom, ARENAS, nearestSurface, BRACE, BLADE, GUARD, mainHand, swordSide, twoHands, handsFree, ropeOn, bind, bound } from '../sim/index.js';
+import { carries, L, H, HX, HY, R, EYE, GATE_HALF, CORRIDOR, CORNERS, GATE_Z, MAX_SOLDIERS, V3, clamp, setRoomSize, ARC, GRAV, isArenaRoom, ARENAS, nearestSurface, BRACE, BLADE, GUARD, mainHand, swordSide, twoHands, handsFree, ropeOn, bind, bound } from '../sim/index.js';
 import { pilotParts, pilotMaterials, scarfWind, streakOf, gasLeft, rangeMark, PILOT, SUIT as PILOT_SUIT } from './pilot.js';
-import { rayEnv, sweepEnv, guardLine, RECOIL, swingPose, swingAngle, arcAngle, LAB, GRENADE, HOLD, AMMO, MINE, changeAt, changePlan, magThrow, mineArmed } from '../sim/index.js';
+import { rayEnv, sweepEnv, guardLine, RECOIL, swingPose, swingAngle, arcAngle, GRENADE, HOLD, AMMO, MINE, changeAt, changePlan, magThrow, mineArmed } from '../sim/index.js';
 import { loadGuns, loadGrenade, loadMine } from './gunmodel.js';
 import { changePose, newPose, litRounds, magTone, seatMag as seatMagAt } from './magpose.js';
 import { gripPoint, fpGrip } from './handgrip.js';
@@ -22,15 +22,12 @@ import { buildSphereRoom, HULL_SUN, starGeometry, starMaterial, orbDarkMaps, orb
 import { onHilt, edgeArm, ownArm, swordArm, gunArm, handing, hipping, freeOf, ropeSeat, mirX, mirQ, newEase, startEase, stepEase, easeTo } from './gunside.js'; import { HANG as SWUNG, clearHead, hangLean, inFist, letGo, newRope, newTail, ropeArm, startRope, stepFree, stepRope, stepTail, handBends, ROPE } from './ropelook.js'; import { solveArm, poseLegs, HIP, LEG, swordHands, SHIELD, shielding, PRONE_LEGS } from './rig.js'; import { CLIMB, climbs, newClimb, stepClimb, climbEdge, climbLimb, climbToBody } from './climbpose.js'; import { ROLLPOSE, ROLLBODY, rollNow, rollLeft, rollTuck, rollLow, rollWay, rollQuat, rollBody, newRoll } from './rollpose.js';
 import { LEDGE, onEdge, ledgeSword, ledgeArms, ledgeGun, ledgeHand, newReach, stepReach } from './ledgepose.js'; import { newFeet, stepFeet, leaps, ruled } from './limbcap.js'; import { flowEdge, fallsAnyway, FLOW, newFlow, flowMode, besideWall, slackOf, stepFlow, flowTrunk, flowLegs, flowTake, flowOver, flowHand, flowElbow } from './flowpose.js'; import { HELD, heldRole, newHeld, stepHeld, heldFace, heldBend, heldHand, heldPole, heldGrip, holderArm, holderHand } from './heldpose.js'; import { groundMode, atWall, groundBusy, newGround, stepGround, groundTrunk, groundLean, groundHand, groundElbow, groundBlade, groundLow } from './groundpose.js'; import { newWeight, stepWeight, weightCross, weightGun, CROSS_Q, GAIT_W } from './weightgait.js'; const crossOf = (A, s) => A && A.ground && A.ground.W && (s.hand === 'gun' || s.hand === 'm24') ? weightCross(A.ground.W) * groundLow(A.ground) : 0; const _wo = { pos: null, vel: null, q: null, mode: null, pace: 0, crouch: 0 }, _down = new THREE.Vector3(0, -1, 0), _gpQ = new THREE.Quaternion(), _gpU = new THREE.Quaternion(), _rbQ = new THREE.Quaternion(), _flQ = new THREE.Quaternion(), _flU = new THREE.Quaternion(), _flI = new THREE.Quaternion(), _fwas = [new THREE.Vector3(), new THREE.Vector3()], busyHands = groundBusy, ROLLGUN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3().fromArray(ROLLBODY.gun.to).normalize());
 import { haloFade } from './reel.js';
-import { trunkRadius, canopyMasses, treeRand, SIDES, ROOTS, DENT } from './forest.js';
 import { springTo, springVec, leanOf, LEAN, glideOf, GLIDE, stumble, collapse, COLLAPSE, swingTwist, kick, spring, cutLean, pushLean, LANDFOLD, GAIT, TURN, BALLED, turnLag, idleFloat, HANDLAG, handDrag, LOOK, lookAngles } from './motion.js';
 import { GUN_AIM, gunTurn, gunHand } from './gunaim.js'; import { GUN, SLUNG as SLING, BELT, STANCE, swapStep, shouldered, toSling, liftFor, bodyInWay, smooth } from './gunhold.js'; import { kickPose, kickReach } from './kickpose.js';
-import { makeFigures, dropFigures, poseFigures, figureEvent, mouthOf, setFigureGore, setFigureBleed, setFigureDetail } from './giantfig.js';
 import { bladesToDraw } from './bladelist.js';
 import { makePost } from './post.js'; import { makeMover } from './weaponmove.js';
 import { poolAt, lampOf, POOLS, STENCILS, wallAxes } from './steellook.js';
 import { steelMaps, hazardMap, crateMaps, stencilAtlas } from './steelpaint.js';
-import { makeBlood, setCap, spray, stepBlood, stainScale } from './blood.js';
 import { makeFx } from './fx.js';
 import { SIGN_LOOK, signAlpha, signHand } from './signfx.js';
 import { HIPJ, newJoints, shoulderAt, holdGrip, restHand, restFoot, gripAt, SHEATH } from './figure.js'; import { makeBodies } from './figuredraw.js'; import { nearFade } from './nearfade.js'; import FIGURE_FILE from './models/figure.json'; import BOSS_FILE from './models/boss.json';
@@ -74,7 +71,7 @@ export function applyQuality(level, why, res = 1) {
   renderer.setPixelRatio(scale);
   composer.setSamples(q.msaa);
   const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(scale); composer.setSize(w, h);
-  forestQuality(); setFigureDetail(giantFigs, level); dlog('quality', { level, name: q.name, why: why || 'set', scale });
+  dlog('quality', { level, name: q.name, why: why || 'set', scale });
   return q;
 }
 const useBloom = () => QUALITY[GFX.level].bloom;
@@ -173,7 +170,7 @@ export function setGateColor(gate, hex) { for (const gv of gatesOf(gate)) { gv.c
 const gateLight = [lightOf(0x4f9fd8), lightOf(0xc8431f)], _tint = new THREE.Color();
 function tintRooms() {
   const [c0, c1] = gateLight; hemi.color.setRGB(1, 1, 1).lerp(c0, 0.75); hemi.groundColor.setRGB(1, 1, 1).lerp(c1, 0.75);
-  if (forestOn || wildsOn || cityOn) { hemi.color.copy(SKY_LIGHT); hemi.groundColor.copy(cityOn ? CITY_FLOOR : FLOOR_LIGHT); } else if (labOn) { hemi.color.copy(LAB_SKY); hemi.groundColor.copy(LAB_FLOOR); } // (a room with gravity takes no colour from the gates: its sky is above and its floor below)
+  if (cityOn) { hemi.color.copy(SKY_LIGHT); hemi.groundColor.copy(CITY_FLOOR); } // (a room with gravity takes no colour from the gates: its sky is above and its floor below)
   const p = room.geometry.attributes.position, col = room.geometry.attributes.color;
   for (let i = 0; i < p.count; i++) { tintAt(_tint, p.getZ(i), 60, c0, c1, 0.42); const q = roomPool[i] * POOL_GAIN; col.setXYZ(i, _tint.r * (1 + q * SODIUM.r), _tint.g * (1 + q * SODIUM.g), _tint.b * (1 + q * SODIUM.b)); } col.needsUpdate = true; // (the gate's tint, lit by the work lights' pools)
   for (const r of Object.values(roundRooms)) r.setTint(c0, c1);
@@ -189,12 +186,9 @@ const ROOM_LOOK = {
   sphere: { bg: 0x03040e, ambient: [0x71869f, 1.15], sun: [0xffeeda, 1.7], sun2: [0xbcd4f2, 1.0], hemi: 0.55, exposure: 1.08, bloom: [0.34, 0.86] },
   // the Hull: open space. A low amber sun rakes the ship from one side, a cold light comes back off the world under it, and the dark between them is deeper than the Sphere's
   hull: { bg: 0x05030a, ambient: [0x8a8396, 0.85], sun: [0xffc48a, 3.0], sun2: [0x7fd0d8, 1.0], hemi: 0.42, exposure: 1.1, bloom: [0.4, 0.86] },
-  // the dojo (a room for development): white light from everywhere, no colour from the gates and nothing that glows
-  // the forest: daylight. Its sky is a mesh of its own (buildForest), so the background is only what shows before it is built. A warm low sun and a cool shade: the
-  // ambient is the sky's blue and weaker, the sky light (hemi, turned to point up in setRoom) is blue above and the floor's green below, so an underside reads as shade in the wood
-  forest: { bg: 0xcad9e2, ambient: [0xd6e1ec, 1.15], sun: [0xffe1b4, 2.6], sun2: [0xa9c4de, 0.45], hemi: 0.7, exposure: 1.0, bloom: [0, 1] },
-  // the lab: a white room lit from above, as the forest is: a white sky light and a grey one off the floor, so a body's underside reads as shade against the white
-  lab: { bg: 0xe9e9e4, ambient: [0xffffff, 0.9], sun: [0xffffff, 2.0], sun2: [0xe6ecf2, 0.4], hemi: 0.9, exposure: 1.0, bloom: [0, 1] },
+  // the City and the Playground: daylight. Their sky is a mesh of its own (cityroom.js). A warm low sun and a cool shade: the ambient is the sky's blue and weaker, the sky
+  // light (hemi, turned to point up in setRoom) is blue above and the floor's colour below, so an underside reads as shade
+  city: { bg: 0xcad9e2, ambient: [0xd6e1ec, 1.15], sun: [0xffe1b4, 2.6], sun2: [0xa9c4de, 0.45], hemi: 0.7, exposure: 1.0, bloom: [0, 1] },
   dojo: { bg: 0xe4e3de, ambient: [0xffffff, 1.25], sun: [0xffffff, 1.5], sun2: [0xffffff, 0.9], hemi: 0, exposure: 1.0, bloom: [0, 1] },
 };
 /* the dojo: a bare white box for trying a fight in, with a grey line every two metres to read speed, distance and which way is up by
@@ -224,235 +218,19 @@ function buildDojo() {
   for (const sg of [-1, 1]) for (const [sx, sy, px, py] of [[G * 2 + w * 2, w, 0, G + w / 2], [G * 2 + w * 2, w, 0, -G - w / 2], [w, G * 2, G + w / 2, 0], [w, G * 2, -G - w / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.08), dark); m.position.set(px, py, sg * (H - 0.04)); g.add(m); }
   scene.add(g); return g;
 }
-/* the lab (a room for development, with gravity): a clean white box 60 x 30 x 60 m for trying swords. The floor has a grid in metres drawn in its shader
-   (a faint line every metre, a firmer one every 5), one pixel wide at any range, to judge distance and speed by; the walls a faint line every 5 m, the
-   ceiling nothing. Unlit, so it is the same white in every corner, the floor a shade darker than the walls and the two pairs of walls a shade apart, so
-   the corners read. The bodies are lit from above as the forest's are, and a soft grey mark under each suit says how high it is. No sky, no fog.
-   Dust is a grey haze (pMat's uSoft) */
-const LAB_SKY = new THREE.Color(0xffffff), LAB_FLOOR = new THREE.Color(0x8d8f93);
-let labRoom = null, labOn = false, labShade = null;
-function buildLab() {
-  const pos = [], gr = [], col = [], kind = [], idx = [];
-  // a flat rectangle on the plane where axis a is k, its other two axes lo to hi; its grid is laid by the room's metres, from the floor up on a wall
-  const rect = (a, k, b0, b1, d0, d1, shade, kd) => { const b = (a + 1) % 3, d = (a + 2) % 3, n = pos.length / 3;
-    for (const [u, v] of [[b0, d0], [b1, d0], [b0, d1], [b1, d1]]) { const p = [0, 0, 0]; p[a] = k; p[b] = u; p[d] = v; pos.push(...p); gr.push(b === 1 ? u + HY : u, d === 1 ? v + HY : v); col.push(shade, shade, shade); kind.push(kd); }
-    idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); };
-  rect(1, -HY, -H, H, -HX, HX, 0.7, 0); rect(1, HY, -H, H, -HX, HX, 1, 2); // the floor (its plane's axes: z, x) and the ceiling
-  for (const sg of [-1, 1]) { rect(0, sg * HX, -HY, HY, -H, H, 0.97, 1); rect(2, sg * H, -HX, HX, -HY, HY, 0.93, 1); } // the walls (x: y, z; z: x, y)
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('grid', new THREE.Float32BufferAttribute(gr, 2)); geo.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 1)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
-  const mat = new THREE.MeshBasicMaterial({ color: LAB.color, vertexColors: true, side: THREE.DoubleSide });
-  mat.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute vec2 grid;\nattribute float kind;\nvarying vec2 vGrid;\nvarying float vKind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGrid = grid; vKind = kind;');
-    sh.fragmentShader = 'varying vec2 vGrid;\nvarying float vKind;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { vec2 w1 = max(fwidth(vGrid), vec2(1e-4)), g1 = abs(fract(vGrid - 0.5) - 0.5) / w1;
-    vec2 c5 = vGrid / 5.0, w5 = max(fwidth(c5), vec2(1e-4)), g5 = abs(fract(c5 - 0.5) - 0.5) / w5;
-    float l1 = (1.0 - min(min(g1.x, g1.y), 1.0)) * (1.0 - smoothstep(0.12, 0.4, max(w1.x, w1.y)));
-    float l5 = 1.0 - min(min(g5.x, g5.y) / 1.5, 1.0);
-    float d = vKind < 0.5 ? max(0.5 * l1, 0.8 * l5) : vKind < 1.5 ? 0.6 * l5 : 0.0; // (strong: the comic look takes anything fainter for white, and a floor with no marks tells nobody how fast he walks)
-    diffuseColor.rgb *= 1.0 - d; }`); };
-  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, mat));
-  labShade = shadeDiscs(); labShade.material.color.setHex(0x55585e); labShade.material.opacity = 0.3; g.add(labShade);
-  scene.add(g); return g;
-}
-/* the forest (a room for development, with gravity): a box 160 x 90 x 160 m drawn as a place with a ground and a sky, all made here from code.
-   The ground is a forest floor (moss, earth and litter in a canvas, a broader patchwork over the whole room, and the trees' shadows baked into it
-   from the sun) with a thin grid in metres drawn in its shader (a faint line every 2 m, a firmer one every 10) that fades out with distance, and
-   tufts of grass near the camera. A trunk is round to the eye but keeps to its square box (forest.js), with bark, roots at the corners, a pale
-   band at every 10 m of height and a green top; a bough is a branch with a mossy back; over every trunk is a canopy of leaf masses that sways.
-   The walls are a haze that thins to nothing toward the top, the ceiling is sky, and fog the colour of the horizon makes what is far paler.
-   Low quality drops the canopy's smaller masses, the grass and the shadows */
-const FOREST_HAZE = 0xcad9e2, FOREST_ZENITH = 0x5f93c9, SKY_LIGHT = new THREE.Color(0xc4daf0), FLOOR_LIGHT = new THREE.Color(0x56643a), FOREST_RING = 10, FOREST_SHADES = 64, FOREST_SUN = new THREE.Vector3(50, 110, -35).normalize(), SUN_STEEL = new THREE.Vector3(30, 80, 20);
-const forestFog = new THREE.Fog(FOREST_HAZE, 22, 380); // a trunk 100 m off is a fifth haze, the far corner most of the way: depth, row after row
-let forestRoom = null, forestOn = false, forestTrees = null, forestCanopy = null, forestShade = null, barkMat = null, leafMat = null, forestTufts = null, forestDetail = 2, canopyFull = 0, canopyLow = 0;
-const forestU = { uShade: { value: null }, uTime: { value: 0 } }, shadeTex = [null, null]; // the ground's patchwork: [without shadows, with them]
-const SHADE_PX = 256;
-// the floor's patchwork over the whole room, lighter and darker, greener and browner: a multiplier the ground's shader reads by world position
-function shadeCanvas() {
-  const [c, x] = makeCanvas(SHADE_PX), r = mulberry(23); x.fillStyle = '#f0f0ea'; x.fillRect(0, 0, SHADE_PX, SHADE_PX);
-  for (let i = 0; i < 70; i++) { const px = r() * SHADE_PX, py = r() * SHADE_PX, rad = 8 + r() * 28, g = x.createRadialGradient(px, py, 0, px, py, rad), v = r();
-    g.addColorStop(0, v < 0.35 ? 'rgba(150,120,80,0.35)' : v < 0.7 ? 'rgba(90,120,60,0.3)' : 'rgba(255,255,220,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
-  return [c, x];
-}
-const groundPx = (x, z) => [(x / (2 * H) + 0.5) * SHADE_PX, (0.5 - z / (2 * H)) * SHADE_PX], groundAt = (p, y) => { const t = (y + HY) / FOREST_SUN.y; return groundPx(p.x - FOREST_SUN.x * t, p.z - FOREST_SUN.z * t); };
-// round a trunk's foot on the floor: a ring of deep moss, darker roots running out from it, and leaf litter in drifts beyond (all multipliers of the floor)
-function trunkFloor(x, ax, ay, h, px, r) {
-  const spot = (cx, cy, rad, rgb, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
-  spot(ax, ay, (h + 3.2) * px, '70,112,46', 0.55); // moss
-  x.lineCap = 'round'; for (let k = 0; k < 5; k++) { const a = r() * 6.283, l = (h + 2 + r() * 4) * px; x.strokeStyle = 'rgba(92,70,48,0.5)'; x.lineWidth = Math.max(1, 0.7 * px); x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l, ay + Math.sin(a) * l); x.stroke(); } // roots
-  for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = (h + 3 + r() * 6) * px; spot(ax + Math.cos(a) * d, ay + Math.sin(a) * d, (1.5 + r() * 2.5) * px, r() < 0.6 ? '176,128,72' : '140,104,64', 0.5); } // litter
-}
-function softSpot(x, px, py, rad, a) { const g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(40,52,70,${a})`); g.addColorStop(0.6, `rgba(40,52,70,${a * 0.6})`); g.addColorStop(1, 'rgba(40,52,70,0)'); x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); }
-function buildForest() {
-  const g = new THREE.Group(), T = 512, [c, x] = makeCanvas(T), r = mulberry(11), TILE = 16; // the floor: 16 m a tile
-  x.fillStyle = '#7a9358'; x.fillRect(0, 0, T, T);
-  const blob = (cx, cy, rad, col) => { for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) { const gg = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(cx + ox - rad, cy + oy - rad, rad * 2, rad * 2); } };
-  for (let i = 0; i < 40; i++) { const v = r(); blob(r() * T, r() * T, 30 + r() * 70, v < 0.4 ? 'rgba(54,80,38,0.4)' : v < 0.7 ? 'rgba(128,104,70,0.4)' : 'rgba(170,190,110,0.35)'); }
-  for (let i = 0; i < 4200; i++) { const v = r(), px = r() * T, py = r() * T; // blades of grass, bits of leaf and twig, a few pebbles
-    if (v < 0.62) { x.strokeStyle = r() < 0.5 ? 'rgba(52,78,34,0.5)' : 'rgba(170,196,112,0.45)'; x.lineWidth = 1 + r(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 6, py - 4 - r() * 8); x.stroke(); }
-    else if (v < 0.92) { x.fillStyle = r() < 0.5 ? 'rgba(150,112,60,0.55)' : 'rgba(110,84,52,0.5)'; x.fillRect(px, py, 2 + r() * 4, 1.5 + r() * 2.5); }
-    else { x.fillStyle = 'rgba(170,166,150,0.6)'; x.beginPath(); x.arc(px, py, 1 + r() * 2.2, 0, 6.3); x.fill(); } }
-  const floor = tex(c); floor.wrapS = floor.wrapT = THREE.RepeatWrapping; floor.anisotropy = 8; floor.repeat.set(H * 2 / TILE, H * 2 / TILE);
-  shadeTex[0] = tex(shadeCanvas()[0]); forestU.uShade.value = shadeTex[0];
-  const groundMat = new THREE.MeshBasicMaterial({ map: floor });
-  // the grid is drawn by the ground's shader in world metres, one pixel wide at any range (fwidth), and gone by 70 m, where it would only shimmer
-  groundMat.onBeforeCompile = sh => { sh.uniforms.uShade = forestU.uShade;
-    sh.vertexShader = 'varying vec3 vGW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vGW;\nuniform sampler2D uShade;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-  diffuseColor.rgb *= texture2D(uShade, vec2(vGW.x / ${(2 * H).toFixed(1)} + 0.5, 0.5 - vGW.z / ${(2 * H).toFixed(1)})).rgb;
-  { float fade = 1.0 - smoothstep(16.0, 70.0, distance(vGW, cameraPosition));
-    vec2 c2 = vGW.xz / 2.0, w2 = max(fwidth(c2), vec2(1e-4)), g2 = abs(fract(c2 - 0.5) - 0.5) / w2;
-    vec2 c10 = vGW.xz / 10.0, w10 = max(fwidth(c10), vec2(1e-4)), g10 = abs(fract(c10 - 0.5) - 0.5) / w10;
-    float l2 = (1.0 - min(min(g2.x, g2.y), 1.0)) * (1.0 - smoothstep(0.1, 0.35, max(w2.x, w2.y)));
-    float l10 = 1.0 - min(min(g10.x, g10.y) / 1.4, 1.0);
-    diffuseColor.rgb *= 1.0 - fade * max(0.1 * l2, 0.22 * l10); }`); };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(H * 2, H * 2), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.y = -HY; g.add(ground);
-  // the walls: the haze at the ground, nothing at the top, with the 10 m lines of the ground carried up them, faintly
-  const [wc, wx] = makeCanvas(128); wx.fillStyle = '#fff'; wx.fillRect(0, 0, 128, 128); wx.fillStyle = '#b3c1c8'; wx.fillRect(0, 0, 128, 2); wx.fillRect(0, 0, 2, 128);
-  const lines = tex(wc); lines.wrapS = lines.wrapT = THREE.RepeatWrapping; lines.anisotropy = 8;
-  // (three rows: at the foot a band of far-off wood, the haze darkened toward blue-green, which gives the room a depth beyond its walls; the haze over it; nothing at the top)
-  const pos = [], uv = [], col = [], idx = [], hz = new THREE.Color(FOREST_HAZE), wood = new THREE.Color(0x6f8c88), ROWS = [[-HY, wood, 0.95], [-HY + 34, hz, 0.7], [HY, hz, 0]];
-  for (const a of [0, 2]) for (const sg of [-1, 1]) { const n = pos.length / 3;
-    for (const [v, c, al] of ROWS) for (const u of [-H, H]) { const p = [0, v, 0]; p[a] = sg * H; p[2 - a] = u; pos.push(...p); uv.push(u / FOREST_RING, (v + HY) / FOREST_RING); col.push(c.r, c.g, c.b, al); }
-    for (let j = 0; j < 2; j++) { const m = n + j * 2; if (a === 0 ? sg > 0 : sg < 0) idx.push(m, m + 1, m + 2, m + 2, m + 1, m + 3); else idx.push(m, m + 2, m + 1, m + 2, m + 3, m + 1); } } // seen from inside only: a camera outside the room looks straight in
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
-  g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: lines, vertexColors: true, transparent: true, depthWrite: false })));
-  // the sky: the haze at the horizon and below it, deeper blue overhead, and a warm glow round the sun. A mesh and not the scene's background, so it goes through the same tone mapping as the fog that fades into it
-  const sky = new THREE.SphereGeometry(700, 24, 12), sp = sky.attributes.position, sc = [], lo = new THREE.Color(FOREST_HAZE), hi = new THREE.Color(FOREST_ZENITH), warm = new THREE.Color(0xfff3da), t = new THREE.Color(), d = V3();
-  for (let i = 0; i < sp.count; i++) { d.fromBufferAttribute(sp, i).normalize(); const sd = Math.max(0, d.dot(FOREST_SUN)); t.copy(lo).lerp(hi, clamp(Math.pow(Math.max(0, d.y), 0.7) * 1.25, 0, 1)).lerp(warm, Math.min(1, Math.pow(sd, 6) * 0.6 + Math.pow(sd, 80) * 0.6)); sc.push(t.r, t.g, t.b); }
-  sky.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  g.add(new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })));
-  treeMats();
-  // grass: a tuft of five blades, dark at the root, drawn only near the camera (forestTick)
-  const tp = [], tc = [], tr = mulberry(5);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + tr(), lean = 0.12 + tr() * 0.15, hgt = 0.28 + tr() * 0.3, w = 0.035, cx = Math.cos(a), cz = Math.sin(a), px = -cz * w, pz = cx * w;
-    tp.push(-px + cx * 0.04, 0, -pz + cz * 0.04, px + cx * 0.04, 0, pz + cz * 0.04, cx * lean, hgt, cz * lean); tc.push(0.2, 0.3, 0.13, 0.2, 0.3, 0.13, 0.42, 0.56, 0.25); }
-  const tuft = new THREE.BufferGeometry(); tuft.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tuft.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
-  forestTufts = new THREE.InstancedMesh(tuft, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), TUFTS); forestTufts.count = 0; forestTufts.frustumCulled = false; g.add(forestTufts);
-  forestShade = shadeDiscs(); g.add(forestShade);
-  scene.add(g); return g;
-}
+const SKY_HAZE = 0xcad9e2, SKY_ZENITH = 0x5f93c9, SKY_LIGHT = new THREE.Color(0xc4daf0), CITY_SHADES = 64, CITY_SUN = new THREE.Vector3(50, 110, -35).normalize(), SUN_STEEL = new THREE.Vector3(30, 80, 20);
 // a round dark mark on the ground straight under every suit: how high you are, and where you would land
-function shadeDiscs() { const disc = new THREE.CircleGeometry(1, 20); disc.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: 0x2c3524, transparent: true, opacity: 0.5, depthWrite: false }), FOREST_SHADES); m.count = 0; m.frustumCulled = false; return m; }
-// bark and leaves, made once and shared by the forest and the wilds
-function treeMats() {
-  if (barkMat) return;
-  // bark: 3 m round and 10 m up. Furrows that wander up it, lighter ridges, a few knots, and a pale band of lichen at the foot of every 10 m
-  // the furrows are painted with depth (dark in the cut, a lit lip on one side, a soft shadow on the other), and drawn again into a height map (hc) that Medium and High light as bumps
-  const BW = 256, BH = 512, bc = document.createElement('canvas'); bc.width = BW; bc.height = BH; const bx = bc.getContext('2d'), br = mulberry(31), [hc, hx] = (() => { const c = document.createElement('canvas'); c.width = BW; c.height = BH; return [c, c.getContext('2d')]; })();
-  bx.fillStyle = '#7a5c42'; bx.fillRect(0, 0, BW, BH); hx.fillStyle = '#9a9a9a'; hx.fillRect(0, 0, BW, BH); hx.lineCap = bx.lineCap = 'round';
-  for (let i = 0; i < 46; i++) { let px = br() * BW; const w = 2 + br() * 5, dark = br() < 0.6, pts = [[px, -10]];
-    for (let y = 0; y <= BH + 10; y += 24) { px += (br() - 0.5) * 9; pts.push([px, y]); }
-    const line = (x, dx, style, lw) => { x.strokeStyle = style; x.lineWidth = lw; x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a + dx, b) : x.moveTo(a + dx, b)); x.stroke();
-      const e = pts[pts.length - 1][0]; if (e < w * 3 || e > BW - w * 3 || pts[0][0] < w * 3 || pts[0][0] > BW - w * 3) for (const o of [-BW, BW]) { x.beginPath(); pts.forEach(([a, b], k) => k ? x.lineTo(a + dx + o, b) : x.moveTo(a + dx + o, b)); x.stroke(); } }; // (furrows that cross the seam carry on round it)
-    if (dark) { line(bx, -w * 0.55, 'rgba(30,20,14,0.18)', w * 1.6); line(bx, 0, `rgba(36,24,16,${0.45 + br() * 0.3})`, w); line(bx, w * 0.6, 'rgba(196,164,122,0.32)', Math.max(1, w * 0.35)); line(hx, 0, 'rgba(20,20,20,0.85)', w * 1.2); line(hx, w * 0.7, 'rgba(230,230,230,0.5)', w * 0.5); }
-    else { line(bx, 0, `rgba(176,146,110,${0.2 + br() * 0.2})`, w); line(hx, 0, 'rgba(210,210,210,0.6)', w); } }
-  for (let i = 0; i < 900; i++) { bx.fillStyle = br() < 0.5 ? 'rgba(40,28,18,0.25)' : 'rgba(200,176,140,0.18)'; bx.fillRect(br() * BW, br() * BH, 1 + br() * 3, 2 + br() * 6); }
-  for (let i = 0; i < 4; i++) { const px = 20 + br() * (BW - 40), py = 40 + br() * (BH - 100); bx.fillStyle = 'rgba(40,26,16,0.55)'; bx.beginPath(); bx.ellipse(px, py, 6 + br() * 5, 10 + br() * 8, 0, 0, 6.3); bx.fill(); bx.strokeStyle = 'rgba(170,140,104,0.4)'; bx.lineWidth = 2; bx.stroke(); }
-  bx.fillStyle = 'rgba(196,204,170,0.75)'; bx.fillRect(0, BH - 9, BW, 9); bx.fillStyle = 'rgba(196,204,170,0.3)'; bx.fillRect(0, BH - 14, BW, 5);
-  const bark = tex(bc); bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.anisotropy = 8; barkMat = new THREE.MeshLambertMaterial({ map: bark, vertexColors: true });
-  barkBump = new THREE.CanvasTexture(hc); barkBump.wrapS = barkBump.wrapT = THREE.RepeatWrapping; barkQuality();
-  // leaves: faceted masses, darker underneath; they sway a little, as the whole mass and not leaf by leaf
-  leafMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  leafMat.onBeforeCompile = sh => { sh.uniforms.uTime = forestU.uTime; sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float sw = sin(uTime * 0.8 + position.x * 0.05 + position.z * 0.04) * 0.22; transformed.x += sw * (1.0 + 0.4 * sin(position.y)); transformed.z += sw * 0.6;'); };
-}
-// the trunks and boughs of this battle (they move with its seed) as one mesh, the canopy as another, and the shadows they cast baked into the ground
-const _bn = V3();
-function buildTrees(stars) {
-  for (const m of [forestTrees, forestCanopy]) if (m) { forestRoom.remove(m); m.geometry.dispose(); }
-  const r = mulberry(7 + stars.length), trunks = stars.filter(st => st.part === 'trunk');
-  forestTrees = new THREE.Mesh(barkGeometry(trunks, stars.filter(st => st.part === 'bough' || st.part === 'log' || st.part === 'root'), r), barkMat); forestRoom.add(forestTrees);
-  // the canopy's masses (forest.js): over the tops, clear of every face a rope can catch on (none over a felled trunk's stump)
-  const { big, small } = canopyMasses(stars.filter(st => !st.felled).map(st => ({ x: st.c.x, y: st.c.y, z: st.c.z, hx: st.h.x, hy: st.h.y, hz: st.h.z, part: st.part, seed: st.i })), mulberry(8 + stars.length));
-  const lg = canopyGeometry([...big, ...small], r);
-  canopyFull = lg.attributes.position.count; canopyLow = big.length * ICO_N;
-  forestCanopy = new THREE.Mesh(lg, leafMat); forestRoom.add(forestCanopy);
-  // the shadows, baked: soft pools under the canopy and a long streak from every trunk, away from the sun, with a dark ring at every trunk's foot
-  const [c, x] = shadeCanvas(), px = SHADE_PX / (2 * H);
-  x.lineCap = 'round'; for (const st of trunks) { const [ax, ay] = groundPx(st.c.x, st.c.z), [bx, by] = groundAt(st.c, st.max.y);
-    for (const [w, a] of [[9, 0.1], [5, 0.16]]) { x.strokeStyle = `rgba(40,52,70,${a})`; x.lineWidth = w * px; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
-    softSpot(x, ax, ay, 4.5 * px, 0.35); trunkFloor(x, ax, ay, st.h.x, px, treeRand((st.i || 0) + 104729)); }
-  for (const [cx, cy, cz, rx, , rz] of [...big, ...small]) { const [sx, sy] = groundAt(_bn.set(cx, cy, cz), cy); softSpot(x, sx, sy, Math.max(rx, rz) * 1.25 * px, 0.32); }
-  if (shadeTex[1]) shadeTex[1].dispose(); shadeTex[1] = tex(c); forestQuality();
-}
-// the canopy: every mass a low-poly ball, dented, stretched, darker underneath, in the order given (the broad ones first, so Low can draw only them). r: the trees' random, carried on from barkGeometry
-const ICO = new THREE.IcosahedronGeometry(1, 1), ICO_N = ICO.attributes.position.count, GREENS = [0x4d7a36, 0x5d8a3c, 0x3e6b32, 0x6a9443, 0x557f3a].map(h => new THREE.Color(h)), _lc = new THREE.Color();
-function canopyGeometry(masses, r) {
-  const ip = ICO.attributes.position, lp = [], lc = [];
-  const dent = (x, y, z, s) => 1 + (DENT - 1) * Math.sin(x * 3.1 + s) * Math.sin(y * 2.7 + s * 1.3) * Math.sin(z * 2.3 + s * 0.7);
-  for (const [cx, cy, cz, rx, ry, rz, , seed] of masses) { const rr = seed != null ? treeRand(seed) : r, s = rr() * 10; _lc.copy(GREENS[Math.floor(rr() * GREENS.length)]); // (a mass's own seed: felling one tree leaves the rest as they were)
-    let f = 1, sun = 0, under = 0;
-    for (let i = 0; i < ip.count; i++) { const x = ip.getX(i), y = ip.getY(i), z = ip.getZ(i), k = dent(x, y, z, s);
-      if (i % 3 === 0) { const mx = (x + ip.getX(i + 1) + ip.getX(i + 2)) / 3, my = (y + ip.getY(i + 1) + ip.getY(i + 2)) / 3, mz = (z + ip.getZ(i + 1) + ip.getZ(i + 2)) / 3; // a facet at a time: its light and its own shade
-        f = 0.86 + rr() * 0.26; sun = Math.max(0, mx * FOREST_SUN.x + my * FOREST_SUN.y + mz * FOREST_SUN.z); under = clamp(-my * 1.4, 0, 1); }
-      const shade = (0.5 + 0.55 * clamp((y + 1) / 1.6, 0, 1)) * f; lp.push(cx + x * rx * k, cy + y * ry * k, cz + z * rz * k);
-      lc.push(_lc.r * shade * (1 - 0.12 * under) + 0.1 * sun, _lc.g * shade + 0.07 * sun, _lc.b * shade * (1 + 0.25 * under)); } }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3)); lg.computeVertexNormals(); return lg;
-}
-// trunks, round to the eye on their square boxes, and boughs out of them, as one geometry. A bough runs along z (the forest's) or along x (the wilds' too); its trunk is looked for in `all`
-function barkGeometry(trunks, boughs, r, all = trunks) {
-  const pos = [], nor = [], uv = [], col = [], idx = [];
-  const vert = (x, y, z, nx, ny, nz, u, v, cr, cg, cb) => { pos.push(x, y, z); _bn.set(nx, ny, nz).normalize(); nor.push(_bn.x, _bn.y, _bn.z); uv.push(u, v); col.push(cr, cg, cb); return pos.length / 3 - 1; };
-  const byS = new Map(); for (const t of all) for (const k of ['x', 'z']) { const key = k + Math.round(t.c[k]); if (!byS.has(key)) byS.set(key, []); byS.get(key).push(t); } // (a bough's trunk, found by the line it is on)
-  const band = (base, rows, flip) => { for (let j = 0; j < rows - 1; j++) for (let k = 0; k < SIDES; k++) { const a = base + j * (SIDES + 1) + k, b = a + 1, c = a + SIDES + 1, d = c + 1; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); } };
-  for (const st of trunks) { const h = st.h.x, y0 = st.min.y, len = st.max.y - y0, tint = 0.86 + (st.i != null ? treeRand(st.i + 7919)() : r()) * 0.24, base = pos.length / 3, ups = [0, 0.35, 0.8, 1.4, 2.1, ROOTS, len]; // above the roots a trunk is straight: its taper is linear, so the top row is all it needs
-    for (const up of ups) { const ao = up < 2.5 ? 0.62 + up * 0.15 : 1, tilt = up < ROOTS ? 0.5 * (1 - up / ROOTS) : 0;
-      for (let k = 0; k <= SIDES; k++) { const a = k / SIDES * Math.PI * 2, rad = trunkRadius(a, h, up, up / len);
-        vert(st.c.x + Math.cos(a) * rad, y0 + up, st.c.z + Math.sin(a) * rad, Math.cos(a), tilt, Math.sin(a), k / SIDES * 4, (y0 + up + HY) / FOREST_RING, tint * ao, tint * ao, tint * ao); } }
-    band(base, ups.length);
-    const top = st.max.y, mid = vert(st.c.x, top, st.c.z, 0, 1, 0, 0.5, 0.5, 0.62, 1.05, 0.5), ring = pos.length / 3; // the top: green, as every top you can stand on
-    for (let k = 0; k <= SIDES; k++) { const a = k / SIDES * Math.PI * 2, rad = trunkRadius(a, h, len, 1); vert(st.c.x + Math.cos(a) * rad, top, st.c.z + Math.sin(a) * rad, 0, 1, 0, 0.5 + Math.cos(a) * 0.3, 0.5 + Math.sin(a) * 0.3, 0.62, 1.05, 0.5); }
-    for (let k = 0; k < SIDES; k++) idx.push(mid, ring + k + 1, ring + k); }
-  for (const st of boughs) { // a bough: a branch out of its trunk, a little thinner at its free end, mossy along its back. Built as if along z; one along x is the same turned a quarter round y
-    const alongX = st.h.x > st.h.z, A = alongX ? 'x' : 'z', S = alongX ? 'z' : 'x';
-    const near = [-1, 0, 1].flatMap(d => byS.get(S + (Math.round(st.c[S]) + d)) || []), tr = st.part !== 'bough' ? null : near.reduce((b, t) => Math.abs(t.c[S] - st.c[S]) < 0.5 && (!b || Math.abs(t.c[A] - st.c[A]) < Math.abs(b.c[A] - st.c[A])) ? t : b, null), out = tr ? Math.sign(st.c[A] - tr.c[A]) || 1 : 1;
-    const z0 = out > 0 ? st.min[A] : st.max[A], z1 = out > 0 ? st.max[A] : st.min[A], h = st.h[S], base = pos.length / 3, rows = 2; // straight, with a linear taper: its two ends are all it needs
-    // (lat, y, along) to the world, and a normal the same way: (x, y, z) -> (z, y, -x) is a turn, so the faces keep their winding
-    const bv = alongX ? (lat, y, al, nl, ny, na, u, v, cr, cg, cb) => vert(al, y, st.c.z - lat, na, ny, -nl, u, v, cr, cg, cb) : (lat, y, al, nl, ny, na, u, v, cr, cg, cb) => vert(st.c.x + lat, y, al, nl, ny, na, u, v, cr, cg, cb);
-    for (let j = 0; j < rows; j++) { const f = j / (rows - 1), z = z0 + (z1 - z0) * f;
-      for (let k = 0; k <= SIDES; k++) { const a = k / SIDES * Math.PI * 2 * out, rad = trunkRadius(a, h, 10, f), ny = Math.sin(a), moss = ny > 0.55 ? (ny - 0.55) / 0.45 : 0;
-        bv(Math.cos(a) * rad, st.c.y + Math.sin(a) * rad, z, Math.cos(a), Math.sin(a), 0, k / SIDES * 2.7, 0.15 + Math.abs(z - z0) / 12, 1.1 - moss * 0.45, 1.02 + moss * 0.03, 0.9 - moss * 0.35); } }
-    band(base, rows, true);
-    const mid = bv(0, st.c.y, z1, 0, 0, out, 0.5, 0.5, 1.1, 1.02, 0.9), ring = pos.length / 3;
-    for (let k = 0; k <= SIDES; k++) { const a = k / SIDES * Math.PI * 2 * out, rad = trunkRadius(a, h, 10, 1); bv(Math.cos(a) * rad, st.c.y + Math.sin(a) * rad, z1, 0, 0, out, 0.5 + Math.cos(a) * 0.3, 0.5 + Math.sin(a) * 0.3, 1.1, 1.02, 0.9); }
-    for (let k = 0; k < SIDES; k++) idx.push(mid, ring + k, ring + k + 1);
-  }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
-  return geo;
-}
-// the bark's relief is lit at Medium and High; Low draws the painted bark alone (one texture read, as before)
-let barkBump = null;
-function barkQuality() { if (!barkMat) return; const want = GFX.level ? barkBump : null; if (barkMat.bumpMap !== want) { barkMat.bumpMap = want; barkMat.bumpScale = 2.5; barkMat.needsUpdate = true; } }
-// what the quality level draws in the forest: Low has the broad leaf masses only, no grass and no shadows
-function forestQuality() {
-  barkQuality(); forestDetail = GFX.level; if (!forestRoom) return;
-  if (forestCanopy) forestCanopy.geometry.setDrawRange(0, forestDetail ? canopyFull : canopyLow);
-  forestU.uShade.value = forestDetail && shadeTex[1] ? shadeTex[1] : shadeTex[0]; tuftCell = null;
-}
-// every frame in the forest: the leaves' clock, and the grass round the camera, laid by a hash of the ground's cells so a tuft stays where it grew
-const TUFTS = 900, TUFT_CELL = 1.4, TUFT_R = 22, _tm = new THREE.Matrix4(), _tuq = new THREE.Quaternion(), _tv = V3(), _ts = V3(), _ty = V3(0, 1, 0);
-let tuftCell = null;
-const cellHash = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
-function forestTick() {
-  forestU.uTime.value = performance.now() / 1000;
-  const cx = camera.position.x, cz = camera.position.z, ci = Math.floor(cx / TUFT_CELL), cj = Math.floor(cz / TUFT_CELL), high = camera.position.y + HY > 30, key = forestDetail && !high ? ci * 100003 + cj : -1;
-  if (key === tuftCell) return; tuftCell = key; let n = 0;
-  if (key !== -1) { const R = Math.ceil(TUFT_R / TUFT_CELL);
-    for (let i = ci - R; i <= ci + R && n < TUFTS; i++) for (let j = cj - R; j <= cj + R && n < TUFTS; j++) { if (cellHash(i, j, 0) > 0.42) continue;
-      const x = (i + cellHash(i, j, 1)) * TUFT_CELL, z = (j + cellHash(i, j, 2)) * TUFT_CELL; if ((x - cx) ** 2 + (z - cz) ** 2 > TUFT_R * TUFT_R || Math.abs(x) > H - 0.5 || Math.abs(z) > H - 0.5) continue;
-      if (starsNow.some(st => st.part === 'trunk' && Math.abs(x - st.c.x) < st.h.x + 0.3 && Math.abs(z - st.c.z) < st.h.z + 0.3)) continue;
-      _tuq.setFromAxisAngle(_ty, cellHash(i, j, 3) * 6.283); const sc = 0.55 + cellHash(i, j, 4) * 0.6; _tm.compose(_tv.set(x, -HY, z), _tuq, _ts.set(sc, sc * (0.8 + cellHash(i, j, 5) * 0.6), sc)); forestTufts.setMatrixAt(n++, _tm); } }
-  forestTufts.count = n; forestTufts.instanceMatrix.needsUpdate = true;
-}
-/* speed: thin lines streaming past you when you are fast (the forest only). Each is a point fixed in the world inside a box round the camera,
+function shadeDiscs() { const disc = new THREE.CircleGeometry(1, 20); disc.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: 0x2c3524, transparent: true, opacity: 0.5, depthWrite: false }), CITY_SHADES); m.count = 0; m.frustumCulled = false; return m; }
+/* speed: thin lines streaming past you when you are fast (a room with gravity only). Each is a point fixed in the world inside a box round the camera,
    wrapped as you move so there is always the same number, drawn as a short streak along your velocity and fading at its far end. None in
    the middle of the view, where you are looking, and none closer than 2 m */
 const SPEED_N = 110, SPEED_B = 16, speedPos = new Float32Array(SPEED_N * 6), speedCol = new Float32Array(SPEED_N * 8), speedSeed = Float32Array.from({ length: SPEED_N * 3 }, () => Math.random() * SPEED_B * 2);
 const speedGeo = new THREE.BufferGeometry(); speedGeo.setAttribute('position', new THREE.BufferAttribute(speedPos, 3).setUsage(THREE.DynamicDrawUsage)); speedGeo.setAttribute('color', new THREE.BufferAttribute(speedCol, 4).setUsage(THREE.DynamicDrawUsage));
 const speedLines = new THREE.LineSegments(speedGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })); speedLines.frustumCulled = false; speedLines.visible = false; scene.add(speedLines);
 const _sp = V3(), _sf = V3(), _sd = V3(), _so = V3();
-// vel: your velocity, or null for none; k: how strong, 0 to 1 (forest.js speedFeel)
+// vel: your velocity, or null for none; k: how strong, 0 to 1 (speedfeel.js)
 export function speedFx(vel, k) {
-  if (!vel || !(forestOn || wildsOn || cityOn) || k <= 0.01) { speedLines.visible = false; return; }
+  if (!vel || !cityOn || k <= 0.01) { speedLines.visible = false; return; }
   camera.getWorldPosition(_sp); camera.getWorldDirection(_sf); const v = vel.length(), tail = Math.min(5, v * 0.11); _sd.copy(vel).multiplyScalar(1 / v);
   for (let i = 0; i < SPEED_N; i++) { const o = i * 6, q = i * 8;
     for (let a = 0; a < 3; a++) { const w = 2 * SPEED_B, c = _sp.getComponent(a), m = ((speedSeed[i * 3 + a] - c) % w + w) % w; _so.setComponent(a, m - SPEED_B); }
@@ -462,266 +240,52 @@ export function speedFx(vel, k) {
   speedGeo.attributes.position.needsUpdate = speedGeo.attributes.color.needsUpdate = true; speedLines.visible = true;
 }
 const _shadeM = new THREE.Matrix4(), _shadeQ = new THREE.Quaternion(), _shadeP = V3(), _shadeS = V3();
-// the giants: figures built from code that walk, turn, reach and fall as the rules say (giantfig.js). Made when a battle's boxes are, posed every frame (renderGiants)
-let giantFigs = null, giantRoom = null;
-function buildGiants(giants, room = forestRoom) { dropFigures(giantFigs); giantFigs = null; giantRoom = room; if (giants && giants.length) { giantFigs = makeFigures(giants, room); setFigureDetail(giantFigs, GFX.level); } }
-export const giantEvent = e => figureEvent(giantFigs, e); // a wind-up, a scream, a lunge, a leap: a moment the giant's figure plays
-/* trees the giants fell (src/sim/giants.js fellTree, world.felled): the trees round the trunk built again (a stump, then the log it lands as, its boughs gone), and the trunk drawn
-   falling, over its foot, slowly and then fast, until it lands */
-let fellWorld = null, fellSeen = 0, landSeen = 0; const fallers = [], landDrawn = new WeakSet();
-function rebuildTreesAt(world, x, z) {
-  if (forestOn) { buildTrees(world.stars); return; }
-  if (!wildsOn) return; const ch = wildsChunks.find(c => x >= c.x0 && x < c.x0 + WILDS_CHUNK && z >= c.z0 && z < c.z0 + WILDS_CHUNK); if (!ch) return;
-  for (const m of [ch.bark, ch.leaf]) if (m) { wildsRoom.remove(m); m.geometry.dispose(); ch.meshes.splice(ch.meshes.indexOf(m), 1); } ch.bark = ch.leaf = null;
-  const inC = s => s.c.x >= ch.x0 && s.c.x < ch.x0 + WILDS_CHUNK && s.c.z >= ch.z0 && s.c.z < ch.z0 + WILDS_CHUNK, all = world.stars.filter(s => s.part === 'trunk');
-  const trunks = world.stars.filter(s => s.part === 'trunk' && inC(s)), boughs = world.stars.filter(s => (s.part === 'bough' || s.part === 'log' || s.part === 'root') && inC(s)), r = mulberry(7 + world.stars.length);
-  if (trunks.length || boughs.length) { ch.bark = new THREE.Mesh(barkGeometry(trunks, boughs, r, all), barkMat); ch.meshes.push(ch.bark); wildsRoom.add(ch.bark); }
-  const trees = world.stars.filter(s => (s.part === 'trunk' || s.part === 'bough') && !s.felled && Math.abs(s.c.x - x) < WILDS_CHUNK * 1.5 && Math.abs(s.c.z - z) < WILDS_CHUNK * 1.5);
-  const { big, small } = canopyMasses(trees.map(st => ({ x: st.c.x, y: st.c.y, z: st.c.z, hx: st.h.x, hy: st.h.y, hz: st.h.z, part: st.part, seed: st.i })), mulberry(8 + world.stars.length)), inM = m => inC({ c: { x: m[0], z: m[2] } });
-  const B = big.filter(inM), S = small.filter(inM); if (B.length || S.length) { const lg = canopyGeometry([...B, ...S], r); ch.leaf = new THREE.Mesh(lg, leafMat); ch.full = lg.attributes.position.count; ch.low = B.length * ICO_N; ch.meshes.push(ch.leaf); wildsRoom.add(ch.leaf); }
-}
-function fellTick(world) {
-  const f = world.felled || [], room = forestOn ? forestRoom : wildsOn ? wildsRoom : null;
-  if (fellWorld !== world || !room) { for (const F of fallers.splice(0)) { F.mesh.parent && F.mesh.parent.remove(F.mesh); F.mesh.geometry.dispose(); } fellWorld = world; fellSeen = 0; landSeen = 0; if (!room) return; }
-  const landed = f.reduce((n, r) => n + (r.landed ? 1 : 0), 0);
-  if (f.length !== fellSeen || landed !== landSeen) {
-    for (let i = fellSeen; i < f.length; i++) { const rec = f[i], h = rec.th / 2, st = { c: V3(0, rec.h / 2, 0), h: V3(h, rec.h / 2, h), min: V3(-h, 0, -h), max: V3(h, rec.h, h) }; // (the trunk as it stood, round its own foot)
-      const mesh = new THREE.Mesh(barkGeometry([st], [], mulberry(rec.star)), barkMat); mesh.position.set(rec.x, rec.y0, rec.z); room.add(mesh); fallers.push({ rec, mesh }); }
-    // only the trees that changed: one that started to fall, or one that has just landed. The forest is one mesh, built once for all of them; the wilds a chunk each, once
-    const changed = f.filter((rec, i) => i >= fellSeen || (rec.landed && !landDrawn.has(rec))); for (const rec of f) if (rec.landed) landDrawn.add(rec); // (kept here, not written on the rules' records)
-    if (forestOn) { if (changed.length) rebuildTreesAt(world, changed[0].x, changed[0].z); } else { const seen = new Set(); for (const rec of changed) { const key = Math.floor(rec.x / WILDS_CHUNK) + ',' + Math.floor(rec.z / WILDS_CHUNK); if (!seen.has(key)) { seen.add(key); rebuildTreesAt(world, rec.x, rec.z); } } }
-    fellSeen = f.length; landSeen = landed;
-  }
-  for (let i = fallers.length - 1; i >= 0; i--) { const { rec, mesh } = fallers[i];
-    if (rec.landed) { room.remove(mesh); mesh.geometry.dispose(); fallers.splice(i, 1); continue; }
-    const u = clamp((world.time - rec.t0) / rec.T, 0, 1), th = Math.PI / 2 * u * u; mesh.rotation.set(rec.dir[1] * th, 0, -rec.dir[0] * th); }
-}
-/* boxes a sandbox op changed (src/sim/sandbox.js: taken out, put in, the ground dug; world.edits): the wilds' chunks they touch built again, each with the chunks a column round it
-   (a pit's walls are the sides of the ground beside it, drawn by the chunk they stand in); in every other room its trees (the forest), its stars, the Sphere's and the Deep's included, and the Hull's
-   ship all again, a star taken out drawn as nothing, and a box the room's own drawing has no place for (the Lab, the forest's rocks) as a plain block. A world no op changed draws as it always did.
+/* boxes a sandbox op changed (src/sim/sandbox.js: taken out, put in; world.edits): the room's stars, the Sphere's and the Deep's included, and the Hull's
+   ship all again, a star taken out drawn as nothing, and a box the room's own drawing has no place for as a plain block. A world no op changed draws as it always did.
    The same for a room's world a server plug-in reshaped (net/protocol.js `ed`: a mirror's world.edits) */
 let editWorld = null, editSeen = 0;
-function rebuildChunks(world, keys) {
-  const stars = world.stars, { chunks } = wildsParts(stars, keys), allTrunks = stars.filter(s => s.part === 'trunk'), r = mulberry(7 + stars.length);
-  for (const k of [...keys].sort((a, b) => a - b)) { const C = chunks[k], old = wildsChunks[k]; if (!old) continue;
-    for (const m of old.meshes) { wildsRoom.remove(m); m.geometry.dispose(); }
-    const x0 = old.x0, z0 = old.z0, inC = m => m[0] >= x0 && m[0] < x0 + WILDS_CHUNK && m[2] >= z0 && m[2] < z0 + WILDS_CHUNK, mx = x0 + WILDS_CHUNK / 2, mz = z0 + WILDS_CHUNK / 2; // (the canopy over the trees round it, as rebuildTreesAt lays it)
-    const trees = stars.filter(s => (s.part === 'trunk' || s.part === 'bough') && !s.felled && Math.abs(s.c.x - mx) < WILDS_CHUNK * 1.5 && Math.abs(s.c.z - mz) < WILDS_CHUNK * 1.5);
-    const { big, small } = canopyMasses(trees.map(st => ({ x: st.c.x, y: st.c.y, z: st.c.z, hx: st.h.x, hy: st.h.y, hz: st.h.z, part: st.part, seed: st.i })), mulberry(8 + stars.length)); C.big = big.filter(inC); C.small = small.filter(inC);
-    wildsChunks[k] = chunkMeshes(C, r, allTrunks); }
-}
 export function renderEdits(world) {
   const e = (world && world.edits) || [];
   if (editWorld !== world) { editWorld = world; editSeen = 0; editMesh.count = 0; editMesh.visible = false; } // (a new world: what it was given before its first frame, a room's newcomer's mirror, drawn now)
-  if (e.length === editSeen) return; const fresh = e.slice(editSeen); editSeen = e.length;
-  if (wildsOn) { const half = WILDS_N * WILDS_CHUNK / 2, ci = v => clamp(Math.floor((v + half) / WILDS_CHUNK), 0, WILDS_N - 1), keys = new Set(), m = 4;
-    for (const r of fresh) for (let j = ci(r.z0 - m); j <= ci(r.z1 + m); j++) for (let i = ci(r.x0 - m); i <= ci(r.x1 + m); i++) keys.add(j * WILDS_N + i);
-    rebuildChunks(world, keys); return; }
-  if (forestOn) buildTrees(world.stars);
-  if (!forestOn && !labOn) { // the room's own stars again, each one taken out drawn as nothing (the Hull's ship built again from the pieces still there)
+  if (e.length === editSeen) return; editSeen = e.length;
+  { // the room's own stars again, each one taken out drawn as nothing (the Hull's ship built again from the pieces still there)
     const all = world.stars; if (hullOn) setHull(all.filter(s => s.part !== 'gone'));
     const stars = octaOnly(all), { octa, parts, of } = starHalves(stars), n = [0, 0], mt = new THREE.Matrix4();
     for (const s of stars) { const k = of(s); if (n[k] >= MAX_STARS) continue; mt.compose(s.c, _eq, s.part === 'gone' ? _e0 : octa ? _es.set(s.s || 0, s.s || 0, s.s || 0) : _es.copy(s.h).multiplyScalar(2)); parts[k].setMatrixAt(n[k]++, mt); }
     parts.forEach((p, k) => { p.count = n[k]; p.instanceMatrix.needsUpdate = true; }); tintStars(); }
-  // the boxes the room's own drawing leaves out (one put in: in the forest and the Lab a box that is not a tree, in a room of boxes one past what it holds, in a glass-ball room any box), drawn as plain blocks
-  const left = forestOn ? s => !TREE_PARTS[s.part] : labOn ? () => true : hullOn || starHalves(world.stars).octa ? s => !s.s && s.part == null : (s, i) => i >= MAX_STARS;
-  editMesh.material = forestOn || labOn ? editRock : starMesh.material; const mt = new THREE.Matrix4(); let k = 0;
-  world.stars.forEach((s, i) => { if (k >= EDIT_MAX || s.part === 'gone' || s.part === 'giant' || !left(s, i)) return; mt.compose(s.c, _eq, _es.copy(s.h).multiplyScalar(2)); editMesh.setMatrixAt(k++, mt); });
+  // the boxes the room's own drawing leaves out (one put in: in a room of boxes one past what it holds, in a glass-ball room any box), drawn as plain blocks
+  const left = hullOn || starHalves(world.stars).octa ? s => !s.s && s.part == null : (s, i) => i >= MAX_STARS;
+  editMesh.material = starMesh.material; const mt = new THREE.Matrix4(); let k = 0;
+  world.stars.forEach((s, i) => { if (k >= EDIT_MAX || s.part === 'gone' || !left(s, i)) return; mt.compose(s.c, _eq, _es.copy(s.h).multiplyScalar(2)); editMesh.setMatrixAt(k++, mt); });
   editMesh.count = k; editMesh.visible = k > 0; editMesh.instanceMatrix.needsUpdate = true;
 }
-const TREE_PARTS = { trunk: 1, bough: 1, log: 1, root: 1 }, EDIT_MAX = 1024, _eq = new THREE.Quaternion(), _e0 = new THREE.Vector3(0, 0, 0), _es = new THREE.Vector3();
-const editRock = new THREE.MeshStandardMaterial({ color: 0x7d7468, roughness: 0.95, metalness: 0 }), editMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), editRock, EDIT_MAX);
+const EDIT_MAX = 1024, _eq = new THREE.Quaternion(), _e0 = new THREE.Vector3(0, 0, 0), _es = new THREE.Vector3();
+const editMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), undefined, EDIT_MAX); // (its material: the room's stars', set as it is drawn)
 editMesh.count = 0; editMesh.visible = false; editMesh.frustumCulled = false; scene.add(editMesh);
-export function renderGiants(world, me, dt) { fellTick(world); if (giantFigs && giantFigs[0] && world.giants && giantFigs[0].g === world.giants[0]) poseFigures(giantFigs, world, camera, me, dt, wildsOn ? wildsFar || WILDS_FOG[GFX.level] : Infinity); }
-function forestShades(list, mesh = forestShade) {
-  let n = 0; for (const s of list) { if (s.dormant || n >= FOREST_SHADES) continue; const p = s.rpos || s.pos, k = 0.45 + clamp((p.y + HY) / 60, 0, 1) * 0.9; _shadeM.compose(_shadeP.set(p.x, -HY + 0.04, p.z), _shadeQ, _shadeS.set(k, 1, k)); mesh.setMatrixAt(n++, _shadeM); }
+function cityShades(list, mesh) {
+  let n = 0; for (const s of list) { if (s.dormant || n >= CITY_SHADES) continue; const p = s.rpos || s.pos, k = 0.45 + clamp((p.y + HY) / 60, 0, 1) * 0.9; _shadeM.compose(_shadeP.set(p.x, -HY + 0.04, p.z), _shadeQ, _shadeS.set(k, 1, k)); mesh.setMatrixAt(n++, _shadeM); }
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
 }
-/* the wilds (a room for development, with gravity, src/sim/wilds.js): a kilometre of blocks, drawn blocky on purpose. Every box but the trees and the giants is
-   faces cut from one small atlas of 16-pixel tiles, one tile to a 4 m block, sharp up close (nearest) and smooth far off (mipmaps, read with textureGrad so a
-   tile that repeats has no seam), with each face's light baked into its colour: grass and dirt for the ground, gravel under clear water in the rivers, stone and a
-   flagstone walk on the town wall, plaster or timber houses with windows and doors, tiled roofs in a few colours, plank bridges, stone towers. The trees are the
-   forest's, round trunks and leaf masses. All of it is cut into chunks 125 m square (a mesh each for blocks, bark and leaves), and a chunk past the fog is not
-   drawn; the fog is nearer at Low. The sky and the fog are the forest's, the sky following the camera */
-let WILDS_CHUNK = 125; const WILDS_N = 8, WILDS_FOG = [340, 450, 450], ATLAS = [8, 2], CELL = 32, TPX = 16, WATER_Y = 5.5; // WATER_Y: the water's surface over a river's bed
-const wildsFog = new THREE.Fog(FOREST_HAZE, 60, 450);
-let wildsRoom = null, wildsOn = false, wildsSky = null, wildsChunks = [], wildsShade = null, wildsBlockMat = null, wildsWaterMat = null, wildsFar = 0;
-const TILE = { grass: 0, grassSide: 1, dirt: 2, bed: 3, stone: 4, walk: 5, plasterWin: 6, plaster: 7, plasterDoor: 8, timberWin: 9, timber: 10, timberDoor: 11, roof: 12, plank: 13, tower: 14, towerSlit: 15 };
-// the atlas: each 16-pixel tile in a 32-pixel cell, repeated round itself so the mipmaps of one tile never take colour from the next
-function wildsAtlas() {
-  const c = document.createElement('canvas'); c.width = ATLAS[0] * CELL; c.height = ATLAS[1] * CELL; const x = c.getContext('2d'), r = mulberry(41);
-  const tc = document.createElement('canvas'); tc.width = tc.height = TPX; const t = tc.getContext('2d');
-  const px = (i, j, [cr, cg, cb], k = 0) => { const v = 1 + (r() - 0.5) * k; t.fillStyle = `rgb(${Math.min(255, cr * v) | 0},${Math.min(255, cg * v) | 0},${Math.min(255, cb * v) | 0})`; t.fillRect(i, j, 1, 1); };
-  const fill = (rgb, k) => { for (let j = 0; j < TPX; j++) for (let i = 0; i < TPX; i++) px(i, j, rgb, k); }, rect = (i0, j0, i1, j1, rgb, k = 0) => { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) px(i, j, rgb, k); };
-  const GRASS = [104, 152, 62], DIRT = [134, 96, 62], PLASTER = [238, 232, 216], BEAM = [96, 64, 40], STONE = [156, 152, 142], MORTAR = [96, 94, 88];
-  const dirt = () => { fill(DIRT, 0.2); for (let k = 0; k < 14; k++) px(r() * TPX | 0, r() * TPX | 0, r() < 0.5 ? [104, 72, 46] : [168, 130, 92]); };
-  const bricks = (base, mortar, h = 4, w = 8) => { fill(mortar, 0.1); for (let j = 0; j < TPX; j += h) { const off = (j / h) % 2 ? w / 2 : 0; for (let i = -w; i < TPX; i += w) { const v = 0.85 + r() * 0.3; rect(Math.max(0, i + off), j, Math.min(TPX - 1, i + off + w - 2), j + h - 2, base.map(q => q * v), 0.08); } } };
-  const windowAt = () => { rect(5, 3, 10, 11, [88, 60, 40]); rect(6, 4, 9, 10, [72, 104, 132], 0.12); rect(6, 7, 9, 7, [88, 60, 40]); rect(7, 4, 7, 10, [88, 60, 40]); px(7, 5, [150, 186, 210]); px(6, 4, [150, 186, 210]); rect(4, 12, 11, 12, [124, 92, 62]); };
-  const doorAt = () => { rect(5, 5, 10, 15, [92, 60, 36]); rect(6, 6, 9, 15, [128, 86, 50], 0.1); rect(7, 6, 7, 15, [100, 66, 40]); px(9, 11, [210, 180, 90]); rect(5, 4, 10, 4, [76, 52, 34]); };
-  const timber = () => { fill(PLASTER, 0.05); rect(0, 0, 15, 0, BEAM, 0.1); rect(0, 15, 15, 15, BEAM, 0.1); rect(0, 0, 0, 15, BEAM, 0.1); rect(15, 0, 15, 15, BEAM, 0.1); };
-  const paint = [
-    () => { fill(GRASS, 0.22); for (let k = 0; k < 22; k++) px(r() * TPX | 0, r() * TPX | 0, r() < 0.6 ? [78, 122, 46] : [150, 190, 86]); }, // grass
-    () => { dirt(); for (let i = 0; i < TPX; i++) { const d = 2 + (r() < 0.5 ? 1 : 0) + (r() < 0.25 ? 1 : 0); for (let j = 0; j < d; j++) px(i, j, j === d - 1 ? [86, 128, 50] : GRASS, 0.2); } }, // grass over dirt
-    dirt,
-    () => { fill([126, 120, 104], 0.3); for (let k = 0; k < 24; k++) px(r() * TPX | 0, r() * TPX | 0, r() < 0.5 ? [92, 90, 80] : [176, 170, 150]); }, // a river's gravel
-    () => bricks(STONE, MORTAR), // the wall's stone
-    () => { fill([110, 106, 98], 0.05); for (const [i0, j0, i1, j1] of [[0, 0, 6, 6], [8, 0, 15, 4], [8, 6, 15, 15], [0, 8, 6, 15]]) rect(i0, j0, i1, j1, [176, 170, 156].map(q => q * (0.9 + r() * 0.15)), 0.1); }, // flagstones, the walk on top of the wall
-    () => { fill(PLASTER, 0.05); windowAt(); }, () => { fill(PLASTER, 0.05); for (let k = 0; k < 6; k++) px(r() * TPX | 0, r() * TPX | 0, [214, 206, 188]); }, () => { fill(PLASTER, 0.05); doorAt(); },
-    () => { timber(); windowAt(); }, () => { timber(); for (let k = 0; k < 15; k++) { px(k, k, BEAM); px(k + 1, k, BEAM); } }, () => { timber(); doorAt(); },
-    () => { fill([204, 112, 76], 0.1); for (let j = 0; j < TPX; j += 4) { rect(0, j + 3, 15, j + 3, [146, 70, 48], 0.1); for (let i = (j / 4) % 2 ? 2 : 0; i < TPX; i += 4) rect(i, j, i, j + 2, [170, 88, 60]); } }, // roof tiles
-    () => { for (let j = 0; j < TPX; j += 4) { const v = 0.85 + r() * 0.3; rect(0, j, 15, j + 2, [156, 116, 72].map(q => q * v), 0.12); rect(0, j + 3, 15, j + 3, [92, 64, 40]); px((j * 3) % 13 + 1, j + 1, [70, 60, 50]); } }, // planks
-    () => bricks([132, 128, 120], [80, 78, 74]), () => { bricks([132, 128, 120], [80, 78, 74]); rect(7, 2, 8, 12, [30, 30, 34]); }, // a tower's stone, and with an arrow slit
-  ];
-  paint.forEach((p, k) => { t.clearRect(0, 0, TPX, TPX); p(); const cx = (k % ATLAS[0]) * CELL, cy = Math.floor(k / ATLAS[0]) * CELL; x.save(); x.beginPath(); x.rect(cx, cy, CELL, CELL); x.clip();
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) x.drawImage(tc, cx + 8 + dx * TPX, cy + 8 + dy * TPX); x.restore(); });
-  const a = tex(c); a.flipY = false; a.magFilter = THREE.NearestFilter; a.minFilter = THREE.LinearMipmapLinearFilter; a.anisotropy = 4; return a;
-}
-// the room: the materials, the sky, the marks under the suits. The boxes come with each battle (buildWilds)
-function buildWildsRoom() {
-  const g = new THREE.Group(); treeMats();
-  wildsBlockMat = new THREE.MeshBasicMaterial({ map: wildsAtlas(), vertexColors: true });
-  const AW = (ATLAS[0] * CELL).toFixed(1), AH = (ATLAS[1] * CELL).toFixed(1);
-  wildsBlockMat.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute vec2 cell;\nvarying vec2 vCell;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vCell = cell;');
-    sh.fragmentShader = 'varying vec2 vCell;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
-  { vec2 at = vec2(${AW}, ${AH}), sz = vec2(${TPX}.0) / at, auv = (vCell * ${CELL}.0 + 8.0) / at + fract(vMapUv) * sz;
-    vec2 gx = dFdx(vMapUv) * sz, gy = dFdy(vMapUv) * sz; float L = max(length(gx * at), length(gy * at)); if (L > 8.0) { gx *= 8.0 / L; gy *= 8.0 / L; } // (past the eighth mip a tile's border is used up)
-    diffuseColor *= textureGrad(map, auv, gx, gy); }`); };
-  wildsWaterMat = new THREE.MeshBasicMaterial({ color: 0x5b97b8, transparent: true, opacity: 0.72, depthWrite: false });
-  // the sky: as the forest's, round the camera wherever it is, behind everything
-  const sky = new THREE.SphereGeometry(300, 24, 12), sp = sky.attributes.position, sc = [], lo = new THREE.Color(FOREST_HAZE), hi = new THREE.Color(FOREST_ZENITH), warm = new THREE.Color(0xfff3da), tc = new THREE.Color(), d = V3();
-  for (let i = 0; i < sp.count; i++) { d.fromBufferAttribute(sp, i).normalize(); const sd = Math.max(0, d.dot(FOREST_SUN)); tc.copy(lo).lerp(hi, clamp(Math.pow(Math.max(0, d.y), 0.7) * 1.25, 0, 1)).lerp(warm, Math.min(1, Math.pow(sd, 6) * 0.6 + Math.pow(sd, 80) * 0.6)); sc.push(tc.r, tc.g, tc.b); }
-  sky.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  wildsSky = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); wildsSky.renderOrder = -10; wildsSky.frustumCulled = false; g.add(wildsSky);
-  wildsShade = shadeDiscs(); g.add(wildsShade);
-  scene.add(g); return g;
-}
-const hash3 = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
-const PLASTERS = [[1, 0.97, 0.9], [1, 0.88, 0.68], [1, 0.86, 0.8], [0.88, 0.92, 0.96], [1, 1, 1]], ROOFS = [[1, 0.96, 0.95], [0.8, 0.66, 0.58], [0.56, 0.62, 0.72], [0.9, 0.72, 0.68]];
-// the light on a face, by the way it faces (the sun is high, to +x and -z): baked into its colour
-const FACE = { py: 1, px: 0.86, nx: 0.62, pz: 0.7, nz: 0.8, ny: 0.5 }, UT = [[0, 0.999], [0.999, 0.999], [0.999, 0], [0, 0]]; // UT: one whole tile on a quad (short of 1, where fract would wrap)
-// this battle's boxes, cut into chunks: the faces of each chunk's blocks, and its trunks and boughs, from every box; only: the chunks (their numbers, j * WILDS_N + i) to fill, null for all.
-// The water's sheets come with all of them
-function wildsParts(stars, only = null) {
-  const half = WILDS_N * WILDS_CHUNK / 2, ci = v => clamp(Math.floor((v + half) / WILDS_CHUNK), 0, WILDS_N - 1);
-  const chunks = Array.from({ length: WILDS_N * WILDS_N }, (_, k) => ({ i: k % WILDS_N, j: Math.floor(k / WILDS_N), b: { pos: [], uv: [], cell: [], col: [], idx: [] }, trunks: [], boughs: [], big: [], small: [] }));
-  const at = (x, z) => chunks[ci(z) * WILDS_N + ci(x)];
-  const ground = (x, z) => Math.abs(x) > half || Math.abs(z) > half ? -HY : groundOf(x, z);
-  let groundOf = () => -HY; { const gs = stars.filter(s => s.part === 'ground' || s.part === 'bed'), cells = new Map(); // the top of the ground at a point, from the boxes (a column per 4 m)
-    for (const s of gs) for (let x = s.min.x + 2; x < s.max.x; x += 4) for (let z = s.min.z + 2; z < s.max.z; z += 4) cells.set(Math.floor(x / 4) * 4096 + Math.floor(z / 4), s.max.y);
-    groundOf = (x, z) => cells.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) ?? -HY; }
-  // a quad: four corners counter-clockwise seen from outside, their uv (in tiles), the tile, the colour
-  const quad = (B, ps, uvs, tile, cr, cg, cb) => { const n = B.pos.length / 3; for (let k = 0; k < 4; k++) { B.pos.push(...ps[k]); B.uv.push(...uvs[k]); B.cell.push(tile % ATLAS[0], Math.floor(tile / ATLAS[0])); B.col.push(cr, cg, cb); } B.idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
-  // one face of a box, world-anchored tiles (a block is 4 m): f is py, ny, px, nx, pz or nz; the rectangle is x0..x1, y0..y1, z0..z1; tile and tint
-  const face = (B, f, x0, x1, y0, y1, z0, z1, tile, tint) => { const s = FACE[f], cr = tint[0] * s, cg = tint[1] * s, cb = tint[2] * s, q = v => v / 4;
-    if (f === 'py') quad(B, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [[q(x0), q(z1)], [q(x1), q(z1)], [q(x1), q(z0)], [q(x0), q(z0)]], tile, cr, cg, cb);
-    else if (f === 'ny') quad(B, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [[q(x0), q(z0)], [q(x1), q(z0)], [q(x1), q(z1)], [q(x0), q(z1)]], tile, cr, cg, cb);
-    else if (f === 'px') quad(B, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [[q(-z1), q(-y0)], [q(-z0), q(-y0)], [q(-z0), q(-y1)], [q(-z1), q(-y1)]], tile, cr, cg, cb);
-    else if (f === 'nx') quad(B, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [[q(z0), q(-y0)], [q(z1), q(-y0)], [q(z1), q(-y1)], [q(z0), q(-y1)]], tile, cr, cg, cb);
-    else if (f === 'pz') quad(B, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [[q(x0), q(-y0)], [q(x1), q(-y0)], [q(x1), q(-y1)], [q(x0), q(-y1)]], tile, cr, cg, cb);
-    else quad(B, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [[q(-x1), q(-y0)], [q(-x0), q(-y0)], [q(-x0), q(-y1)], [q(-x1), q(-y1)]], tile, cr, cg, cb); };
-  const sides = ['px', 'nx', 'pz', 'nz'], WHITE3 = [1, 1, 1];
-  const box = (B, s, tile, tint, top = tile, bottom = true) => { const { x: x0, y: y0, z: z0 } = s.min, { x: x1, y: y1, z: z1 } = s.max; face(B, 'py', x0, x1, y0, y1, z0, z1, top, tint); if (bottom) face(B, 'ny', x0, x1, y0, y1, z0, z1, tile, tint); for (const f of sides) face(B, f, x0, x1, y0, y1, z0, z1, tile, tint); };
-  const towerAt = new Set(stars.filter(s => s.part === 'tower').map(s => `${s.c.x},${s.c.z}`)), water = [];
-  for (const s of stars) {
-    const p = s.part, { x: x0, y: y0, z: z0 } = s.min, { x: x1, y: y1, z: z1 } = s.max;
-    if (p === 'ground' || p === 'bed') { // cut at the chunks' edges; a side is drawn only where the ground beside it is lower, from there up: the top block's side grassed, the rest dirt
-      for (let j = ci(z0); j <= ci(z1 - 1e-6); j++) for (let i = ci(x0); i <= ci(x1 - 1e-6); i++) { if (only && !only.has(j * WILDS_N + i)) continue; const B = chunks[j * WILDS_N + i].b, cx0 = Math.max(x0, -half + i * WILDS_CHUNK), cx1 = Math.min(x1, -half + (i + 1) * WILDS_CHUNK), cz0 = Math.max(z0, -half + j * WILDS_CHUNK), cz1 = Math.min(z1, -half + (j + 1) * WILDS_CHUNK);
-        face(B, 'py', cx0, cx1, y0, y1, cz0, cz1, p === 'bed' ? TILE.bed : TILE.grass, WHITE3);
-        if (p === 'bed') { if (i === ci(x0 + 1e-6) && j === ci(z0 + 1e-6)) water.push([x0, x1, z0, z1, y1 + WATER_Y]); continue; }
-        for (const f of sides) { const onX = f === 'px' || f === 'nx', at0 = f === 'px' ? x1 : f === 'nx' ? x0 : f === 'pz' ? z1 : z0;
-          if (onX ? ci(at0 - (f === 'px' ? 1e-6 : -1e-6)) !== i : ci(at0 - (f === 'pz' ? 1e-6 : -1e-6)) !== j) continue; // the side is drawn by the chunk it stands in
-          const a0 = onX ? cz0 : cx0, a1 = onX ? cz1 : cx1, out = f[0] === 'p' ? 2 : -2; let low = y1;
-          for (let a = a0 + 2; a < a1; a += 4) low = Math.min(low, onX ? ground(at0 + out, a) : ground(a, at0 + out));
-          if (low >= y1 - 0.01) continue; const g0 = Math.max(low, y1 - 4);
-          if (onX) { face(B, f, x0, x1, g0, y1, cz0, cz1, TILE.grassSide, WHITE3); if (low < g0) face(B, f, x0, x1, low, g0, cz0, cz1, TILE.dirt, WHITE3); }
-          else { face(B, f, cx0, cx1, g0, y1, z0, z1, TILE.grassSide, WHITE3); if (low < g0) face(B, f, cx0, cx1, low, g0, z0, z1, TILE.dirt, WHITE3); } } }
-      continue; }
-    const C = at(s.c.x, s.c.z); if (only && !only.has(C.j * WILDS_N + C.i)) continue;
-    if (p === 'trunk') { C.trunks.push(s); continue; } if (p === 'bough' || p === 'log' || p === 'root') { C.boughs.push(s); continue; } if (p === 'giant' || p === 'gone') continue;
-    const B = C.b, hx = hash3(s.c.x, s.c.z, 1), tint = PLASTERS[Math.floor(hash3(s.c.x, s.c.z, 2) * PLASTERS.length)];
-    if (p === 'wall') box(B, s, TILE.stone, WHITE3, TILE.walk);
-    else if (p === 'tower') { box(B, s, TILE.tower, WHITE3, TILE.tower, false); const cx = s.c.x, cz = s.c.z, e = 0.04; // a slit near the top of each side, drawn just off the face
-      for (const ya of [y1 - 8, y1 - 20]) { const yb = ya + 4, S = TILE.towerSlit;
-        quad(B, [[x1 + e, ya, cz + 2], [x1 + e, ya, cz - 2], [x1 + e, yb, cz - 2], [x1 + e, yb, cz + 2]], UT, S, FACE.px, FACE.px, FACE.px); quad(B, [[x0 - e, ya, cz - 2], [x0 - e, ya, cz + 2], [x0 - e, yb, cz + 2], [x0 - e, yb, cz - 2]], UT, S, FACE.nx, FACE.nx, FACE.nx);
-        quad(B, [[cx - 2, ya, z1 + e], [cx + 2, ya, z1 + e], [cx + 2, yb, z1 + e], [cx - 2, yb, z1 + e]], UT, S, FACE.pz, FACE.pz, FACE.pz); quad(B, [[cx + 2, ya, z0 - e], [cx - 2, ya, z0 - e], [cx - 2, yb, z0 - e], [cx + 2, yb, z0 - e]], UT, S, FACE.nz, FACE.nz, FACE.nz); } }
-    else if (p === 'roof') box(B, s, TILE.roof, towerAt.has(`${s.c.x},${s.c.z}`) ? ROOFS[2] : ROOFS[Math.floor(hash3(s.c.x, s.c.z, 3) * ROOFS.length)]);
-    else if (p === 'bridge') box(B, s, TILE.plank, WHITE3);
-    else if (p === 'building') { // walls in whole tiles, a window or blank wall a tile and a door or two on the ground floor; the top under the roof
-      const tim = hx < 0.45, T = tim ? [TILE.timberWin, TILE.timber, TILE.timberDoor] : [TILE.plasterWin, TILE.plaster, TILE.plasterDoor], col = tim ? [1, 1, 1] : tint, rows = Math.max(1, Math.round((y1 - y0) / 4)), rh = (y1 - y0) / rows;
-      face(B, 'py', x0, x1, y0, y1, z0, z1, TILE.plaster, col);
-      for (const f of sides) { const onX = f === 'px' || f === 'nx', a0 = onX ? z0 : x0, a1 = onX ? z1 : x1, n = Math.max(1, Math.round((a1 - a0) / 4)), w = (a1 - a0) / n;
-        for (let rI = 0; rI < rows; rI++) for (let k = 0; k < n; k++) { const h = hash3(s.c.x + k * 3.1 + (onX ? 0.5 : 0), s.c.z + rI * 1.7, f.length + (f[0] === 'p' ? 5 : 9)), tile = rI === 0 ? (h < 0.22 ? T[2] : h < 0.8 ? T[0] : T[1]) : h < 0.75 ? T[0] : T[1];
-          const ya = y0 + rI * rh, yb = ya + rh, b0 = a0 + k * w, b1 = b0 + w, sB = FACE[f], cr = col[0] * sB, cg = col[1] * sB, cb = col[2] * sB, U = UT;
-          if (f === 'px') quad(B, [[x1, ya, b1], [x1, ya, b0], [x1, yb, b0], [x1, yb, b1]], U, tile, cr, cg, cb);
-          else if (f === 'nx') quad(B, [[x0, ya, b0], [x0, ya, b1], [x0, yb, b1], [x0, yb, b0]], U, tile, cr, cg, cb);
-          else if (f === 'pz') quad(B, [[b0, ya, z1], [b1, ya, z1], [b1, yb, z1], [b0, yb, z1]], U, tile, cr, cg, cb);
-          else quad(B, [[b1, ya, z0], [b0, ya, z0], [b0, yb, z0], [b1, yb, z0]], U, tile, cr, cg, cb); } } }
-    else box(B, s, TILE.stone, WHITE3);
-  }
-  return { chunks, water, at, half };
-}
-// a chunk's meshes from its parts: its blocks, its bark (r: the bark's random), its leaves, put in the room
-function chunkMeshes(C, r, allTrunks) {
-  const ch = { x0: -WILDS_N * WILDS_CHUNK / 2 + C.i * WILDS_CHUNK, z0: -WILDS_N * WILDS_CHUNK / 2 + C.j * WILDS_CHUNK, meshes: [], leaf: null, low: 0, full: 0 }, B = C.b;
-  if (B.pos.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); geo.setAttribute('cell', new THREE.Float32BufferAttribute(B.cell, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(B.col, 3)); geo.setIndex(B.idx); ch.meshes.push(new THREE.Mesh(geo, wildsBlockMat)); }
-  if (C.trunks.length || C.boughs.length) { ch.bark = new THREE.Mesh(barkGeometry(C.trunks, C.boughs, r, allTrunks), barkMat); ch.meshes.push(ch.bark); }
-  if (C.big.length || C.small.length) { const lg = canopyGeometry([...C.big, ...C.small], r); ch.leaf = new THREE.Mesh(lg, leafMat); ch.full = lg.attributes.position.count; ch.low = C.big.length * ICO_N; ch.meshes.push(ch.leaf); }
-  for (const m of ch.meshes) { m.matrixAutoUpdate = false; wildsRoom.add(m); } return ch; // (they never move: their matrices are made once)
-}
-// this battle's boxes, cut into chunks: blocks, bark and leaves a mesh each per chunk, the water one mesh, the giants
-function buildWilds(stars, giants) {
-  for (const ch of wildsChunks) for (const m of ch.meshes) { wildsRoom.remove(m); m.geometry.dispose(); } wildsChunks = [];
-  for (const m of [...wildsRoom.children]) if (m.userData.water) { wildsRoom.remove(m); m.geometry.dispose(); }
-  WILDS_CHUNK = 2 * HX / WILDS_N; // (an eighth of the room a side: 125 m in the wilds, 250 m in the deepwood)
-  const { chunks, water, at } = wildsParts(stars);
-  // the trees: the canopy is laid over all of them at once (forest.js), then each mass goes to the chunk its middle is in
-  const trees = stars.filter(s => (s.part === 'trunk' || s.part === 'bough') && !s.felled), allTrunks = stars.filter(s => s.part === 'trunk');
-  const { big, small } = canopyMasses(trees.map(st => ({ x: st.c.x, y: st.c.y, z: st.c.z, hx: st.h.x, hy: st.h.y, hz: st.h.z, part: st.part, seed: st.i })), mulberry(8 + stars.length));
-  for (const m of big) at(m[0], m[2]).big.push(m); for (const m of small) at(m[0], m[2]).small.push(m);
-  const r = mulberry(7 + stars.length);
-  for (const C of chunks) wildsChunks.push(chunkMeshes(C, r, allTrunks));
-  // the rivers' water: a flat sheet over each bed, under the banks
-  if (water.length) { const wp = [], wi = []; for (const [x0, x1, z0, z1, y] of water) { const n = wp.length / 3; wp.push(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0); wi.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.setIndex(wi); const wm = new THREE.Mesh(wg, wildsWaterMat); wm.userData.water = true; wm.renderOrder = 2; wildsRoom.add(wm); }
-  buildGiants(giants, wildsRoom); wildsFar = 0;
-}
-// every frame in the wilds: the fog and the far plane for the quality, the chunks past the fog hidden, the sky round the camera, the leaves' clock
-const _wc = V3();
-function wildsTick() {
-  const far = WILDS_FOG[GFX.level]; camera.getWorldPosition(_wc);
-  if (far !== wildsFar) { wildsFar = far; wildsFog.far = far; wildsFog.near = far * 0.3; /* (the town from its wall, 150 to 250 m, stays clear) */ camera.far = far + 30; camera.updateProjectionMatrix(); }
-  forestU.uTime.value = performance.now() / 1000; wildsSky.position.copy(_wc);
-  for (const ch of wildsChunks) { const dx = Math.max(ch.x0 - _wc.x, 0, _wc.x - ch.x0 - WILDS_CHUNK), dz = Math.max(ch.z0 - _wc.z, 0, _wc.z - ch.z0 - WILDS_CHUNK), on = Math.hypot(dx, dz) < far;
-    for (const m of ch.meshes) m.visible = on; if (ch.leaf) ch.leaf.geometry.setDrawRange(0, GFX.level ? ch.full : ch.low); }
-}
-function wildsShades(list, ground) {
-  let n = 0; for (const s of list) { if (s.dormant || n >= FOREST_SHADES) continue; const p = s.rpos || s.pos, gy = ground ? ground(p.x, p.z) : -HY, k = 0.45 + clamp((p.y - gy) / 60, 0, 1) * 0.9; _shadeM.compose(_shadeP.set(p.x, gy + 0.04, p.z), _shadeQ, _shadeS.set(k, 1, k)); wildsShade.setMatrixAt(n++, _shadeM); }
-  wildsShade.count = n; wildsShade.instanceMatrix.needsUpdate = true;
-}
 // the City (src/sim/city.js) and the Playground (playground.js), drawn by cityroom.js: built again when a battle brings other boxes
-const CITY_FLOOR = new THREE.Color(0x8a8172), cityFog = new THREE.Fog(FOREST_HAZE, 130, 760); let cityOn = false, cityNow = null, cityKey = '', cityShade = null;
+const CITY_FLOOR = new THREE.Color(0x8a8172), cityFog = new THREE.Fog(SKY_HAZE, 130, 760); let cityOn = false, cityNow = null, cityKey = '', cityShade = null;
 function setCity(stars) {
   const key = roomMap + stars.map(s => `${s.c.x},${s.c.y},${s.c.z},${s.h.x},${s.h.y}`).join('|'); if (key === cityKey) return; if (cityNow) { scene.remove(cityNow.group); cityNow.dispose(); }
-  cityKey = key; cityNow = buildCityRoom(roomMap, stars, FOREST_SUN, FOREST_HAZE, FOREST_ZENITH); if (!cityShade) cityShade = shadeDiscs(); cityNow.group.add(cityShade); scene.add(cityNow.group);
+  cityKey = key; cityNow = buildCityRoom(roomMap, stars, CITY_SUN, SKY_HAZE, SKY_ZENITH); if (!cityShade) cityShade = shadeDiscs(); cityNow.group.add(cityShade); scene.add(cityNow.group);
 }
 let opMap = false, roomMap = ''; // a weightless room a player can pick: its soldiers wear the operator's kit (opLook)
 export function setRoom(map, beads = null) {
   opMap = opRoom(map); roomMap = map;
   const rm = map === 'cube' || (isArenaRoom(map) && !ARENAS[map].round) ? 'steel' : cityRoom(map) ? 'city' : map; // (an arena is the Steel Cube's room drawn to its size: the same walls, gates and light, its own boxes)
-  const blocky = rm === 'wilds' || rm === 'deepwood', on = rm !== 'steel' && rm !== 'dojo' && rm !== 'forest' && rm !== 'lab' && rm !== 'city' && !blocky, k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : blocky || rm === 'city' ? 'forest' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; forestOn = map === 'forest'; wildsOn = blocky; labOn = map === 'lab'; const grav = forestOn || wildsOn || labOn || cityOn; // (the deepwood is drawn as the wilds are)
-  if (forestOn && !forestRoom) forestRoom = buildForest(); if (forestRoom) forestRoom.visible = forestOn; scene.fog = forestOn ? forestFog : wildsOn ? wildsFog : cityOn ? cityFog : null;
-  if (wildsOn && !wildsRoom) wildsRoom = buildWildsRoom(); if (wildsRoom) wildsRoom.visible = wildsOn; if (labOn && !labRoom) labRoom = buildLab(); if (labRoom) labRoom.visible = labOn;
-  if (!wildsOn && camera.far !== 900) { camera.far = 900; camera.updateProjectionMatrix(); } // (the wilds move it with their fog: wildsTick)
+  const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null;
   for (const r of Object.values(roundRooms)) r.group.visible = false;
   round = null; if (on) { round = roundRooms[map] || (roundRooms[map] = buildSphereRoom(scene, hullOn)); round.group.visible = true; round.setBeads(beads); }
   steelRoom.visible = rm === 'steel'; steelRoom.scale.set(HX / 60, HY / 60, H / 60); if (dojoOn && !dojoRoom) dojoRoom = buildDojo(); if (dojoRoom) dojoRoom.visible = dojoOn;
-  plainOn = isArenaRoom(map) && ARENAS[map].paint != null && !ARENAS[map].round; if (plainOn) arenaMat.color.setHex(ARENAS[map].paint); starMesh.material = plainOn ? arenaMat : dojoOn ? dojoStarMat : starMat; setInk(dojoOn || grav || plainOn); pMat.uniforms.uSoft.value = labOn ? 1 : 0; fx.ink.soft = labOn;
+  plainOn = isArenaRoom(map) && ARENAS[map].paint != null && !ARENAS[map].round; if (plainOn) arenaMat.color.setHex(ARENAS[map].paint); starMesh.material = plainOn ? arenaMat : dojoOn ? dojoStarMat : starMat; setInk(dojoOn || cityOn || plainOn);
   scene.background.setHex(k.bg); ambient.color.setHex(k.ambient[0]); ambient.intensity = k.ambient[1]; sun.color.setHex(k.sun[0]); sun.intensity = k.sun[1]; sun2.color.setHex(k.sun2[0]); sun2.intensity = k.sun2[1]; hemi.intensity = k.hemi;
-  hemi.position.set(0, grav ? 1 : 0, grav ? 0 : 1); tintRooms(); // (a room with gravity is lit from its sky; the others along their axis, gate to gate)
+  hemi.position.set(0, cityOn ? 1 : 0, cityOn ? 0 : 1); tintRooms(); // (a room with gravity is lit from its sky; the others along their axis, gate to gate)
   renderer.toneMappingExposure = k.exposure; bloom.strength = k.bloom[0]; bloom.threshold = k.bloom[1]; composer.setGrade(k.grade);
-  sun.position.copy(grav ? _sp.copy(FOREST_SUN).multiplyScalar(100) : hullOn ? _sp.copy(HULL_SUN).multiplyScalar(100) : SUN_STEEL); if (hullShip) hullShip.group.visible = hullOn; if (forestOn) forestQuality(); else if (!wildsOn) speedLines.visible = false;
-  starMesh.visible = !on && !grav; for (const m of octaMesh) m.visible = on;
+  sun.position.copy(cityOn ? _sp.copy(CITY_SUN).multiplyScalar(100) : hullOn ? _sp.copy(HULL_SUN).multiplyScalar(100) : SUN_STEEL); if (hullShip) hullShip.group.visible = hullOn; speedLines.visible = false;
+  starMesh.visible = !on && !cityOn; for (const m of octaMesh) m.visible = on;
 }
 
 /* stars */
@@ -743,16 +307,15 @@ function setHull(stars) {
 const starHalves = stars => { const octa = !!(stars[0] && stars[0].s), parts = octa ? octaMesh : [starMesh]; return { octa, parts, of: s => octa && (s.c.z === 0 ? s.i % 2 : s.c.z < 0) ? 1 : 0 }; };
 // a star leans to the colour of the half it is in, and the big ones lean further
 function tintStars() {
-  if (wildsOn || cityOn) return; // (the wilds draw their boxes themselves)
+  if (cityOn) return; // (the City draws its boxes itself)
   const { octa, parts, of } = starHalves(octaOnly(starsNow)), half = octa ? H : 60, n = [0, 0]; if (hullShip) hullShip.tint(gateLight[0], gateLight[1]);
   for (const s of octaOnly(starsNow)) { const k = of(s), size = octa ? s.s : s.h.x; if (dojoOn || plainOn) { parts[k].setColorAt(n[k]++, WHITE); continue; } parts[k].setColorAt(n[k]++, tintAt(_tint, s.c.z, half, gateLight[0], gateLight[1], Math.min(0.95, 0.5 + size * 0.07)).multiplyScalar(1 + Math.min(0.5, size * 0.05))); }
   for (const m of parts) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   octaMesh.forEach((m, i) => m.material.emissive.copy(STAR_NEON).lerp(_tint.copy(gateLight[i]).multiplyScalar(1.5), 0.45));
 }
-export function setStars(stars, giants = null) {
-  const all = stars; if (hullOn) { setHull(all); stars = octaOnly(all); } const m = new THREE.Matrix4(), { octa, parts, of } = starHalves(stars), n = [0, 0]; starsNow = all; if (forestOn) { buildTrees(stars); buildGiants(giants); } else if (labOn) buildGiants(giants, labRoom);
+export function setStars(stars) {
+  const all = stars; if (hullOn) { setHull(all); stars = octaOnly(all); } const m = new THREE.Matrix4(), { octa, parts, of } = starHalves(stars), n = [0, 0]; starsNow = all;
   if (cityOn) { setCity(stars); cityNow.group.visible = true; starMesh.count = 0; return; }
-  if (wildsOn) { buildWilds(stars, giants); starMesh.count = 0; return; } // a few thousand boxes, drawn as blocks, trees and a town (buildWilds), not as stars
   for (const s of stars) { const k = of(s); m.compose(s.c, new THREE.Quaternion(), octa ? V3(s.s, s.s, s.s) : s.h.clone().multiplyScalar(2)); parts[k].setMatrixAt(n[k]++, m); }
   parts.forEach((p, k) => { p.count = n[k]; p.instanceMatrix.needsUpdate = true; }); tintStars();
 }
@@ -901,9 +464,9 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _v2 = V
 const Z_AXIS = V3(0, 0, 1);
 
 /* particles: frost shards, muzzle flashes, suit sparks */
-const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uInk: { value: 0 }, uSoft: { value: 0 } }, // uInk: in a white room a spark is drawn dark, over the wall and not added to it. uSoft (the lab): its hue at one middle tone and half as solid, so dust is a grey haze on the white floor and not a black blot
+const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uInk: { value: 0 } }, // uInk: in a white room a spark is drawn dark, over the wall and not added to it
   vertexShader: `attribute float aSize; attribute float aLife; attribute vec3 aColor; varying float vA; varying vec3 vC; void main(){ vC=aColor; vA=aLife; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize*(420.0/max(1.0,-mv.z)); gl_Position=projectionMatrix*mv; }`,
-  fragmentShader: `uniform float uInk, uSoft; varying float vA; varying vec3 vC; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; float a=(1.0-r*2.0)*vA; vec3 ink=mix(vC*0.22,vC/max(max(vC.r,max(vC.g,vC.b)),1e-3)*0.4,uSoft); gl_FragColor=vec4(mix(vC*a*1.8,ink,uInk),mix(a,min(1.0,a*mix(1.7,0.9,uSoft)),uInk)); }` });
+  fragmentShader: `uniform float uInk; varying float vA; varying vec3 vC; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; float a=(1.0-r*2.0)*vA; vec3 ink=vC*0.22; gl_FragColor=vec4(mix(vC*a*1.8,ink,uInk),mix(a,min(1.0,a*1.7),uInk)); }` });
 export function emit(p, v, color, size, life, n = 1, spread = 1) { fx.spray(p, v, color, size, life, n, spread); }
 export const ICE = new THREE.Color(0.75, 1.3, 1.5);
 let hurt = false; // a room with gravity: no ice (setHurtLook)
@@ -2062,7 +1625,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     const s = list[i]; let pos = s.rpos || s.pos;
     if (cull && s !== hide && !s.dormant && !s.orb && s.anim && unseen(s, pos, cos)) { UNSEEN.n++; s.anim.unseen = true; s.anim.hadArc = false; s.anim.arcEnd = -1e9; (s.rq || (s.rq = s.q.clone())).copy(s.q); s.anim.pv.copy(s.vel); s.anim.pq.copy(s.rq); s.anim.hOn[0] = s.anim.hOn[1] = false; if (!hidden(i)) { if (op) kitHide(i); for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); } continue; }
     if (!s.rq) s.rq = s.q.clone(); else if (s.pilot != null || s.full || ease >= 1) s.rq.copy(s.q); else s.rq.slerp(s.q, ease);
-    const limp = hurt && (s.full || (goreOn && !!s.inHand && !!s.torn)); // down, in a room with gravity: it falls forward onto its knees (and one being eaten hangs limp in the fist)
+    const limp = hurt && s.full; // down, in a room with gravity: it falls forward onto its knees
     const A = s.anim || (s.anim = makeAnim(s)); A.unseen = false;
     // a pilot held turns his own look with the pair (main.js heldView), so the tumble is already in where he faces: on top it would turn him twice. Left off until it has settled (s.ownTurn, physics.turnOwn)
     let q = s.tq && s.tq.w < 0.99999 && !s.ownTurn && !(s.heldBy && s.pilot != null) ? _tilt.copy(s.rq).multiply(s.tq) : s.rq; // on top of where it faces, a body tumbles
@@ -2294,7 +1857,6 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       const k = streakOf(s.vel.length()); if (k > 0 && ai + STREAK.length <= arcTrail.instanceMatrix.count) { _wd.copy(s.vel).normalize(); const len = 1.2 + 2.6 * k;
         for (const o of STREAK) { _v.copy(o).multiplyScalar(sc).applyQuaternion(q).add(pos); _v2.copy(_v).addScaledVector(_wd, -0.35); _v3.copy(_v).addScaledVector(_wd, -0.35 - len);
           arcTrail.setMatrixAt(ai, boneMatrix(ORIGIN, NO_TURN, _v2, _v3, 0.035, 0.035, 1)); arcTrail.setColorAt(ai++, _c.copy(armyCol).lerp(WHITE, 0.55).multiplyScalar(ink ? 0.5 : 0.75 * k)); } } }
-    if (s.torn && goreOn) tearDraw(s, A, i, pos, q, sc, pl ? PILOT_SUIT : op ? camoC : col);
     if (op) { kitDraw(s, i, pos, sc, armyCol, fz, now / 1000); if (own) for (const k of ['helmet', 'elbowL', 'elbowR']) KIT[k].setMatrixAt(i, HIDE); }
     if ((pl || city) && !s.full && !s.disabled && !s.zombie && rangeMark(pos.distanceTo(_camW), _mk).k > 0) { // the side's mark over a pilot past 40 m
       _v.copy(pos).addScaledVector(s.up, _mk.lift); _s.setScalar(_mk.size); markFill.setMatrixAt(mi, _m4.compose(_v, _camQ, _s)); markFill.setColorAt(mi, _c.copy(armyCol).multiplyScalar(1.15));
@@ -2320,95 +1882,19 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   orbDark.count = od; orbLit.count = ol; orbDark.instanceMatrix.needsUpdate = orbLit.instanceMatrix.needsUpdate = true;
   markFill.count = markEdge.count = mi; markFill.instanceMatrix.needsUpdate = markEdge.instanceMatrix.needsUpdate = true; if (markFill.instanceColor) markFill.instanceColor.needsUpdate = true;
   beaconMesh.count = bi; beaconMesh.instanceMatrix.needsUpdate = true; if (beaconMesh.instanceColor) beaconMesh.instanceColor.needsUpdate = true;
-  if (forestOn) forestShades(list); else if (labOn) forestShades(list, labShade); else if (wildsOn) wildsShades(list, world.groundAt); else if (cityOn) forestShades(list, cityShade);
+  if (cityOn) cityShades(list, cityShade);
 }
 
 /* thrown blades: tumbling end over end in flight, half buried in the steel where they stopped */
-/* gore (the Gore setting, on unless turned off): blood out of two capped pools (blood.js) drawn as one cloud of drops and one set of stains, and torn limbs, pooled too.
-   With it off the same sprays are dust, nothing stains and every body stays whole. Low uses a third of the pools */
-let goreOn = SET.gore !== 0;
-const blood = makeBlood();
-let bloodIdle = false; // a pass that found no drop, no stain and no loose limb: nothing to do until bleed, throwLimb, setGore or clearFx
-const bloodGeo = new THREE.BufferGeometry(); bloodGeo.setAttribute('position', new THREE.BufferAttribute(blood.pos, 3).setUsage(THREE.DynamicDrawUsage));
-const bloodSize = new Float32Array(blood.nd); bloodGeo.setAttribute('aSize', new THREE.BufferAttribute(bloodSize, 1).setUsage(THREE.DynamicDrawUsage)); bloodGeo.setAttribute('aDark', new THREE.BufferAttribute(blood.dark, 1).setUsage(THREE.DynamicDrawUsage)); bloodGeo.setAttribute('aMist', new THREE.BufferAttribute(blood.mist, 1).setUsage(THREE.DynamicDrawUsage));
-const bloodMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uRed: { value: new THREE.Color(0.3, 0.01, 0.015) }, uDark: { value: new THREE.Color(0.16, 0.02, 0.03) } },
-  vertexShader: 'attribute float aSize; attribute float aDark; attribute float aMist; varying float vD; varying float vM; void main(){ vD=aDark; vM=aMist; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize*(420.0/max(1.0,-mv.z)); gl_Position=projectionMatrix*mv; }',
-  fragmentShader: 'uniform vec3 uRed; uniform vec3 uDark; varying float vD; varying float vM; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); if(r>0.5) discard; gl_FragColor=vec4(mix(uRed,uDark,vD),mix(0.97,0.32*(1.0-r*2.0),vM)); }' });
-const bloodPts = new THREE.Points(bloodGeo, bloodMat); bloodPts.frustumCulled = false; scene.add(bloodPts);
-const stainGeo = new THREE.CircleGeometry(1, 12); stainGeo.rotateX(-Math.PI / 2);
-const stains = new THREE.InstancedMesh(stainGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), blood.ns);
-stains.count = 0; stains.frustumCulled = false; stains.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(stains);
-const STAIN_RED = new THREE.Color(0.11, 0.004, 0.008), STAIN_DARK = new THREE.Color(0.05, 0.006, 0.01), GORE_DUST = new THREE.Color(0.5, 0.45, 0.36);
-// the Gore setting: off, a spray is dust and nothing stains or tears
-export function setGore(on) { bloodIdle = false; goreOn = !!on; blood.stainsOn = goreOn; bloodMat.uniforms.uRed.value.copy(goreOn ? new THREE.Color(0.3, 0.01, 0.015) : GORE_DUST); bloodMat.uniforms.uDark.value.copy(goreOn ? STAIN_DARK : GORE_DUST); setFigureGore(goreOn); if (!goreOn) stains.count = 0; }
-setFigureGore(goreOn);
-const _bd = V3(), _bu = V3(0, 1, 0), X_AXIS3 = V3(1, 0, 0), WHITE_C = new THREE.Color(1, 1, 1), _eul = new THREE.Euler();
-// a spray of blood (dust with gore off): n drops out of `at` along `dir`. dark: a giant's
-export function bleed(at, dir, n, speed = 4, spread = 2, dark = 0, big = 1, mist = 0) { bloodIdle = false; spray(blood, at, dir || _bu, goreOn ? n : Math.ceil(n / 3), speed, spread, dark, Math.random, big, mist); }
-// a bite or a wound at its worst: a burst of large fast drops, a thick stream pouring down, and a mist round it
-export function gush(at, dir, k = 1, dark = 0) { bleed(at, dir, 36 * k, 9, 4, dark, 1.4); bleed(at, _gdn, 24 * k, 2.5, 0.5, dark, 1.6); if (goreOn) bleed(at, dir, 10 * k, 1.5, 1.5, dark, 1, 1); }
-const _gdn = V3(0, -1, 0);
-setFigureBleed(bleed);
-// torn limbs, loose: the bit of s.torn each one is, the soldier's colour, held in a giant's mouth (chewed, then swallowed) or thrown and lying on the ground
-const MAX_LOOSE = 10, loose = Array.from({ length: MAX_LOOSE }, () => ({ on: false, bit: 0, pos: V3(), vel: V3(), q: new THREE.Quaternion(), spin: V3(), giant: -1, until: 0, t: 0, col: new THREE.Color() }));
-const looseMesh = new THREE.InstancedMesh(GEO.limb, soldierMat, MAX_LOOSE); looseMesh.count = MAX_LOOSE; looseMesh.frustumCulled = false; looseMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(looseMesh);
-for (let k = 0; k < MAX_LOOSE; k++) { looseMesh.setMatrixAt(k, HIDE); looseMesh.setColorAt(k, WHITE_C); }
-let looseHead = 0; const isOn = L => L.on, anyLoose = () => loose.some(isOn);
-function throwLimb(bit, at, col, giant) { bloodIdle = false; const L = loose[looseHead]; looseHead = (looseHead + 1) % MAX_LOOSE; L.on = true; L.bit = bit; L.pos.copy(at); L.vel.set((Math.random() - 0.5) * 4, 3 + Math.random() * 3, (Math.random() - 0.5) * 4);
-  L.spin.set(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4); L.giant = giant; L.until = performance.now() + 1400 + Math.random() * 800; L.t = 0; L.col.copy(col); }
-// a giant lets go of what it held (giantDrop): whatever of it is in its mouth is flung out
-export function flingFrom(giant) { for (const L of loose) if (L.on && L.giant === giant) { L.giant = -1; L.vel.set((Math.random() - 0.5) * 10, 4, (Math.random() - 0.5) * 10); } }
-// what a torn soldier is drawn without, and the tear itself the frame it happens: bits are its left arm, right arm, left leg, right leg, head (s.torn from the rules)
-const TORN_PARTS = [['upperR', 'foreR', 'handR', 'fingR'], ['upperL', 'foreL', 'handL', 'fingL'], ['thighR', 'shinR', 'bootR'], ['thighL', 'shinL', 'bootL'], ['head', 'visor', 'torso']]; // (the last: the head and the body)
-const TORN_AT = [V3(0.33, 0.35, 0.05), V3(-0.33, 0.35, 0.05), V3(0.13, -0.5, 0), V3(-0.13, -0.5, 0), V3(0, 0.8, 0)];
-function tearDraw(s, A, i, pos, q, sc, col) {
-  const was = A.torn | 0; A.torn = s.torn;
-  for (let b = 0; b < 5; b++) { if (!(s.torn & (1 << b))) continue; for (const k of TORN_PARTS[b]) partMeshes[k].setMatrixAt(i, HIDE);
-    _bd.copy(TORN_AT[b]).multiplyScalar(sc).applyQuaternion(q).add(pos);
-    if (!(was & (1 << b))) { gush(_bd, _bu, 1.2); throwLimb(b, _bd, col, s.inHand ? s.inHand.giant : -1); } // the tear: a burst, and the limb comes away
-    else if (Math.random() < 0.3) bleed(_bd, _gdn, 3, 1.5, 0.4, 0, 1.3); } // a stump pours
-}
-const _lp = V3(), _lq3 = new THREE.Quaternion(), _ls3 = V3();
-// every frame: the drops fall and stain, the stains are laid, the loose limbs ride a mouth or fall and lie
-export function renderBlood(world, dt) {
-  if (bloodIdle) return;
-  setCap(blood, GFX.level); const floor = world.groundAt ? (x, z) => world.groundAt(x, z) : world.gravity > 0 ? () => -HY : () => -1e9;
-  stepBlood(blood, dt, floor);
-  let drops = 0; for (let k = 0; k < blood.nd; k++) { bloodSize[k] = blood.life[k] > 0 ? blood.size[k] * (1 - 0.5 * blood.age[k] / blood.life[k]) : 0; if (bloodSize[k] > 0) drops++; } bloodPts.visible = drops > 0; // none: no draw call
-  bloodGeo.attributes.position.needsUpdate = bloodGeo.attributes.aSize.needsUpdate = bloodGeo.attributes.aDark.needsUpdate = bloodGeo.attributes.aMist.needsUpdate = true;
-  let n = 0; if (goreOn) for (let k = 0; k < blood.ns; k++) { const r = stainScale(blood.sage[k], blood.ssize[k]); if (r <= 0) continue; _ls3.set(r, 1, r * (0.8 + (k % 5) * 0.08)); _lq3.setFromAxisAngle(Y_AXIS, k * 2.4);
-    _m4.compose(_lp.set(blood.spos[k * 3], blood.spos[k * 3 + 1] + (k % 7) * 0.002, blood.spos[k * 3 + 2]), _lq3, _ls3); stains.setMatrixAt(n, _m4); stains.setColorAt(n++, blood.sdark[k] ? STAIN_DARK : STAIN_RED); }
-  stains.count = n; stains.visible = n > 0; stains.instanceMatrix.needsUpdate = true; if (stains.instanceColor) stains.instanceColor.needsUpdate = true;
-  const now = performance.now(); looseMesh.visible = goreOn && anyLoose();
-  for (let k = 0; k < MAX_LOOSE; k++) { const L = loose[k]; if (!L.on || !goreOn) { looseMesh.setMatrixAt(k, HIDE); continue; } L.t += dt;
-    if (L.giant >= 0 && mouthOf(giantFigs, L.giant, _lp)) { if (now > L.until) { L.on = false; looseMesh.setMatrixAt(k, HIDE); continue; } // swallowed
-      L.pos.copy(_lp); L.q.setFromAxisAngle(X_AXIS3, Math.PI / 2 + Math.sin(now / 90) * 0.4); if (Math.random() < dt * 6) bleed(L.pos, _bu, 2, 1, 0.8); }
-    else { L.giant = -1; const gy = floor(L.pos.x, L.pos.z) + 0.1; if (L.pos.y > gy) { L.vel.y -= 9.81 * dt; L.pos.addScaledVector(L.vel, dt); _lq3.setFromEuler(_eul.set(L.spin.x * dt, L.spin.y * dt, L.spin.z * dt)); L.q.multiply(_lq3); if (L.pos.y <= gy) { L.pos.y = gy; L.q.setFromAxisAngle(Z_AXIS, Math.PI / 2); bleed(L.pos, _bu, 6, 1.5, 1); } }
-      if (L.t > 40) { L.on = false; looseMesh.setMatrixAt(k, HIDE); continue; } }
-    const head = L.bit === 4; _ls3.set(head ? 0.3 : 0.16, head ? 0.32 : 0.62, head ? 0.32 : 0.18); _m4.compose(L.pos, L.q, _ls3); looseMesh.setMatrixAt(k, _m4); looseMesh.setColorAt(k, L.col); }
-  looseMesh.instanceMatrix.needsUpdate = true; if (looseMesh.instanceColor) looseMesh.instanceColor.needsUpdate = true;
-  bloodIdle = drops === 0 && n === 0 && !anyLoose();
-}
 const MAX_BLADES = 64;
 const _drawList = [], flyKnife = knifeSet(MAX_BLADES, instanced), _flyQ = new THREE.Quaternion(), _flyH = V3();
-const _ax = V3(), _tq = new THREE.Quaternion(), _gi = new THREE.Matrix4(), _gt = V3();
-/* a thrown blade in a giant (b.giant: the rules seat it in the giant's boxes each tick) is drawn on the figure: where it went in, kept in the figure's body frame from the first frame it is seen there,
-   so it rides the walk, the limp, the knees and the fall as the figure plays them (the rules lay a dead giant's boxes down at once; the figure topples over seconds). Into _v (where its tip is) and _dir.
-   False: draw it where the rules have it (no figure, a figure not drawn, or a giant still toppling when the blade first went in) */
-function inGiant(b) {
-  const F = giantFigs && giantFigs[b.giant]; if (!F || !F.root.visible || F.g !== (b.gw || F.g)) return false;
-  F.body.updateWorldMatrix(true, false);
-  if (!b.gl) { if (F.g.down && F.fall < 0.97) return false; _gi.copy(F.body.matrixWorld).invert(); b.gw = F.g; b.gl = [b.pos.clone().applyMatrix4(_gi), b.pos.clone().add(b.dir).applyMatrix4(_gi)]; } // (once a blade: its tip and a point along it, in the body's frame)
-  _v.copy(b.gl[0]).applyMatrix4(F.body.matrixWorld); _gt.copy(b.gl[1]).applyMatrix4(F.body.matrixWorld); _dir.subVectors(_gt, _v); if (_dir.lengthSq() < 1e-9) return false; _dir.normalize(); return true;
-}
+const _ax = V3(), _tq = new THREE.Quaternion();
 export function renderBlades(world, dt) {
   const now = performance.now(), el = 0.6; let n = 0; // a thrown knife: el, its length from the pommel to the point, which it tumbles round the middle of
   for (const b of bladesToDraw(world.blades, MAX_BLADES, _drawList)) { // (live ones first: a cap full of stuck blades never hides a thrown one, bladelist.js)
-    const gb = b.giant != null && b.state === 'stuck' && inGiant(b); // (in a giant: _v and _dir from its figure)
-    if (!gb) { _dir.copy(b.state === 'stuck' || b.state === 'in' ? b.dir : b.state === 'loose' || b.state === 'rope' ? _ax.set(0.3, 1, 0.2) : b.vel); /* on a rope it hangs, turning a little */ if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, 1); _dir.normalize(); }
+    _dir.copy(b.state === 'stuck' || b.state === 'in' ? b.dir : b.state === 'loose' || b.state === 'rope' ? _ax.set(0.3, 1, 0.2) : b.vel); /* on a rope it hangs, turning a little */ if (_dir.lengthSq() < 1e-6) _dir.set(0, 0, 1); _dir.normalize();
     _bq.setFromUnitVectors(Y_AXIS, _dir);
-    if (gb) _v.addScaledVector(_dir, -0.3); // the tip a little deeper in its flesh
-    else if (b.state !== 'stuck' && b.state !== 'in') { _ax.set(1, 0, 0); _tq.setFromAxisAngle(_ax, (now - (b.seen || (b.seen = now))) / 1000 * (b.state === 'fly' ? 26 : b.state === 'rope' ? 3.5 : 2)); _bq.multiply(_tq); _v.copy(b.pos); }
+    if (b.state !== 'stuck' && b.state !== 'in') { _ax.set(1, 0, 0); _tq.setFromAxisAngle(_ax, (now - (b.seen || (b.seen = now))) / 1000 * (b.state === 'fly' ? 26 : b.state === 'rope' ? 3.5 : 2)); _bq.multiply(_tq); _v.copy(b.pos); }
     else _v.copy(b.pos).addScaledVector(_dir, b.state === 'in' ? -0.2 : -el / 2); // the point is in the wall, or a little into the suit
     // the sword the hand holds, its point where a thrown one's always was
     _flyH.copy(_v).addScaledVector(_dir, el / 2 - KNIFE_REACH); knifeAtQ(flyKnife, n, _flyH, _flyQ.copy(_bq).multiply(_kfR), KNIFE_REACH, 1);
@@ -2685,13 +2171,13 @@ function setInk(on) {
   else { frostMesh.material.color.setRGB(0.9, 1.5, 1.8); frostMesh.material.opacity = 0.35; }
   FROZEN_COLOR.setHex(on ? FROZEN_INK : FROZEN_PALE);
 }
-/* hurt: in a room with gravity (the forest) a hit is not ice. A hurt limb is its suit's colour gone dull and dark (a bruise) under a faint pale shell, the burst off a hit (and every spray
+/* hurt: in a room with gravity a hit is not ice. A hurt limb is its suit's colour gone dull and dark (a bruise) under a faint pale shell, the burst off a hit (and every spray
    the game draws in ice) is a short spray of warm dust, and a suit that is down slumps: knees bent, arms hanging, leaning forward (poseLegs in rig.js,
    poseHands, renderSoldiers). Called after setRoom, whose ink it overrides; with it off the room's ink stands as setRoom left it */
 const ICE_PALE = ICE.clone(), DUST = new THREE.Color(3.6, 2.3, 1.1), HURT_RED = 0x57524f, BRUISE = new THREE.Color(0x4e4a4c), _bruise = new THREE.Color(), HURT_VISOR = new THREE.Color(2.2, 0.45, 0.3), HURT_LEAN = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), 0.34), _lean = new THREE.Quaternion();
 export function setHurtLook(on) {
   hurt = on; ICE.copy(on ? DUST : ICE_PALE); FROZEN_COLOR_VM.setHex(on ? HURT_RED : FROZEN_PALE);
-  if (on) { FROZEN_COLOR.setHex(HURT_RED); frostMesh.material.color.setRGB(0.97, 0.96, 0.92); frostMesh.material.opacity = 0.3; /* a faint pale shell: it reads on either army, on the ground and on a trunk */ }
+  if (on) { FROZEN_COLOR.setHex(HURT_RED); frostMesh.material.color.setRGB(0.97, 0.96, 0.92); frostMesh.material.opacity = 0.3; /* a faint pale shell: it reads on either army, on the ground and on a wall */ }
 }
 
 /* The showreel's star: a hairline halo round its helmet, turned to the camera, and a thin light it trails, both in its army's colour. Only the title's reel marks a suit (main.js reelCamera):
@@ -2805,44 +2291,6 @@ export function renderFlags(world, own = null) {
   });
 }
 
-/* Comet (sim/comet.js): the rings each side guards, the comet with its tail, and the firefly. Unlit (basic) materials only, so a Comet battle lights no lamp more and builds no material
-   again; all of it built from code. setComet once a battle (its rings are the world's, found from the room), renderComet every frame */
-const cometGroup = new THREE.Group(); cometGroup.visible = false; scene.add(cometGroup);
-const ringGroup = new THREE.Group(); cometGroup.add(ringGroup);
-const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 0.55) }), ballCore = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14), ballMat); cometGroup.add(ballCore);
-const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.8, 0.35), transparent: true, opacity: 0.55, depthWrite: false }), tailGeo = new THREE.SphereGeometry(0.4, 10, 8);
-const tail = Array.from({ length: 7 }, () => { const m = new THREE.Mesh(tailGeo, tailMat); cometGroup.add(m); return m; });
-const flyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.9, 0.6) }), flyCore = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), flyMat); cometGroup.add(flyCore);
-const flyHalo = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.3, 0.4), transparent: true, opacity: 0.22, depthWrite: false })); cometGroup.add(flyHalo);
-const _cp = V3(), _cv = V3();
-// one tick shape for every hoop; the rest of a hoop is made per battle and given back to the GPU when the next one is made
-const ringTick = new THREE.BoxGeometry(0.12, 0.5, 0.12);
-export function setComet(world, colors) {
-  ringGroup.traverse(o => { if (!o.isMesh) return; if (o.geometry !== ringTick) o.geometry.dispose(); o.material.dispose(); });
-  ringGroup.clear(); cometGroup.visible = !!world.ball; if (!world.ball) return;
-  for (const r of world.rings) {
-    const c = new THREE.Color(colors[r.side]), g = new THREE.Group(); g.position.copy(r.c); g.quaternion.setFromUnitVectors(_zf, r.n);
-    g.add(new THREE.Mesh(new THREE.TorusGeometry(2.8 + 0.2, 0.2, 10, 48), new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.4) })));
-    // the face that scores, toward the middle: a faint skin across the hoop and a ring of ticks round it; from behind the skin is not drawn
-    g.add(new THREE.Mesh(new THREE.CircleGeometry(2.8, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.12, depthWrite: false })));
-    const tickMat = new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(1.8) });
-    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, t = new THREE.Mesh(ringTick, tickMat); t.position.set(Math.cos(a) * 3.35, Math.sin(a) * 3.35, 0.1); t.rotation.z = a - Math.PI / 2; g.add(t); }
-    ringGroup.add(g);
-  }
-}
-// own: the soldier whose eyes the camera is. The comet he carries is drawn low in front of his eyes; on anyone else, above his head as the sim holds it
-export function renderComet(world, own = null) {
-  if (!world.ball) { cometGroup.visible = false; return; } cometGroup.visible = true;
-  const b = world.ball, c = b.carrier, t = performance.now() / 1000;
-  if (b.state === 'carried' && c) { if (c === own) _cp.copy(c.pos).addScaledVector(c.aim, 1.3).addScaledVector(c.up, -0.5); else _cp.copy(c.pos).addScaledVector(c.up, 0.9); _cv.copy(c.vel); }
-  else { _cp.copy(b.pos); _cv.copy(b.vel); }
-  ballCore.position.copy(_cp); const k = b.state === 'wait' ? 0.75 + 0.25 * Math.sin(t * 8) : b.state === 'carried' && c && c === own ? 0.4 : 1; ballCore.scale.setScalar(k); // (in your own hands it is small, low in the view: it must not hide what is ahead)
-  // the tail: behind it along its speed, longer the faster it goes, and none at rest
-  const sp = Math.min(_cv.length(), 30); tail.forEach((m, i) => { m.visible = sp > 1.5 && !(c && c === own); if (!m.visible) return; m.position.copy(_cp).addScaledVector(_cv, -(i + 1) * 0.022); m.scale.setScalar((1 - i / tail.length) * 0.9 * k); });
-  const f = world.fly, up = !!f && f.state === 'live'; flyCore.visible = flyHalo.visible = up;
-  if (up) { flyCore.position.copy(f.pos); flyHalo.position.copy(f.pos); const p = 1 + 0.35 * Math.sin(t * 17); flyCore.scale.setScalar(p); flyHalo.scale.setScalar(0.8 + 0.4 * Math.sin(t * 9)); }
-}
-
 /* Dead Orbit: the hatches the Drift crawls out of */
 const ventGroup = new THREE.Group(); scene.add(ventGroup);
 const ventMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 2.0, 0.5) }), ventPlate = new THREE.MeshStandardMaterial({ color: 0x1d2420, roughness: 0.6, metalness: 0.6 });
@@ -2884,9 +2332,9 @@ export function showPreview(from, to, normal, strength, warn) {
 export function resize() { GFX.lastDraw = 0; const w = window.innerWidth, h = window.innerHeight; if (!w || !h) return; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   // a tall screen sees a narrow slice of the room: pull the gun and the blade arm in from the edges, and down out of the middle
   const narrow = clamp(camera.aspect / 1.3, 0.5, 1); viewModel.scale.set(narrow, 1, 1); viewModel.position.set(0, narrow < 1 ? -0.04 : 0, 0); }
-// a room with no bloom (the forest, the wilds, the deepwood, the dojo) draws straight to the canvas: the composer would only copy the picture through a half-float
+// a room with no bloom (the City, the dojo) draws straight to the canvas: the composer would only copy the picture through a half-float
 // target and a dozen blur passes that add nothing at strength 0. The canvas has its own multisampling, and the renderer tones and encodes it as the output pass would
-export function render() { if (forestOn) forestTick(); else if (wildsOn) wildsTick(); else if (cityOn && cityNow) cityNow.tick(camera); if (composer.comic || useBloom() && bloom.strength > 0) composer.render(); else renderer.render(scene, camera); }
+export function render() { if (cityOn && cityNow) cityNow.tick(camera); if (composer.comic || useBloom() && bloom.strength > 0) composer.render(); else renderer.render(scene, camera); }
 
 // wipe transient effects between battles
-export function clearFx() { SIGNS.length = 0; for (let k = 0; k < blood.nd; k++) blood.life[k] = 0; for (let k = 0; k < blood.ns; k++) blood.sage[k] = 1e9; for (const L of loose) L.on = false; beams.length = 0; bursts.length = 0; nadeBody.count = nadeLamp.count = burstShell.count = 0; for (const m of flyKnife) m.count = 0; fx.clear(); bloodIdle = false; for (let g = 0; g < 2; g++) for (let i = 0; i < 4; i++) setCornerLit(g, i, false); showPreview(null); ropeWorld = null; ropeGeo.setDrawRange(0, 0); }
+export function clearFx() { SIGNS.length = 0; beams.length = 0; bursts.length = 0; nadeBody.count = nadeLamp.count = burstShell.count = 0; for (const m of flyKnife) m.count = 0; fx.clear(); for (let g = 0; g < 2; g++) for (let i = 0; i < 4; i++) setCornerLit(g, i, false); showPreview(null); ropeWorld = null; ropeGeo.setDrawRange(0, 0); }

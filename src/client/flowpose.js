@@ -31,7 +31,7 @@ export const newFlow = () => ({ mode: null, k: 0, t: 0, in: 0, q: new THREE.Quat
 
 // which of them this body is in, or null. rope: how loose the tighter of his ropes is (m), or null with none. Only a room whose row has the run has any of this
 export function flowMode(s, row, F, now, rope) {
-  if (!row || !row.wall || !row.wall.run || s.zombie || s.full || s.fr.legs || s.hold || s.heldBy || s.block || s.orb || s.prone || s.roll || s.swing || s.kp || s.inHand) return null;
+  if (!row || !row.wall || !row.wall.run || s.zombie || s.full || s.fr.legs || s.hold || s.heldBy || s.block || s.orb || s.prone || s.roll || s.swing || s.kp) return null;
   F.heavy = !!row.run; F.side = s.lefty ? -1 : 1; if (s.ledge && row.run) { F.edge = s.ledge; return 'ledge'; }
   const w = s.run || s.absorb; if (w && Math.abs(w.n.y) < 0.7) { if (!F.wallN) F.wallN = V(); F.wallN.copy(w.n); F.wall = now; }
   F.climb = false; if (s.run) { F.kickAt = s.fxKick || 0; F.wn.copy(s.run.n); return 'run'; }

@@ -24,7 +24,7 @@ export function signOrder(p, kind, star, which) { const s = p.soldier; if (!s ||
 function seenBy(s) { for (const m of s.army.soldiers) if (m !== s && isActive(m) && m.pos.distanceToSquared(s.pos) < sq(SIGN.seen) && los(s.pos, m.pos)) return true; return false; }
 const pilotsOf = a => a.soldiers.filter(m => m.pilot != null && isActive(m));
 export function signStep() {
-  if (W.tick % SIGN.every || W.gravity) return; // (a room with gravity has bots of its own: forestbot.js. A duel signs nothing: nobody of one's own side sees it)
+  if (W.tick % SIGN.every || W.gravity) return; // (a room with gravity has bots of its own: gravitybot.js. A duel signs nothing: nobody of one's own side sees it)
   for (const a of W.armies) { if (a.inert) continue; const pilots = pilotsOf(a);
     for (const s of a.soldiers) {
       if (s.pilot != null || !isActive(s) || s.fr.arms || s.hold || s.heldBy || W.time - (s.signT ?? -99) < SIGN.gap) continue;

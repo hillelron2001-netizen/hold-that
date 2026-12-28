@@ -71,13 +71,12 @@ const NEAR = { rings: [0.18, 0.36, 0.62, 1], round: [[0, 1], [0.5, 0.866], [-0.5
 const STREET = { rings: [0.4, 0.6, 0.8, 1, 1.3, 1.7], round: [[0.15, 0.989], [-0.15, 0.989], [0.25, 0.968], [-0.25, 0.968], [0.37, 0.929], [-0.37, 0.929], [0.5, 0.866], [-0.5, 0.866], [0.707, 0.707], [-0.707, 0.707]], up: 45, off: 0, ahead: 0.5, level: true, past: 12, shut: 40, long: 3, down: 0.574 };
 
 const space = { walk: PILOT_CRAWL, run: null, climb: PILOT_CRAWL, push: 1, g: null, jump: null, air: null, rope: { reel: SELF, drift: true, find: null, safe: false, swing: null, give: null }, wall: null, feet: null, roll: null, land: null, ledge: null, grip: null };
-const forest = { get walk() { return GRAV.walk; }, run: null, get climb() { return GRAV.climb; }, get push() { return GRAV.jump / PUSH_MAX; }, g: null, jump: null, air: null, rope: over(GRAV, { reel: null, drift: false, find: null, safe: false, burn: 1, swing: null, give: null }), wall: null, feet: null, roll: null, land: null, ledge: null, grip: null };
+// (a room with a ground and nothing of its own)
+const ground = { get walk() { return GRAV.walk; }, run: null, get climb() { return GRAV.climb; }, get push() { return GRAV.jump / PUSH_MAX; }, g: null, jump: null, air: null, rope: over(GRAV, { reel: null, drift: false, find: null, safe: false, burn: 1, swing: null, give: null }), wall: null, feet: null, roll: null, land: null, ledge: null, grip: null };
 export const MOVES = {
-  space, forest,
-  // the lab is 60 m across, and at the forest's walk two swordsmen meet before either can lift a guard
-  lab: over(forest, { walk: 6 }),
+  space, ground,
   // the city is climbed, 100 m at a time. Its streets are 14 m wide and a rope there is to swing on, all day: a pull a third as hard, slower at the top, off a tank that does not empty
-  city: over(forest, { climb: 7, rope: over(forest.rope, { kick: 3, pull: 18, power: 900, pullMost: 25.2, soft: 24, hard: 38, burn: 0, safe: true, find: NEAR }) }),
+  city: over(ground, { climb: 7, rope: over(ground.rope, { kick: 3, pull: 18, power: 900, pullMost: 25.2, soft: 24, hard: 38, burn: 0, safe: true, find: NEAR }) }),
 };
 // one movement for every room with a street (docs/superpowers/specs/2026-12-26-one-movement-design.md): a swing at a held length, and the push of a floating room. The Playground's, and any room's that asks for it by name
 MOVES.swing = MOVES.playground = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, through: false, swing: { clear: 2, rise: 5, most: 24, haul: 0, slack: 0.05, up: 0.05, lift: 0, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
@@ -100,10 +99,10 @@ MOVES.weight = over(MOVES.swing, {
   grip: { reach: 0.8, off: 0.35, time: 0.2, most: 108, climb: 3.5, acc: 12, pull: 3, ahead: 0.4 } });
 
 // the gravity of a world that is not given its own: none in a room with none, else its row's, or the room's
-export const gravityOf = ({ map, moves }) => { const g = mapGravity(map), row = MOVES[Object.hasOwn(MOVES, moves ?? map) ? moves ?? map : 'forest']; return g > 0 ? row.g ?? g : g; };
+export const gravityOf = ({ map, moves }) => { const g = mapGravity(map), row = MOVES[Object.hasOwn(MOVES, moves ?? map) ? moves ?? map : 'ground']; return g > 0 ? row.g ?? g : g; };
 // the row of a world. moves: a row by its name, for a world with gravity. reelRope and wallMoves: what the City's first recordings asked for by name, each on top of the room's own row: the rope that winds, the walls of a floating room
 export function movesOf({ map, gravity, moves, reelRope, wallMoves }) {
-  const own = Object.hasOwn(MOVES, moves ?? map) ? MOVES[moves ?? map] : forest; let row = gravity > 0 ? own : space;
+  const own = Object.hasOwn(MOVES, moves ?? map) ? MOVES[moves ?? map] : ground; let row = gravity > 0 ? own : space;
   if (!(gravity > 0) && own.rope.find) row = over(row, { rope: over(row.rope, { find: own.rope.find }) });
   if (gravity > 0 && reelRope === true) row = over(row, { rope: over(row.rope, { reel: SELF }) });
   if (wallMoves === true && !row.wall) row = over(row, { wall: WALL });

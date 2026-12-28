@@ -23,11 +23,10 @@ const ORDER_AT = ['follow', 'hold', 'gate', 'spread', 'lock'], orderCaps = id =>
 const slotKeys = () => `${key('slot1')}–${key('slot5')}`;
 // one sentence for all three, whose chips (kbd, kbdMove) already name the device in hand
 const all = f => ({ key: f, pad: f, touch: f });
-// counting in words: once, twice, 3 times; one giant, two giants
+// counting in words: once, twice, 3 times
 export const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
-const giants = n => n === 1 ? 'giant' : 'giants';
-// what the hunt's and the downs' lines read when they are not told (a test reads every entry with nothing in hand)
-const hunt0 = a => ({ left: 0, dead: 0, eaten: 0, cut: 12, time: '0:00', ...a }), downs0 = a => ({ a: 0, b: 0, to: 0, respawn: 5, gates: true, ...a });
+// what the downs' lines read when they are not told (a test reads every entry with nothing in hand)
+const downs0 = a => ({ a: 0, b: 0, to: 0, respawn: 5, gates: true, ...a });
 // what cuts: the trigger with the blade in hand, the blade's own button otherwise
 const cutKey = a => a.bladeOut ? FIXED.fire : FIXED.blade, cutPad = a => kbd(a.bladeOut ? 'fire' : 'blade');
 const cutTouch = a => a.noCut ? '' : a.claws ? ` · tap ${chip('Claw')}` : a.bladeOut ? ` · tap ${chip('Cut')}` : a.blade ? ` · ${chip(touchName('blade'))} cut` : '';
@@ -53,7 +52,7 @@ export const WORDS = {
   title: { name: ['Hold', 'That'], play: 'Play', modes: 'Modes', mode: 'Mode', map: 'Map', prev: 'Previous', next: 'Next', multiplayer: 'Multiplayer', sandbox: 'Sandbox', sandboxLine: 'Alone in a small cube with every weapon, to try the keys', playground: 'Playground', chase: 'Run from the police', city: 'City', cityLine: 'Swing between towers and climb them', training: 'Training', first: 'First flight', tutorial: 'Full training', practice: 'Practice', sword: 'Knife duel', swordLine: 'One against one in the Dojo, knives only', help: 'Help', lab: 'Bot Lab', board: 'Board', settings: 'Settings', teaser: 'Teaser',
     // the sub-lines under Training's and Extras' items: what each one starts, in a few words
     firstLine: 'Five short steps: look, push off, catch, shoot, the gate', tutorialLine: 'Every move, one lesson at a time', practiceLine: 'Free practice: shoot, kick and hold the balls',
-    extras: 'Extras', about: 'About us', labLine: 'Watch the bots think, and jump into one',
+    extras: 'Extras', labLine: 'Watch the bots think, and jump into one',
     // the strip under the menu: whose game it is first, then the Credits page
     by: 'Made by', credits: 'Credits', flyIn: 'Fly in' },
   // the Credits page (credits.js): the contributors first, each a row with a picture (pic: a file in public/; none: the initial), the owner the first of them; then what the game is built with. Names are as their people write them
@@ -95,7 +94,6 @@ export const WORDS = {
       duel: a => `One against one. First to ${a.scoreTo ?? 5}.`,
       tdm: a => `${aSide(a)}. First to ${a.scoreTo ?? 30} freezes.`,
       ctf: a => `${aSide(a)}. Bring their flag home.`,
-      comet: a => `${aSide(a)}. Throw the comet through their rings.`,
       survival: a => `${a.ours ?? 4} hold the fort. ${a.waves ?? 10} waves.`,
       hull: a => `${aSide(a)} on a ship, with a machine gun.`,
       command: a => `Your ${a.ours ?? 40} and targets that never fight. Practise your orders.`,
@@ -110,7 +108,6 @@ export const WORDS = {
       duel: a => `${sidesLine(a)}. First to ${a.scoreTo ?? 5}. ${a.bots ?? 'Even'} bots.`,
       tdm: a => `${sidesLine(a)}. First to ${a.scoreTo ?? 30} freezes. ${a.bots ?? 'Even'} bots.`,
       ctf: a => `${sidesLine(a)}. Bring their flag home ${times(a.scoreTo ?? 3)}. ${a.bots ?? 'Even'} bots.`,
-      comet: a => `${sidesLine(a)}. First to ${a.scoreTo ?? 100} points: ${a.ring ?? 10} a ring, ${a.fly ?? 30} the firefly. ${a.bots ?? 'Even'} bots.`,
       survival: a => a.side === 1 ? `You are the Drift. Claws, no gun, and you come back. ${a.bots ?? 'Even'} bots.`
         : `${(a.ours ?? 4) > 1 ? `You and ${botsLine((a.ours ?? 4) - 1)}` : 'You alone'} against ${a.waves ?? 10} waves. ${a.bots ?? 'Even'} bots.`,
       hull: a => `${sidesLine(a)} on a ship. First to ${a.scoreTo ?? 30} freezes. ${a.bots ?? 'Even'} bots.`,
@@ -162,26 +159,6 @@ export const WORDS = {
   // the key card (Help): a small see-through window of keys over the battle. Its rows are KEYCARD, below the table. more: where the how and why is taught; shut: what closes it in a battle
   help: { heading: 'Keys', back: 'Back', more: 'Training shows you how.',
     shut: { key: () => `${KEY.help ? `${chip(key('help'))} or ` : ''}${chip(FIXED.pause)} closes`, pad: () => `${chip(padName('help'))} closes`, touch: '' } },
-  // the giants' screen (the title's Giants, field.js): the rooms with gravity, single player. a for a room: n (giants); for a fight: team, scoreTo, minutes
-  giants: {
-    button: 'Giants', heading: 'Giants', start: 'Start', keep: 'Keep fighting', back: 'Back', change: 'Change the hunt',
-    where: 'Where', what: 'Fight', fury: 'The giants', bots: 'The bots',
-    maps: {
-      forest: { name: 'Forest', short: a => `Small and close. ${a.n === 0 ? 'No giants' : `${a.n ?? 5} giants`}.`, line: a => `A square wood of tall trunks and boughs, close and quick. ${a.n === 0 ? 'No giants' : `${a.n ?? 5} giants`}.` },
-      wilds: { name: 'Wilds', short: a => `Hills round a walled town. ${a.n === 0 ? 'No giants' : `${a.n ?? 16} giants`}.`, line: a => `A kilometre of hills, rivers and woods round a walled town. ${a.n === 0 ? 'No giants' : `${a.n ?? 16} giants outside the wall`}.` },
-      deepwood: { name: 'Deepwood', short: a => `Two kilometres of old trees. ${a.n === 0 ? 'No giants' : `${a.n ?? 30} giants`}.`, line: a => `Two kilometres of old forest, trees 150 m tall and no town. ${a.n === 0 ? 'No giants' : `${a.n ?? 30} giants`}.` },
-    },
-    modes: {
-      alone: { name: 'Alone', line: a => `You alone against every giant. ${a.minutes ?? 8} minutes.` },
-      hunt: { name: 'Hunt the giants', line: a => `You and ${(a.team ?? 4) - 1} bots against every giant. ${a.minutes ?? 8} minutes.` },
-      duel: { name: 'Duel', line: a => `You against one bot. First to ${a.scoreTo ?? 5}. ${a.giants === false ? 'No giants.' : 'Giants too.'}` },
-      tdm: { name: 'Team fight', line: a => `${a.team ?? 4} against ${a.team ?? 4}. First to ${a.scoreTo ?? 30}. ${a.giants === false ? 'No giants.' : 'Giants too.'}` },
-    },
-    // the fury row's fourth choice (the duel and the team fight only), the line under it when it is picked, and why a hunt cannot have it
-    furies: ['Calm', 'Hungry', 'Nightmare'], none: 'No giants', noneShort: 'Just the bots and you.', furyLines: ['They walk, swat and grab.', 'They run, and they eat.', 'Faster and hungrier.'],
-    noneHunt: 'A hunt needs giants.', levels: ['Easy', 'Even', 'Hard'],
-    best: a => `Best here: ${a.rank ?? ''} · ${a.score ?? 0}`,
-  },
   mp: { eyebrow: 'Shared room', heading: 'Multiplayer', back: 'Back', disconnect: 'Back', start: 'Start', leave: 'Leave room', swingOn: 'Real swing: on', noRopes: 'no ropes', endlessRopes: 'endless ropes', fireRate: a => `${a.name ?? ''} fire rate`, copyLink: 'Copy link', linkCopied: 'Link copied', share: 'Come and play with me', joining: a => `Joining room ${a.code ?? ''}…`, lost: 'Connection lost, trying again…', roomGone: 'That room has closed or the code is wrong.', lostEnd: 'Lost the connection to the room.' },
   // the network readout of an online battle (Shift+N, netstat.js): what this page sees of its connection, the last 2 s. Before the slash the mean, after it the worst
   netstat: { head: 'Network', wait: 'measuring…', rows: m => [['Ping', `${m.rtt} ms`], ['Jitter', `${m.jit} ms`], ['Snapshots', `${m.gap} / ${m.gapMax} ms`], ['Picture jump', `${m.corr.toFixed(2)} / ${m.corrMax.toFixed(2)} m`], ['Frames', `${m.fps} a second`], ['Commands', `${m.hz} a second`]] },
@@ -229,9 +206,6 @@ export const WORDS = {
       ctf: { key: 'Throw the flag to a teammate further down the room (the knife key while carrying). Touch your own dropped flag to send it home.',
         pad: () => `Throw the flag to a teammate further down the room (${padName('blade')} while carrying). Touch your own dropped flag to send it home.`,
         touch: 'Throw the flag to a teammate further down the room (hold the Flag button while carrying). Touch your own dropped flag to send it home.' },
-      comet: { key: () => `Touch the comet to take it. ${FIXED.fire} or ${FIXED.blade} throws it: from in front of their ring, close, and aim through the middle. A frozen carrier lets it go.`,
-        pad: () => `Touch the comet to take it. ${padName('fire')} or ${padName('blade')} throws it: from in front of their ring, close, and aim through the middle. A frozen carrier lets it go.`,
-        touch: 'Touch the comet to take it. Fire throws it: from in front of their ring, close, and aim through the middle. A frozen carrier lets it go.' },
       survival: { key: () => `A head or torso hit shatters a Drifter. Brutes take two. Hold ${key('grab')} next to a frozen teammate for a second and a half to thaw them; everyone thaws between waves.`,
         pad: () => `A head or torso hit shatters a Drifter. Brutes take two. Hold ${padName('grab')} next to a frozen teammate for a second and a half to thaw them; everyone thaws between waves.`,
         touch: () => `A head or torso hit shatters a Drifter. Brutes take two. Hold ${touchName('grab')} next to a frozen teammate for a second and a half to thaw them; everyone thaws between waves.` },
@@ -265,18 +239,18 @@ export const WORDS = {
   watch: {
     talk: 'Say it', listenFree: 'Click to send', listenTouch: 'Tap to send', deaf: ['Cannot hear'], miss: 'Say that again', quiet: ['Heard nothing', 'Hold and talk'], ready: ['Ready', 'Hold and talk'], talkOff: 'Talk to it', turnOn: 'Turn on', squad: ({ n = 0 } = {}) => n === 'all' ? 'All squads' : `Squad ${n + 1}`, note: 'Say a note',
     // other ways to say a row (its id: the words), besides its own name
-    say: { 'app-suit': ['suits', 'clothes', 'uniform', 'uniforms'], ours: ['our colour', 'my colour', 'team colour'], theirs: ['enemy colour'], plain: ['undress', 'normal suits'], mags: ['magazine', 'ammo', 'bullets'], bodies: ['bodies', 'frozen bodies'], mapRange: ['map range', 'map zoom', 'map size'], free: ['always listen', 'listen to me'], freeze: ['freeze', 'freeze them', 'freeze time', 'stop time', 'stop everyone', 'everybody stop', 'everyone stop'], thaw: ['unfreeze', 'let go', 'start time', 'freeze off', 'everybody go', 'release them', 'melt'], with: ['friends', 'friend', 'teammates', 'my team', 'allies', 'ours'], against: ['enemies', 'enemy', 'bad guys', 'theirs', 'against'], skill: ['difficulty', 'bots', 'smarter', 'level'], gravity: ['heavy', 'weight'], endless: ['endless', 'no limit', 'forever'], clear: ['clear the room', 'everybody out', 'empty', 'remove everyone'], mend: ['heal', 'heal me', 'fix me'], giant: ['giant', 'monster'], nades: ['grenade', 'bombs'], mines: ['mine'],
-      'app-friends': ['rooms', 'online rooms', 'play with friends'], newroom: ['new room', 'make a room', 'create a room', 'invite friends'], begin: ['begin', 'start the room'], out: ['leave room'], 'app-room': ['place', 'places', 'where'], 'app-sand': ['sandbox', 'sand'], sbx: ['enter the sandbox', 'the sandbox room'], 'app-kit': ['weapons', 'weapon', 'guns'], 'room-steel': ['cube', 'steel'], 'room-sphere': ['sphere'], 'room-deep': ['deep'], 'room-hull': ['the ship deck'], 'room-forest': ['forest', 'woods'], 'room-wilds': ['wilds', 'castle', 'town'], 'room-deepwood': ['old forest', 'giants'], 'room-dojo': ['dojo'], 'arms-standard': ['gun and sword', 'gun and knife'], 'arms-guns': ['only guns'], 'arms-blades': ['swords', 'only swords', 'blades', 'knives', 'only knives'], 'arms-sniper': ['rifle', 'rifles', 'snipers'], 'arms-grenadier': ['grenadiers'], 'arms-all': ['everything', 'all the weapons'], 'arms-mixed': ['mix'],
+    say: { 'app-suit': ['suits', 'clothes', 'uniform', 'uniforms'], ours: ['our colour', 'my colour', 'team colour'], theirs: ['enemy colour'], plain: ['undress', 'normal suits'], mags: ['magazine', 'ammo', 'bullets'], bodies: ['bodies', 'frozen bodies'], mapRange: ['map range', 'map zoom', 'map size'], free: ['always listen', 'listen to me'], freeze: ['freeze', 'freeze them', 'freeze time', 'stop time', 'stop everyone', 'everybody stop', 'everyone stop'], thaw: ['unfreeze', 'let go', 'start time', 'freeze off', 'everybody go', 'release them', 'melt'], with: ['friends', 'friend', 'teammates', 'my team', 'allies', 'ours'], against: ['enemies', 'enemy', 'bad guys', 'theirs', 'against'], skill: ['difficulty', 'bots', 'smarter', 'level'], gravity: ['heavy', 'weight'], endless: ['endless', 'no limit', 'forever'], clear: ['clear the room', 'everybody out', 'empty', 'remove everyone'], mend: ['heal', 'heal me', 'fix me'], nades: ['grenade', 'bombs'], mines: ['mine'],
+      'app-friends': ['rooms', 'online rooms', 'play with friends'], newroom: ['new room', 'make a room', 'create a room', 'invite friends'], begin: ['begin', 'start the room'], out: ['leave room'], 'app-room': ['place', 'places', 'where'], 'app-sand': ['sandbox', 'sand'], sbx: ['enter the sandbox', 'the sandbox room'], 'app-kit': ['weapons', 'weapon', 'guns'], 'room-steel': ['cube', 'steel'], 'room-sphere': ['sphere'], 'room-deep': ['deep'], 'room-hull': ['the ship deck'], 'room-dojo': ['dojo'], 'arms-standard': ['gun and sword', 'gun and knife'], 'arms-guns': ['only guns'], 'arms-blades': ['swords', 'only swords', 'blades', 'knives', 'only knives'], 'arms-sniper': ['rifle', 'rifles', 'snipers'], 'arms-grenadier': ['grenadiers'], 'arms-all': ['everything', 'all the weapons'], 'arms-mixed': ['mix'],
       'app-play': ['game'], again: ['restart', 'try again', 'start over', 'start battle', 'restart battle'], pause: ['stop', 'wait', 'pause the game'], resume: ['continue', 'go on'], leave: ['quit', 'leave', 'exit', 'main menu'], all: ['screen', 'all'], rings: ['circles'], preview: ['circles'], comic: ['comic look', 'comics', 'comic book'], musicOn: ['song'], music: ['music', 'music volume'], sfx: ['sound', 'sounds'], sens: ['mouse'], fov: ['wide view', 'field of view'], quality: ['graphics'], 'mode-hull': ['hull'], 'mode-tdm': ['deathmatch', 'team death match', 'death match', 'team deathmatch'], 'mode-ctf': ['capture flag', 'flag', 'flags'], mapTurn: ['map turning', 'turning map'], 'to-mp': ['online'], 'to-news': ['news'], 'to-help': ['keys'], note: ['send a note', 'take a note', 'tell us something'] },
     open: 'One moment', listen: 'Let go to send', sent: ['On its way', 'Press to undo'], going: ['Sending'], us: 'Send it to us', saved: ['Saved'], kept: ['Kept', 'Press to undo'], undone: ['Taken back'], failed: ['Kept safe', 'It goes by itself'], again: ['Sending'], done: ['We have it'], hint: ['Hold', 'and talk'],
     none: ['No microphone', 'Let go to choose'], quiet: ['Nothing heard', 'Hold and speak'], ask: ['Not allowed yet', 'Let go to choose'],
     roll: 'Roll for more', broken: 'Broken', unfair: 'Unfair', idea: 'Idea', love: 'Love it', hear: 'Let the watch hear you', notes: 'Your notes',
-    apps: { freeze: 'Freeze everyone', thaw: 'Let them go', room: 'Room', sand: 'Sandbox', kit: 'Arms', with: 'With you', against: 'Against you', skill: 'Skill', gravity: 'Gravity', endless: 'No end', clear: 'Empty the room', mend: 'Mend me', giant: 'A giant', nades: 'Grenades', mines: 'Mines', sbx: 'Enter the sandbox', duel: 'The Dojo', free: 'Say "watch"', suit: 'Suits', ours: 'Your colour', theirs: 'Their colour', cloth: 'Cloth', accent: 'Visor', plain: 'As they were', endlessMags: 'Endless', reach: 'Map reach', reaches: { near: 'Near', mid: 'Middle', room: 'All' }, friends: 'Friends', newroom: 'Open a room', begin: 'Start', copied: 'Copied', link: 'Copy link', out: 'Leave the room',
+    apps: { freeze: 'Freeze everyone', thaw: 'Let them go', room: 'Room', sand: 'Sandbox', kit: 'Arms', with: 'With you', against: 'Against you', skill: 'Skill', gravity: 'Gravity', endless: 'No end', clear: 'Empty the room', mend: 'Mend me', nades: 'Grenades', mines: 'Mines', sbx: 'Enter the sandbox', duel: 'The Dojo', free: 'Say "watch"', suit: 'Suits', ours: 'Your colour', theirs: 'Their colour', cloth: 'Cloth', accent: 'Visor', plain: 'As they were', endlessMags: 'Endless', reach: 'Map reach', reaches: { near: 'Near', mid: 'Middle', room: 'All' }, friends: 'Friends', newroom: 'Open a room', begin: 'Start', copied: 'Copied', link: 'Copy link', out: 'Leave the room',
       screen: 'Screen', all: 'Everything', rings: 'Rings', map: 'Map', orders: 'Orders', play: 'Play', go: 'Go to', resume: 'Resume', look: 'Look', sound: 'Sound', tell: 'Tell us', arrange: 'Arrange', back: 'Back', up: 'Up', down: 'Down', hide: 'Hide', show: 'Show', on: 'On', off: 'Off',
       again: 'Start again', pause: 'Pause', leave: 'Leave battle', view: 'View', aim: 'Aim', music: 'Music', volume: 'Volume', sfx: 'Effects', mute: 'Mute', exp: 'Experiments' },
   },
   // the watch's Experiments app (experiments.js): one word or two for each, the drafts keep the names they had under their switches
-  exp: { names: { grabuse: 'Shift', hands: 'Hands', wheel: 'Wheel', mines: 'Mines', brace: 'Brace', prone: 'Lie flat', capstalk: 'Caps', firstMinute: 'First minute', gravity: 'Gravity rooms' } },
+  exp: { names: { grabuse: 'Shift', hands: 'Hands', wheel: 'Wheel', mines: 'Mines', brace: 'Brace', prone: 'Lie flat', capstalk: 'Caps', firstMinute: 'First minute' } },
   tell: {
     open: 'Tell us', heading: 'Tell us', kinds: { bug: 'Bug', idea: 'Idea', other: 'Other' }, text: 'What happened?', picture: 'The battle as you saw it',
     record: 'Record', stop: 'Stop', again: 'Record again', live: ({ s = 0 } = {}) => `Recording, ${s} s`, kept: ({ s = 0 } = {}) => `${s} s recorded`, noMic: 'No microphone. Type it instead.',
@@ -369,18 +343,6 @@ export const WORDS = {
     // who your orders go to, and the keys that pick (a: n, a squad's number, or 0 for all of them)
     ordersTo: { key: a => `Orders to ${a.n ? `squad ${a.n}` : 'all squads'} · ${key('orders')}${a.up ? ' next squad' : ''}`, pad: a => `Orders to ${a.n ? `squad ${a.n}` : 'all squads'} · ${padName('toons')} next squad`, touch: a => `Orders to ${a.n ? `squad ${a.n}` : 'all squads'}` },
     flagTaken: { key: () => `Their flag · hold ${FIXED.blade} throws`, pad: () => `Their flag · hold ${padName('blade')} throws`, touch: 'Their flag · hold Flag throws' },
-    // Comet (MODES.comet): what the objective box says, the line when you take the comet, and the log's lines. a: us, them (points), to (the score that wins), who (a name, or 'you'), you (it was you), n (points), a and b (the score, yours first)
-    comet: {
-      t: a => `Comet ${a.us ?? 0} – ${a.them ?? 0} · to ${a.to ?? 100}`,
-      carry: a => a.who === 'you' ? 'You have the comet · throw it through their ring' : a.who ? `${a.ours ? 'Ours' : 'Theirs'}: ${a.who} has the comet` : a.wait ? 'The comet is back in the middle' : 'The comet is loose',
-      fly: 'The firefly is out',
-      taken: { key: () => `The comet · ${FIXED.fire} throws`, pad: () => `The comet · ${padName('fire')} throws`, touch: 'The comet · Fire throws' },
-      goal: a => `${a.you ? 'You score' : `${a.who ?? 'Someone'} scores`} through a ring: ${a.n ?? 10}. ${a.a ?? 0} to ${a.b ?? 0}`,
-      caught: a => `${a.you ? 'You' : a.who ?? 'Someone'} caught the firefly: ${a.n ?? 30}. ${a.a ?? 0} to ${a.b ?? 0}`,
-      flyUp: 'The firefly is out. Touch it for thirty.',
-      ball: 'The comet', rings: 'Their rings', ownRings: 'Our rings', firefly: 'The firefly',
-      hand: 'Comet in hand', btn: 'Comet', btnSub: 'tap: throw', end: 'Goals', endFly: 'Points',
-    },
     holdFort: { key: () => `Hold the fort · ${key('grab')} thaws a friend`, pad: () => `Hold the fort · ${padName('grab')} thaws a friend`, touch: () => `Hold the fort · ${touchName('grab')} thaws a friend` },
     // the keyboard's is in small letters, whatever the key
     catchHint: { key: () => ` · ${key('grab').toLowerCase()} catch`, pad: () => ` · ${padName('grab')} catch`, touch: () => ` · ${touchName('grab')} catch` },
@@ -411,8 +373,8 @@ export const WORDS = {
   // the hint line: what the situation you are in lets you do. a: contact, bladeOut, blade, claws, clip (a weapon put away), noCut, trim, rope (a rope to spare)
   // the word by the crosshair for what your blade just did (the real swing, an experiment)
   hit: { glanced: 'Glanced off', slow: 'Too slow', struck: 'Your sword was hit', own: 'Hit by their own sword' },
-  // the word beside the crosshair while a swing started now could decide (a room with gravity): on a foe, and on a giant's nape
-  cue: { foe: 'Strike', nape: 'Nape' },
+  // the word beside the crosshair while a swing started now could decide (a room with gravity): on a foe
+  cue: { foe: 'Strike' },
   /* the weapons crate (cratepick.js): the chip under the crosshair while your arms are frozen (a: left, seconds to the thaw), (crate) beside your crate with
      something missing, the marker's word, a phone's button, and the line when your weapons are back */
   crate: { frozen: a => a.left != null ? `Arms frozen<b>${a.left.toFixed(1)}</b>` : 'Arms frozen', mark: 'Your weapons', took: 'Weapons back', touchBtn: ['Use', 'the crate'], thawed: 'Arms thawed',
@@ -450,30 +412,22 @@ export const WORDS = {
   },
   feed: { whip: 'Whip on · swing fast' },
   // the callouts: one big word high over the crosshair for a great moment of yours in a room with gravity (juice.js decides which). Shown in capitals by style.css
-  callout: { giant: 'Giant down', double: 'Double', triple: 'Triple', air: 'Air kill', dash: 'Dash strike', kneel: 'Kneecapped', blind: 'Blinded' },
-  // the word by the crosshair when your blade wounds a giant: a knee cut through, an eye put out, its last eye
-  wound: { knee: 'Its knee gives', eye: 'An eye out', blind: 'It is blind' },
+  callout: { air: 'Air kill', dash: 'Dash strike' },
   // the kill feed's lines in a room with gravity. a: who (the one it happened to: 'you' or the HUD's label), by (the one who did it: 'you' or a label)
   kill: {
-    giant: a => `${capital(a.who ?? 'you')} cut down a giant`,
-    eaten: a => `A giant ate ${a.who ?? 'you'}`,
-    crushed: a => `A giant crushed ${a.who ?? 'you'}`,
-    swatted: a => `A giant swatted ${a.who ?? 'you'} down`,
-    kneel: a => `${capital(a.who ?? 'you')} brought a giant to its knees`,
-    blind: a => `${capital(a.who ?? 'you')} blinded a giant`,
     put: a => `${capital(a.by ?? 'a foe')} put ${a.who ?? 'you'} down`,
   },
   // the phone's battle screen, three ways (touchlook.js): the picker in Settings, the one button of Two thumbs (its word under the icon), its More pill, and the faint line of Gestures
   touchLook: { label: 'Style', tip: 'On a phone. Classic: every button. Two thumbs: one button that is what matters now. Gestures: no buttons.', names: { classic: 'Classic', a: 'Two thumbs', b: 'Gestures' },
     act: { take: 'Take over', push: 'Push', grab: 'Grab', use: 'Take it', fire: 'Fire', cut: 'Cut', rope: 'Rope', none: '' }, more: 'More', map: 'Map', weapon: 'Weapon', close: 'Close',
     teach: { fire: 'Tap to fire', push: 'Hold, aim, let go: push off', rope: 'Double-tap a star: rope. Tap again: let go', swap: 'Swipe up the weapons: change weapon', more: 'Two fingers: more' } },
-  // A room with gravity (the forest, a development room). The word by the crosshair for what a landing did (by the impact event's tier) and for a rope that
+  // A room with gravity (the City, the Playground, the dojo). The word by the crosshair for what a landing did (by the impact event's tier) and for a rope that
   // missed or broke; what the surfaces are called there; the status line's first words; and the hint line. a: gas (false: the tank is empty)
   grav: {
     impact: { none: 'Rolled clear', stagger: 'Staggered', legs: 'Legs hurt', full: 'Down' }, rolled: 'rolled', miss: 'Rope missed', broke: 'Rope broke',
-    // by the box's part (the sim's star.part: forest, wilds, deepwood), and for what has none: the room's floor (ground), its walls (edge), a block (a box with no part: the dojo)
-    surface: { ground: 'the ground', bed: 'a riverbed', trunk: 'a trunk', stump: 'a stump', bough: 'a bough', root: 'a root', log: 'a log', rock: 'a rock', wall: 'the town wall', building: 'a house',
-      roof: 'a roof', tower: 'a tower', bridge: 'a bridge', giant: 'a giant', edge: 'the edge', block: 'a block' },
+    // by the box's part (the sim's star.part), and for what has none: the room's floor (ground), its walls (edge), a block (a box with no part: the dojo)
+    surface: { ground: 'the ground', wall: 'the town wall', building: 'a house',
+      roof: 'a roof', tower: 'a tower', bridge: 'a bridge', edge: 'the edge', block: 'a block' },
     // the feed's line when a landing puts a suit down: what it hit, when the page knew (a: who, 'you' or a label), and when it did not. A surface not named here is the one above, capitalised
     tookDown: { edge: 'A wall' }, hitHard: a => `${!a.who || a.who === 'you' ? 'You' : a.who} hit hard: down`,
     status: { stand: 'Standing on', hold: 'Holding', climb: 'Climbing', lean: 'Against', rope: 'On a rope', air: 'In the air', stun: 'Staggered' }, gas: 'Gas',
@@ -491,26 +445,8 @@ export const WORDS = {
       run: { key: () => `${kbdMove()} run · ${kbd('grab')} sprint · ${kbd('push')} jump · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `${kbdMove()} run · ${kbd('grab')} sprint · ${kbd('push')} jump · ${kbd('lineR')} rope`, touch: () => `${kbd('grab')} sprint · ${kbd('push')} jump` },
       ground: { key: () => `${kbd('push')} jump · ${kbd('lineL') + kbd('lineR')} rope`, pad: () => `${kbd('push')} jump · ${kbd('lineR')} rope`, touch: () => `${kbd('push')} jump · ${kbd('lineL')} rope` },
     },
-    // the lessons (coach.js): the hint line's words the first time a moment needs one, until the player has done it
-    // rush: Grab held within GRAV.landFrom of a rope's anchor brakes the flight to GRAV.landSpeed, under the first impact, and a hand catches that (gravity.js ropePull);
-    // shown only when that holds now (coach.js ropeRush: gas, arms free, no stagger, under brakeMost). hard: shown after a stagger only (legs whole, so Tuck works). Tuck pressed GRAV.rollBefore ticks before the contact or rollAfter after takes one tier off, under rollMost (gravity.js settle). hang: the hold hint, and a perch fills the tank at GRAV.perch
-    lessons: {
-      rush: all(() => `Hold ${kbd('grab')} before the trunk to hang on`),
-      hang: all(() => `${kbdMove()} climb · trees refill your gas`),
-    },
   },
   // the fights of a room with gravity, where there is no gate to take: the objective box, the scoreboard, the markers and the end screen.
-  // hunt: the pilots against the giants. a: left, dead (giants), eaten (hunters eaten, the whole side), cut (m/s at the nape), time ('3:42')
-  hunt: {
-    t: a => (a = hunt0(a), `${a.left} ${giants(a.left)} left · ${a.dead} dead`),
-    s: a => (a = hunt0(a), `Cut them on the neck. ${a.eaten ? `Eaten ${times(a.eaten)}` : 'Nobody eaten yet'}.`),
-    ours: 'Dead', theirs: 'Left', marker: 'Giant', map: 'Tactical · giants in orange', inRoom: a => `${a.n ?? 0} giants in the trees`,
-    verdict: { win: 'All dead', loss: 'Time' },
-    won: a => (a = hunt0(a), `All giants dead in ${a.time}${a.eaten ? `, eaten ${times(a.eaten)}` : ', and nobody eaten'}.`),
-    lost: a => (a = hunt0(a), `${a.eaten ? `Eaten ${times(a.eaten)}` : 'Nobody eaten'}, and the time ran out with ${a.left} ${giants(a.left)} left.`),
-    awards: { first: 'First neck', three: 'Three necks', whole: 'Every giant', uneaten: 'Never eaten', fast: 'Under five minutes', clean: 'No hunter eaten' },
-    rows: { time: 'Hunt time', dead: 'Giants dead', mine: 'Necks you cut', eaten: 'Hunters eaten', meEaten: 'Times you were eaten', cuts: 'Knife cuts landed', pushes: 'Jumps · best' },
-  },
   // a duel or a team fight there: what the score is, and where a suit that is down gets up. a: a, b (the score, yours first), to (the score that wins, or none), respawn (s), gates (the room has them)
   downs: {
     map: 'Tactical · their side up', mapGates: 'Tactical · enemy gate up',
@@ -558,7 +494,7 @@ export const WORDS = {
     // the keyboard and the controller drawn (keydraw.js): the line over them
     draw: { idle: 'Press a key to see what it does. Click one to change it.', idlePad: 'Click a button to move it.', idleTap: 'Tap a button to move it.', live: 'Press a key: it plays. Click one here to change it.', toPad: 'Now its new button.', nothing: 'Nothing on it.', orElse: ', or else ', onceOut: a => `${a.b ?? ''}. Once you are out: ${a.a ?? ''}`, combo: 'A combo.', stays: 'Stays here.', browser: 'The browser keeps this one.', out: 'Pause', tell: 'Tell us', mouse: 'Left fires, right is the knife, the wheel kicks.' },
     live: { go: 'Try it', done: 'Done', still: 'Freeze everyone', view: 'From behind', mouse: 'Click the room to aim', locked: 'Esc frees the mouse' },
-    // the bots' skill, one name everywhere: the stored values are the same 0, 1, 2 as before (SET.diff, the giants' pick, a level in Tune)
+    // the bots' skill, one name everywhere: the stored values are the same 0, 1, 2 as before (SET.diff, a level in Tune)
     bots: 'Bots', levels: ['Easy', 'Even', 'Hard'], room: 'Room', arms: 'Arms', myArms: 'Your arms', myArmsTip: 'What you carry in a Mixed battle.', ropes: 'Ropes', ropesOpts: { on: 'On', off: 'Off', endless: 'Endless' }, teams: 'Teams', yours: 'Yours', theirs: 'Theirs', auto: 'Auto',
     mouse: 'Aim', stick: 'Stick', thumb: 'Look', thumbTip: 'Two thumbs and Gestures: how fast a drag turns you.', fov: 'View', invert: 'Invert Y', autoGrab: 'Auto grab', autoGrabTip: 'On: every surface stops you. Off: only while you hold Grab.', lefty: 'Left-handed', leftyTip: 'Gun and sword in your left hand.', mouseIn: 'Mouse in', mouseRight: 'Right hand', mouseLeft: 'Left hand', mouseTip: 'Left hand: the same keys, turned over for your right. I J K L to move.', comic: 'Comic', comicTip: 'Flat colours, ink lines, printed dots.', signs: 'Signs', signsTip: 'Lines and rings that show where a sign points.', shotLines: 'Shot lines', shotLinesTip: 'A line of light from the gun to where the shot goes.', third: 'Third person', thirdTip: 'See yourself from behind.', surface: 'Feet down', surfaceTip: 'The surface you hold is your floor.', motion: 'Motion', motionTip: 'Off: no shake, steadier view.',
     quality: 'Quality', qualityTip: a => a && a.name ? `Now ${a.name} at ${a.scale}x${a.auto ? ' (auto)' : ''}.` : 'Auto picks for this machine.',
@@ -675,9 +611,9 @@ export const keyCard = (a = {}) => { const f = form(), has = { ...a, squadKeys: 
   return KEYCARD.map(([head, rows]) => { const li = rows.filter(r => !r.if || has[r.if]).map(r => [f === 'touch' && r.id === 'fire' && a.gun === false ? chip('Cut') : keyCap(r.id, f, a), (a.grav && r.grav) || (!a.blade && r.gunOnly) || (a.gun === false && r.bladeOnly) || r.does]).filter(([cap]) => cap).map(([cap, does]) => `<li><span class="caps">${cap}</span><span>${does}</span></li>`).join(''); return li ? `<section><h3>${head}</h3><ul>${li}</ul></section>` : ''; }).join(''); };
 /* A room with gravity: the HUD's words there. Nothing here is read in a room without gravity.
    s is the pilot's soldier as the sim has it (contact, grab, crawl, line, line2, gas); stunned: a stagger is running */
-// what a surface is called: a box by its part (a trunk a giant tore down is a stump; a box with no part, or one this table does not know, is a block); the room's own
+// what a surface is called: a box by its part (a box with no part, or one this table does not know, is a block); the room's own
 // floor, a face that points up, is the ground, and anything else of the room is its edge
-export const gravSurfaceKey = (kind, star, ny) => kind === 'star' && star ? (star.part === 'trunk' && star.felled ? 'stump' : Object.hasOwn(WORDS.grav.surface, star.part) && star.part !== 'edge' ? star.part : 'block') : ny >= 0.7 ? 'ground' : 'edge';
+export const gravSurfaceKey = (kind, star, ny) => kind === 'star' && star ? (Object.hasOwn(WORDS.grav.surface, star.part) && star.part !== 'edge' ? star.part : 'block') : ny >= 0.7 ? 'ground' : 'edge';
 // which of the situations the pilot is in: one word for the hint line
 const gravState = (s, stunned, runs) => stunned ? 'stun' : s.contact ? (runs && s.contact.n.y >= 0.7 ? 'run' : s.crawl ? 'climb' : s.contact.n.y >= 0.7 ? 'stand' : s.grab ? 'hold' : 'lean') : s.line || s.line2 ? 'rope' : 'air';
 // the hint line
@@ -688,8 +624,8 @@ const capital = t => t && t[0].toUpperCase() + t.slice(1);
 export const tookDown = (where, who) => { const w = where && (WORDS.grav.tookDown[where] || capital(WORDS.grav.surface[where])); return w ? `${w} took ${who} down` : WORDS.grav.hitHard({ who }); };
 // the word by the crosshair for an impact: its tier, and whether a roll took one off
 export const gravImpact = e => { const w = WORDS.grav.impact[e.tier] || ''; return e.rolled && e.tier !== 'none' ? `${w} · ${WORDS.grav.rolled}` : w; };
-/* What a hit does, in a room with gravity (the forest). The rules are the same in every room (a limb's suit locks, a whole suit is out until it is
-   back at its gate), but a forest is not space: there a hit hurts a limb, a suit that is out is down, and it gets back up. Every line the page shows
+/* What a hit does, in a room with gravity. The rules are the same in every room (a limb's suit locks, a whole suit is out until it is
+   back at its gate), but it is not space: there a hit hurts a limb, a suit that is out is down, and it gets back up. Every line the page shows
    in a room with gravity goes through gravSay, which rewrites the frozen words by this table, the most particular phrase first; a room with no
    gravity is never rewritten, so its words are the ones written above and in main.js. The sim's own names (fr.legs, full, freeze, thaw) do not change */
 export const GRAV_SAY = [
@@ -712,7 +648,7 @@ export const GRAV_SAY = [
 ];
 // a line as a room with gravity says it (grav: world.gravity > 0); with none, the line exactly as it came.
 // names: the players' and armies' names the line may hold. A name is a name ("Frozen Fox" stays "Frozen Fox"): each is set aside before the rewrite and put back after it
-// is this a room with gravity (the forest): the one question every forest word asks
+// is this a room with gravity : the one question every word of theirs asks
 export const gravityOn = w => !!w && w.gravity > 0;
 // a line as the page prints it in world w: its armies' names (and any player names given) kept as they are
 export const sayIn = (w, t, names = []) => gravityOn(w) ? gravSay(t, true, [...names, ...w.armies.flatMap(a => [a.name, a.short])]) : t;

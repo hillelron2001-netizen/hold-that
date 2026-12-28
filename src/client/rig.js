@@ -56,7 +56,7 @@ const ease = t => t * t * (3 - 2 * t);
 // a knee bends forward of the leg, wherever the leg points: turn the hip-to-foot line a quarter turn in the body's side-on plane
 function kneeForward(out, side, foot) { const dy = foot.y - HIP[side].y, dz = foot.z - HIP[side].z; return out.set(side ? 0.12 : -0.12, dz, -dy); }
 
-// limp: a suit that is down in a room with gravity (the forest). Its legs do not stay as they were: they ease into SLUMP, knees bent
+// limp: a suit that is down in a room with gravity. Its legs do not stay as they were: they ease into SLUMP, knees bent
 export const SLUMP = [V3(-0.17, -0.58, -0.12), V3(0.17, -0.6, -0.06)];
 // acc: what the body feels (m/s2, world), or null. step: how high the feet are lifted to come round after a turn (m)
 // stand: how far under him the ground is when he stands pushing against a wall (atWall, groundpose.js), or 0: his legs are on the ground, not on the wall

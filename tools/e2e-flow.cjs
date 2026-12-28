@@ -3,7 +3,7 @@
 // That server runs here, in this process, on dist/ (build first), because these checks end its battles (the clock runs out) and shut it down. The debug hook only
 // changes the moment (a clock, the manual sim) and reads back the effect; the network's timing is changed by holding a message or a close back in the page.
 //   node tools/e2e-flow.cjs        CHROME=<binary> uses another Chromium. tools/e2e.cjs runs it too
-const { wait, frames, outByGiant } = require('./e2e-lib.cjs');
+const { wait, frames } = require('./e2e-lib.cjs');
 
 
 // a slow link, in the page: __lag.end holds back the server's `end` message, __lag.close a socket's close event.
@@ -20,7 +20,6 @@ function slowLink() {
 
 async function flowChecks({ browser, check, watch }) {
   const { GRAV } = await import('../src/sim/index.js'); // the rules' own numbers, read here, so a change to them (#210's tank, #211's tiers) does not leave a check behind
-  const { FIELD_MODES } = await import('../src/client/field.js'); // what the Giants screen starts: a side's size, a room's giants
   const { MODE_IDS } = await import('../src/client/setupscreen.js'); // the cards of Modes, in the order shown
   const { createGameServer } = await import('../server/app.mjs');
   // a server closed here on purpose: a page that was in a room on it tries again for 15 s (net.js RETRY_MS, since #126), and the browser writes each refused try as a console error. Those, to a
@@ -269,50 +268,6 @@ async function flowChecks({ browser, check, watch }) {
     const runs = await until(fresh, () => __holdthat.world.time > 0.2);
     check('flow: a new player\'s Play is the first flight, showing step 1 of 5 with Skip on Enter; Skip hands over into the Hull, mixed arms, four against four, running with no title, menu or intro card, and the flight is never Play\'s again', stored === null && flying && flight.training && flight.first && flight.step === 0 && flight.steps === 5 && flight.prompt && flight.title === 'Look around' && flight.pips === 5 && flight.now === 0 && /Skip/.test(flight.skip || '') && /Enter/.test(flight.skip || '') && drill && after.arena === 'tdm' && after.map === 'hull' && after.arms === 'mixed' && after.sides === '4,4' && after.flown === true && !after.prompt && after.up.length === 0 && runs, { stored, flying, flight, drill, after, runs });
     await fresh.context().close(); await app.close();
-  }
-
-  /* ---------- the title's Giants: a fight at once, its menu after the first death and from the pause screen, a room with gravity picked and started from it, left by Esc and Leave, and the title as it was ---------- */
-  {
-    const { app, url } = await serve(), page = await open(url);
-    const intoPlay = async () => { await until(page, () => ['intro', 'play'].includes(__holdthat.state.mode), 60000); await page.evaluate(() => __holdthat.skipIntro()); return until(page, () => __holdthat.state.mode === 'play', 30000); };
-    const read = () => page.evaluate(() => { const b = __holdthat, w = b.world, side = s => w.soldiers.filter(m => m.army.side === s && !m.dormant).length;
-      return { mode: b.state.mode, map: w.map, arena: w.arena || null, g: w.gravity, giants: (w.giants || []).length, arms: w.arms, lines: w.lines, swing: w.swing, sides: [side(0), side(1)], fury: b.C.GIANT.fury, level: w.diffIdx, grav: document.body.classList.contains('grav'), title: !document.getElementById('title').hidden }; });
-    const leave = async () => { await page.keyboard.press('Escape'); await until(page, () => __holdthat.state.mode === 'pause'); await page.click('#pause #quitBtn'); return until(page, () => __holdthat.state.mode === 'title'); };
-    const menuUp = () => until(page, () => __holdthat.state.mode === 'giants' && !document.getElementById('giants').hidden && document.getElementById('title').hidden, 20000);
-    // the menu as a player reaches it after the first death: Giants starts the fight picked last, and its pause screen has Change the hunt
-    // (a fight that is no ambush opens on its intro card, and any key there, Esc too, only skips the card: on a slow runner the card outlasted a wait for play, and Esc never paused)
-    const toMenu = async () => { await page.evaluate(() => document.getElementById('giantsBtn').click()); await intoPlay(); await page.keyboard.press('Escape'); await until(page, () => __holdthat.state.mode === 'pause'); await page.click('#pause #pauseGiants'); return menuUp(); };
-    // the title's Giants is a fight at once: nothing is picked and no screen stands between. The menu comes after the pilot's first death (here the pilot is stood at the feet of the nearest giant until it has put him Out, the clock stepped by hand: tools/e2e-lib.cjs outByGiant)
-    await page.evaluate(() => document.getElementById('giantsBtn').click()); const atOnce = await until(page, () => __holdthat.state.mode === 'play', 60000);
-    const first = await page.evaluate(() => { const b = __holdthat, w = b.world; b.setManual(true); return { map: w.map, arena: w.arena, ambush: w.ambush, g: w.gravity, giants: (w.giants || []).length, ours: w.soldiers.filter(m => m.army.side === 0 && !m.dormant).length, fury: b.C.GIANT.fury,
-      up: ['title', 'modes', 'pause', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'introcard'].filter(id => !document.getElementById(id).hidden) }; });
-    const died = await page.evaluate(outByGiant); await page.evaluate(() => __holdthat.setManual(false));
-    const shown = await menuUp();
-    check('giants: the title\'s Giants starts a fight at once, alone in the forest with the giants in ambush at their worst and no screen over it, and the menu comes up after the pilot\'s first death', atOnce && first.map === 'forest' && first.arena === 'hunt' && first.ambush === true && first.g > 0 && first.giants > 0 && first.ours === 1 && first.fury === 2 && first.up.length === 0 && died.out && !died.menuYet && shown, { atOnce, first, died, shown });
-    const cards = await page.evaluate(() => [...document.querySelectorAll('#giants .field-card')].map(c => c.dataset.map + (c.querySelector('svg') ? ':pic' : '')));
-    await page.keyboard.press('Escape'); const kept = await until(page, () => __holdthat.state.mode === 'play' && document.getElementById('giants').hidden);
-    await page.keyboard.press('Escape'); await until(page, () => __holdthat.state.mode === 'pause'); await page.click('#pause #pauseGiants'); await menuUp(); await page.click('#giants #giantsBack'); const escBack = kept && await until(page, () => __holdthat.state.mode === 'title' && !document.getElementById('title').hidden);
-    const reopened = await toMenu();
-    check('giants: the menu has its three rooms, each with a picture, Esc keeps fighting, Back goes to the title, and from then on a fight\'s pause screen opens it with Change the hunt', cards.join() === 'forest:pic,wilds:pic,deepwood:pic' && escBack && reopened, { cards, escBack, reopened });
-    // a hunt in the forest, the giants at their worst and the bots harder: the world is the workbench's (gravity, one sword, the real swing, ropes) and the panel holds the choice
-    await page.click('#giants .field-card[data-map="forest"]'); await page.click('#giantsMode button[data-v="hunt"]'); await page.click('#giantsFury button[data-v="2"]'); await page.click('#giantsBots button[data-v="2"]');
-    await page.click('#giants #giantsLaunch'); const played = await intoPlay(); const hunt = await read(); const left = await leave(); const after = await read();
-    check('giants: a hunt in the forest started from the menus has gravity, giants, one sword and ropes, the fury and the bots as picked; Leave is the title again, weightless with no giant left and no hunt behind it', played && hunt.map === 'forest' && hunt.arena === 'hunt' && hunt.g > 0 && hunt.giants > 0 && hunt.arms === 'blades' && hunt.lines && hunt.grav && hunt.sides.join() === `${FIELD_MODES.hunt.team},0` && hunt.fury === 2 && hunt.level === 2 && left && after.title && after.g === 0 && after.giants === 0 && !after.grav && after.arena !== 'hunt', { played, hunt, left, after });
-    // a duel in the deepwood: the clock runs out, Play again builds the same room, and Leave is the title again
-    await toMenu(); await page.click('#giants .field-card[data-map="deepwood"]'); await page.click('#giantsMode button[data-v="duel"]');
-    await page.click('#giants #giantsLaunch'); const played2 = await intoPlay(); const duel = await read();
-    await page.evaluate(() => { const w = __holdthat.world; w.time = w.def.timeLimit + 1; }); const ended = await shows(page, 'end', 30000);
-    await page.click('#end #retryBtn'); const again = await intoPlay() && await read(); await leave(); const after2 = await read();
-    check('giants: a duel in the deepwood has gravity, one against one and no giants (only the hunt has them); Play again builds the deepwood duel again, and Leave is the weightless title', played2 && duel.map === 'deepwood' && duel.arena === 'duel' && duel.g > 0 && duel.giants === 0 && duel.sides.join() === '1,1' && duel.arms === 'blades' && ended && again && again.map === 'deepwood' && again.arena === 'duel' && after2.title && after2.g === 0 && after2.giants === 0, { duel, ended, again, after2 });
-    // No giants: disabled with the hunt picked; picked for a duel in the forest, the started world has no giants in it
-    await toMenu(); await page.click('#giants .field-card[data-map="forest"]'); await page.click('#giantsMode button[data-v="hunt"]');
-    const huntNone = await page.evaluate(() => { const b = document.querySelector('#giants #giantsFury button[data-v="none"]'); return { there: !!b, disabled: !!(b && b.disabled), line: document.querySelector('#giants #giantsFuryLine').textContent }; });
-    await page.click('#giantsMode button[data-v="duel"]'); await page.click('#giantsFury button[data-v="none"]');
-    const pressed = await page.evaluate(() => document.querySelector('#giants #giantsFury button[data-v="none"]').getAttribute('aria-pressed') === 'true');
-    await page.click('#giants #giantsLaunch'); const played3 = await intoPlay(); const bare = await read(); await leave();
-    check('giants: with the hunt picked the menu says why No giants is disabled: a hunt needs giants', /hunt needs giants/.test(huntNone.line), huntNone.line);
-    check('giants: No giants is disabled with the hunt picked; picked for a duel in the forest, the duel starts with no giants', huntNone.there && huntNone.disabled && pressed && played3 && bare.map === 'forest' && bare.arena === 'duel' && bare.g > 0 && bare.giants === 0 && bare.sides.join() === '1,1', { huntNone, pressed, bare });
-    await page.context().close(); await app.close();
   }
 
   /* ---------- a staged battle (the test room's, the tools'): loaded straight into play, and Restart (the pause's) builds it again ---------- */

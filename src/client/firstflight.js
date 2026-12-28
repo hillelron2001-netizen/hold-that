@@ -6,8 +6,7 @@ export const FIRST_STEPS = ['look', 'push', 'catch', 'balls', 'gate'], FIRST_BAL
 // how long "You are ready." stands before the drill starts, and the intro card of the first flight (shorter than a battle's)
 export const FIRST_READY = 1.5, FIRST_INTRO = 0.8;
 // whether this player has flown before, from what the weightless game has stored: the flag itself (set by finishing or skipping the first flight),
-// or what only its own battles leave behind: a drill's standing, an arena's, a drill unlocked. Nothing of the giants' game counts (its bests, or a
-// lesson, which is learned in either game): somebody who has only hunted giants has never flown, and Play still starts with the first flight
+// or what only its own battles leave behind: a drill's standing, an arena's, a drill unlocked
 export function hasFlown(st = {}) {
   const any = o => !!o && typeof o === 'object' && Object.keys(o).length > 0;
   return st.flown === true || any(st.standings) || any(st.arenaStandings) || (Number.isFinite(st.unlocked) && st.unlocked > 1);

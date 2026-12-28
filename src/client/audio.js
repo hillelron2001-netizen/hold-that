@@ -2,13 +2,12 @@
 import { clamp } from '../sim/index.js';
 import { SET } from './settings.js';
 import { createScore, renderScore, distantPlan, DISTANT_SPAN } from './score.js';
-import { giantVoice } from './giantsound.js';
 import { leadOf, mgAt } from './soundgate.js';
 
 const STAGE_FAR = 0.06, STAGE_WET = 0.12, STAGE_LP = 700, STAGE_OPEN = 18000; // the effects behind the title: the dry level, the send into the far reverb, the low-pass, and the low-pass wide open
 const FAR_PEAK = 0.1; // the title's far-away shots, before their low-pass: well under the music
 export const Audio = (() => {
-  let ctx = null, master = null, sfxBus = null, uiBus = null, sfxOut = null, stageG = null, stageF = null, stageW = null, verbFar = null, farStage = true, musicBus = null, verb = null, noise = null, muted = false, humG = null, voice = null;
+  let ctx = null, master = null, sfxBus = null, uiBus = null, sfxOut = null, stageG = null, stageF = null, stageW = null, verbFar = null, farStage = true, musicBus = null, verb = null, noise = null, muted = false, humG = null;
   function init() {
     if (ctx) { wake(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -27,7 +26,6 @@ export const Audio = (() => {
     const ir = ctx.createBuffer(2, ctx.sampleRate * 2.6, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const b = ir.getChannelData(ch); for (let i = 0; i < b.length; i++) { const t = i / ctx.sampleRate; b[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.6) * (t < 0.01 ? t * 100 : 1) * (1 + 0.3 * Math.sin(i * 0.002 + ch)); } }
     verb = ctx.createConvolver(); verb.buffer = ir; verbFar = ctx.createConvolver(); verbFar.buffer = ir; stageW.connect(verbFar); verbFar.connect(sfxOut); const vg = ctx.createGain(); vg.gain.value = 0.28; verb.connect(vg); vg.connect(sfxBus);
-    voice = giantVoice(ctx, { bus: sfxBus, verb, noise }); // the giants (giantsound.js)
     // ventilation hum of a very large room
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 47; o2.frequency.value = 50.5;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 130;
@@ -91,7 +89,7 @@ export const Audio = (() => {
     burst(t, full ? 0.5 : 0.25, 'bandpass', 2600, 0.14 * vol, p, 2);
     for (let i = 0; i < (full ? 5 : 3); i++) { const o = ctx.createOscillator(); o.type = 'triangle'; const f0 = (full ? 900 : 1300) * (1 + i * 0.37); o.frequency.setValueAtTime(f0, t + i * 0.03); o.frequency.exponentialRampToValueAtTime(f0 * (full ? 0.12 : 0.32), t + i * 0.03 + (full ? 0.5 : 0.22));
       const g = ctx.createGain(); env(g, t + i * 0.03, 0.01, 0.08 * vol, full ? 0.55 : 0.25); o.connect(g); g.connect(p); o.start(t + i * 0.03); o.stop(t + 0.9); } }
-  // a hit in a room with gravity (the forest): no ice, a dull blow to a body. A whole suit down adds a second, lower one as it slumps
+  // a hit in a room with gravity : no ice, a dull blow to a body. A whole suit down adds a second, lower one as it slumps
   function hurt(vol = 1, pan = 0, full = false) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.3);
     for (let i = 0; i < (full ? 2 : 1); i++) { const t0 = t + i * 0.16, o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(i ? 70 : 130, t0); o.frequency.exponentialRampToValueAtTime(i ? 30 : 45, t0 + 0.18);
       const g = ctx.createGain(); env(g, t0, 0.004, (i ? 0.3 : 0.38) * vol, 0.22); o.connect(g); g.connect(p); o.start(t0); o.stop(t0 + 0.35); burst(t0, 0.09, 'lowpass', i ? 400 : 700, 0.16 * vol, p); } }
@@ -116,7 +114,7 @@ export const Audio = (() => {
   function fanfare(win) { if (!ok()) return; const t = soon(), p = out(0, 0.9);
     const notes = win ? [220, 277, 330, 440, 554, 660] : [220, 207, 185, 165, 110];
     notes.forEach((f, i) => { const o = ctx.createOscillator(); o.type = win ? 'triangle' : 'sawtooth'; o.frequency.value = f; const g = ctx.createGain(); env(g, t + i * 0.12, 0.02, 0.12, win ? 1.4 : 1.8); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; o.connect(lp); lp.connect(g); g.connect(p); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 2.2); }); }
-  // the wind of your own speed (the forest), and the hum of a rope that pulls: built the first time there is any, then only turned up and down.
+  // the wind of your own speed (a room with gravity), and the hum of a rope that pulls: built the first time there is any, then only turned up and down.
   // Quiet on purpose: at the top speed it sits under the effects. Called every frame, it only writes a new level when the level has moved
   // on: in a battle with gravity. Off, the noise and the oscillators are stopped and let go, and made again the next time there is wind
   let windG = null, windF = null, humR = null, windSrc = [], windAt = -1, humAt = -1;
@@ -182,13 +180,6 @@ export const Audio = (() => {
     burst(t, 0.05, 'highpass', 1800, 0.35 * vol, p); burst(t, 0.3, 'lowpass', 600, 0.25 * vol, p);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.25); const g = ctx.createGain(); env(g, t, 0.003, 0.4 * vol, 0.3); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.4);
     for (const [f, d] of [[1760, 0.7], [2630, 0.5]]) { const r = ctx.createOscillator(); r.type = 'sine'; r.frequency.value = f; const rg = ctx.createGain(); env(rg, t, 0.002, 0.07 * vol, d); r.connect(rg); rg.connect(p); r.start(t); r.stop(t + d + 0.1); } }
-  // a giant's nape cut through: a deep blow you feel in the chest, the meat parting under it, and a sharp edge on top
-  function cleave(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.9);
-    for (const [f0, f1, d, pk] of [[72, 24, 0.9, 0.85], [46, 18, 1.2, 0.6]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); const g = ctx.createGain(); env(g, t, 0.006, pk * vol, d); o.connect(g); g.connect(p); o.start(t); o.stop(t + d + 0.1); }
-    burst(t, 0.45, 'lowpass', 380, 0.5 * vol, p); burst(t + 0.02, 0.25, 'bandpass', 900, 0.3 * vol, p, 0.8); burst(t, 0.04, 'highpass', 2400, 0.3 * vol, p); }
-  // a blade that skids off a giant's nape without cutting: thin, high and short
-  function scrape(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.3);
-    burst(t, 0.14, 'bandpass', 4200, 0.12 * vol, p, 6); const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(2300, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.12); const g = ctx.createGain(); env(g, t, 0.003, 0.05 * vol, 0.12); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.2); }
   /* the blade through the air for as long as a swing sweeps (main.js bladeAir): a voice made when the swing starts, a looping noise through a band-pass and a low sine under it,
      its level and pitch written every frame from how fast the point moves (juice.js whooshTone), and only when they have moved; let go when the swing ends.
      Muted or hidden, it is written silent and goes on being written, so it comes back where the blade is */
@@ -203,21 +194,6 @@ export const Audio = (() => {
     if (Math.abs(pan - a[4]) > 0.05) { a[4] = pan; h.p.pan.setTargetAtTime(clamp(pan, -1, 1), t, 0.03); } }
   function airStop(h) { if (!h || !ctx) return; const t = ctx.currentTime; h.g.gain.setTargetAtTime(0, t, 0.05); h.og.gain.setTargetAtTime(0, t, 0.06); try { h.n.stop(t + 0.4); h.o.stop(t + 0.4); } catch (e) { }
     h.n.onended = () => { for (const k of ['n', 'o', 'f', 'g', 'og', 'p', 'w']) h[k].disconnect(); }; }
-  // a giant enraged by a kill: a low growl from deep in it that rises into a roar and sinks again, rough with a fast flutter, the bigger the deeper. delay: seconds before it starts
-  function roar(vol = 1, pan = 0, size = 1, delay = 0) { if (!ok() || vol < 0.02) return; const t = soon() + delay, p = out(pan, 1), k = 1 / (1 + 0.35 * size), d = 1.3 + 0.35 * size;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(1100 * k + 300, t + d * 0.35); lp.frequency.exponentialRampToValueAtTime(200, t + d); lp.connect(p);
-    const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 27 + 6 * Math.random(); const lg = ctx.createGain(); lg.gain.value = 9; lfo.connect(lg);
-    for (const [m, pk] of [[1, 0.32], [1.012, 0.24], [0.5, 0.3]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70 * k * m, t); o.frequency.linearRampToValueAtTime(115 * k * m, t + d * 0.35); o.frequency.exponentialRampToValueAtTime(42 * k * m, t + d);
-      lg.connect(o.frequency); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk * vol, t + d * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + 0.1); }
-    lfo.start(t); lfo.stop(t + d + 0.1); burst(t + 0.05, d * 0.8, 'bandpass', 420 * k + 120, 0.22 * vol, p, 1.4); }
-  // a giant wounded (a knee cut through, an eye put out): a deep bellow that breaks upward into a cry, wavers and sinks into a groan, rough and wet, the bigger the deeper
-  function howl(vol = 1, pan = 0, size = 1) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 1), k = 1 / (1 + 0.35 * size), d = 1.6 + 0.4 * size;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(500 * k + 200, t); lp.frequency.linearRampToValueAtTime(1600 * k + 400, t + 0.18); lp.frequency.exponentialRampToValueAtTime(180, t + d); lp.connect(p);
-    const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 6 + 2 * Math.random(); const lg = ctx.createGain(); lg.gain.value = 14 * k; lfo.connect(lg); // (a pained waver)
-    const ru = ctx.createOscillator(); ru.type = 'square'; ru.frequency.value = 31 + 5 * Math.random(); const rg = ctx.createGain(); rg.gain.value = 6; ru.connect(rg); // (the rasp)
-    for (const [m, pk] of [[1, 0.34], [1.017, 0.22], [0.5, 0.32], [1.5, 0.08]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95 * k * m, t); o.frequency.exponentialRampToValueAtTime(190 * k * m, t + 0.16); o.frequency.linearRampToValueAtTime(150 * k * m, t + d * 0.45); o.frequency.exponentialRampToValueAtTime(38 * k * m, t + d);
-      lg.connect(o.frequency); rg.connect(o.frequency); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk * vol, t + 0.08); g.gain.setTargetAtTime(pk * vol * 0.6, t + 0.3, 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + 0.1); }
-    lfo.start(t); lfo.stop(t + d + 0.1); ru.start(t); ru.stop(t + d + 0.1); burst(t, d * 0.7, 'bandpass', 520 * k + 160, 0.26 * vol, p, 1.2); }
   // a slam: the whole body into the steel, low and long
   function slam(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.9);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(26, t + 0.45); const g = ctx.createGain(); env(g, t, 0.004, 0.7 * vol, 0.55); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.7);
@@ -225,17 +201,6 @@ export const Audio = (() => {
   // a hand closing on a swing: a short gloved slap
   function handCatch(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.4);
     burst(t, 0.05, 'bandpass', 950, 0.28 * vol, p, 1.2); const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.07); const g = ctx.createGain(); env(g, t, 0.002, 0.16 * vol, 0.08); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.14); }
-  /* giants (src/sim/giants.js): their sounds are in giantsound.js, each through the effects' volume and the reverb, every node let go when it ends; the gore setting is read here.
-     A grip is wet and close. The breath of the nearest, when one is close: a breath every three seconds or so, as loud as near is (level, 0..1), from the side it is on */
-  function giant(name, vol = 1, pan = 0, size = 1, o = {}) { if (!ok() || !voice) return; voice.play(name, vol, pan, size, { gore: !!SET.gore, ...o }); }
-  const giantStep = (vol, pan, size) => giant('step', vol, pan, size), giantStomp = (vol, pan, size) => giant('stomp', vol, pan, size), giantSting = vol => giant('sting', vol);
-  function giantGrip(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.3); burst(t, 0.18, 'lowpass', 500, 0.5 * vol, p); burst(t + 0.05, 0.25, 'bandpass', 260, 0.35 * vol, p, 2);
-    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.3); const g = ctx.createGain(); env(g, t, 0.01, 0.5 * vol, 0.35); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.5); }
-  let breathAt = 0;
-  function giantBreath(level = 0, pan = 0, size = 1) {
-    if (!ctx || !ok() || level < 0.05) { breathAt = 0; return; } const t = ctx.currentTime; if (breathAt && t < breathAt) return;
-    breathAt = t + 2.6 + size * 0.5 + Math.random() * 0.8; giant('breath', Math.min(1, level) * 0.9, pan, size);
-  }
   /* the title's far-away battle: a volley of laser shots now and then from somewhere deep in the school, under the music. The shots are planned from the audio clock alone
      (score.js distantPlan: span k of the clock is always the same volley for one seed), a span laid as it comes within two seconds, each a soft falling tone through one low-pass and mostly into the room's reverb.
      Every envelope starts and ends at 0, and leaving the title closes one gain slowly, so nothing clicks. It is an effect: the effects' slider at 0 and mute silence it. The battle behind the title is far away too (the stage above), so these are thin: every other span, past the stage */
@@ -284,6 +249,6 @@ export const Audio = (() => {
   function untap() { if (!tapOn) return; tapOn = false; try { master.disconnect(tapOut); } catch (e) { } }
   // how the sound is doing, for the test room's report: the browser's own count of holes in it, where it tells
   function health() { if (!ctx) return null; const p = ctx.playbackStats || ctx.playoutStats || null; return { state: ctx.state, rate: ctx.sampleRate, buffer: Math.round((ctx.baseLatency || 0) * 1000), holes: p ? p.underrunEvents ?? p.fallbackFramesEvents ?? null : null, lost: p ? p.underrunDuration ?? (p.fallbackFramesDuration != null ? p.fallbackFramesDuration / 1000 : null) : null, skippedBars: Music.skipped, off: muted ? 'muted' : SET.sfx === 0 ? 'effects at 0' : '' }; }
-  return { siren, whistle, cellDoor, health, hear, tap, untap, init, giant, giantStep, giantStomp, giantSting, giantGrip, giantBreath, giantNodes: () => voice ? { ...voice.stats, live: voice.stats.made - voice.stats.freed } : null, wind, zap, pop, rifle, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, cleave, scrape, handCatch, airStart, air, airStop, roar, howl, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
+  return { siren, whistle, cellDoor, health, hear, tap, untap, init, wind, zap, pop, rifle, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
 })();
 export const Music = Audio.Music;

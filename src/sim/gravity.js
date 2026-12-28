@@ -22,7 +22,7 @@ export const fixedRope = l => { const b = l.body; return !b || anchored(b) || !!
 const held = s => (s.grab || s.crawl) && !!s.contact && !s.full;
 // footing: standing on something, or holding or climbing it. It is what fills the tank
 export const hasFooting = s => !!s.contact && !s.full && (!!s.grab || !!s.crawl || (s.contact.n.y >= GRAV.footing && s.vel.lengthSq() < GRAV.rest * GRAV.rest));
-// perched: footing up a tree or on a roof (GRAV.perchOn), where the tank fills at GRAV.perch, so a pilot can drop on a giant and be back up again; the ground fills it at GRAV.refill
+// perched: footing up a tower or on a roof (GRAV.perchOn), where the tank fills at GRAV.perch, so a pilot can drop on somebody and be back up again; the ground fills it at GRAV.refill
 export const perched = s => !!s.contact && s.contact.kind === 'star' && !!s.contact.star && GRAV.perchOn.includes(s.contact.star.part) && hasFooting(s);
 // seconds of pull a second the tank gets back now (0 with no footing)
 export const refillRate = s => !hasFooting(s) ? 0 : perched(s) ? GRAV.perch : GRAV.refill;
@@ -203,7 +203,7 @@ export function landing(s, n, speed) {
 /* The landing of a body with weight (moves.js, land). The ground stops the fall and nothing else: he is on his feet, or in the roll, with what he had along the ground, and the price of the fall is taken from that over the next moment (payLanding).
    True: he has landed. A body with no legs for it, or held by somebody, lands as in any room */
 function weigh(s, n, speed) {
-  const L = W.mv.land; if (s.fr.legs || s.zombie || W.tick < s.stunT || s.heldBy || s.hold || s.block || s.inHand) return false;
+  const L = W.mv.land; if (s.fr.legs || s.zombie || W.tick < s.stunT || s.heldBy || s.hold || s.block) return false;
   const fall = Math.min(speed, Math.max(0, -s.vel.y)), flat = Math.sqrt(sq(s.vel.x) + sq(s.vel.z)); s.vel.y = 0; // (on an edge of something low too: the room lifts him over it, and his speed over the ground is as it was)
   const hard = fall > L.hard, tuck = s.tucked && s.tuckAt >= 0 && (W.tick - s.tuckAt) * STEP <= L.press, rolls = !!W.roll && flat >= L.flat && !(s.line && !tuck) && (hard || tuck && fall >= GRAV.rollFrom);
   let lose = fall <= L.free ? 0 : hard ? L.most : L.some * (fall - L.free) / (L.hard - L.free), time = hard ? L.late : L.soon; if (rolls && tuck) { lose = Math.min(lose, L.timed); time = GRAV.rollLand * STEP; }
@@ -219,7 +219,7 @@ export function payLanding(s) { const p = s.pay; if (s.full || s.line || s.run |
    the way it was going there, or the way he looks when he came straight down onto it. Nothing is read but the speed and the surface; a body with no legs for it, or with its hands full, lands as ever */
 // own: it came by itself, and nothing of the fall is turned along the ground. It keeps nobody's hands or legs busy: whatever he does next ends it (world.applyCommand)
 function landRoll(s, n, speed, own = false) {
-  if (s.fr.legs || W.tick < s.stunT || s.heldBy || s.hold || s.block || s.inHand) return false; const G = GRAV, all = s.vel.length();
+  if (s.fr.legs || W.tick < s.stunT || s.heldBy || s.hold || s.block) return false; const G = GRAV, all = s.vel.length();
   _t.copy(s.vel).addScaledVector(n, speed); const along = _t.length();
   if (along < G.rollLook) { _t.copy(s.aim).addScaledVector(n, -s.aim.dot(n)); if (_t.lengthSq() < 1e-6) _t.copy(s.fwd).addScaledVector(n, -s.fwd.dot(n)); if (_t.lengthSq() < 1e-6) return false; }
   s.vel.copy(_t.normalize()).multiplyScalar(own ? along : Math.max(along, Math.min(all * G.rollKeep, G.rollTop)));

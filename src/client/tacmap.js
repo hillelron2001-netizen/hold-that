@@ -8,7 +8,7 @@ const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 const v = (x, y, z) => ({ x, y, z });
 // metres from you to the rim, ahead; 'room' is all of it. The key steps through them
 export const RANGES = ['near', 'mid', 'room'];
-const REACH = { near: 30, mid: 60 }, REACH_WIDE = { near: 90, mid: 250 }; // a room with gravity is wide: the wilds are a kilometre
+const REACH = { near: 30, mid: 60 }, REACH_WIDE = { near: 90, mid: 250 }; // a room with gravity is wide
 export const nextRange = r => RANGES[(RANGES.indexOf(r) + 1) % RANGES.length] || 'mid';
 export const reachOf = (range, half, grav) => range === 'room' ? half * (grav ? 1 : 1.25) : Math.min((grav ? REACH_WIDE : REACH)[range] || REACH.mid, half * 1.25);
 // over or under your plane by more than this many metres, a mark says so
@@ -51,7 +51,7 @@ export function cutBox(F, min, max) {
 export function cutBall(F, r) { const p = project(F, v(0, 0, 0)), q = r * r - p.h * p.h; return q <= 0 ? null : { x: p.x, y: p.y, r: Math.sqrt(q) * F.k }; }
 
 /* ---------- the drawing ---------- */
-const C = { ground: 'rgba(13,17,21,.82)', ring: 'rgba(138,151,161,.2)', wall: '#8fa3b1', room: 'rgba(127,160,184,.1)', star: '#7f8d98', gun: '#e0a21b', giant: '#ff7a2a', dead: '#77808a' };
+const C = { ground: 'rgba(13,17,21,.82)', ring: 'rgba(138,151,161,.2)', wall: '#8fa3b1', room: 'rgba(127,160,184,.1)', star: '#7f8d98', gun: '#e0a21b', };
 export const hex = c => '#' + c.toString(16).padStart(6, '0');
 const TAU = Math.PI * 2, _p = {};
 const path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); };
@@ -100,7 +100,7 @@ function drawStill(g, S, V, F, axes) {
   g.strokeStyle = C.ring; g.lineWidth = 1.5; const mp = project(F, me.pos, {}); for (const u of [1, 2, 3]) { g.beginPath(); g.arc(mp.x, mp.y, F.R * 1.36 * u / 3, 0, TAU); g.stroke(); }
   g.restore();
 }
-// what moves: the cone of your view, the guns, the giants, the soldiers, the rim, the gates and flags, and you
+// what moves: the cone of your view, the guns, the soldiers, the rim, the gates and flags, and you
 function drawMoving(g, S, V, F, axes, cache) {
   const { world, me } = V, mp = project(F, me.pos, {});
   const ax = dot(V.look, axes.r), ay = dot(V.look, axes.a), th = Math.atan2(-ay, ax), w = V.fov / 2, far = F.R * 2, flat = Math.hypot(ax, ay);
@@ -108,7 +108,6 @@ function drawMoving(g, S, V, F, axes, cache) {
     let G = cache && cache.grad && cache.gradR === F.R ? cache.grad : null; if (!G) { G = g.createRadialGradient(0, 0, 4, 0, 0, F.R * 1.1); G.addColorStop(0, 'rgba(191,238,252,.26)'); G.addColorStop(1, 'rgba(191,238,252,0)'); if (cache) { cache.grad = G; cache.gradR = F.R; } }
     g.save(); g.translate(mp.x, mp.y); g.fillStyle = G; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, far, th - w, th + w); g.closePath(); g.fill(); g.restore(); }
   for (const mg of world.guns || []) { const p = project(F, mg.pos, {}); if (!onMap(F, p)) continue; const by = mg.by != null ? world.soldiers[mg.by] : null; g.strokeStyle = by ? hex(by.army.color) : C.gun; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, 6, 0, TAU); g.moveTo(p.x - 10, p.y); g.lineTo(p.x + 10, p.y); g.moveTo(p.x, p.y - 10); g.lineTo(p.x, p.y + 10); g.stroke(); }
-  for (const gi of world.giants || []) { const p = project(F, gi.pos, _p), r = 4 + gi.size * 1.5; if (!onMap(F, p)) continue; g.fillStyle = gi.dead ? C.dead : C.giant; g.globalAlpha = gi.dead ? 0.6 : 1; g.fillRect(p.x - r, p.y - r, 2 * r, 2 * r); } g.globalAlpha = 1;
   // the soldiers, the frozen first so nobody who can act is under one
   for (const pass of [0, 1]) for (const m of world.soldiers) { if (m === me || m.full || m.dormant || (m.disabled ? 0 : 1) !== pass) continue; const p = project(F, m.pos, _p); if (!onMap(F, p, 3)) continue;
     const ours = m.army.side === V.side; g.globalAlpha = m.disabled ? 0.4 : 1; g.fillStyle = ours && m.fr.legs ? V.legs : ours ? hex(m.army.color) : '#ff5a34'; body(g, p.x, p.y, ours ? 4.5 : 5.5, levelOf(p.h)); }
@@ -117,8 +116,6 @@ function drawMoving(g, S, V, F, axes, cache) {
   g.strokeStyle = 'rgba(143,163,177,.65)'; g.lineWidth = 2; g.beginPath(); g.arc(F.mid, F.mid, F.R, 0, TAU); g.stroke();
   for (const [pos, color] of V.gates) landmark(g, F, pos, color, 'gate');
   for (const f of world.flags || []) landmark(g, F, f.pos, hex(world.armies[f.side].color), 'flag');
-  for (const r of world.rings || []) landmark(g, F, r.c, hex(world.armies[r.side].color), 'ring'); // Comet: the rings, the comet and the firefly
-  if (world.ball) { landmark(g, F, world.ball.carrier ? world.ball.carrier.pos : world.ball.pos, '#ffd27a', 'ball'); if (world.fly.state === 'live') landmark(g, F, world.fly.pos, '#b8ff8a', 'ball'); }
   // you
   g.save(); g.translate(mp.x, mp.y); g.rotate(flat > 0.2 ? th + Math.PI / 2 : 0); g.fillStyle = '#fff'; g.strokeStyle = '#0b0e11'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
   return F;

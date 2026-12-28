@@ -24,10 +24,10 @@ export function makeFx(scene) {
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh);
   // what is alive, packed to the front: a dead one's place is taken by the last
   const K = 22, P = new Float32Array(MAX * K); let n = 0, m = 0; // x y z, vx vy vz, ax ay az, w0 w1, h0 h1, turn, spin, frame, kind.solid, r g b, age, life; its alpha and drag in their own
-  const al = new Float32Array(MAX), dr = new Float32Array(MAX), ink = { on: false, soft: false };
+  const al = new Float32Array(MAX), dr = new Float32Array(MAX), ink = { on: false };
   function add(o) { let i = n; if (n >= MAX) i = Math.floor(Math.random() * MAX); else n++; const k = i * K, p = o.p, v = o.v, a = o.axis, c = o.c, kind = o.kind || 0; let solid = o.solid || 0, r = c.r, g = c.g, b = c.b, alpha = o.a ?? 1;
     // in a white room light adds nothing: it is laid over the wall, dark
-    if (ink.on && !o.keep) { if (ink.soft) { const t = 0.4 / Math.max(r, g, b, 1e-3); r *= t; g *= t; b *= t; alpha *= 0.8; } else { r *= 0.2; g *= 0.2; b *= 0.2; } solid = 0.97; }
+    if (ink.on && !o.keep) { r *= 0.2; g *= 0.2; b *= 0.2; solid = 0.97; }
     P.set([p.x, p.y, p.z, v ? v.x : 0, v ? v.y : 0, v ? v.z : 0, a ? a.x : 0, a ? a.y : 0, a ? a.z : 0, o.w, o.w1 ?? o.w, o.h ?? o.w, o.h1 ?? o.w1 ?? o.h ?? o.w, o.turn ?? Math.random() * 6.283, o.spin || 0, o.f, kind + Math.min(0.97, solid), r, g, b, 0, o.life], k); al[i] = alpha; dr[i] = o.drag || 0; }
   function write(j, x, y, z, w, h, turn, f, ax, ay, az, kind, r, g, b, a) { iPos.array.set([x, y, z], j * 3); iBox.array.set([w, h, turn, f], j * 4); iAxis.array.set([ax, ay, az, kind], j * 4); iCol.array.set([r, g, b, a], j * 4); }
   const _d = new THREE.Vector3(), _m = new THREE.Vector3(), _v = new THREE.Vector3(), _p = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1), _c = new THREE.Color();

@@ -1,5 +1,5 @@
 // Where does a recording's replay in the game's page part from its replay in plain Node? Replays it in both, the page drawing a frame every two ticks as a film does,
-// takes every soldier's and giant's fields (tools/replay-diff-lib.mjs) each tick from --from on, and names the first field that differs and its tick.
+// takes every soldier's fields (tools/replay-diff-lib.mjs) each tick from --from on, and names the first field that differs and its tick.
 //   node tools/replay-diff.cjs <recording.json> <dev server url> [--from 0] [--to end]
 // The url is a dev server of your own (the live game's port, 8790, is refused)
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
