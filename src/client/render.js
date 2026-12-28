@@ -34,7 +34,7 @@ import { makeBlood, setCap, spray, stepBlood, stainScale } from './blood.js';
 import { makeFx } from './fx.js';
 import { SIGN_LOOK, signAlpha, signHand } from './signfx.js';
 import { HIPJ, newJoints, shoulderAt, holdGrip, restHand, restFoot, gripAt, SHEATH } from './figure.js'; import { makeBodies } from './figuredraw.js'; import { nearFade } from './nearfade.js'; import FIGURE_FILE from './models/figure.json'; import BOSS_FILE from './models/boss.json';
-import { SUITS, bodyParts, bodyMaterial, bodyFrame, ICE_MARK, kindBit } from './bodies.js';
+import { SUITS, bodyParts, bodyMaterial, bodyFrame, ICE_MARK } from './bodies.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { opRoom, soldierLook, CITY_BODY, camoOf, LIGHT, BALACLAVA, GLOVE as OP_GLOVE, PAD, GLASS, strobeAt, jointFrame, helmetShape, glassesShape, vestShape, padShape, bandShape, KIT_LIGHTS, KNEE, ELBOW, BAND, BACK_Z } from './kitlook.js';
 import { camoMap, corduraMap, weaveNormal } from './kitpaint.js';
@@ -859,9 +859,9 @@ function kitDraw(s, i, pos, sc, armyCol, fz, t) {
       _kq.setFromUnitVectors(Y_AXIS, _kd); KIT.band.setMatrixAt(kb, _km.compose(_kv, _kq, _ks)); KIT.band.setColorAt(kb++, _kc.copy(armyCol).multiplyScalar(LIGHT.glow * lit)); }
   }
 }
-/* the suits of the weightless rooms (bodies.js): pieces that go together, chosen a soldier at a time by three numbers-per-soldier buffers every mesh shares: iPick (head, torso, pack, limbs), iTwo and iThree
-   (his second colour and his accent). Made the first time a room wants them. SET.suit 'kit' keeps the operators (kitlook.js) */
-let bodyOn = false, BODY_LOOK = null; const bodyInst = { iPick: instAttr(4), iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
+/* the suits of the weightless rooms (bodies.js): pieces that go together, chosen a soldier at a time by number-per-soldier buffers every mesh shares: iTwo and iThree
+   (his second colour and his accent). Made the first time a room wants them. */
+let bodyOn = false, BODY_LOOK = null; const bodyInst = { iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
 function bodyLook(on) {
   if (on === bodyOn) return; bodyOn = on; for (const k of ['head', 'torso', ...RIG]) if (!SUIT_LOOK[k]) SUIT_LOOK[k] = { geo: partMeshes[k].geometry, mat: partMeshes[k].material };
   if (on && !BODY_LOOK) { const P = bodyParts(), pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture, mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; pm.dispose(); Object.values(mats).forEach(nearFade);
@@ -869,22 +869,14 @@ function bodyLook(on) {
   for (const k of ['head', 'torso', ...RIG]) { const m = partMeshes[k]; if (on) { m.geometry = BODY_LOOK[k].geo; m.material = BODY_LOOK[k].mat; } else { m.geometry = SUIT_LOOK[k].geo; m.material = SUIT_LOOK[k].mat; } }
   partMeshes.visor.visible = !on; vmPilot(on, false, on);
 }
-// what a soldier wears: his own (s.suit, the dressing room's: main.js dressAll), else his army's ready suit
-/* the bodies' shapes hold only the kinds worn in this battle (bodies.js bodyParts): a battle wears one or two suits, and every kind left out is vertices no soldier draws. BODY_USE.now: the kinds
-   dressed this frame; at: the ones the shapes hold, which only grow within a world, so a suit that goes out of view and comes back swaps nothing. Each set of kinds is built once (geos) */
-const BODY_USE = { now: 0, at: 0xffff, world: null, geos: new Map() };
-function bodyKinds(w) {
-  const now = BODY_USE.now; BODY_USE.now = 0; if (!now || !BODY_LOOK) return; const want = BODY_USE.world === w ? BODY_USE.at | now : now; BODY_USE.world = w; if (want === BODY_USE.at) return;
-  let P = BODY_USE.geos.get(want); if (!P) { P = bodyParts(want); for (const k in P) for (const a in bodyInst) P[k].setAttribute(a, bodyInst[a]); BODY_USE.geos.set(want, P); }
-  BODY_USE.at = want; for (const k of ['head', 'torso', ...RIG]) { BODY_LOOK[k].geo = P[k.replace(/[LR]$/, '')]; if (bodyOn) partMeshes[k].geometry = BODY_LOOK[k].geo; }
-}
-const suitOf = s => s.suit || SUITS[SET.suit] || (CITY_BODY(roomMap) ? SUITS.base : SUITS.cadet); // (the City wears the one body whatever the setting says: 'kit' is the weightless rooms' own)
+// what a soldier wears: the one suit in his army's colours (s.suit, main.js dressAll)
+const suitOf = s => s.suit || SUITS.base;
 /* the one body (figure.js): a soldier whose suit says `fig` is drawn by it and none of the pieces above. FJ: his joints this frame, filled as the loop of renderSoldiers works them out */
 const ARM_JOINTS = ['sh', 'el', 'hd', 'ep', 'hy', 'ht', 'curl']; const FIGS = {}, FIG_FILES = { suit: FIGURE_FILE, boss: BOSS_FILE }; const FJ = newJoints(), FIG_HID = {}, _fg = V3(), _fd = V3(), _fw2 = V3(), _fig2 = new THREE.Color(), _fig3 = new THREE.Color(), FIG_POLE = V3(0, -1, 0.2), GUN_UP = V3(0, 0.96, -0.28), GUN_FWD = V3(0, 0, 1);
 const figures = k => { if (!FIGS[k]) { bodyLook(true); FIGS[k] = makeBodies(FIG_FILES[k], BODY_LOOK.head.mat.envMap, MAX_SOLDIERS); nearFade(FIGS[k].mat); scene.add(FIGS[k].group); } return FIGS[k]; };
 // his hand `k` on a grip that lies along g (his chest's frame): the hand's two lines, and the middle of the grip in _fg
 function figHold(k, g) { _fd.subVectors(FJ.hd[k], FJ.el[k]).normalize(); holdGrip(g, _fd, FIG_POLE, FJ.hy[k], FJ.ht[k]); return gripAt(FJ, k, _fg); }
-function dress(s, i) { const u = suitOf(s), p = u.pick; BODY_USE.now |= kindBit(0, p[0]) | kindBit(1, p[1]) | kindBit(2, p[2]) | kindBit(3, p[3]); bodyInst.iPick.setXYZW(i, p[0], p[1], p[2], p[3]); _sc2.setHex(u.second); bodyInst.iTwo.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); _sc2.setHex(u.accent); bodyInst.iThree.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); bodyInst.iBuild.setXY(i, u.bulk || 1, u.big || 1); }
+function dress(s, i) { const u = suitOf(s); _sc2.setHex(u.second); bodyInst.iTwo.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); _sc2.setHex(u.accent); bodyInst.iThree.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); bodyInst.iBuild.setXY(i, u.bulk || 1, u.big || 1); }
 const ICED = new THREE.Color(0.62, 0.86, 0.95).addScalar(ICE_MARK);
 const frostMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.5, 1.8), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_SOLDIERS * 14);
 frostMesh.count = 0; frostMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); frostMesh.frustumCulled = false; scene.add(frostMesh);
@@ -2059,7 +2051,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   swW = world; mg3 = 0; camera.getWorldPosition(_camB); looksBegin(scene, dt, world);
   const list = world.soldiers, n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
   drawTick = world.tick;
-  const lookNow = soldierLook(roomMap, world.gravity, slate, SET.suit), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body', op = lookNow === 'kit'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0, op); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0) + (op ? 4 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, kit or the new bodies, writes other meshes: every hidden suit is written once more) */ kl = kb = 0; if (op) for (const k in KIT_ON) KIT[k].count = n; if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
+  const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body', op = lookNow === 'kit'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0, op); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0) + (op ? 4 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, kit or the new bodies, writes other meshes: every hidden suit is written once more) */ kl = kb = 0; if (op) for (const k in KIT_ON) KIT[k].count = n; if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
   farN.gun = farN.m24 = farN.pistol = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
   for (const k of ALL) partMeshes[k].count = n;
   const spin = now / 700, ease = 1 - Math.exp(-dt * 14), g = world.gravity || 0; drawFrame++;
@@ -2321,7 +2313,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   for (const k of ALL) { const m = partMeshes[k]; if (!m.count) continue; m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; } }
   if (pl) for (const k in pilotInst) { pilotInst[k].iWind.needsUpdate = pilotInst[k].iFx.needsUpdate = true; }
   frostMesh.count = fi; frostMesh.instanceMatrix.needsUpdate = true;
-  if (bd) { for (const a in bodyInst) { const at = bodyInst[a]; at.addUpdateRange(0, n * at.itemSize); at.needsUpdate = true; } bodyKinds(world); }
+  if (bd) { for (const a in bodyInst) { const at = bodyInst[a]; at.addUpdateRange(0, n * at.itemSize); at.needsUpdate = true; } }
   if (op) { KIT.lights.count = kl; KIT.band.count = kb; for (const m of KIT_ALL) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } opRim.needsUpdate = true; }
   renderFlashes(now);
   arcTrail.count = ai; arcTrail.instanceMatrix.needsUpdate = true; if (arcTrail.instanceColor) arcTrail.instanceColor.needsUpdate = true;

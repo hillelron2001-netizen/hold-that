@@ -4,7 +4,7 @@
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
 import { CASES, caseById } from '../sandbox/cases.js';
-import { store, setExp, SET, saveSettings } from './settings.js';
+import { store, SET, saveSettings, resetSettings } from './settings.js'; import { resetKeys } from './keys.js'; import { askEveryone } from './sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
 import { hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
@@ -27,15 +27,9 @@ function gpuName(gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); r
 // b: the debug hook. frames: the frame log. hz(): the display's rate. lockMouse(): the mouse back to the game
 // waitFor(going): the moment just loaded stands still until his first press, unless he is in play already. waiting(): it still does
 export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, waiting }) {
-  // settings are kept by address, so this page never sees what the owner turned on in the live game. Hands (the wheel goes to no weapon too) is how he plays: on here from the first visit, his to turn off
-  if (!store.get('tryHands', false)) { setExp('hands', true); store.set('tryHands', true); }
-  // the level view is what is being tried (2026-12-25): Feet down off once, whatever this address had kept
-  if (!store.get('tryLevel', false)) { SET.surface = 0; saveSettings(); store.set('tryLevel', true); }
-  // the wall press (2026-12-26): its combo among his own once, Shift, Ctrl and C; one kept from the day it was Shift and C moves there, once
-  if (!store.get('tryWall', false)) { b.wallWalk.combo(); store.set('tryWall', true); }
-  if (!store.get('tryWall2', false)) { b.wallWalk.rekey(); store.set('tryWall2', true); }
-  // and the wall as the floor: Shift and V
-  if (!store.get('tryView', false)) { b.wallWalk.combo('view'); store.set('tryView', true); }
+  // it is the live game's settings and keys that are tried (2026-12-28, the owner): the server here answers /api/setup with the live game's (tools/try.mjs). Settings are kept by address, so what this one had kept of its own is put by once, under tryBefore, and from then on a change made here sticks
+  if (!store.get('tryLive', false)) askEveryone().then(o => { if (!o || !o.setup) return; store.set('tryBefore', Object.fromEntries(['settings', 'keys', 'keysV', 'keysMine', 'everyone'].map(k => [k, store.get(k, null)])));
+    store.set('everyone', o.setup); resetSettings(); SET.teaser = 0; saveSettings(); resetKeys(); store.set('tryLive', true); if (b.state.mode === 'title') location.reload(); });
     const gl = b.renderer.getContext(), chip = gpuName(gl); frames.timer = gpuTimer(gl, ms => frames.gpu(ms));
   const S = { state: { build: '', note: '', verdicts: {} }, at: null, order: 0, asked: null, bad: null };
   const mk = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.dataset.over = '1'; document.body.appendChild(e); return e; };

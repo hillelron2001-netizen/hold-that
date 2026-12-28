@@ -1,8 +1,6 @@
 // Client: screens and battle flow, input -> per-tick commands, sim events -> sound/particles/HUD, camera.
 // The rules live in ../sim; this file only reads the world and sends commands to it.
-import { SUITS } from './bodies.js';
-import { cleanWardrobe, suitFor, resetAt, randomLook, PARTS as WEAR, SWATCH, SQUADS, MEN } from './wardrobe.js';
-import { dressRoom } from './dressroom.js';
+import { cleanWardrobe, suitFor, SWATCH } from './wardrobe.js';
 import { SHIELD, shielding } from './rig.js';
 import * as THREE from 'three';
 import '@fontsource/big-shoulders-display/500';
@@ -193,15 +191,15 @@ const currentDef = () => battleDef(state.training ? 'train' : state.battle);
 // opts.online: { world, pilot } from the room server instead of a world of our own
 // a room a battle may be asked for by name: a development room (the Giants screen, the sandbox) or one of the menus' own (the title's Hull button)
 const roomOpt = m => Object.hasOwn(DEV_MAPS, m) || Object.hasOwn(MAPS, m);
-// the dressing room's choices on a world: its armies' colours and each soldier's suit, drawing only (nothing of the rules reads them)
+// the player's colours on a world: its armies' own, and their men's cloth and visor, drawing only (nothing of the rules reads them)
 const ARMY_OWN = { ours: 0x4f9fd8, theirs: 0xc8431f }; let WARD = cleanWardrobe(SET.wardrobe);
-// what was last made in the dressing room, kept apart from what the watch puts on, so the watch can always give it back
-const wardKeep = () => store.set('wardrobeMade', WARD); if (!store.get('wardrobeMade', null)) wardKeep();
+// ?suit=weirdo: every soldier as another figure, for this visit (tools/moves-film.cjs)
+const WORN = new URLSearchParams(location.search).get('suit') || 'base';
 function dressAll() {
   armyColors.clear();
   const side = myPilot != null && world.pilots && world.pilots[myPilot] ? mySide() : 0;
   for (const a of world.armies) { if (a.zombie || a.name === 'The Drift' || a.name === 'Targets') continue; const k = a.side === side ? 'ours' : 'theirs'; a.own ??= a.color; a.color = WARD[k].color ?? a.own;
-    for (const s of a.soldiers) s.suit = suitFor(WARD, SET.suit, k, s.toon, s.idx, s.pilot != null && s.pilot === myPilot && !state.attract); }
+    for (const s of a.soldiers) s.suit = suitFor(WARD, k, WORN); }
 }
 function startBattle(n, opts = {}) {
   if (LT.on) liveOff(); // (begun over somebody trying his keys, by a word said to the watch: he is given back first)
@@ -292,8 +290,6 @@ const picksGuns = n => n === undefined || n !== 'train' && n !== 'range' && !sta
 const matchSetup = n => ({ ...(fireRateOf(SET.fireRate) && picksGuns(n) ? { fireRate: SET.fireRate } : {}), ...(magsOf(SET.mags) && picksGuns(n) ? { ammo: magsOf(SET.mags) - 1 } : {}), map: chosenMap(), arms: Object.hasOwn(LOADOUTS, SET.arms) ? SET.arms : DEFAULT_ARMS, lines: ropesOf(SET.lines), team: n !== undefined ? fightTeams(n, state.side, SET.teams) : SET.teams[0] == null && SET.teams[1] == null ? undefined : SET.teams.slice(), ...(SET.swing ? { swing: true } : {}), ...(braceOn() ? { brace: true } : {}), ...(on('prone') ? { prone: true } : {}) }); // (the real swing, an experiment: asked for only when the setting is on)
 // the real swing in this battle: the world's own (the setting alone, or the room's host online), or the development override
 { const m = new URLSearchParams(location.search).get('map'); if (Object.hasOwn(MAPS, m)) { SET.map = m; saveSettings(); } }
-// ?suit=trooper: try a suit by its link
-{ const u = new URLSearchParams(location.search).get('suit'); if (u === 'kit' || Object.hasOwn(SUITS, u)) { SET.suit = u; saveSettings(); } }
 // your own sleeves and knees, in the suit the room's soldiers wear
 const _suitC = new THREE.Color(), SUIT_SLATE = new THREE.Color(0x667a8e);
 const suitColor = a => { _suitC.setHex(a.color); return world.round ? _suitC.lerp(SUIT_SLATE, 0.68) : _suitC; };
@@ -1384,12 +1380,12 @@ function friendsLook() {
   }, 2000);
 }
 // the screen under the one that is open: 'play', 'pause', 'mp' (the rooms online) or 'title' (the end of a battle too: going on from there leaves it)
-const MENUS = ['title', 'modes', 'dress', 'pause', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'get', 'credits'];
+const MENUS = ['title', 'modes', 'pause', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'get', 'credits'];
 const menuBase = () => { const m = state.mode, b = m === 'settings' ? settingsReturn : m === 'help' ? helpReturn : m; return b === 'play' || b === 'pause' || b === 'mp' ? b : 'title'; };
 // a battle of yours is going on, or stands still under a menu
 const fighting = () => { const b = menuBase(); return b === 'play' || b === 'pause'; };
 // what is open is put away the way its own Back does it, down to the screen under it
-function leaveMenu(to) { const m = state.mode; if (m === 'settings') { closeSettings(); } else if (m === 'help') closeHelp(); else if (m === 'dress') closeDress(); else if (m === 'news' || m === 'get') closeNews(); else if (m === 'credits') closeCredits(); else if (m === 'modes') closeModes(); if (to === 'title' && state.mode !== 'title') toTitle(); }
+function leaveMenu(to) { const m = state.mode; if (m === 'settings') { closeSettings(); } else if (m === 'help') closeHelp(); else if (m === 'news' || m === 'get') closeNews(); else if (m === 'credits') closeCredits(); else if (m === 'modes') closeModes(); if (to === 'title' && state.mode !== 'title') toTitle(); }
 // where a panel stands on the screen, as parts of it, for the watch's small picture of it: as it is now, or where it was made to be while it is put away
 const PLACES = { left: [0.02, 0.05, 0.16, 0.2], compass: [0.3, 0.02, 0.4, 0.06], gatehud: [0.4, 0.1, 0.2, 0.12], mapbox: [0.02, 0.62, 0.18, 0.34], killfeed: [0.8, 0.05, 0.18, 0.16], suit: [0.23, 0.74, 0.1, 0.22], rounds: [0.8, 0.8, 0.18, 0.16], orders: [0.78, 0.5, 0.2, 0.26], wstrip: [0.4, 0.88, 0.2, 0.08], feed: [0.36, 0.72, 0.28, 0.1] };
 const panelPlace = id => { const r = $(id) && $(id).getBoundingClientRect(); return r && r.width > 4 && r.height > 4 && state.mode === 'play' ? [r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight].map(v => +Math.max(0, Math.min(0.97, v)).toFixed(3)) : PLACES[id]; };
@@ -1435,18 +1431,18 @@ const watchApps = (() => {
     play: () => [...(own() && fighting() ? [{ id: 'again', label: W.again, run: () => { if (state.mode !== 'play') leaveMenu('pause'); restartOnSpot(); } }] : []), ...(fighting() ? [state.mode === 'play' ? { id: 'pause', label: W.pause, run: () => togglePause(true) } : { id: 'resume', label: W.resume, run: () => { leaveMenu('pause'); togglePause(false); lockMouse(); } }] : []),
       ...(own() ? MODE_IDS.map(k => ({ id: 'mode-' + k, label: modeWord(k), now: MSEL.mode === k, run: () => { MSEL.mode = k; store.set('modesPick', MSEL); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })) : []), ...(fighting() ? [{ id: 'leave', label: W.leave, tone: 'live', run: () => { if (state.mode !== 'play') leaveMenu('pause'); toTitle(); } }] : [])],
     friends: () => friendRows(),
-    // what both sides wear, put on as you turn. A suit or a colour is the whole army's; what you chose for yourself alone in the dressing room stays on you
+    // the colours of both sides, put on as you turn
     suit: () => {
-      const on = (color, u) => ({ color, second: u.second, accent: u.accent, bulk: u.bulk, big: u.big }), look = (side, i) => suitFor(WARD, SET.suit, side, 0, i, side === 'ours' && i === 0), army = side => WARD[side].color ?? ARMY_OWN[side], three = side => [1, 0, 2].map(i => on(army(side), look(side, i)));
-      const put = () => { SET.wardrobe = WARD; saveSettings(); if (!world) return; dressAll(); if (world.flags) setFlags(world, world.armies.slice(0, 2).map(a => a.color)); }, all = (side, o) => { const S = WARD[side]; Object.assign(S.all, o); for (const at of [S.squads, S.men]) for (const k in at) for (const p in o) delete at[k][p]; put(); };
+      const on = (color, u) => ({ color, second: u.second, accent: u.accent, bulk: u.bulk, big: u.big }), look = side => suitFor(WARD, side), army = side => WARD[side].color ?? ARMY_OWN[side], three = side => [1, 0, 2].map(i => on(army(side), look(side)));
+      const put = () => { SET.wardrobe = WARD; saveSettings(); if (!world) return; dressAll(); if (world.flags) setFlags(world, world.armies.slice(0, 2).map(a => a.color)); }, all = (side, o) => { Object.assign(WARD[side], o); put(); };
       const dye = (id, label, side, list, now, to) => { const at = list.reduce((b, c, i) => near(c, now) < near(list[b], now) ? i : b, 0), go = i => to(list[(i + list.length) % list.length]); return { id, label, mark: '', wear: three(side), hue: '#' + now.toString(16).padStart(6, '0'), level: at / (list.length - 1), stay: true, nudge: d => go(at + d), run: () => go(at + 1) }; };
-      const near = (a, b) => [16, 8, 0].reduce((n, s) => n + ((a >> s & 255) - (b >> s & 255)) ** 2, 0), me0 = look('ours', 1);
-      return [...XAPPS.rows('dressing'), ...Object.entries(SUITS).filter(([, s]) => !s.fig).map(([k, s]) => ({ id: 'suit-' + k, label: s.name, stay: true, now: !me0.fig && s.pick.every((v, n) => me0.pick[n] === v), wear: [{ color: army('ours'), second: s.second, accent: me0.accent, bulk: 1, big: 1 }], run: () => all('ours', { ...Object.fromEntries(WEAR.map((p, n) => [p, s.pick[n]])), second: s.second, bulk: 1, big: 1 }) })),
+      const near = (a, b) => [16, 8, 0].reduce((n, s) => n + ((a >> s & 255) - (b >> s & 255)) ** 2, 0), me0 = look('ours');
+      return [...XAPPS.rows('dressing'),
         dye('ours', W.ours, 'ours', SWATCH.army, army('ours'), c => { WARD.ours.color = c; put(); }), dye('theirs', W.theirs, 'theirs', SWATCH.army, army('theirs'), c => { WARD.theirs.color = c; put(); }), dye('cloth', W.cloth, 'ours', SWATCH.second, me0.second, c => all('ours', { second: c })), dye('accent', W.accent, 'ours', SWATCH.accent, me0.accent, c => all('ours', { accent: c })),
-        { id: 'mix', label: W.mix, stay: true, wear: three('ours'), run: () => { for (const side of ['ours', 'theirs']) for (let t = 0; t < SQUADS; t++) for (let i = 0; i < MEN; i++) WARD[side].men[`${t}-${i}`] = randomLook(); put(); } }, { id: 'plain', label: W.plain, stay: true, run: () => { const made = cleanWardrobe(store.get('wardrobeMade', null)); if (JSON.stringify(made) !== JSON.stringify(cleanWardrobe(WARD))) WARD = made; else for (const side of ['ours', 'theirs']) resetAt(WARD, side, 'army', 0, 0); put(); } }]; }, // (as the dressing room left them; once more, as the game has them)
+        { id: 'plain', label: W.plain, stay: true, run: () => { WARD = cleanWardrobe(null); put(); } }]; }, // (the game's own colours)
     // the other screens: over a battle only those that give it back
     go: () => { const T = WORDS.title, at = menuBase(), to = (id, label, fn) => ({ id: 'to-' + id, label, run: () => { if (state.mode === 'play') togglePause(true); else leaveMenu(at); fn(at === 'play' ? 'pause' : at); } });
-      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('dress', T.dress, () => openDress()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), to('lab', T.lab, () => $('labBtn').click()), to('news', WORDS.news.open, () => openNews())] : [])]; },
+      return [to('settings', T.settings, from => openSettings(from)), ...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), to('lab', T.lab, () => $('labBtn').click()), to('news', WORDS.news.open, () => openNews())] : [])]; },
     // what stands on the glass: all of it at once, or one at a time
     screen: () => { const some = PANELS.some(id => !HUDED.isOff(id)); return [{ id: 'all', label: W.all, mark: onOff(some), stay: true, every: true, on: some, turn: v => HUDED.show(PANELS, v), run: () => HUDED.show(PANELS, !some) }, ...PANELS.map(id => ({ id, label: WORDS.set.hud.panels[id], mark: onOff(!HUDED.isOff(id)), stay: true, place: panelPlace(id), on: !HUDED.isOff(id), turn: v => HUDED.show([id], v), run: () => HUDED.show([id], HUDED.isOff(id)) })), flip('sPreview', 'preview', WORDS.set.rings)]; },
     look: () => [flip('sComic', 'comic', WORDS.set.comic), flip('sMotion', 'motion', WORDS.set.motion), flip('sHints', 'hints', WORDS.set.hints), flip('sMapTurn', 'mapTurn', WORDS.set.map + ' ' + WORDS.set.mapTurns.toLowerCase()), steps('mapRange', W.reach, RANGES.length, Math.max(0, RANGES.indexOf(SET.mapRange)), W.reaches[RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid'], i => { SET.mapRange = RANGES[i]; saveSettings(); }),
@@ -1536,7 +1532,6 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape' && state.mode === 'board') { board.back(); return; }
   if (e.code === 'Escape' && state.mode === 'giants') { if (GI.over) keepFighting(); else closeGiants(); return; } // over a fight still going, Esc goes back into it
   if (e.code === 'Escape' && state.mode === 'modes') { closeModes(); return; }
-  if (e.code === 'Escape' && state.mode === 'dress') { closeDress(); return; }
   if (e.code === 'Escape' && (state.mode === 'mp' || state.mode === 'end')) { e.preventDefault(); goBack(state.mode); return; }
   // the arrows walk every menu as the d-pad does; Enter and Space press the lit button on their own
   if (walkKeys(e)) return;
@@ -2929,7 +2924,7 @@ function restartOnSpot() {
 const sceneRecording = () => sbxOn() && SBX.rec ? recording(SBX.scene, SBX.rec, sbxWorld(), stateHash) : null;
 
 /* ================= screens ================= */
-const screens = ['title', 'board', 'modes', 'dress', 'pause', 'tell', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'get', 'credits', 'hudedit', 'touchedit'];
+const screens = ['title', 'board', 'modes', 'pause', 'tell', 'end', 'settings', 'mp', 'giants', 'help', 'news', 'get', 'credits', 'hudedit', 'touchedit'];
 // the title arrives with Play lit, so Enter, Space or the pad's A starts a battle; its menu rises in unless the motion setting is off
 function showOnly(id) {
   if (id !== 'hudedit' && document.body.classList.contains('hudedit')) { HUDED.close(); $('hud').hidden = hudWas; }
@@ -3049,14 +3044,6 @@ function playChosen() { Audio.init(); Audio.click(); const p = startPlan(MSEL, S
 // a player nothing says has flown gets the first flight from Play, once: five steps, then that fight
 function playFirst() { Audio.init(); Audio.click(); startBattle('train', { first: true }); lockMouse(); }
 $('startBtn').addEventListener('click', () => { if (fmDue()) { Audio.init(); Audio.click(); firstMinuteBegin(); } else if (flownNow()) playChosen(); else playFirst(); }); $('firstBtn').addEventListener('click', playFirst);
-const DRESS = dressRoom({ root: $('dress'), wardrobe: () => WARD, base: () => SET.suit, colors: ARMY_OWN, motion: () => !!SET.motion, click: () => { Audio.init(); Audio.click(); }, save: () => { SET.wardrobe = WARD; saveSettings(); wardKeep(); },
-  // back where it was opened from: Settings (its Suit tab), or the title
-  done: () => { if (dressFrom === 'settings') { dressFrom = 'title'; startTitle(); openSettings('title', settingsTab); } else { state.mode = 'title'; showOnly('title'); startTitle(); state.mode = 'title'; } } });
-function openDress() { state.mode = 'dress'; showOnly('dress'); DRESS.open(); }
-function closeDress() { $('dressDone').click(); }
-// the Dressing room is Settings' Suit tab: a tab that opens the room, and the room comes back to Settings
-let dressFrom = 'title';
-$('setTab-suit').addEventListener('click', e => { e.stopPropagation(); Audio.init(); Audio.click(); dressFrom = 'settings'; openDress(); });
 function closeModes() { state.mode = 'title'; showOnly('title'); }
 $('modesBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openModes(); }); $('mapBtn').addEventListener('click', () => { Audio.init(); Audio.click(); openModes(null, 'map'); }); $('modesBack').addEventListener('click', () => { Audio.click(); closeModes(); });
 // Training opens in place: the Tutorial and Practice under it
@@ -3131,7 +3118,7 @@ let settingsReturn = 'title', settingsTab = 'keys', settingsDev = '', devPicked 
 // one Settings screen, opened from the title, the pause menu or the multiplayer lobby's pointer (a tab named), and closed back to it.
 // It holds nothing a battle is chosen with: the Play tab is the lobby's room and is there only when the lobby opened it; everywhere else the first tab is Keys, open at what is in the player's hands.
 // The tuning (its cards and its sets) is the Tune panel's alone (F2 in a battle of your own); a tab named that is gone (feel, presets, hands) opens Keys
-function openSettings(from, tab) { settingsReturn = from; $('tryLive').hidden = !liveMay(); settingsDev = ''; $('setTab-play').hidden = from !== 'mp'; $('setTab-suit').hidden = from !== 'title'; renderMatch(); state.mode = 'settings'; padBinding = null; disarmReset(); renderKeymap(); renderPadmap(); renderVoice(); syncSettingsUI(); showOnly('settings'); showTab(tab || settingsTab); $('settings').scrollTop = 0; }
+function openSettings(from, tab) { settingsReturn = from; $('tryLive').hidden = !liveMay(); settingsDev = ''; $('setTab-play').hidden = from !== 'mp'; renderMatch(); state.mode = 'settings'; padBinding = null; disarmReset(); renderKeymap(); renderPadmap(); renderVoice(); syncSettingsUI(); showOnly('settings'); showTab(tab || settingsTab); $('settings').scrollTop = 0; }
 // from its button, on a desk: Settings stands under the game itself, which goes on over it (Try it, below), wherever that can be. (__noDock: the browser suites written for the page by itself; tools/e2e-dock.cjs has this one)
 function openLive(from) { openSettings(from); if (isTouch || input.pad || window.__noDock || !layoutOn() || !liveMay()) return; LT.dock = true; liveOn(); if (!LT.on) LT.dock = false; }
 // Keys, one of its four at a time; none chosen yet, the one in use

@@ -105,3 +105,11 @@ test('the test room\'s server takes a verdict from its own page only, names the 
     assert.equal((await send({}, '{"id":"nothing"}', '/try/open')).code, 400); await send({}, '{"id":"army"}', '/try/open'); assert.deepEqual((await send({}, '', '/try/state', 'GET')).body.order, { n: 1, id: 'army' });
   } finally { srv.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
 });
+test('the test room starts from the live game\'s settings, and from what it last said when it does not answer', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'try-live-')), card = { holdThat: 'settings', settings: { fov: 68 }, keys: {} }; let up = true;
+  const live = http.createServer((q, r) => { if (!up || q.url !== '/api/setup') { r.writeHead(500); r.end(); return; } r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ setup: card, host: true })); }); await new Promise(ok => live.listen(0, '127.0.0.1', ok));
+  const at = l => tryRoutes({ dir, dist: dir, cases: [], live: l }), srv = http.createServer((q, r) => { if (!handle(q, r)) { r.writeHead(404); r.end(); } }); let handle = at(`http://127.0.0.1:${live.address().port}`); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${srv.address().port}/api/setup`, ask = async o => { const r = await fetch(url, o); return r.ok ? r.json() : r.status; };
+  assert.deepEqual(await ask(), { setup: card, host: false }); up = false; assert.deepEqual(await ask(), { setup: card, host: false }); assert.equal(await ask({ method: 'PUT' }), 404, 'nothing is set through it'); handle = at(''); assert.equal(await ask(), 404, 'with no live game named it is left to the server behind');
+  srv.close(); live.close(); srv.closeAllConnections(); live.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -231,19 +231,6 @@
 <!-- the teaser's film: black, the film, one line -->
 <div id="teaser" hidden><video id="teaserFilm" playsinline preload="none"></video><p class="teaser-line" data-w="teaser.line">It has been spotted.</p><button class="iconbtn" id="teaserClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh" data-w="teaser.close">Close</span></button></div>
 
-<!-- the dressing room (dressroom.js): a squad in 3D, and what it wears -->
-<div id="dress" class="overlay" hidden>
-  <canvas id="dressView" aria-label="Your squad"></canvas>
-  <div class="dress-side">
-    <h2 data-w="dress.heading">Dressing room</h2>
-    <div class="seg" id="dressSide"></div>
-    <div class="seg" id="dressScope"></div>
-    <div class="who" id="dressWho"></div>
-    <div id="dressForm"></div>
-    <div class="dress-do"><button id="dressMix" data-w="dress.mix">Mix</button><button id="dressReset" data-w="dress.reset">Reset</button><button class="primary" id="dressDone" data-w="dress.done">Done</button></div>
-  </div>
-</div>
-
 <div id="modes" class="overlay open" hidden>
   <div class="plate wide">
     <h2 data-w="modes.heading">Modes</h2>
@@ -359,7 +346,6 @@
       <button role="tab" id="setTab-sound" data-tab="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span data-w="set.tabs.sound">Sound</span></button>
       <button role="tab" id="setTab-extra" data-tab="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg><span data-w="set.tabs.extra">Extras</span></button>
       <!-- the Dressing room: not a pane but its own room, opened from here and back to here. Only from the title -->
-      <button id="setTab-suit" class="tab-go" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 1.7-2 3-4 3s-3.5-1.3-4-3z"/></svg><span data-w="title.suit">Suit</span></button>
     </div>
     <!-- the room a multiplayer lobby makes: this pane and its tab are shown only when the lobby's pointer opened Settings. A single-player battle is set up on the Modes screen and nowhere else -->
     <section class="set-pane" data-tab="play">
