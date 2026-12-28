@@ -79,9 +79,9 @@ export const MOVES = {
   // the city is climbed, 100 m at a time. Its streets are 14 m wide and a rope there is to swing on, all day: a pull a third as hard, slower at the top, off a tank that does not empty
   city: over(forest, { climb: 7, rope: over(forest.rope, { kick: 3, pull: 18, power: 900, pullMost: 25.2, soft: 24, hard: 38, burn: 0, safe: true, find: NEAR }) }),
 };
-// one movement for every room with a street (docs/superpowers/specs/2026-12-26-one-movement-design.md): a swing at a held length, and the push of a floating room. The Playground's, and any room's that asks for it by name
+// one movement for every room with a street: a swing at a held length, and the push of a floating room. The Playground's, and any room's that asks for it by name
 MOVES.swing = MOVES.playground = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, through: false, swing: { clear: 2, rise: 5, most: 24, haul: 0, slack: 0.05, up: 0.05, lift: 0, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
-// a body with weight (docs/superpowers/specs/2026-12-26-body-with-weight-design.md): the same, with one gravity that nothing he does in the air is stronger than. A world asks for it by name
+// a body with weight: the same, with one gravity that nothing he does in the air is stronger than. A world asks for it by name
 MOVES.weight = over(MOVES.swing, {
   walk: 9,
   run: { sprint: 16, back: 5.5, ahead: 0.64, behind: 0.3, curve: [[0, 30], [9, 18], [13, 12], [16, 8]], ease: 6, keep: 1.5, stop: 36, about: 0.5, turn: 50, shed: 6, slack: 0.94 },

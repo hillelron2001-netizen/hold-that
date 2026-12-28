@@ -1,4 +1,4 @@
-/* The Playground: one room with every move in it, a loop to play alone (docs/superpowers/specs/2026-12-26-one-movement-design.md). Down a street between towers on ropes, along a long bare wall where the street's left side goes on,
+/* The Playground: one room with every move in it, a loop to play alone. Down a street between towers on ropes, along a long bare wall where the street's left side goes on,
    to the right up between the two walls of an alley, up a wall with a ledge every six metres to a roof, off its edge on to open ground, and back over low things and four single edges, each higher than the last, to where you began. Its boxes are the City's kinds (city.js), so ropes,
    hands and feet treat them the same. The seed changes how tall the towers are and where the low things lie, never the way round. Nothing is a pit or a closed yard: every gap is wide enough for a body, and every one is open */
 import { mulberry, R } from './constants.js';
