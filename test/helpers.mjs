@@ -1,14 +1,26 @@
 // What the tests share. Not a test file itself: `npm test` only runs *.test.mjs.
 import fs from 'node:fs';
-import { step, STEP } from '../src/sim/index.js';
+import { createWorld, bind, step, STEP, GRAV, V3, R } from '../src/sim/index.js';
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // step a world through that many seconds of battle; each(w, i) runs before every step
-// a world whose bots stand still: a rule's test that needs no opponent keeps the forest's bot from flying at the pilot (soldierThink skips an inert army)
-export const stillBots = w => { for (const a of w.armies) a.inert = true; stillGiants(w); return w; };
-// the giants of a room with gravity stand where they are and do nothing (giants.js): for a test of something else
-export const stillGiants = w => { for (const g of w.giants || []) g.still = true; return w; };
+// a world whose bots stand still: a rule's test that needs no opponent keeps a bot from flying at the pilot (soldierThink skips an inert army)
+export const stillBots = w => { for (const a of w.armies) a.inert = true; return w; };
+// a room with a floor, a roof and gravity, and pillars to swing between: the Steel Cube given gravity, its cubes put away for 36 square pillars and four ledges. It moves by the plain row of moves.js (MOVES.ground),
+// which no room of the game has of its own and any weightless one gets when gravity is turned on in a sandbox: a fall hurts, a rope pulls, and nothing but a body or a box catches a rope
+export const PILLARS = { floor: -60, thick: 3 };
+const HALF = [[-55.4, -55.1, 34.3], [-30.3, -52.4, 17.2], [-10.7, -54.1, 21.6], [11.9, -54, 9.7], [33.1, -52.4, 10.9], [51.7, -53.7, 21], [-53.7, -28.6, 12.4], [-29.2, -33.4, 9.3], [-12.6, -32.8, 21.4],
+  [12.1, -34.1, 32.4], [31.8, -30.8, 25.4], [55.3, -30.8, 32.6], [-50.5, -13.3, 10.2], [-32.4, -10.9, 5.6], [-13, -8.9, 16.1], [10.1, -10.7, 33.4], [32.7, -9.4, 14.9], [51.6, -12.7, 9]]; // x, z, top; the other half is these turned about the middle
+export function pillarRoom(o = {}) {
+  const w = createWorld({ battle: 'duel', map: 'steel', gravity: GRAV.g, seats: [0], seed: 7, ...o }), F = PILLARS.floor;
+  const box = (x, z, low, top, hx, hz, part) => { const c = V3(x, (top + low) / 2, z), h = V3(hx, (top - low) / 2, hz); return { i: 0, c, h, min: c.clone().sub(h), max: c.clone().add(h), part }; }, t = PILLARS.thick / 2;
+  w.stars = [...HALF.flatMap(([x, z, top]) => [[x, z, top], [-x, -z, top]]).map(([x, z, top]) => box(x, z, F, top, t, t, 'tower')), // (a tower and a roof are what a pilot can perch on: GRAV.perchOn)
+    ...[[15.1, -10.7], [-15.1, 10.7], [-12.1, 39.1], [12.1, -39.1]].map(([x, z]) => box(x, z, -7, -5, Math.abs(z) < 20 ? 5 : 1, Math.abs(z) < 20 ? 1 : 5, 'roof'))]; // four ledges out from a pillar each, part way up
+  w.stars.forEach((st, i) => { st.i = i; });
+  for (const side of [0, 1]) w.soldiers.filter(s => s.army.side === side).forEach((s, k) => { const m = side === 0 ? 1 : -1; s.pos.set((k * 2.8 - 9.8) * m, F + R, 44 * m); s.vel.set(0, 0, 0); s.contact = null; s.grab = false; });
+  bind(w); return w;
+}
 export const run = (w, seconds, each) => { const n = Math.round(seconds / STEP); for (let i = 0; i < n; i++) { if (each) each(w, i); step(w); } return w; };
 
 // A player's socket to a room server on this machine. next(pred) is the next message that matches, whether it

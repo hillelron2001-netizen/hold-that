@@ -12,24 +12,20 @@ export const MAPS = { steel: 'Steel Cube', sphere: 'The Sphere', deep: 'The Deep
 export const DEFAULT_MAP = 'sphere';
 // rooms for development only: createWorld takes them, and no menu, room server or agent offers them (those read MAPS).
 // 'dojo' is a bare cube 28 m wall to wall for trying a fight in: the same gates, a few small stars, nothing far away
-// 'forest' is a wide box with gravity: a ground, tall square trunks and a few boughs, where the two ropes are how you move (GRAV, and battles.FOREST)
-// 'wilds' is the forest made big: a kilometre of blocky ground, rivers and forests, with a walled town in the middle (wilds.js, WILDS)
-// 'deepwood' is two kilometres of old forest with giant trees, a gorge and more giants, and no town (deepwood.js, DEEPWOOD)
-// 'lab' is a small white room with gravity and nothing in it, for trying swords: a floor, four walls and a ceiling, one duel, and one giant unless told none (battles.LAB)
 // 'cube' is the sandbox's room: the Steel Cube made 28 m wall to wall, drawn as the Steel Cube is, with six handholds and nothing else (battles.CUBE_STARS)
 // 'city' is 320 m of streets and towers with gravity, to swing through and climb (city.js): a duel's room, and the City under Training
 // 'playground' is a loop with a place for every move, with gravity or without (playground.js): a duel's room
-export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', forest: 'The Forest', wilds: 'The Wilds', deepwood: 'The Deepwood', lab: 'The Lab', city: 'The City', playground: 'The Playground' };
-export const BOX_MAPS = ['steel', 'dojo', 'cube', 'forest', 'wilds', 'deepwood', 'lab', 'city', 'playground']; // the rooms with flat walls and box stars; the rest are glass balls
+export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', city: 'The City', playground: 'The Playground' };
+export const BOX_MAPS = ['steel', 'dojo', 'cube', 'city', 'playground']; // the rooms with flat walls and box stars; the rest are glass balls
 // a duel in one of these rooms starts with each suit floating in the open instead of on its gate's wall: [metres from the centre, on the line between the gates; metres between two suits of a side]
 export const DUEL_START = { dojo: [6, 2.8], cube: [6, 2.8] };
-// gravity: metres a second squared, downward along -Y, on every free body of a world (world.gravity). None anywhere but the forest, and a world with none is the game as it was.
-// g: the forest's. most: the most a world may be given. terminal: the fastest anything falls (m/s). footing: how nearly up a surface's normal must point (its y) to be stood on: the ground, the top of a bough or of a trunk.
+// gravity: metres a second squared, downward along -Y, on every free body of a world (world.gravity). None anywhere but the City and the Playground, and a world with none is the game as it was.
+// g: a room's with a ground. most: the most a world may be given. terminal: the fastest anything falls (m/s). footing: how nearly up a surface's normal must point (its y) to be stood on: the ground, a roof, a ledge.
 // walk: the move keys on footing (m/s). climb: the move keys, hand over hand, on anything steeper. rest: a body that cannot catch (frozen, or its arms are) meeting footing slower than this (m/s) stays down instead of bouncing.
 // friction: what footing takes from such a body's slide, as a share of its weight. roll: how fast its tumble dies there (1/s). ropeLife: seconds a rope on the room lasts (LINE.life has no place where a rope is what holds you up).
 // air: the suit's trim here (m/s2; weightless rooms keep TRIM.acc), out of TRIM.budget's 5 m/s a flight, so it steers a flight hard and still holds nobody up.
 // jump: a full push off anything here (m/s; weightless rooms keep PUSH_MAX): every push, a tap's too, is jump / PUSH_MAX of what it is elsewhere, for everyone. rope: how far a rope reaches here (m; weightless rooms keep LINE.range)
-// The numbers from walk to giantCut that are not about the roll are the owner's, played in the tuning panel and made the rules (g 14, walk 12.5, air 17, jump 11, pull 60 ...); the perch keeps the 3x over refill it was built with
+// The numbers from walk to landSpeed that are not about the roll are the owner's, played in the tuning panel and made the rules (g 14, walk 12.5, air 17, jump 11, pull 60 ...); the perch keeps the 3x over refill it was built with
 // The rope under gravity (gravity.js) is a length that only ever shortens, and a powered pull along it for as long as the hand holds it and the tank has gas:
 // kick: m/s toward the anchor the moment it catches (it costs kick / pull seconds of gas). pull: m/s2 toward the anchor. power: W/kg, so the pull is no more than power / the speed along the rope.
 // pullMost: the most two ropes pull together (m/s2). soft, hard: a pull that would add speed fades to nothing between these speeds (m/s), and nothing flies faster than hard.
@@ -39,7 +35,7 @@ export const DUEL_START = { dojo: [6, 2.8], cube: [6, 2.8] };
 // walk: m/s on footing, reached at walkAcc m/s2 from where the body was going (half a second from a standstill). walkStop: m/s2 to a stop once the keys are up, quicker than the start:
 // legs brake harder than they push off, and a stop that ends half a metre on keeps a duellist on foot where he meant to stand. Climbing (climb, m/s) is at once, as it was
 // reel: the move keys on a rope that pulls, with Grab up (Grab is the brake's), whether or not the trim jets fire as well (W: go harder, S: ease off). S (move back past reelDead) stops the pull: the rope holds its length, a pendulum, and burns nothing. W pulls reelHard times as hard and burns gas reelHard times as fast
-// perch: the refill instead, with footing on a star whose part is in perchOn (up a tree, on a roof): fast, so a pilot can leave a perch, dive on a giant's nape and get back up with gas to spare
+// perch: the refill instead, with footing on a star whose part is in perchOn (up a tower, on a roof): fast, so a pilot can leave a perch, dive on somebody and get back up with gas to spare
 // The impact: one rule for every surface, read from the speed into it at contact (m/s). Under hurt nothing; from hurt a stagger of `stagger` ticks (no rope, no push, no cut, and the ropes come off);
 // from hurtLegs the legs freeze as well; from hurtFull the whole suit.
 // jumpUp: a push off footing leaves at least this share of its speed straight up, whatever the look, so a tap looking level still leaves the ground (7 m/s x jump / PUSH_MAX x 0.72 under g: about half a metre)
@@ -53,87 +49,18 @@ export const DUEL_START = { dojo: [6, 2.8], cube: [6, 2.8] };
 // he rolls: no hands, no legs, no steering. Then he is on his feet, walking from the speed he has
 // Arriving: nearer the anchor than `near` (m) a rope no longer pulls, it only holds. With Grab held a rope is a way in to land: within landFrom (m) of the anchor it brakes the speed toward the anchor
 // down to landSpeed (m/s, under the first impact) at up to `pull`, and further out it does not wind you up faster than that brake can take off again.
-// giantCut: the speed (m/s) a blade must have against a giant's weak spot to drop it.
 // fight: the most a walk goes with the guard up or both hands on the sword, m/s
 // (what a room has of its own, a walk, a climb, a rope, a wall: moves.js)
 export const GRAV = { fight: 4, g: 14, most: 50, terminal: 60, footing: 0.7, walk: 12.5, walkAcc: 25, walkStop: 40, climb: 2, rest: 1.5, friction: 0.8, roll: 6, ropeLife: Infinity,
   air: 17, jump: 11, rope: 60,
-  kick: 12, pull: 60, power: 2000, pullMost: 70, soft: 55, hard: 75, breakG: 600, refire: 0.2, miss: 0.3, gas: 11.5, refill: 7.5, perch: 22.5, perchOn: ['trunk', 'bough', 'roof', 'tower', 'wall'],
+  kick: 12, pull: 60, power: 2000, pullMost: 70, soft: 55, hard: 75, breakG: 600, refire: 0.2, miss: 0.3, gas: 11.5, refill: 7.5, perch: 22.5, perchOn: ['roof', 'tower', 'wall'],
   hurt: 25, hurtLegs: 36.5, hurtFull: 50, stagger: 30, jumpUp: 0.72,
   rollBefore: 12, rollAfter: 8, rollKeep: 0.85, rollMost: 56.25, rollLock: 36, rollTicks: 18, rollBurst: 6, rollR: 0.7, rollSmall: 12, rollCd: 2, rollGround: 4, dashGas: 0.5, rollFrom: 3.5, rollLand: 36, rollTop: 22, rollLook: 1.5,
-  reelHard: 1.35, reelDead: 0.5, near: 5, landFrom: 15, landSpeed: 9, giantCut: 5.5 };
-// a giant (giants.js), in metres, as the middle size is built; the others are the same figure scaled to their height. height: the top of its head. legs, torso, head: each a box [across the shoulders, tall, front to back],
-// standing one on the other with the head's top at `height`: between the torso and the head is the neck, with nothing in it but the weak spot. weak: that box, at the back of the neck (behind where the head looks),
-// its middle weakUp over the ground, as wide as the neck and as tall as the gap with a little of the torso's top and the head's bottom, so a blade that passes the back of the neck meets it. napeFrom: metres behind the middle of the body (along its look, scaled with the giant) the hand must be for a blade to cut the weak spot: a long sword swung from in front passes through the head and does not reach it. clear: no giant stands nearer a start than this.
-// sizes: the three heights. walk: m/s hunting, by size; wander: the share of it when it has nobody to hunt; turn: rad/s the body turns, by size; look: rad/s the head turns, and neck: the most it turns off the body.
-// sight: metres it notices a pilot at (in line of sight, within fov: the cosine off its look, over the ground; nearer than `feel` it notices one behind it too); forget: seconds before a pilot it lost is given up.
-// roam: metres from where it first stood that it wanders. reach: the arm, as a share of the height (from the shoulder at `shoulder` of the height); hand: its radius, [m, + share of the height]; arm: the arm's thickness the same way.
-// swipe: seconds a swipe takes, by size (the first `windup` of it drawing back); grab: seconds the hand takes to reach; hold: seconds a pilot is held before it is Down; lift: seconds to bring it up to the face.
-// grabShare: how many of its attacks are grabs. stomp: seconds the foot is up, by size; stompR: the reach of the stomp round the foot, as a share of the height; stompSpeed: the impact it makes (m/s), by size.
-// armOff: seconds an arm cut at speed hangs useless. cd: seconds between attacks. stride: a step, as a share of the height
-export const GIANT = { height: 15, legs: [3, 9, 2.4], torso: [5, 3.2, 3], head: [2, 2.2, 2.2], weak: [2.2, 1.4, 1.2], weakUp: 12.5, napeFrom: 0, clear: 20,
-  sizes: [8, 15, 25], walk: [6, 4.5, 3], wander: 0.4, turn: [1.5, 1, 0.7], look: 2.5, neck: 1.2, sight: 120, fov: -0.2, feel: 8, forget: 6, roam: 50,
-  reach: 0.62, shoulder: 0.8, hand: [0.5, 0.07], arm: [0.3, 0.03], swipe: [0.9, 1.1, 1.4], windup: 0.4, grab: [0.6, 0.8, 1], hold: 4, lift: 1.2, grabShare: 0.4,
-  stomp: [0.6, 0.8, 1], stompR: 0.3, stompSpeed: [16, 22, 30], armOff: 15, cd: 1.2, stride: 0.42,
-  // fury: how mad the giants are, 0 (calm: every number above, as they always were) to 2 (nightmare); 1 is the game's. Each of `mad` is [calm, mad, nightmare], read in a straight line between
-  // them at the fury (giants.js fury()); null in the calm column is the number above of the same name (run's is walk). The tuning panel's slider is GIANT.fury.
-  // run: m/s of a sprint, by size. sense: ticks between looks round. smell: metres it knows roughly where the nearest pilot is, seen or not. chain: the share of swipes followed at once by the other hand.
-  // wind: seconds of wind-up before any blow lands (never under windMin). leap: metres it jumps at a pilot up a trunk or in the air (0: never); leapCd, shakeCd: seconds between leaps, shakes.
-  // twitch: head snaps a second. lunge: stops or lunges a second while it runs. crawl: the share of sprints the smallest run on all fours. spin: seconds of the mad spin when a cut at its nape glances
-  fury: 1,
-  // rage: when a giant is cut down, every giant still up within r metres of it hunts the cutter, and a mad one's fury rises by `add` (over its own, read through `mad` as any fury is), up to `most` more, each kill's fading over `fade` seconds.
-  // 80 m: half the forest's width, the giants that would have heard it fall, not the far corner
-  rage: { r: 80, add: 0.5, most: 1, fade: 30 },
-  mad: { run: [null, [18, 15, 12], [22, 19, 15]], reach: [null, 0.75, 0.8], swipe: [null, [0.4, 0.55, 0.7], [0.3, 0.4, 0.5]], grab: [null, [0.35, 0.45, 0.6], [0.3, 0.35, 0.45]],
-    stomp: [null, [0.45, 0.55, 0.7], [0.35, 0.45, 0.55]], cd: [null, 0.35, 0.15], turn: [null, [4, 3, 2.2], [6, 4.5, 3.2]], look: [null, 7, 10], sense: [12, 6, 3], smell: [0, 250, 400],
-    chain: [0, 0.6, 0.85], wind: [0.4, 0.35, 0.25], leap: [0, 30, 38], leapCd: [99, 3, 1.5], shakeCd: [99, 2.5, 1.2], twitch: [0, 0.8, 2], lunge: [0, 0.35, 0.7], crawl: [0, 0.5, 0.8], spin: [0, 0.9, 1.4], climb: [0, 4, 6], hold: [null, 3, 2.5] },
-  // windMin: the least wind-up (s). grace: seconds after a pilot is Down or let go before a giant may strike them again. gang: metres taken off a pilot's distance for each other giant hunting them (so they converge).
-  // rough: how far off (m) its guess of an unseen pilot is. burst: a sprint's seconds [least, most] then a walk's [least, most]. stop: a sudden stop's seconds [least, most]. lungeFast, lungeFor: a lunge's share of the sprint and its seconds.
-  // crawlLow: how low it goes on all fours (a share of its height); crawlFast: a crawl's share of the sprint. leapT: seconds a leap is in the air, by size; leapUp: its highest, a share of the height; leapOver: metres a leap lifts its reach over what its hand reaches standing (giantTop): a pilot perched higher is never leapt at, only shaken or felled out of the tree; leapHit: the impact (m/s) of a hand in a leap, by size.
-  // shakeT: seconds a trunk is shaken; shakeOff: m/s it throws those holding it off. spinRate: rad/s of the spin. snap: rad of a head snap; twitchFade: how fast a twitch dies (a second). screamGap: seconds between screams when it is hurt
-  // ambush (createWorld's ambush: true, giants.js ambushGiants): the giants wait in a ring r m round the pilots' start (two or three seconds' sprint at nightmare, past a leap's reach, so the first
-  // blow is seen coming), each moved up to `jitter` of its share of the ring by the seed, and a spot that is not free is tried again a `tries`th of a turn on, either way, and then on a ring 2, 3, up to `rings` times as far
-  ambush: { r: 60, jitter: 0.25, tries: 24, rings: 4 },
-  windMin: 0.25, grace: 1.5, gang: 40, rough: 12, burst: [1.5, 3, 0.4, 1], stop: [0.3, 0.7], lungeFast: 1.6, lungeFor: 0.4, crawlLow: 0.5, crawlFast: 1.2,
-  leapT: [0.7, 0.9, 1.1], leapUp: 0.8, leapOver: 3, leapHit: [20, 26, 32], shakeT: 0.8, shakeOff: 3, spinRate: 10, snap: 0.6, twitchFade: 4, screamGap: 1.5,
-  // eating (fury above 0): a pilot held `hold` s is eaten, `bites` bites `bite` s apart (limbs, then the body); a body on the ground is picked up and eaten once lifted. What draws it: a pilot's score is its distance (m)
-  // less draw[0] m for each m/s it moves, draw[1] for a rope fired in the last second, draw[2] for a sword swinging, draw[3] for being in sight. A living pilot holds its attention (over a body) when seen, or moving faster than `quiet` m/s, or roping or swinging.
-  // mealWait: seconds after a pilot draws it off a body before it goes back to one (so a pilot loud now and then does not flip it between the two at every sense)
-  bites: 3, bite: 0.7, draw: [1.5, 25, 25, 20], quiet: 3, mealWait: 4,
-  // mad, each giant its own (from its seed): vary.height (a share either way of its size's height), arm (the arm's share of the height, least to most), build (its width, thin to heavy),
-  // pace (a share either way of its speed), temper (a share either way of the fury). Its favourite blow (swipe, grab, leap, stomp) comes more often: favShare of its blows in reach, a stomp's
-  // reach favStomp m more, a leap favLeap times as far and as often. climb (in mad): m/s up a trunk, the climber's (one a room).
-  vary: { height: 0.1, arm: [0.55, 0.8], build: [0.8, 1.25], pace: 0.2, temper: 0.3 }, favShare: 0.8, favStomp: 4, favLeap: 1.25,
-  // mad senses: a pilot above its head is seen at a shorter range (upBlind: the share of `sight` lost looking straight up, less as the look comes down), and one keeping still at stillSee of it;
-  // nothing above its head is felt behind it. Smell is for movement: an unseen pilot is noticed within smell only when loud. The nape: a blade moving across it needs up to sidePass more
-  // than giantCut (a dive straight down needs giantCut). The grab is final (no cut free from inside the fist); a bite of a limb freezes it
-  upBlind: 0.85, stillSee: 0.5, sidePass: 0.4,
-  // felling (mad): a trunk a pilot hides on (after it has shaken it once), hides behind within fellNear m, or that blocks its way, is torn down. fell: the wind-up, [s, + s a metre of the trunk's side];
-  // fellCd: seconds before it fells another. It breaks to a stump stump m tall; the trunk falls in fallK * sqrt(height / g) s and lies as a log along the ground, and a pilot it lands on takes an impact
-  // at the speed of the log there (a falling rod's: sqrt(3 g h), less toward the stump)
-  fell: [1.2, 0.15], fellCd: 15, fellNear: 6, stump: 1.5, fallK: 1.1,
-  // the scent: a pilot touching anything (the ground, a trunk) leaves a drop every trailGap s, which lasts trail s. A sniffing giant finds a drop within trailFind m and follows the trail
-  // drop by drop (each the next newer within trailStep m) at trailSpeed m/s, bent low; at its end, or after a sniff with no trail, its head snaps toward the nearest pilot (within snapFar m)
-  trail: 30, trailGap: 0.5, trailFind: 25, trailStep: 20, trailSpeed: 2.5, snapFar: 400,
-  // odd (mad, not hunting): now and then, every gap s [least, most] from its own stream, it does something unsettling for [least, most] s each: sniff the ground, stare at nothing,
-  // sit, rock, turn its head slowly right round (turn, by up to turnBy rad), laugh. odds: how often each, in shares. low: how low it is for each (a share of its height)
-  odd: { gap: [5, 16], sniff: [2.5, 4.5], stare: [3, 7], sit: [5, 10], rock: [4, 8], turn: [3.5, 5.5], laugh: [1.4, 2.2],
-    odds: { sniff: 0.34, stare: 0.18, sit: 0.12, rock: 0.12, turn: 0.14, laugh: 0.1 }, low: { sniff: 0.5, sit: 0.55, rock: 0.6 }, turnBy: 3.1 },
-  // wounds (any fury). knee: a blade at GRAV.giantCut or more into a leg at knee height lames that knee: `at` is the knee's height and `band` the height of the part that counts, both shares of the legs' height;
-  // it limps at limp[n] of its pace with n knees lamed. Both lamed: it drops to its knees (a share `low` of its height) for `down` s, turning on them at `turn` of its turn, walking, leaping, climbing and
-  // stomping not at all; then it rises and limps on both. The knees never heal: either cut again at speed and it is down on them again.
-  // eye: two on the head's front, `apart` m either side of the middle and `up` of the head's height over its middle, each a ball `r` m across (all for the 15 m figure, scaled). A thrown blade, or a swing's
-  // point at GRAV.giantCut, into one puts it out: on that side it sees `half` as far; both out, it is blind, sees nobody, turns to where a blade last struck it, and flails a swipe at random `flail` times a second
-  heldClear: [0.2, 6], // a body in a fist left in a box (keepOut could not clear it): moved to the nearest clear place, [m a step, the most m]
-  knee: { at: 0.5, band: 0.25, limp: [1, 0.6, 0.4], low: 0.7, down: 12, turn: 0.5 }, eye: { up: 0.12, apart: 0.45, r: 0.4, half: 0.5, flail: 0.7 },
-  stuck: [6, 32] }; // the thrown blades a giant keeps in it, and the room keeps in all its giants: past either, the one stuck longest is gone from play
+  reelHard: 1.35, reelDead: 0.5, near: 5, landFrom: 15, landSpeed: 9 };
 // what an impact did, as its event names it (the index is the tier)
 export const IMPACT_TIERS = ['none', 'stagger', 'legs', 'full'];
 // a room: h, half the distance between the gates (z); r, a glass ball's radius; hx, hy: a box's half width and half height where they are not h; gravity, in units of GRAV.g
-// the forest is 160 x 90 x 160 m: six rows of six trunks 21 m apart with a clear strip 23 m deep at each end, and 90 m tall so the tallest trunk (80 m) has 10 m of sky over it and a rope from the ground (GRAV.rope, 60 m) reaches most of the way up
-// the lab is 60 x 30 x 60 m: a 15 m giant stands in it with 15 m over its head, and a 12 m sword swung from its nape (12.5 m up) clears the ceiling and the walls. No gates: its walls are whole
-// the wilds are 1000 x 160 x 1000 m: the room's floor is under the ground's blocks everywhere, and its walls are the edge of the map (wilds.js)
-const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, forest: { h: 80, r: 88, hx: 80, hy: 45, gravity: 1 }, wilds: { h: 500, r: 550, hx: 500, hy: 80, gravity: 1, gates: false }, deepwood: { h: 1000, r: 1100, hx: 1000, hy: 110, gravity: 1, gates: false }, lab: { h: 30, r: 33, hx: 30, hy: 15, gravity: 1, gates: false }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false } };
+const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false } };
 // the arenas (arenas/, one file a room made by tools/arena-from-glb.mjs): box rooms with a box list of their own, offered wherever a room is picked, after the four the game began with. Registering one is this loop: no new code anywhere else
 for (const a of Object.values(ARENAS)) { MAPS[a.id] = a.name; if (!a.round) BOX_MAPS.push(a.id); ROOM_SIZE[a.id] = { h: a.h, r: a.r ?? a.h * 1.1, hx: a.hx ?? a.h, hy: a.hy ?? a.h }; } // (a box room, or `round: true`: a glass ball of radius r with the octahedra the Sphere has)
 export { ARENAS };
@@ -141,10 +68,8 @@ export const isArenaRoom = map => Object.hasOwn(ARENAS, map);
 // does a room have gates in its z walls? Every room but one whose size says `gates: false`
 export const mapGates = map => !(Object.hasOwn(ROOM_SIZE, map) && ROOM_SIZE[map].gates === false);
 export const mapGravity = map => (Object.hasOwn(ROOM_SIZE, map) && ROOM_SIZE[map].gravity || 0) * GRAV.g;
-// in a room with a ground every suit starts, and comes back, standing on it: [metres from the centre along the line between the gates; metres between two suits]
-export const GROUND_START = { forest: [66, 2.8], lab: [20, 2.8] };
 export let SPHERE_R = 66, HUB_R = Math.sqrt(SPHERE_R * SPHERE_R - H * H);
-export let HX = H, HY = H;                 // a box room's half width (x) and half height (y): H in every room but the forest
+export let HX = H, HY = H;                 // a box room's half width (x) and half height (y): H in every room but one with a ground
 export function setRoomSize(map) { const { h, r, hx = h, hy = h } = ROOM_SIZE[map] || ROOM_SIZE.steel; if (h === H && r === SPHERE_R && hx === HX && hy === HY) return; H = h; L = h * 2; HX = hx; HY = hy; SPHERE_R = r; HUB_R = Math.sqrt(r * r - h * h); GATE_Z[0] = h; GATE_Z[1] = -h; }
 export const GATE_R = GATE_HALF * Math.SQRT2; // a sphere's gate is round, with the four corners on its rim
 export const R = 1.05;                    // soldier radius against the room, and for hit tests
@@ -250,7 +175,7 @@ export const gunGap = (w, kind) => { const cd = GUN_CD[kind](), r = w && w.fireR
 export const gunReady = (w, s) => (w.fireRate ? s.fireCd <= 1e-9 : !(s.fireCd > 0));
 export const owed = cd => (cd > 1e-6 - FIRE_RATE.carry ? cd : 0);
 export const gunWait = (w, s, kind) => (w.fireRate ? owed(s.fireCd) : 0) + gunGap(w, kind);
-// The crouch (a world made with `crouch`, as the game's own and its servers' are; an old recording's is not): a player's Tuck while NOT in free flight (a floor, a wall, a trunk, a star under the body) lowers the body: the eye comes down `eye` m, the hit ball is the roll's small one (GRAV.rollR), and a walk or crawl takes `walk` of its pace.
+// The crouch (a world made with `crouch`, as the game's own and its servers' are; an old recording's is not): a player's Tuck while NOT in free flight (a floor, a wall, a star under the body) lowers the body: the eye comes down `eye` m, the hit ball is the roll's small one (GRAV.rollR), and a walk or crawl takes `walk` of its pace.
 export const CROUCH = { eye: 0.4, walk: 0.5 };
 // Lying flat (the prone experiment, a world made with `prone: true`): Tuck held on a floor with gravity. hold: seconds the key is held to go down; r and drop: the hit ball is this small and this far below the body's centre;
 // eye: how far the eye goes down (m); walk: the low crawl's share of the walk's pace; notice: the share of a bot's sight he is seen from
@@ -314,29 +239,17 @@ export const HEAVY = { wind: 9, ticks: 9, angle: 130, long: 165, weight: 1.1, cd
 // two: with both hands on it, slower ([wind, quick, ticks, weight]) and shoved `shove` times as hard. lunge, lungeTwo: m/s along the look as it leaves, in flight only (on your feet the forward key is the step). open: seconds a stabber whose point is parried reels, against GUARD.stagger for a cut
 export const STAB = { wind: 7, quick: 2, ticks: 6, out: 0.8, back: 0.05, follow: 0.03, weight: 0.8, meet: 2.2, riposte: 0.6, two: [11, 5, 8, 1.1], shove: 2, lunge: 2.2, lungeTwo: 3, open: 1.1 };
 // The sandbox's command field `sbx` (sandbox.js), honoured only in a world made with createWorld({ sandbox: true }). most: ops one command may carry. far: metres from the middle
-// any place an op names is held to. mover: a target's path, [least, most] half width (m) and speed (m/s). lying: what may be laid on the floor as a weapon to pick up. rule: the most a table's number may be set to
+// any place an op names is held to. lying: what may be laid on the floor as a weapon to pick up. rule: the most a table's number may be set to
 // speed: the most m/s a set op's vel may give. hands: what a set op may put in a suit's hand. keep: the most ids a clear op may keep.
-// clear: a spawn named beyond a wall is put inside the room, this far (m) from the wall: a weapon, and a giant past half its own body (a suit: its radius, R)
+// clear: a spawn named beyond a wall is put inside the room, this far (m) from the wall: a weapon (a suit: its radius, R)
 // box: a box op's ball, at most r m; a laid box's sides, [least, most] m; the most boxes one op takes out; the most a world may be given in all; what a laid box may be.
-// dig: a pit's columns (m a side, as the big rooms' ground), its radius and depth [least, most] (m), the most steps down, the least a column is left standing (m) and the most pits a world may have (more are refused).
-// fell: how near (m) a fell op's point must be to the trunk it tears down
-export const SBX = { most: 8, far: 1000, mover: { half: [1, 40], speed: [0.5, 12] }, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol'], keep: 16, clear: { weapon: 0.3, giant: 2 },
-  box: { r: 16, size: [0.2, 40], most: 256, added: 4000, parts: ['rock', 'log', 'wall', 'bridge'] }, dig: { cell: 4, r: [2, 16], depth: [1, 40], steps: 8, keep: 1, pits: 300 }, fell: 6 };
+export const SBX = { most: 8, far: 1000, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol'], keep: 16, clear: { weapon: 0.3 },
+  box: { r: 16, size: [0.2, 40], most: 256, added: 4000, parts: ['rock', 'log', 'wall', 'bridge'] } };
 // ARC.chainFrom: a press from this share of a swing on is remembered and starts the next the moment this one ends; an earlier press is remembered only if the swing goes on to land. ARC.grace: seconds after a swing lands in which a press still starts the next of the chain with no wait. ARC.chainRec: seconds added to the wait after a chain, for each swing chained
 // the grid the boxes of a world are found by (grid.js): metres a cell, square, over x and z. off: every question asks every star, as before there was a grid (for the test that compares the two).
 // least: a world with fewer stars than this asks them all, which is the same answer and quicker (the steel cube's two dozen, the dojo's six)
 export const GRID = { cell: 16, off: false, least: 32 };
 export const FLAG = { mass: 8, r: 0.7, throwSpeed: 14, touch: 1.7, returnAfter: 25 };
-// Comet (modes 'comet', comet.js): one ball, the comet, carried and thrown through the other side's rings; and now and then the firefly, small, quick and erratic, worth more to whoever touches it.
-// ball: mass (kg, the carrier's load), r (m), throwSpeed (m/s), touch (m from a suit's centre that takes it), noCatch (s the thrower cannot take it back), bounce (what a wall leaves of its speed), drag (1/s: a loose comet slows by e^-drag each second, after `grace`), grace (s after a THROW in which it flies true, no drag: a throw at a ring still goes in), restart (a goal puts it back this part of the room's half-length from the middle, toward the side that conceded), back (s loose and untouched before it goes back to the middle), wait (s it sits in the middle after a goal, untouchable).
-// ring: r (m, the hoop's inner radius), n (a side), z (how far from the middle toward its own gate, as a part of the room's half-length: the first that is clear is taken), points.
-// fly: r (m), touch (m from a suit's centre that catches it), speed [least, most] (m/s; a fully charged push is PUSH_MAX, 15), turn [least, most] (s between its changes of heading), shy (m: inside this of a suit it flies away from him),
-// life (s it stays if nobody catches it), first (s into a battle it first shows), away [least, most] (s between one going and the next), points
-export const COMET = {
-  ball: { mass: 2, r: 0.45, throwSpeed: 18, touch: 2.4, noCatch: 0.5, bounce: 0.4, drag: 1.8, grace: 1.2, restart: 0.5, back: 30, wait: 1.5 },
-  ring: { r: 2.8, n: 3, z: [0.62, 0.55, 0.7, 0.48, 0.76, 0.4], points: 10 },
-  fly: { r: 0.3, touch: 1.8, speed: [4.5, 8], turn: [0.25, 0.8], shy: 5, life: 20, first: 15, away: [20, 35], points: 30 },
-};
 // The carrier's strike with the flag, the slash key while carrying (windup.js): a pole swung slow, a delayed action. windup: seconds from the press to the blow, the flag raised the while (the 0.3 s a cut's
 // sweep takes, twice over: long enough to be seen and answered). longer: metres it reaches past a sword (swordOf). cone: as BLADE.cone. It never puts a suit Out: on the legs they freeze, anywhere else the suit reels,
 // shoved by `shove` m/s times the carrier's mass (a suit of his weight leaves at `shove` m/s; a cut's is BLADE.shove, 1.6) and its hands wait `stagger` s (a weightless cut's reel is ARC.stagger, 0.45). cd: seconds after the blow before the next press

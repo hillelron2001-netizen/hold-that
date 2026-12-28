@@ -1,7 +1,7 @@
 // Public surface of the simulation. The client, the tests, tools/sim.mjs and the server import from here only.
 export * from './constants.js';
 export { MOVES, movesOf } from './moves.js';
-export { BATTLES, TRAINING, VERSUS, MODES, ARENA_SIDES, OUR_ARMY, RIVAL_ARMY, HORDE_ARMY, DIFF, starLayout, deepLayout, hullLayout, HULL, dojoLayout, cubeLayout, CUBE_STARS, forestLayout, huntWoodLayout, HUNT_WOOD, FOREST, LAB, RANGE, TARGETS_ARMY, COMMAND_RANGE, DOJO_STARS, DOJO_BATTLES, GRAVITY_MODES, BOT_RESPAWN, cleanBotRespawn, battleDef, isArena } from './battles.js';
+export { BATTLES, TRAINING, VERSUS, MODES, ARENA_SIDES, OUR_ARMY, RIVAL_ARMY, HORDE_ARMY, DIFF, starLayout, deepLayout, hullLayout, HULL, dojoLayout, cubeLayout, CUBE_STARS, COMMAND_RANGE, DOJO_STARS, DOJO_BATTLES, BOT_RESPAWN, cleanBotRespawn, battleDef, isArena } from './battles.js';
 export { createWorld, setCommand, sanitizeCommand, EDGES, setPilotConnected, addPilot, jumpIn, jumpOut, applyOps, GHOST, step, drainEvents, emptyCommand, takeoverCandidates, canTakeover, countActive, outcome, humanArmy, finishTraining, newStats, probe, pushSource, crawlDirection, stateHash, isActive } from './world.js';
 export { LOADOUTS, GRAVITY_ARMS, DEFAULT_ARMS, WEAPONS, SLOTS, nextWeapon, lastWeapon, carries, stow, firearmOf, grenadesOf, MIXED, isMixed, armsOf, loadoutOf, dealOf, BARE, kitOf, setKit } from './weapons.js';
 export { ammoOn, sparesOf, capOf, roundsOf, dryOf, magOffer, magNear, magThrow, changePlan, changeAt, AMMO_KINDS } from './ammo.js';
@@ -19,20 +19,17 @@ export { zoneOf, zoneAlong, freezePart, fireRay, castShot, pilotSpread, m24Sprea
 export { hasFooting, rollOf } from './gravity.js';
 export { ORDER_NAMES, BOT_SWING } from './ai.js';
 export { SIGN } from './signs.js';
-export { BOT_FOREST, tuneOf } from './forestbot.js';
+export { BOT_GRAVITY, tuneOf } from './gravitybot.js';
 export { bind, W as bound } from './ctx.js'; // (bound: the world bound now, for one who must bind another a moment and give it back)
 export { TEAM } from './mind/commander.js';
 export { armed as mineArmed } from './mine.js';
 export { ACTS, ACT_NAMES, flagStrike } from './windup.js';
-export { sanitizeSbx, sandboxReset, editWorld, applyEdits, landEdits } from './sandbox.js';
+export { sanitizeSbx, sandboxReset, editWorld, applyEdits } from './sandbox.js';
 export { standStill, hangs } from './stop.js';
 export { SCENES, SCENE, sceneOf, playScene, recordScene, replayScene, isSceneRecording, sceneOfRecording, sceneFeeder, sceneOpsFit } from './scenes.js';
-export { WILDS, wildsLayout } from './wilds.js';
-export { DEEPWOOD, deepwoodLayout } from './deepwood.js';
 export { CITY, cityLayout } from './city.js';
 export { PLAY, playgroundLayout } from './playground.js';
 export { CHASE, PAIR, POLICE, CAR, ARREST, WARDEN } from './chase.js';
 export { gridOf } from './grid.js';
 export { SHOWREEL, REEL, reelRun, reelScore, reelStars, reelClips } from './showreel.js';
-export { giantSees, dropGiant, raiseGiant, fury, napeNeed, giantTop, TORN } from './giants.js';
 export { setExtra, extraOf, resupply, LOOK_ID, EXTRA_SCALE } from './extras.js';

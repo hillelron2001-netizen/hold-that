@@ -6,7 +6,7 @@ const drawn = map => { const w = createWorld({ battle: 'duel', map, seed: 11 }),
 const F = PLAY.floor, up = s => s.max.y - F;
 
 test('the City and the Playground are the rooms drawn with a street, each at its own size', () => {
-  assert.deepEqual(['city', 'playground'].map(m => [cityRoom(m).size, cityRoom(m).floor]), [[CITY.size, CITY.floor], [PLAY.size, PLAY.floor]]); for (const m of ['steel', 'forest', 'lab', 'toString', undefined]) assert.equal(cityRoom(m), null, m);
+  assert.deepEqual(['city', 'playground'].map(m => [cityRoom(m).size, cityRoom(m).floor]), [[CITY.size, CITY.floor], [PLAY.size, PLAY.floor]]); for (const m of ['steel', 'dojo', 'toString', undefined]) assert.equal(cityRoom(m), null, m);
 });
 test('in the Playground the long wall, the two walls of the alley and the house with the ledges are bare, each its own colour, and only towers have windows', () => {
   const l = drawn('playground'), bare = l.filter(({ k }) => k.look === 'bare'); assert.equal(bare.length, 4); assert.equal(new Set(bare.map(({ k }) => k.col.join())).size, 3);

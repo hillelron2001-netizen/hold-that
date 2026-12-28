@@ -1,17 +1,15 @@
 // Arena rules: Duel, Team Deathmatch, Capture the Flag and Dead Orbit (survival against the Drift).
 // Respawns at your own gate, scores, flags that drift, bounce and can be thrown, and waves that crawl out of the
 // walls. Everything here runs inside step(), like the rest of the sim: seeded, no DOM.
-import { GATE_Z, H, HY, SPHERE_R, R, V3, FLAG, LINE, GRAV, DUEL_START, clamp, quatFromUpFwd, dsin, dcos, sq } from './constants.js';
-import { OUR_ARMY, RIVAL_ARMY, HORDE_ARMY, RANGE, TARGETS_ARMY, COMMAND_RANGE } from './battles.js';
+import { GATE_Z, H, SPHERE_R, R, V3, FLAG, LINE, GRAV, DUEL_START, clamp, quatFromUpFwd, dsin, dcos, sq } from './constants.js';
+import { OUR_ARMY, RIVAL_ARMY, HORDE_ARMY, COMMAND_RANGE } from './battles.js';
 import { W, emit, log, rand } from './ctx.js';
 import { nearestSurface, anchored, releaseBody } from './physics.js';
 import { isActive, pilotStats, thawLegs } from './combat.js';
 import { makeArmy, makeSoldier, placeAtGateWall, finish } from './world.js';
 import { initOrders, faceBody, onOcta, holdPose, coverPointForStar } from './ai.js';
 import { issueLoadout } from './weapons.js';
-import { outOfHand, raiseGiant } from './giants.js';
 import { releaseLine } from './line.js';
-import { setupComet, cometStep, dropBall, throwBall } from './comet.js';
 
 const _n = V3();
 export const HORDE_POOL = 48;      // Drifters that exist at once (player Drifters included); waves wake them, shattered ones go back to sleep
@@ -27,55 +25,15 @@ export function setupArena(w, def, seats, team) {
   const n = side => Math.max((Array.isArray(team) ? team[side] : team) ?? def.team, seats.filter(x => x === side).length); // one size for both sides, or [ours, theirs]
   w.score = [0, 0];
   if (def.arena === 'survival') return setupSurvival(w, def, n(0));
-  if (def.arena === 'range') return setupRange(w, n(0));
   const sides = [makeArmy(w, OUR_ARMY, 0, 0, 'human'), makeArmy(w, RIVAL_ARMY, 1, 1, 'human')];
   const open = def.arena === 'duel' && DUEL_START[w.map]; // a room for trying a fight in starts the duel close, in the open; a thawed suit still comes back at its gate
   sides.forEach((a, side) => {
-    for (let i = 0, k = def.arena === 'hunt' && side === 1 ? 0 : n(side); i < k; i++) { /* (the hunt's other side is the giants: nobody) */ const s = makeSoldier(w, a, 0, i); issueLoadout(s, w); a.soldiers.push(s); a.toons[0].push(s); w.soldiers.push(s); placeAtGateWall(s, GATE_Z[side], spawnSlot(s, 0));
+    for (let i = 0, k = n(side); i < k; i++) { const s = makeSoldier(w, a, 0, i); issueLoadout(s, w); a.soldiers.push(s); a.toons[0].push(s); w.soldiers.push(s); placeAtGateWall(s, GATE_Z[side], spawnSlot(s, 0));
       if (open) { s.pos.set((i - (k - 1) / 2) * open[1], 0, Math.sign(GATE_Z[side]) * open[0]); s.grab = false; } }
     initOrders(a); a.soldiers.forEach(s => { s.ai.think = 0.8 + rand(1.2); s.ai.cd = 1 + rand(1.5); faceBody(s); });
   });
   if (def.arena === 'ctf') w.flags = [0, 1].map(side => { const home = V3(0, 0, GATE_Z[side] - Math.sign(GATE_Z[side]) * 3.2);
     return { side, home, pos: home.clone(), vel: V3(), state: 'home', carrier: null, droppedT: 0, noCatch: -1, noCatchT: 0 }; });
-  if (def.arena === 'comet') setupComet(w);
-}
-/* ---- the range (battles.RANGE): the pilots on a line at one end, targets that never fight, and everything frozen standing again ---- */
-const floorY = () => -HY + R + 0.02;
-function setupRange(w, pilots) {
-  const ours = makeArmy(w, OUR_ARMY, 0, 0, 'human'), them = makeArmy(w, TARGETS_ARMY, 1, 1, 'ai'), T = RANGE;
-  ours.inert = them.inert = true; // nobody here thinks: a pilot's suit left without its pilot stands where it is, as the targets do
-  const add = (a, home, path) => rangeSuit(w, a, home, path, a === them);
-  for (let i = 0; i < pilots; i++) add(ours, V3((i - (pilots - 1) / 2) * 2.8, floorY(), T.at));
-  T.rows.forEach((d, j) => { for (let i = 0; i < T.per; i++) add(them, V3((i - (T.per - 1) / 2) * T.gap[j], floorY(), T.at - d)); });
-  for (const m of T.movers) add(them, null, m);
-  for (const a of [ours, them]) { initOrders(a); a.soldiers.forEach(s => faceBody(s)); }
-  for (const g of w.giants || []) g.still = true; // the calm giant: it stands, and can be cut
-}
-// one more suit in the range: a pilot's (armed) or a target (empty-handed) standing at home, or a mover on its path (from where it is at the world's time: at the start, 0). The sandbox adds targets this way too
-export function rangeSuit(w, a, home, path, target) {
-  const s = makeSoldier(w, a, 0, a.soldiers.length); issueLoadout(s, w); a.soldiers.push(s); a.toons[0].push(s); w.soldiers.push(s); s.home = home; s.path = path || null; s.backAt = null; s.ai.think = 1e9; s.vel.set(0, 0, 0);
-  if (target) { s.blade = false; s.hand = null; } if (path) drive(s, w.time); else { s.pos.copy(home); s.grab = true; } return s;
-}
-// a mover's place on its path at time t: back and forth across the room at a steady speed, a straight line each way (no trig: it replays to the bit)
-function drive(s, t) {
-  const [z, up, half, speed, phase] = s.path, k = phase + t * speed / (4 * half), u = k - Math.floor(k), out = u < 0.5;
-  s.pos.set(half * (out ? 4 * u - 1 : 3 - 4 * u), floorY() + up, z); s.vel.set(out ? speed : -speed, 0, 0); s.grab = false;
-}
-// a suit with a part frozen stands again whole RANGE.back seconds later, where it stood: a target in its row, a mover on its path, a pilot on its start. A giant cut down stands again RANGE.giantBack seconds later
-function rangeStep() {
-  const t = W.time;
-  for (const s of W.soldiers) {
-    if (s.backAt == null && (s.fr.head || s.fr.torso || s.fr.arms || s.fr.legs)) s.backAt = t + RANGE.back;
-    if (s.backAt != null && t >= s.backAt) standAgain(s);
-    else if (s.path && s.backAt == null && !s.heldBy && !s.inHand) drive(s, t);
-  }
-  for (const g of W.giants || []) { if (g.gone) continue; if (g.down && g.backAt == null) g.backAt = t + RANGE.giantBack; if (g.backAt != null && t >= g.backAt) { g.backAt = null; raiseGiant(W, g); g.still = true; emit('targetBack', { giant: g.i }); } }
-}
-function standAgain(s) {
-  thaw(s); s.shieldT = -99; s.backAt = null; s.spiked = false; s.ai.think = s.sbxBot && !s.pin ? 0 : 1e9; s.crawl = null; s.tucked = false; s.vel.set(0, 0, 0); s.contact = null; if (s.hold) releaseBody(s); // (a bot the sandbox put here thinks again, unless it is held still)
-  if (s.army.side === 0 || s.sbxBot) issueLoadout(s); else { s.blade = false; s.hand = null; }
-  if (s.path) drive(s, W.time); else { s.pos.copy(s.home); s.grab = true; }
-  emit(s.army.side === 0 ? 'respawn' : 'targetBack', s.army.side === 0 ? { id: s.id, pilot: s.pilot } : { id: s.id });
 }
 /* ---- the Command Range (battles.COMMAND_RANGE): still target suits on stars across the room, for a player's squads to be sent against ---- */
 // a's suits, one a star, on the stars at least COMMAND_RANGE.near m from our gate and not one of `taken` (our toons' opening stars), picked evenly from the nearest to the furthest.
@@ -135,13 +93,13 @@ function placeOnFort(s, st, i) {
 export function sleep(s) {
   s.dormant = true; s.full = true; s.outT = null; s.respawnAt = null; s.shatterAt = null; s.ai.target = null; s.ai.goal = null;
   s.pos.set(0, 0, 0); s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); s.grab = false; s.contact = null; s.crawl = null;
-  if (s.heldBy) releaseBody(s.heldBy); if (s.inHand) outOfHand(s);
+  if (s.heldBy) releaseBody(s.heldBy);
 }
 export function thaw(s) {
   s.lives = (s.lives || 0) + 1; // thawed whole, at the gate or where it floats: a blade that was in the ice comes out of it and stays where it was
   s.fr.head = s.fr.torso = s.fr.arms = s.fr.legs = false; s.full = s.disabled = false; s.outT = null; s.respawnAt = null; s.shatterAt = null;
   for (const l of [s.line, s.line2]) if (l) releaseLine(s, false, l); // through releaseLine, so a suit the rope was on is no longer hookedBy this one
-  s.spin.set(0, 0, 0); s.tq.identity(); s.absorb = null; s.run = null; s.swing = null; s.kickBuf = null; s.hop = undefined; s.hookedBy = null; s.whip = null; s.windT = -1; s.windup = null; s.arc = null; s.cutT = -1; s.cutAim = null; s.lines = LINE.budget; s.gas = GRAV.gas; s.handT[0] = s.handT[1] = 0; s.stunT = -1; s.hit = null; s.roll = null; s.rollTry = -1e9; s.rollCd = 0; s.smallT = -1; s.reviveT = 0; s.byGiant = false; outOfHand(s); s.shieldT = W.time + 1.5; s.ai.goal = null; s.ai.target = null; s.ai.think = rand(0.3);
+  s.spin.set(0, 0, 0); s.tq.identity(); s.absorb = null; s.run = null; s.swing = null; s.kickBuf = null; s.hop = undefined; s.hookedBy = null; s.whip = null; s.windT = -1; s.windup = null; s.arc = null; s.cutT = -1; s.cutAim = null; s.lines = LINE.budget; s.gas = GRAV.gas; s.handT[0] = s.handT[1] = 0; s.stunT = -1; s.hit = null; s.roll = null; s.rollTry = -1e9; s.rollCd = 0; s.smallT = -1; s.reviveT = 0; s.shieldT = W.time + 1.5; s.ai.goal = null; s.ai.target = null; s.ai.think = rand(0.3);
   if (s.heldBy) releaseBody(s.heldBy);
 }
 function wakeAtVent(s, brute = false) {
@@ -169,7 +127,6 @@ export function wakeForPilot(army) {
 // called once, the moment a soldier is frozen or disabled (combat.freezePart)
 export function arenaOut(s, by) {
   const def = W.def, side = s.army.side;
-  if (W.arena === 'range') return; // nobody scores, and rangeStep stands it up again
   if (s.carry) dropFlag(s);
   if (W.arena === 'survival') {
     if (s.zombie) {
@@ -182,7 +139,7 @@ export function arenaOut(s, by) {
   s.respawnAt = W.time + def.respawn;
   // a bot's suit stays out longer (the battle's botRespawn, or BOT_RESPAWN.out), floating as something to hold; a pilot who takes it over meanwhile still comes back after the mode's respawn (pilotBackAt)
   if (W.botOut != null) { s.pilotBackAt = s.respawnAt; if (s.pilot == null) s.respawnAt = W.time + W.botOut; }
-  if (W.arena !== 'ctf' && W.arena !== 'comet' && !(s.byGiant && W.arena !== 'hunt')) W.score[1 - side]++; // a giant is nobody's in a duel or a team fight: what it puts Down scores for no side
+  if (W.arena !== 'ctf') W.score[1 - side]++;
 }
 
 /* ================= the tick ================= */
@@ -195,22 +152,13 @@ export function arenaStep(dt) {
     else if (s.shatterAt != null && W.time >= s.shatterAt) { emit('shatter', { id: s.id, at: s.pos.toArray(), brute: !!s.brute }); sleep(s); }
   }
   if (W.flags) ctfStep(dt);
-  if (W.ball) cometStep(dt);
   if (W.sv && !W.still) survivalStep(dt);
-  if (W.arena === 'range') rangeStep();
 }
 
-// an ambush (giants.js): the giants come into the start strips, so a suit comes back at the place of its start's sixteen furthest from every giant still up; in a hunt in a room with a strip at each end
-// (nobody starts at the other), at either end's
-function awayFromGiants(s) {
-  const up = W.giants.filter(g => !g.down), z0 = GATE_Z[s.army.side], ends = W.arena === 'hunt' && !W.starts ? [z0, -z0] : [z0]; let best = null, bd = -1; if (!up.length) return;
-  for (const z of ends) for (let k = 0; k < 16; k++) { placeAtGateWall(s, z, k); const d = Math.min(...up.map(g => Math.hypot(g.pos.x - s.pos.x, g.pos.z - s.pos.z))); if (d > bd) { bd = d; best = [z, k]; } }
-  placeAtGateWall(s, best[0], best[1]);
-}
 function respawn(s) {
   thaw(s); issueLoadout(s); s.crawl = null; s.tucked = false; s.vel.set(0, 0, 0); s.contact = null;
   if (s.hold) releaseBody(s);
-  if (s.zombie) wakeAtVent(s); else { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); if (W.ambush) awayFromGiants(s); }
+  if (s.zombie) wakeAtVent(s); else { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); }
   faceBody(s);
   emit('respawn', { id: s.id, pilot: s.pilot });
 }
@@ -230,13 +178,12 @@ function homeFlag(f, what, by) {
   emit('flag', { side: f.side, what, by: by ? by.id : -1 });
 }
 export function dropFlag(s) {
-  const f = s.carry; if (!f) return; if (f.ball) return dropBall(s); /* (Comet's ball is carried as a flag is: comet.js) */ s.carry = null; s.load = 0;
+  const f = s.carry; if (!f) return; s.carry = null; s.load = 0;
   f.state = 'loose'; f.carrier = null; f.droppedT = W.time; f.vel.copy(s.vel); f.noCatch = s.id; f.noCatchT = W.time + 0.8;
   emit('flag', { side: f.side, what: 'dropped', by: s.id });
 }
 // eight kilos thrown at 14 m/s: the flag goes one way, the thrower drifts back the other
 export function throwFlag(s, aim) {
-  if (s.carry && s.carry.ball) return throwBall(s, aim);
   const f = s.carry; if (!f || s.full || s.fr.arms) return false;
   dropFlag(s);
   f.pos.copy(s.pos).addScaledVector(aim, R + FLAG.r + 0.1);
@@ -315,10 +262,7 @@ function survivalStep(dt) {
 /* ================= who won ================= */
 export function arenaCheckWin() {
   const def = W.def;
-  if (W.arena === 'range') return; // it runs until it is left
   if (W.arena === 'survival') { if (!W.armies[0].soldiers.some(isActive)) finish(1, 'overrun'); return; }
-  // the hunt: every giant dead (they stay dead) wins it for the hunters, and the time running out for the giants. A hunt tuned to no giants has none left standing: won at once
-  if (W.arena === 'hunt') { if ((W.giants || []).every(g => g.dead)) finish(0, 'score'); else if (W.time - (W.stopT || 0) > def.timeLimit) finish(1, 'time'); return; }
   const [a, b] = W.score;
   // the score is read twice a second, so both sides can be past it by then: the side ahead wins, and level they play on, the next point taking it
   if ((a >= def.scoreTo || b >= def.scoreTo) && a !== b) return finish(a > b ? 0 : 1, W.arena === 'ctf' ? 'capture' : 'score');

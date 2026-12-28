@@ -29,7 +29,7 @@ test('A star asked for on the other side with other arms is that, and a side or 
 
 test('A world with a pilot in it, with gravity, or with the Drift has no star', () => {
   assert.equal(createWorld({ ...base, seats: [0], star: true }).star, null);
-  assert.equal(createWorld({ battle: 'duel', map: 'forest', seats: [], seed: 5, star: true }).star, null);
+  assert.equal(createWorld({ battle: 'duel', map: 'city', seats: [], seed: 5, star: true }).star, null);
   assert.equal(createWorld({ battle: 'survival', seats: [], seed: 5, star: true }).star, null);
 });
 

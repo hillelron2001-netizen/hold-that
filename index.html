@@ -201,14 +201,11 @@
       </div>
       <!-- the board everybody shares (board.js): there only where the server keeps one -->
       <button class="menu-item" id="boardBtn" data-w="title.board" hidden>Board</button>
-      <!-- Extras: About us (the giants' game as it first was, alone in the forest with every giant round you: the owner, 2026-12-15; its name is on purpose), the Bot Lab -->
+      <!-- Extras: the Bot Lab -->
       <button class="menu-item" id="extrasMenu" aria-expanded="false" aria-controls="extrasSub" data-w="title.extras">Extras</button>
       <div class="menu-sub" id="extrasSub" hidden>
-        <button class="menu-item sub" id="aboutBtn" data-w="title.about">About us</button>
         <button class="menu-item sub" id="labBtn"><span data-w="title.lab">Bot Lab</span><span class="sub-line" data-w="title.labLine">Watch the bots think, and jump into one</span></button>
       </div>
-      <!-- the giants' game is off the menu (the owner, 2026-12-10): its button stays, hidden, for the tools that start it -->
-      <button class="menu-item apart" id="giantsBtn" data-w="giants.button" hidden>Giants</button>
     </nav>
   </div>
   <!-- the strip: who made it on the left; on the right one icon each for Credits, Help, Tell us and Settings, then the version (What's new), their words a label that shows on hover or focus -->
@@ -323,18 +320,6 @@
   </div>
 </div>
 
-<div id="giants" class="overlay" hidden>
-  <div class="plate wide">
-    <h2 data-w="giants.heading">Giants</h2>
-    <div class="field-maps" id="giantsMaps" role="radiogroup" aria-label="Where"></div>
-    <div class="field-row"><label data-w="giants.what">Fight</label><div class="seg wrap" id="giantsMode"></div><p class="field-line" id="giantsModeLine"></p></div>
-    <div class="field-row"><label data-w="giants.fury">The giants</label><div class="seg wrap" id="giantsFury"></div><p class="field-line" id="giantsFuryLine"></p></div>
-    <div class="field-row" id="giantsBotsRow"><label data-w="giants.bots">The bots</label><div class="seg wrap" id="giantsBots"></div></div>
-    <p class="small-note" id="giantsBest" hidden></p>
-    <div class="actions"><button class="btn giants" id="giantsLaunch" data-main data-w="giants.start">Start</button><button class="btn ghost" id="giantsKeep" data-w="giants.keep" hidden>Keep fighting</button><button class="btn ghost" id="giantsBack" data-w="giants.back">Back</button></div>
-  </div>
-</div>
-
 <div id="settings" class="overlay open" hidden>
   <div class="plate wide">
     <div class="set-top"><h2 data-w="set.heading">Settings</h2></div>
@@ -445,7 +430,7 @@
     <div class="eyebrow" data-w="pause.eyebrow">Hold position</div>
     <h2 data-w="pause.heading">Paused</h2>
     <p class="dim" id="pauseLine">Your body keeps drifting. The battle does not.</p>
-    <div class="actions pause-acts"><button class="btn" id="resumeBtn" data-w="pause.resume">Resume</button><button class="btn ghost" id="pauseReplay" data-w="pause.replay" hidden>Last strike</button><button class="btn ghost" id="pauseSettings" data-w="pause.settings">Settings</button><button class="btn ghost" id="restartBtn" data-w="pause.restart">Restart</button><button class="btn ghost" id="pauseHelp" data-w="pause.help">Help</button><button class="btn ghost" id="pauseSound" data-w="sound.on">Sound: on</button><button class="btn ghost" id="pauseTell" data-w="tell.open" hidden>Tell us</button><button class="btn ghost" id="pauseHear" data-w="watch.hear" hidden>Let the watch hear you</button><button class="btn ghost" id="pauseNotes" data-w="watch.notes" hidden>Your notes</button><button class="btn ghost" id="pauseGiants" data-w="giants.change" hidden>Change the hunt</button><button class="btn ghost" id="quitBtn" data-w="pause.leave">Main menu</button></div>
+    <div class="actions pause-acts"><button class="btn" id="resumeBtn" data-w="pause.resume">Resume</button><button class="btn ghost" id="pauseReplay" data-w="pause.replay" hidden>Last strike</button><button class="btn ghost" id="pauseSettings" data-w="pause.settings">Settings</button><button class="btn ghost" id="restartBtn" data-w="pause.restart">Restart</button><button class="btn ghost" id="pauseHelp" data-w="pause.help">Help</button><button class="btn ghost" id="pauseSound" data-w="sound.on">Sound: on</button><button class="btn ghost" id="pauseTell" data-w="tell.open" hidden>Tell us</button><button class="btn ghost" id="pauseHear" data-w="watch.hear" hidden>Let the watch hear you</button><button class="btn ghost" id="pauseNotes" data-w="watch.notes" hidden>Your notes</button><button class="btn ghost" id="quitBtn" data-w="pause.leave">Main menu</button></div>
   </div>
 </div>
 <!-- Tell us (tellpanel.js): a bug or an idea, from inside a battle -->
@@ -481,7 +466,7 @@
       <div class="title-grid">
         <div>
           <h3>New room</h3>
-          <div class="setting"><label>Battle</label><div class="seg wrap" id="mpBattle"><button data-v="versus" aria-pressed="true">Versus</button><button data-v="duel">Duel</button><button data-v="dojo">Dojo</button><button data-v="tdm">Team DM</button><button data-v="ctf">Flag</button><button data-v="comet">Comet</button><button data-v="survival">Dead Orbit</button><button data-v="0">Co-op 1</button><button data-v="1">Co-op 2</button><button data-v="2">Co-op 3</button></div></div>
+          <div class="setting"><label>Battle</label><div class="seg wrap" id="mpBattle"><button data-v="versus" aria-pressed="true">Versus</button><button data-v="duel">Duel</button><button data-v="dojo">Dojo</button><button data-v="tdm">Team DM</button><button data-v="ctf">Flag</button><button data-v="survival">Dead Orbit</button><button data-v="0">Co-op 1</button><button data-v="1">Co-op 2</button><button data-v="2">Co-op 3</button></div></div>
           <div class="setting" id="mpBodiesRow" hidden><label data-w="modes.bodies">Bodies stay</label><div class="seg wrap" id="mpBodies"></div></div>
           <div class="setting" id="mpMagsRow"><label data-w="modes.mags">Magazines</label><div class="seg wrap" id="mpMags"></div></div>
           <div class="setting" id="mpRateRow"><label data-w="modes.fireRate">Fire rate</label><div class="seg wrap" id="mpRate"></div></div>
@@ -522,7 +507,7 @@
     <!-- the debrief (debrief.js): this battle's numbers against your usual, when things happened, and a short read of it -->
     <div id="debrief" hidden><div class="db-tiles" id="dbTiles"></div><div class="db-time" id="dbTime"></div><ul class="db-read" id="dbRead"></ul><p class="db-kept" id="dbKept"></p></div>
     <details class="db-more"><summary data-w="debrief.more">All numbers</summary><div class="stats" id="endStats"></div></details>
-    <div class="actions"><button class="btn" id="nextBtn" data-w="end.modes">Modes</button><button class="btn ghost" id="retryBtn" data-w="end.again">Play again</button><button class="btn ghost" id="endGiants" data-w="giants.change" hidden>Change the hunt</button><button class="btn ghost" id="menuBtn" data-w="end.menu">Main menu</button></div>
+    <div class="actions"><button class="btn" id="nextBtn" data-w="end.modes">Modes</button><button class="btn ghost" id="retryBtn" data-w="end.again">Play again</button><button class="btn ghost" id="menuBtn" data-w="end.menu">Main menu</button></div>
   </div>
 </div>
 

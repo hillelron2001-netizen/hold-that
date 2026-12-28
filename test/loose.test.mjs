@@ -21,8 +21,8 @@ test('Frozen arms in a weightless room knock every weapon he carried out of his 
   assert.ok(isBare(a)); assert.deepEqual(kitOf(a), []); assert.equal(a.hand, null);
 });
 
-test('Under gravity frozen arms drop nothing: the forest is left as it was', () => {
-  const w = createWorld({ battle: 'duel', seats: [0], seed: 3, map: 'forest' }); bind(w); const a = w.pilots[0].soldier; freezePart(a, 'arms', null); assert.equal(w.loose.length, 0);
+test('Under gravity frozen arms drop nothing: a room with a ground is left as it was', () => {
+  const w = createWorld({ battle: 'duel', seats: [0], seed: 3, map: 'city' }); bind(w); const a = w.pilots[0].soldier; freezePart(a, 'arms', null); assert.equal(w.loose.length, 0);
 });
 
 test('A thawed, unarmed soldier holding Grab with a loose weapon in reach takes it into his empty hand and says so; without Grab he only floats beside it', () => {

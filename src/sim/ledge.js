@@ -10,7 +10,7 @@ import { releaseLine } from './line.js';
 import { collide, nearestSurface, kickThrough, rayEnv } from './physics.js';
 
 const OVER = R + 0.02, CLEAR = R + 0.005, _l = [], _q = V3(), _n = V3(), _h = V3(), _w = V3(), _down = V3(0, -1, 0), _found = { st: null, h: V3(), x: 0, top: 0, up: 0, end: 0 };
-const able = s => !s.full && !s.orb && !s.zombie && !s.heldBy && !s.hold && !s.block && !s.inHand && s.mount == null && W.tick >= s.stunT, live = s => able(s) && !s.line;
+const able = s => !s.full && !s.orb && !s.zombie && !s.heldBy && !s.hold && !s.block && s.mount == null && W.tick >= s.stunT, live = s => able(s) && !s.line;
 // wound up by a rope to the very edge it holds (ledge.rope, m), the way there still held: he lets go of it and goes over
 const hauled = s => s.reel > 0 && able(s) && !(s.contact && s.contact.n.y >= GRAV.footing) && [s.line, s.line2].every(l => !l || !l.body && s.pos.distanceTo(l.at) < W.mv.ledge.rope);
 const lerp = ([a, b], k) => a + (b - a) * Math.max(0, Math.min(1, k));
@@ -37,7 +37,7 @@ function edgeAhead(s, d, look, floor, least, high, reach) {
   const p = s.pos, m = R + reach + 0.1, keys = W.mv.ledge.keys, wide = R * 0.6, f = _found, list = near(gridOf(W), p.x - m, p.z - m, p.x + m, p.z + m, _l); let past = -9;
   for (let tries = 0; tries < 4; tries++) { // (the nearest with room on it; of two as near, the higher)
     let first = Infinity; f.st = null;
-    for (let j = 0; j < list.length; j++) { const st = W.stars[list[j]], up = st.max.y - floor; if (st.s || st.part === 'giant' || up < least || up > high) continue;
+    for (let j = 0; j < list.length; j++) { const st = W.stars[list[j]], up = st.max.y - floor; if (st.s || up < least || up > high) continue;
       // the side the way d meets, seen from above, the box taken a little longer than it is
       let t0 = -1, axis = 0, sg = 0;
       for (let a = 0; a < 3; a += 2) { const da = a ? d.z : d.x, db = a ? d.x : d.z; if (Math.abs(da) < 1e-6) continue; const t = ((a ? (da > 0 ? st.min.z : st.max.z) - p.z : (da > 0 ? st.min.x : st.max.x) - p.x)) / da, q = (a ? p.x : p.z) + db * t;

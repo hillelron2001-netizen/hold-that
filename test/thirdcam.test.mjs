@@ -4,7 +4,7 @@ import { createWorld, bind, nearestSurface, probe, V3, HX, HY, H, HUB_R, GATE_R,
 import { newThird, stepThird, thirdOff, place, armAt, depthOf, aimOff, keepOn, narrowOf, strays, zoomed, railGap, railsOf, damp } from '../src/client/thirdcam.js';
 import * as THREE from 'three';
 
-const ROOMS = ['sphere', 'steel', 'deep', 'hull', 'dojo', 'cube', 'forest', 'wreck', 'cargo-bay'], n = new THREE.Vector3(), pt = new THREE.Vector3();
+const ROOMS = ['sphere', 'steel', 'deep', 'hull', 'dojo', 'cube', 'city', 'wreck', 'cargo-bay'], n = new THREE.Vector3(), pt = new THREE.Vector3();
 const roomOf = map => { const w = createWorld({ seed: 7, battle: 'duel', map }); bind(w); const rails = w.round ? railsOf(HUB_R, GATE_R) : null; return { w, map, gap: p => { const d = nearestSurface(pt.set(p.x, p.y, p.z), n, 0).d; return rails ? Math.min(d, railGap(p, H, rails)) : d; } }; };
 const axesOf = q => ({ r: new THREE.Vector3(1, 0, 0).applyQuaternion(q), u: new THREE.Vector3(0, 1, 0).applyQuaternion(q), b: new THREE.Vector3(0, 0, 1).applyQuaternion(q) });
 const dice = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);

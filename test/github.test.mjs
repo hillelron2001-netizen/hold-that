@@ -41,7 +41,7 @@ function client(f, extra = {}) {
   return { gh, kept, opened, copied, told, waits };
 }
 const signedIn = async f => { const c = client(f); await c.gh.signIn(); await c.gh.wait(); return c; };
-const report = { kind: 'idea', text: 'Ropes that pull you in\nmore words', version: '0.30.0', where: 'duel on forest' };
+const report = { kind: 'idea', text: 'Ropes that pull you in\nmore words', version: '0.30.0', where: 'duel on city' };
 
 test('the client id is empty in the source, and with no client id the whole feature is off: no sign-in, no post, no page opened', async () => {
   assert.equal(CLIENT_ID, '');

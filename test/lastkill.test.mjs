@@ -68,9 +68,9 @@ test('a freeze long before the end is still shown: a battle that goes on more th
   assert.ok(P.done && seen.some(e => e.type === 'out' && e.id === k.id), 'the Out is played again');
 });
 
-test('nothing is kept for a sandbox, the training or a room with giants, and no plan is made with nobody put out', () => {
+test('nothing is kept for a sandbox or the training, and no plan is made with nobody put out', () => {
   const R = makeRecord(), w = createWorld({ battle: 'tdm', team: 2, seats: [0], seed: 2, map: 'steel' });
-  recordBegin(R, { ...w, sandbox: true }, ownConfig(w)); assert.equal(R.on, false); recordBegin(R, { ...w, giants: [{}] }, ownConfig(w)); assert.equal(R.on, false); recordBegin(R, { ...w, training: true }, ownConfig(w)); assert.equal(R.on, false);
+  recordBegin(R, { ...w, sandbox: true }, ownConfig(w)); assert.equal(R.on, false); recordBegin(R, { ...w, training: true }, ownConfig(w)); assert.equal(R.on, false);
   recordBegin(R, null, null); assert.equal(R.on, false); recordTick(R, w); assert.equal(R.count, 0);
   recordBegin(R, w, ownConfig(w)); assert.equal(R.on, true); for (let i = 0; i < 30; i++) { step(w); recordEvents(R, drainEvents(w).filter(e => e.type !== 'out'), w); recordTick(R, w); } assert.equal(replayPlan(R), null);
   // a kill too near the start of what is kept is not shown

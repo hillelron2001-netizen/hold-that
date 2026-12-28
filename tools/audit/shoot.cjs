@@ -5,12 +5,12 @@
 // (a battle ended from outside, the server gone). Against --url every screen that creates, joins or lists rooms (mp, watch,
 // online, lost) is left out: that server may be somebody's game. Port 8790 on this machine is the live game and is refused.
 const { chromium } = require('playwright');
-const { ARGS, outByGiant, seedReelOff } = require('../e2e-lib.cjs');
+const { ARGS, seedReelOff } = require('../e2e-lib.cjs');
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..', '..');
 const VP = { desk: { viewport: { width: 1280, height: 720 } }, port: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, land: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } };
 const ALIAS = { desktop: 'desk', phone: 'port', 'phone-wide': 'land' };
-const SCREENS = ['title', 'modes', 'help', 'settings', 'giants', 'first', 'mp', 'watch', 'online', 'tutorial', 'practice', 'drill', 'arenas', 'hull', 'lost'], ROOMS = ['mp', 'watch', 'online', 'lost'];
+const SCREENS = ['title', 'modes', 'help', 'settings', 'first', 'mp', 'watch', 'online', 'tutorial', 'practice', 'drill', 'arenas', 'hull', 'lost'], ROOMS = ['mp', 'watch', 'online', 'lost'];
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const die = m => { console.error('audit: ' + m); process.exit(2); };
 const today = new Date().toISOString().slice(0, 10);
@@ -116,12 +116,6 @@ async function walk(vp) {
     if (!touch) { await B(() => __holdthat.showTab('keys', 'key')); await shot('settings-keys'); await click('#keymap .keybtn'); await shot('settings-keys-listening'); await page.keyboard.press('Escape'); }
     await B(() => __holdthat.showTab('play'));
     await B(() => document.getElementById('resetSettings').scrollIntoView()); await click('#resetSettings'); await shot('settings-reset-armed'); await wait(4200); await click('#settingsClose');
-  });
-  // the giants' game: the title's Giants is a fight at once; its menu comes up after the first death, and from then on that fight's pause screen has Change the hunt
-  await step('giants', async () => {
-    await page.evaluate(() => document.getElementById('giantsBtn').click()); await until(page, () => __holdthat.state.mode === 'play', 30000); await B(() => { __holdthat.setManual(true); __holdthat.step(30); }); await shot('giants-fight');
-    await B(outByGiant); await B(() => __holdthat.setManual(false)); await shows(page, 'giants', 30000); await shotScroll('giants', 'giants'); await click('#giantsBack');
-    await page.evaluate(() => document.getElementById('giantsBtn').click()); await until(page, () => __holdthat.state.mode === 'play', 30000); await B(() => { __holdthat.setManual(true); __holdthat.step(30); __holdthat.togglePause(true); }); await shot('giants-pause'); await toTitle();
   });
   // the first flight: what Play is for a player who has never flown, step by step (here from Training, which starts the same flight)
   await step('first', async () => {

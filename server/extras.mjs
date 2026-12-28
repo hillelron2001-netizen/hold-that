@@ -8,7 +8,7 @@
 //
 // register(api):
 //   api.sim                the simulation's public surface (src/sim/index.js)
-//                          sim.editWorld(room.world, op) reshapes a live room's world with a sandbox box, dig or fell op (sim/sandbox.js): only this call does, never a player's command;
+//                          sim.editWorld(room.world, op) reshapes a live room's world with a sandbox box op (sim/sandbox.js): only this call does, never a player's command;
 //                          every page in the room is sent the change and draws it, and one that comes in later is sent them all. They last as long as the room's world
 //   api.log(text)          a line in the host's log
 //   api.allow(fn)          fn(req) -> boolean: gates the static files of `<folder>/public/` (they are served, under /x/, only with a good token and when this says yes; no fn: yes)

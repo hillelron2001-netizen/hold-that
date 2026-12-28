@@ -83,7 +83,7 @@ function upWall(w, A, under) {
 // the ways round the crosshair, every 15 degrees, up first
 const AROUND = [[0, 1], [0.2588, 0.9659], [0.5, 0.866], [0.7071, 0.7071], [0.866, 0.5], [0.9659, 0.2588], [1, 0], [0.9659, -0.2588], [0.866, -0.5], [0.7071, -0.7071], [0.5, -0.866], [0.2588, -0.9659], [0, -1]].flatMap(([x, y]) => x > 0 ? [[x, y], [-x, y]] : [[x, y]]);
 // frozen legs do not stop a rope, in any room: the hands fire it, and only frozen arms (or the whole suit) leave you without one
-export const canLine = s => W.lines !== false && !s.noHands && !s.inHand && !s.full && !s.fr.arms && !s.carry && !s.block && !s.heldBy && !s.hold && !s.zombie && (W.gravity ? W.tick >= s.stunT : s.lines > 0); // (under gravity there is no count: a hand's wait and the tank are the limits, world.js and gravity.js)
+export const canLine = s => W.lines !== false && !s.noHands && !s.full && !s.fr.arms && !s.carry && !s.block && !s.heldBy && !s.hold && !s.zombie && (W.gravity ? W.tick >= s.stunT : s.lines > 0); // (under gravity there is no count: a hand's wait and the tank are the limits, world.js and gravity.js)
 // an endless battle (createWorld's lines: 'endless'): a rope fired uses none up, so a soldier in flight is never out of them. Everything else about a rope is the same
 export const endlessLines = w => w.lines === 'endless';
 export function fireLine(s, side) {
@@ -171,7 +171,7 @@ export function linesStep(dt) {
     for (const l of [s.line, s.line2]) { if (!l) continue;
       const o = l.body; l.t += dt;
       // a held rope stays until you let go, your arms freeze, it is cut, or what it is on is gone. Weightless nothing else takes it: not a cut or a guard of your own, not a body you take hold of, not time.
-      // Under gravity a rope still lets go when you cut, guard or hold, and after its time (GRAV.ropeLife, LINE.bodyLife): the forest's swing is built on it
+      // Under gravity a rope still lets go when you cut, guard or hold, and after its time (GRAV.ropeLife, LINE.bodyLife): the City's swing is built on it
       if (s.dormant || !canHold(s) || (o && o.dormant) || (W.gravity && !W.mv.rope.reel && ((s.absorb || s.swing) && !W.mv.wall || s.hold))) { releaseLine(s, false, l); continue; } // (a rope that winds is held as the weightless one is)
       if (W.gravity && !W.mv.rope.swing && l.t > (o ? LINE.bodyLife : GRAV.ropeLife)) { releaseLine(s, true, l); continue; }
       if (W.gravity && fixedRope(l)) { if (W.mv.rope.reel) reelRope(s, l, dt, l === s.line ? s.line2 : s.line); continue; } // the tick's physics has done it: gravity.js (and a rope that winds does it here, for the next tick's)

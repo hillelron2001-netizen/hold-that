@@ -62,7 +62,7 @@
   --sp-3:12px;
   --sp-4:16px;
   --sp-5:24px;
-  /* the callouts: one big word for a great moment, over the forest's pale ground and its dark trunks alike: light type, a dark edge and drop, an ember glow */
+  /* the callouts: one big word for a great moment, over a pale ground and a dark wall alike: light type, a dark edge and drop, an ember glow */
   --callout-ink:#fff1cf;
   --callout-edge:#101316;
   --callout-glow:rgba(255,106,26,.85);
@@ -305,7 +305,6 @@ body.touch .field:not(.code){font-size:var(--fs-d2)} /* under 16px, iOS zooms th
 #title .menu-item.play{font-weight:900;font-size:clamp(46px,12.5vh,92px)/* off-scale: fluid */;line-height:.92;letter-spacing:.03em/* off-scale: .03em */;color:var(--ice-hi);border-left-width:5px;padding-left:var(--sp-3)}
 #title .menu-item.sub{font-size:clamp(17px,3.6vh,22px)/* off-scale: fluid */;color:var(--text);margin-left:var(--sp-4)}
 #title .menu-item.sub .sub-line{display:block;font-family:var(--body,inherit);font-weight:400;font-size:.62em;letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
-#title .menu-item.apart{margin-top:clamp(8px,3vh,26px)}
 /* the lit item: an accent bar on its left and a small shift. The mouse lights what it is over (main.js moves the focus), so one item is lit at a time */
 #title .menu-item:focus,#title .menu-item:hover{outline:none;color:var(--freeze);border-left-color:var(--ours);transform:translateX(6px)}
 #title .menu-item.play:focus,#title .menu-item.play:hover{color:#fff;border-left-color:var(--freeze)}
@@ -421,14 +420,13 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
   #title{background:linear-gradient(90deg,var(--shade-mid),var(--shade-0)) bottom/100% 640px no-repeat,linear-gradient(0deg,var(--shade),var(--shade) 420px,var(--shade-mid) 560px,var(--shade-0) 640px)}}
 /* a window smaller than any phone on its side (the smoke check's duel windows): the strip would cover the menu, so it goes */
 @media (max-height:300px) and (max-width:560px){#title .title-strip .by,#title .title-strip #newsBtn,#title .title-strip #creditsBtn,#title .title-strip #tellBtn{display:none}}
-/* a short screen (a phone on its side): Play to Giants in one column with no scrolling; Training opens along its row, and the strip goes to the bottom right */
+/* a short screen (a phone on its side): the menu in one column with no scrolling; Training opens along its row, and the strip goes to the bottom right */
 @media (max-height:500px){
   #title{padding-block:calc(10px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   #title .logo{margin-bottom:6px;font-size:36px/* off-scale: 36px */}
   #title .menu-item{font-size:clamp(20px,6.6vh,28px)/* off-scale: fluid */;padding-block:1px}
   #title .menu-item.play{font-size:clamp(40px,14vh,60px)/* off-scale: fluid */}
   #title .menu-item.sub{font-size:var(--fs-d3)}
-  #title .menu-item.apart{margin-top:6px}
   #title .menu-sub{flex-flow:row wrap;column-gap:var(--sp-2)}
   #title .menu-item.sub .sub-line{display:none}
   #title .title-strip{position:absolute;right:var(--gutter-r);bottom:calc(4px + env(safe-area-inset-bottom,0px));padding:0;margin:0;color:var(--text)}
@@ -444,7 +442,6 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
   body.touch #title .menu>*{grid-column:1/-1}
   body.touch #title .menu>.play{grid-column:1}
   body.touch #title .menu>.choose{grid-column:2;margin:0 0 0 var(--sp-2)}
-  body.touch #title .menu-item.apart{margin-top:0}
   /* Board and Extras share a row: six rows of 40 px are taller than a phone 360 px high */
   body.touch #title .menu>#boardBtn:not([hidden]){grid-column:1}
   body.touch #title .menu>#boardBtn:not([hidden])+#extrasMenu{grid-column:2;margin-left:var(--sp-2)}
@@ -487,7 +484,7 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
 .mpic .trail{stroke:var(--dim);stroke-width:1.6;stroke-linecap:round;fill:none}
 .mpic .box{fill:rgba(200,67,31,.14);stroke:#e8552d;stroke-width:2}
 .mpic .pole{stroke:var(--text);stroke-width:1.6;fill:none}.mpic .flag{fill:#e8552d}
-.mpic .ring{stroke:#e8552d;stroke-width:1.8;fill:none}.mpic .comet{fill:#ffd27a}.mpic .fly{fill:#b8ff8a}
+
 .mpic .wallp{fill:#3b4650}.mpic .vent{fill:#000;stroke:var(--horde);stroke-width:1}
 .mpic .ship{fill:#566370;stroke:#8fa0ad;stroke-width:1}.mpic .cargo{fill:var(--gold)}.mpic .bridge{fill:#dde4e8}.mpic .mg{fill:var(--warn)}.mpic .mgx{stroke:var(--warn);stroke-width:1.2;fill:none}
 /* a room's picture: its plan from above, the stars this fight puts in it, our gate left and theirs right */
@@ -571,38 +568,6 @@ body.touch #modes .opt .seg button{min-width:44px;min-height:44px}
 /* ---------- arena ---------- */
 .btn.arena{background:linear-gradient(180deg,var(--freeze),var(--ice));border-color:var(--ice-hi);color:var(--ink)}
 .btn.arena:hover{background:var(--ice-hi)}
-/* ---------- the giants' screen (the rooms with gravity): amber, the giants' colour on the tactical map ---------- */
-.btn.giants{background:linear-gradient(180deg,var(--gold),var(--warn));border-color:var(--gold);color:var(--ink)}
-.btn.giants:hover{background:var(--gold)}
-#giants .field-maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:var(--sp-2) 0 var(--sp-3)}
-#giants .field-card{text-align:left;padding:var(--sp-2) var(--sp-3) var(--sp-3);border:1px solid var(--line);background:var(--panel);min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);color:var(--text)}
-#giants .field-card b{font-family:var(--display);font-weight:700;font-size:24px/* off-scale: 24px, as a mode card */;letter-spacing:.05em/* off-scale: .05em */;text-transform:uppercase;line-height:1}
-#giants .field-card span{font-size:var(--fs-note);color:var(--dim);line-height:1.35}
-#giants .field-card[aria-checked="true"]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:linear-gradient(180deg,rgba(224,162,27,.14),var(--panel))}
-#giants #giantsFury button:disabled{text-decoration:line-through;cursor:not-allowed}
-#giants .field-pic{width:100%;max-width:150px;height:auto;aspect-ratio:96/56;display:block;margin-bottom:var(--sp-1)}
-#giants .field-pic path,#giants .field-pic circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#giants .field-pic .gr{stroke:var(--edge);stroke-width:1.5}
-#giants .field-pic .tr{stroke:var(--text);stroke-width:2}
-#giants .field-pic .tr.thin{stroke:var(--dim);stroke-width:1.5}
-#giants .field-pic .bo,#giants .field-pic .lf{stroke:var(--dim);stroke-width:1.5}
-#giants .field-pic .gi path,#giants .field-pic .gi circle{stroke:var(--warn);stroke-width:2.2}
-#giants .field-card[aria-checked="true"] .field-pic .tr{stroke:var(--ice-hi)}
-#giants .field-line{margin:2px 0 var(--sp-2);font-size:var(--fs-note)}
-/* the giants' game is not the blue one: its menu's edge, its heading and what is picked on it are amber */
-#giants{--sel-fill:rgba(224,162,27,.3);--sel-line:var(--warn);--sel-ring:inset 0 0 0 1px var(--warn)}
-#giants .plate{border-top:3px solid var(--warn)}
-#giants .plate h2{color:var(--gold)}
-#giants .field-row{display:grid;grid-template-columns:7.5em auto minmax(0,1fr);align-items:center;gap:var(--sp-1) var(--sp-3);padding:6px 0;border-top:1px dashed var(--seam)}
-#giants .field-row label{font-family:var(--display);font-weight:700;font-size:var(--fs-d3);letter-spacing:var(--ls-3);text-transform:uppercase;color:var(--text)}
-#giants .field-row .seg{border-color:var(--edge)}
-#giants .field-row .seg button{color:var(--text)}
-#giants .field-row .seg button[aria-pressed="true"]{box-shadow:var(--sel-ring);color:var(--ice-hi)}
-#giants .field-row .field-line{margin:0;color:var(--text)}
-@media (max-width:900px){#giants .field-row{grid-template-columns:minmax(0,1fr)}}
-@media (max-height:500px){#giants .field-row{grid-template-columns:6em auto minmax(0,1fr);padding:3px 0}#giants .field-row .field-line{font-size:var(--fs-small)}#giants .plate h2{display:none}}
-@media (max-width:560px){#giants .field-maps{grid-template-columns:minmax(0,1fr)}#giants .field-card{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:var(--sp-3);align-items:center}#giants .field-card .field-pic{grid-row:span 2;margin:0}}
-@media (max-height:500px){#giants .field-maps{gap:6px;margin:var(--sp-1) 0}#giants .field-card{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:var(--sp-2);row-gap:2px;align-items:center;padding:6px var(--sp-2)}#giants .field-card .field-pic{grid-row:span 2;margin:0;max-width:64px}#giants .field-card span{font-size:var(--fs-small);line-height:1.3}#giants .field-card b{font-size:19px/* off-scale: 19px, as a mode card */}#giants .field-line{margin:0 0 var(--sp-1)}}
 /* ---------- the card before a battle ---------- */
 #introcard{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:15;text-align:center}
 #introcard .eyebrow{color:var(--freeze)}
@@ -989,7 +954,7 @@ body.touch #prompt .ctl button{min-height:40px;min-width:44px;padding:0 var(--sp
 #charge.full{background:conic-gradient(#fff 1turn,#fff 0)}
 #blocked{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;rotate:45deg;background:linear-gradient(var(--warn),var(--warn)) center/10px 2px no-repeat,linear-gradient(var(--warn),var(--warn)) center/2px 10px no-repeat}
 #cross.enemy::before,#cross.enemy::after{background:var(--enemy)}
-/* the dojo is white and the forest is daylight (both development rooms; main.js marks them `pale`): pale marks and loose words over the battle would be white on white there, so the marks are dark and the words get a backing */
+/* the dojo is white and the City is daylight ( main.js marks them `pale`): pale marks and loose words over the battle would be white on white there, so the marks are dark and the words get a backing */
 body.pale #cross{box-shadow:0 0 0 1px rgba(16,19,22,.45)}
 body.pale #cross:not(.enemy):not(.friend)::before,body.pale #cross:not(.enemy):not(.friend)::after{background:#101316;opacity:1}
 body.pale #cross.hit:not(.enemy):not(.friend)::before,body.pale #cross.hit:not(.enemy):not(.friend)::after{background:#0b6a8f}
@@ -1000,8 +965,8 @@ body.pale #hint{opacity:1}
 body.pale #vignette{display:none}
 body.pale #hitflash{background:radial-gradient(ellipse at center,rgba(11,79,108,0) 40%,rgba(11,79,108,.5) 100%)}
 body.pale #frozenbanner,body.pale #frozenbanner .take{color:#0b4f6c;text-shadow:none}
-/* a room with gravity (the forest): a hit hurts, it does not freeze, so what the HUD drew in ice is red there. Light red on the HUD's dark glass;
-   the banner is over the room, a pale ground or a brown trunk, so it is a light red with a dark edge that reads on either */
+/* a room with gravity: a hit hurts, it does not freeze, so what the HUD drew in ice is red there. Light red on the HUD's dark glass;
+   the banner is over the room, a pale ground or a dark wall, so it is a light red with a dark edge that reads on either */
 body.grav #suit .part.fz{fill:#c8402e;stroke:#ffd9d2}
 body.grav #status #legsV.f,body.grav #hitlabel{color:#ff9d8f}
 body.grav #hitlabel.full{color:#fff}
@@ -1368,10 +1333,6 @@ body.touch .field{min-height:44px}
 @media (max-height:375px) and (orientation:landscape){body.touch #hint:not([hidden])~#feed div:nth-last-child(n+2){display:none}}
 @media (max-height:340px) and (orientation:landscape){body.touch #hint:not([hidden])~#feed{display:none}}
 
-#dread{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;background:radial-gradient(ellipse at center,rgba(4,2,3,0) 35%,rgba(4,2,3,.6) 75%,rgba(4,2,3,.95) 100%)} /* a giant near: the edge of the screen darkens (main.js) */
-#goreveil{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(20,18,16,.25) 30%,rgba(20,18,16,.9) 100%)} /* held in a giant's fist (main.js goreVeil): the view closes in; with gore, red */
-#goreveil.gore{background:radial-gradient(ellipse at center,rgba(110,4,8,.3) 25%,rgba(70,0,4,.92) 100%)}
-#goreveil.black{background:#000;transition:opacity .08s}
 
 /* ==================== SETTINGS: one screen, eight tabs (main.js showTab) ====================
    A tab is an icon and a word; a row is an icon, a word or two and its control; what a row does is its tooltip, shown on hover or focus */
@@ -1765,7 +1726,7 @@ svg.lay rect{fill:currentColor;opacity:.8}svg.lay rect.fr{fill:none;stroke:curre
 #modes .card[aria-checked="true"]::after{border-width:0 12px 12px 0;opacity:.85}
 
 /* an icon for every menu choice, drawn before its word (the word is the owner's and stays): one shape, the word's own colour */
-#mpBtn::before, #trainMenu::before, #extrasMenu::before, #boardBtn::before, #firstBtn::before, #trainBtn::before, #practiceBtn::before, #swordBtn::before, #sandboxBtn::before, #playgroundBtn::before, #chaseBtn::before, #pairBtn::before, #cityBtn::before, #aboutBtn::before, #labBtn::before, #hagayBtn::before, #resumeBtn::before, #pauseSettings::before, #restartBtn::before, #pauseHelp::before, #pauseSound::before, #pauseReplay::before, #pauseTell::before, #pauseHear::before, #pauseNotes::before, #quitBtn::before{content:'';flex:none;display:inline-block;width:.78em;height:.78em;background:currentColor;opacity:.85;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#mpBtn::before, #trainMenu::before, #extrasMenu::before, #boardBtn::before, #firstBtn::before, #trainBtn::before, #practiceBtn::before, #swordBtn::before, #sandboxBtn::before, #playgroundBtn::before, #chaseBtn::before, #pairBtn::before, #cityBtn::before, #labBtn::before, #hagayBtn::before, #resumeBtn::before, #pauseSettings::before, #restartBtn::before, #pauseHelp::before, #pauseSound::before, #pauseReplay::before, #pauseTell::before, #pauseHear::before, #pauseNotes::before, #quitBtn::before{content:'';flex:none;display:inline-block;width:.78em;height:.78em;background:currentColor;opacity:.85;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #mpBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M16 14c2.8 0 5 2.2 5 5'/%3E%3C/svg%3E")}
 #trainMenu{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1' fill='black'/%3E%3C/svg%3E")}
 #extrasMenu{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z'/%3E%3Cpath d='M18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z'/%3E%3C/svg%3E")}
@@ -1779,7 +1740,6 @@ svg.lay rect{fill:currentColor;opacity:.8}svg.lay rect.fr{fill:none;stroke:curre
 #pairBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM12 5v14M7.500 10v4M16.500 10v4'/%3E%3C/svg%3E")}
 #cityBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V9h6v12M11 21V3h7v18M8 13v0M8 17v0M14.500 7v0M14.500 11v0M14.500 15v0'/%3E%3C/svg%3E")}
 #sandboxBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/%3E%3Cpath d='M4 7.5l8 4.5 8-4.5M12 12v9'/%3E%3C/svg%3E")}
-#aboutBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l5 7h-3l4 6H6l4-6H7z'/%3E%3Cpath d='M12 16v5'/%3E%3C/svg%3E")}
 #labBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3'/%3E%3Cpath d='M7.5 15h9'/%3E%3C/svg%3E")}
 #hagayBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h12l-2.5 4L17 12H5'/%3E%3C/svg%3E")}
 #resumeBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E")}

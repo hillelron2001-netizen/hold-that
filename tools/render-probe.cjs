@@ -1,5 +1,5 @@
 // How much a frame costs to draw, per room and graphics level: draw calls, triangles, JS ms a frame (the render call in brackets) and the whole frame with the software GPU.
-//   node tools/render-probe.cjs --port <port> [--maps forest-watch,wilds-battle,deepwood,duel-swing-big@0] [--frames 40] [--repo <checkout with the in-game sandbox>] [--json out.json]
+//   node tools/render-probe.cjs --port <port> [--maps city,playground,steel-watch,duel-swing-big@0] [--frames 40] [--repo <checkout with the in-game sandbox>] [--json out.json]
 // A map is a sandbox scene id (src/sim/scenes.js), opened through the game's hook (__holdthat.sandbox.load); `id@0,2` measures it only at those levels (0 Low, 1 Medium, 2 High; all three when none is named).
 // It starts its own Vite on the port (refusing 8790, the live game), on --repo (default: this checkout, so another checkout can be measured the same way), and stops it.
 // Auto quality is turned off before measuring: it would change the level in the middle of a measurement. Headless Chromium draws in software, so the frame ms is
@@ -9,7 +9,7 @@ const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf(k);
 const port = +arg('--port', 0), repo = path.resolve(arg('--repo', path.join(__dirname, '..'))), N = +arg('--frames', 40), out = arg('--json', null);
 if (!port) { console.error('usage: node tools/render-probe.cjs --port <port> [--maps a,b@0,2] [--frames 40] [--repo dir] [--json out]'); process.exit(2); }
 if (port === 8790) { console.error('refused: 8790 is the live game'); process.exit(2); }
-const RUNS = arg('--maps', 'forest-watch,wilds-battle,deepwood,duel-swing-big@0').split(',').reduce((a, s) => { if (/^\d$/.test(s) && a.length) a[a.length - 1].qs.push(+s); else { const [id, q] = s.split('@'); a.push({ id, qs: q != null ? [+q] : [] }); } return a; }, []).map(r => ({ ...r, qs: r.qs.length ? r.qs : [0, 1, 2] }));
+const RUNS = arg('--maps', 'city,playground,steel-watch,duel-swing-big@0').split(',').reduce((a, s) => { if (/^\d$/.test(s) && a.length) a[a.length - 1].qs.push(+s); else { const [id, q] = s.split('@'); a.push({ id, qs: q != null ? [+q] : [] }); } return a; }, []).map(r => ({ ...r, qs: r.qs.length ? r.qs : [0, 1, 2] }));
 const { launch } = require(path.join(__dirname, 'e2e-lib.cjs'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const taken = p => new Promise(ok => { const c = net.connect(p, '127.0.0.1').on('connect', () => { c.destroy(); ok(true); }).on('error', () => ok(false)); });

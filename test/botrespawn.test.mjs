@@ -50,10 +50,9 @@ test('A bots-only team fight without botRespawn steps to the same hash every tim
   assert.equal(stateHash(w), '4569c70e'); assert.deepEqual(w.score, [1, 1]); assert.ok(!('botRespawn' in w)); // (re-taken when the long knife became the one melee weapon: it was 988c96f6, [3, 3])
 });
 
-test('A botRespawn out of range or not a number is unset, and the giants\' hunt and Dead Orbit ignore it', () => {
+test('A botRespawn out of range or not a number is unset, and Dead Orbit ignores it', () => {
   for (const v of [0, 0.5, 121, -3, NaN, Infinity, '15', null, true]) assert.ok(!('botRespawn' in tdm({ botRespawn: v })), String(v));
   assert.equal(tdm({ botRespawn: 1 }).botRespawn, 1); assert.equal(tdm({ botRespawn: 120 }).botRespawn, 120);
-  assert.ok(!('botRespawn' in createWorld({ battle: 'hunt', seats: [0], botRespawn: 15 })));
   assert.ok(!('botRespawn' in createWorld({ battle: 'survival', seats: [0], botRespawn: 15 })));
 });
 

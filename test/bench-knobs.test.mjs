@@ -6,9 +6,9 @@ import { makeRecorder } from '../beside/testroom/record.js';
 import { replay, report } from '../tools/bench-replay.mjs';
 import { stillBots } from './helpers.mjs';
 
-test('a forest recording with gravity, the walk, and three of the new numbers (pull, gas, hurt) changed while it ran replays to the same hashes, and the rules\' own numbers are back afterwards', () => {
+test('a recording in the City with gravity, the walk, and three of the new numbers (pull, gas, hurt) changed while it ran replays to the same hashes, and the rules\' own numbers are back afterwards', () => {
   const was = { ...GRAV };
-  const w = createWorld({ battle: 'duel', map: 'forest', seats: [0] }), rec = makeRecorder(w, { hash: stateHash, meta: { situation: 'forest' } }), me = w.pilots[0].soldier;
+  const w = createWorld({ battle: 'duel', map: 'city', seats: [0] }), rec = makeRecorder(w, { hash: stateHash, meta: { situation: 'city' } }), me = w.pilots[0].soldier;
   const tick = cmd => { setCommand(w, 0, cmd); rec.before(w); step(w); rec.after(w); };
   rec.outside(() => stillBots(w)); // the bot stands still: this is the pilot's flight
   // as the page does it: gravity is the world's own number, the others are the rules' tables

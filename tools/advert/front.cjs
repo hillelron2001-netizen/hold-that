@@ -1,10 +1,10 @@
-// The front end filmed in real time, as a player meets it: the title, the first flight, the giants' start.
-// `node tools/advert/front.cjs <url> <out-folder> [title,flight,giants]`. Nothing is staged and the clock is the page's own:
+// The front end filmed in real time, as a player meets it: the title, the first flight.
+// `node tools/advert/front.cjs <url> <out-folder> [title,flight]`. Nothing is staged and the clock is the page's own:
 // the browser's screencast is the film (Playwright's recordVideo, 25 frames a second), cut and made H.264 by ffmpeg, with a contact sheet of 12 frames.
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const { launch, wait, GPU } = require('../e2e-lib.cjs');
-const url = process.argv[2], out = path.resolve(process.argv[3] || 'clips/front'), only = (process.argv[4] || 'title,flight,giants').split(',');
-if (!url || new URL(url).port === '8790') { console.error('usage: node tools/advert/front.cjs <url> <out> [title,flight,giants]   a server of your own, never :8790'); process.exit(2); }
+const url = process.argv[2], out = path.resolve(process.argv[3] || 'clips/front'), only = (process.argv[4] || 'title,flight').split(',');
+if (!url || new URL(url).port === '8790') { console.error('usage: node tools/advert/front.cjs <url> <out> [title,flight]   a server of your own, never :8790'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const W = 1280, H = 720;
 // runs in the page before its scripts: a dot where the pointer is, since a headless browser draws no cursor (it hides under pointer lock), and a count of drawn frames
@@ -66,22 +66,10 @@ const TAKES = {
     await wait(4500); note('the end', await page.evaluate(() => ({ time: +__holdthat.world.time.toFixed(2), battle: __holdthat.state.battle, up: ['title', 'modes', 'end', 'introcard'].filter(id => !document.getElementById(id).hidden) })));
     return { from };
   } },
-  // a player who has flown clicks Giants: the forest at once, the giants coming. The pilot only looks around, until he is Out and the menu comes
-  giants: { flown: true, fn: async (page, note, now) => {
-    await page.goto(url); await titleUp(page); note('the title is up'); await wait(1500);
-    const from = now() - 1; await page.evaluate(() => document.getElementById('giantsBtn').click()); note('Giants clicked'); const t = now();
-    await until(page, () => __holdthat.state.mode === 'play', 30000);
-    const read = () => page.evaluate(() => { const b = __holdthat, w = b.world, s = b.player, g = (w.giants || []).filter(g => !g.down); return { mode: b.state.mode, map: w.map, ambush: w.ambush, giants: g.length, nearest: g.length ? +Math.min(...g.map(g => g.pos.distanceTo(s.pos))).toFixed(1) : null, out: !!s.full, menu: !document.getElementById('giants').hidden, lock: !!document.pointerLockElement }; });
-    note('playing', await read()); let dead = null, menu = null, n = 0;
-    while (now() - t < 30) { const r = await read(); if (!dead && r.out) { dead = now(); note('the pilot is Out', r); } if (r.menu) { menu = now(); note('the giants\' menu is up', { afterDeath: dead && +(menu - dead).toFixed(2) }); break; }
-      if (!dead) await sweep(page, n % 2 ? -3 : 3, 0, 900); else await wait(60); if (++n % 4 === 0 && !dead) note('still alive', r); }
-    if (!dead) note('NOT dead after 30 s', await read()); else if (menu) await wait(3000);
-    return { from };
-  } },
 };
 
 (async () => {
   console.log(`GPU ${GPU}`); const browser = await launch();
-  for (const name of only) { const k = TAKES[name]; if (!k) { console.error('no take ' + name); continue; } await film(browser, { title: 'title', flight: 'first-flight', giants: 'giants' }[name], k, k.fn); }
+  for (const name of only) { const k = TAKES[name]; if (!k) { console.error('no take ' + name); continue; } await film(browser, { title: 'title', flight: 'first-flight' }[name], k, k.fn); }
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

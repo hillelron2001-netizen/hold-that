@@ -1,5 +1,5 @@
 // Everyone else stopped: the battle stands still round the people playing it (the sandbox's `still` op, sandbox.js). A body that stops hangs where it is and does nothing; what a pilot does to it meanwhile is taken:
-// a shot freezes it, a cut or a push is saved up, and goes off in it the moment it is let go. A thrown blade, a grenade or a giant of theirs stands in the air with them; a pilot's own fly. No clock of the battle runs.
+// a shot freezes it, a cut or a push is saved up, and goes off in it the moment it is let go. A thrown blade or a grenade of theirs stands in the air with them; a pilot's own fly. No clock of the battle runs.
 // The world's own time goes on, because the pilots' guards, swings and ropes are timed by it: what is stopped is read by nobody meanwhile, and its times are moved on by as long as it stood, once, when it is let go.
 // w.still and a soldier's `held` are there only in a world that was stopped, so any other is as it was.
 import { V3, SBX } from './constants.js';
@@ -28,11 +28,9 @@ export function setStill(on) {
 }
 // the battle's clocks, as far as it stood: its length, the quiet since the last freeze, the next wave
 function clocks(dt) { W.stopT = (W.stopT || 0) + dt; W.timeLimit += dt; W.lastFreezeT += dt; if (W.sv) { W.sv.next += dt; W.sv.waveStart += dt; } }
-// what a giant is in the middle of, moved on a tick
-function giantOn(g, dt) { for (const o of [g, g.act, g.kneel]) if (o) for (const k of Object.keys(o)) if ((k === 't0' || k === 'w0' || /(At|T)$/.test(k) && k !== 'T') && num(o[k]) && o[k] > 0) o[k] += dt; }
 // after the commands, before the bodies move: a suit a pilot has taken over goes on, one that came in meanwhile stops, and what was done to the others is saved up
 export function stillBefore(dt) {
-  clocks(dt); if (W.giants) for (const g of W.giants) if (!g.down && !g.still) giantOn(g, dt);
+  clocks(dt);
   for (const s of W.soldiers) { if (s.pilot != null) { if (s.held) free(s); continue; } if (s.gone) continue; if (!s.held) { hold(s); continue; } gather(s); }
 }
 function gather(s) { const h = s.held; h.v.add(s.vel); const l = h.v.length(); if (l > SBX.speed) h.v.multiplyScalar(SBX.speed / l); h.w.add(s.spin); s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); }

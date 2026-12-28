@@ -1,12 +1,12 @@
 /* The city: a room with gravity for swinging, climbing and running along things. Seven blocks by seven with streets between them, a square in the middle where you start, and round it towers up to 120 m that step back as
-   they rise, lower houses with alleys between, ledges to run on and hang from, bridges over some streets and things on the roofs. Every piece is a plain box in the world's stars, as the wilds' town is, so ropes, hands and feet
-   treat it as they treat a trunk or a roof. Made from the seed alone; the streets are the room's own floor. How it is drawn: src/client/cityroom.js */
+   they rise, lower houses with alleys between, ledges to run on and hang from, bridges over some streets and things on the roofs. Every piece is a plain box in the world's stars, so ropes, hands and feet
+   treat it as they treat any wall or roof. Made from the seed alone; the streets are the room's own floor. How it is drawn: src/client/cityroom.js */
 import { mulberry } from './constants.js';
 
 // size: metres wall to wall. pitch: from one block's middle to the next. block: a block's side, so a street is pitch - block wide. n: blocks each way from the middle. floor: the streets' height. ledge: how far a ledge stands out and how thick it is
 export const CITY = { size: 320, tall: 160, pitch: 44, block: 30, n: 3, floor: -80, storey: 3.5, ledge: [1, 0.6], lip: [0.7, 1] };
 
-// { boxes: [[x, y, z, sx, sy, sz, part]], starts, giants, town, ground(x, z) }, as wilds.js gives them
+// { boxes: [[x, y, z, sx, sy, sz, part]], starts, ground(x, z) }: the boxes, where each side starts, and the ground's height
 export function cityLayout(seed) {
   const C = CITY, r = mulberry(Math.imul((seed >>> 0) ^ 0x5c17, 0x9E3779B1)), boxes = [], y0 = C.floor, tops = {}, storeys = h => Math.round(h / C.storey) * C.storey, pick = (a, b) => a + (b - a) * r();
   const box = (x, z, sx, sz, from, h, part) => boxes.push([x, y0 + from + h / 2, z, sx, h, sz, part]);
@@ -26,5 +26,5 @@ export function cityLayout(seed) {
   }
   // bridges between neighbours tall enough for one, over the street
   for (const [a, b] of [['1,-1', '0,-2'], ['-1,-1', '-1,1'], ['1,1', '2,0'], ['2,0', '3,0'], ['0,-2', '0,-3'], ['-1,1', '0,2']]) { const [ax, az] = a.split(',').map(n => n * C.pitch), [bx, bz] = b.split(',').map(n => n * C.pitch); if (!tops[a] || !tops[b] || (ax !== bx && az !== bz)) continue; const at = storeys(Math.min(tops[a], tops[b]) * 0.4); if (ax === bx) box(ax, (az + bz) / 2, 4, Math.abs(az - bz) - 18, at, 0.8, 'bridge'); else box((ax + bx) / 2, az, Math.abs(ax - bx) - 18, 4, at, 0.8, 'bridge'); }
-  return { boxes, starts: [[0, y0, 20], [0, y0, -20]], giants: [], town: null, ground: () => y0 };
+  return { boxes, starts: [[0, y0, 20], [0, y0, -20]], ground: () => y0 };
 }

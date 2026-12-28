@@ -2,7 +2,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, SCENE, playScene, recordScene, replayScene, sceneOpsFit, sanitizeSbx, sandboxReset, stateHash, drainEvents, emptyCommand, GIANT } from '../src/sim/index.js';
+import { SCENES, SCENE, playScene, recordScene, replayScene, sceneOpsFit, sanitizeSbx, sandboxReset, stateHash, drainEvents, emptyCommand, GRAV } from '../src/sim/index.js';
 import { SITUATIONS } from '../beside/testroom/situations.js';
 import { startReplay } from '../beside/testroom/replay.js';
 import { CASES } from '../beside/testroom/cases.js';
@@ -46,7 +46,7 @@ test('the staged scenes do what their titles say: a shot sent back, a parry and 
 });
 
 test('the rules\' tables are the rules\' own again after another scene takes the place of one that changed them', () => {
-  const sight = GIANT.sight, w = playScene('forest', [sbx(70, [{ op: 'rule', key: 'GIANT.sight', value: 0 }])], { tick: 80 }); assert.equal(GIANT.sight, 0); playScene('duel-swing', [], { old: w }); assert.equal(GIANT.sight, sight);
+  const pull = GRAV.pull, w = playScene('city', [sbx(70, [{ op: 'rule', key: 'GRAV.pull', value: 3 }])], { tick: 80 }); assert.equal(GRAV.pull, 3); playScene('duel-swing', [], { old: w }); assert.equal(GRAV.pull, pull);
 });
 
 test('a restart on the spot is the same world as a fresh start of the scene, whatever was done before it', () => {

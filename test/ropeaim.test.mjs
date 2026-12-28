@@ -78,7 +78,7 @@ test('a hand that let a rope go has the next one a tenth of a second later', () 
   const { w, s } = world(), aim = look(20, 40); put(s, X, 20, 60); tick(w, { aim, line: 1 }); assert.ok(s.line); tick(w, { aim }); let i = 0; while (!s.line && i++ < 30) tick(w, { aim, line: 1 }); assert.ok(i <= 7, i + ' ticks');
 });
 test('the rows swing and playground still find their holds high over the street, as they did', () => {
-  assert.ok(!MOVES.swing.rope.find.aim && MOVES.swing.rope.refire === MOVES.forest.rope.refire); const { w, s } = world({ moves: 'swing' }); put(s, X, 10, 60); s.aim.fromArray(look(0)); assert.ok(pickAnchor(s, w, 0, 1).at.y > s.pos.y + 12 && off(s, pickAnchor(s, w, 0, 1).at) > 40);
+  assert.ok(!MOVES.swing.rope.find.aim && MOVES.swing.rope.refire === MOVES.ground.rope.refire); const { w, s } = world({ moves: 'swing' }); put(s, X, 10, 60); s.aim.fromArray(look(0)); assert.ok(pickAnchor(s, w, 0, 1).at.y > s.pos.y + 12 && off(s, pickAnchor(s, w, 0, 1).at) > 40);
 });
 test('it plays the same from the same commands', () => {
   const run = () => { const { w, s } = world(); put(s, X, 5, 100, [0, 0, -12]); for (let i = 0; i < 400; i++) tick(w, { aim: look(i % 50 - 15, Math.round(i / 9) - 20), line: [1, 0, -1, 2][(i / 45 | 0) % 4], move: [0, i % 80 < 50 ? 1 : 0], sprint: true }); return stateHash(w); }; assert.equal(run(), run());

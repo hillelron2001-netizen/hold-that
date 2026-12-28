@@ -38,12 +38,6 @@ function flownPlayers(browser) {
   browser.newContext = async ({ newPlayer, reel, replay, dock, ...o } = {}) => { const c = await make(o); if (!dock) await c.addInitScript(() => { window.__noDock = true; }); /* (Settings as a page by itself; dock: true is a player's own, under the game) */ if (!GPU) c.setDefaultTimeout(SLOW); if (!newPlayer) await c.addInitScript(seedFlown); if (!reel) await c.addInitScript(seedReelOff); if (!replay) await c.addInitScript(seedReplayOff); return c; };
   return make;
 }
-// runs in the page, in a giants' fight with the clock held (setManual(true)): the pilot is stood at the feet of the nearest giant still up, tick after tick,
-// until it has put him Out. Nothing here freezes him: the giant does. Returns whether he is Out and whether the giants' menu was already up
-const outByGiant = () => { const b = __holdthat, w = b.world, s = b.player, near = () => w.giants.filter(g => !g.down).sort((x, y) => x.pos.distanceTo(s.pos) - y.pos.distanceTo(s.pos))[0];
-  for (let n = 0; n < 3600 && !s.full; n++) { const g = near(); if (g) { s.pos.set(g.pos.x, s.pos.y, g.pos.z + 3); s.vel.set(0, 0, 0); } b.step(1); }
-  return { out: s.full, menuYet: !document.getElementById('giants').hidden }; };
-
 // Two browsers in one duel on the server at url, both past the intro and playing: Alpha hosts, Bravo joins from the list.
 // label names the checks in the page's quality log. Returns each one's context and page.
 async function openDuel({ browser, url, watch, viewport, label }) {
@@ -90,4 +84,4 @@ async function standalone(name, checks, settings = null) {
 }
 const run = (...a) => standalone(...a).catch(e => { console.error(e); process.exit(2); });
 
-module.exports = { ARGS, GPU, SLOW, launch, wait, frames, seedSettings, seedReelOff, seedReplayOff, flownPlayers, outByGiant, openDuel, cityAt, cityRun, run };
+module.exports = { ARGS, GPU, SLOW, launch, wait, frames, seedSettings, seedReelOff, seedReplayOff, flownPlayers, openDuel, cityAt, cityRun, run };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, bladePose, swordOf, ARC } from '../src/sim/index.js';
-import { stillBots } from './helpers.mjs';
+import { stillBots, pillarRoom } from './helpers.mjs';
 import { flickBuffer, noteLook, flickOf, swingMove, FLICK } from '../src/client/swingdir.js';
 
 const way = (dx, dy) => { const b = flickBuffer(); for (let i = 0; i < 5; i++) noteLook(b, dx, dy, 1000 + i * 16); return flickOf(b, 1000 + 4 * 16); };
@@ -30,8 +30,7 @@ test('a flick wins over the keys held at the press', () => { assert.deepEqual(sw
 
 // against the rules: the pilot hangs looking down -Z (right is +X, up +Y); a flick is read as main.js reads it, sent with the press, and the blade's point is followed through the swing
 function sweptBy(dx, dy) {
-  const w = stillBots(createWorld({ giants: true, map: 'forest', battle: 'duel', seats: [0], seed: 7 })), s = w.pilots[0].soldier;
-  for (const g of w.giants || []) g.down = true;
+  const w = stillBots(pillarRoom()), s = w.pilots[0].soldier;
   s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); s.contact = null; s.blade = true; s.hand = 'blade'; s.guard = false; s.pos.set(0, 40, 0); s.aim.set(0, 0, -1);
   const b = flickBuffer(); noteLook(b, dx, dy, 1000); noteLook(b, dx, dy, 1016); const pts = [];
   for (let i = 0; i < ARC.wind + 8; i++) { const c = emptyCommand(); c.aim = [0, 0, -1]; c.q = [0, 0, 0, 1]; c.slash = i === 0; if (c.slash) c.move = swingMove(c.move, flickOf(b, 1016)); setCommand(w, 0, c); step(w); const p = s.arc && bladePose(s, swordOf(w)); if (p) pts.push(p.tip.clone().sub(s.pos)); } // (from the body: under gravity it falls a little meanwhile)
