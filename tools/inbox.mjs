@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { cleanReport, briefOf, weightOf, MAX_REPORT } from '../src/net/report.js';
-import { keepReport } from '../server/inbox.mjs';
+import { cleanReport, briefOf, weightOf, MAX_REPORT } from '../beside/services/tellus/report.js';
+import { keepReport } from '../beside/services/tellus/inbox.mjs';
 
 const args = process.argv.slice(2), onlyFull = args.includes('--full'), [cmd = 'list', id, ...rest] = args.filter(a => a !== '--full'), DIR = path.resolve(process.env.INBOX_DIR || 'inbox'), ID = /^\d{8}-[a-z0-9]{4}$/;
 const read = (id, f) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, id, f), 'utf8')); } catch { return null; } };

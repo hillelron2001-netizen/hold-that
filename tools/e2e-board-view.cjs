@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// The Board's view (src/client/board.js): it opens at a size to read from the chair, the right button moves the cloth from anywhere and opens no menu, Back is a drawn arrow, the name field saves, the new column's button adds a column.
+// The Board's view (beside/services/board/board.js): it opens at a size to read from the chair, the right button moves the cloth from anywhere and opens no menu, Back is a drawn arrow, the name field saves, the new column's button adds a column.
 // And moving a note: it lands in the slot shown and leaves the others in their order, a press, a scroll, Esc and a drop outside move nothing, Undo takes back only one's own move, and it all works with a finger and with the keyboard.
 //   node tools/e2e-board-view.cjs <url>     a server of your own with BOARD_DIR set (an empty Board gets a few notes); never the live game
 const { chromium } = require('playwright'), { ARGS, flownPlayers, wait } = require('./e2e-lib.cjs');
 
 async function moving(browser, b, url, check, errors, shot) {
-  const { inOrder } = await import('../src/net/board.js'), api = new URL('/api/board?a=5', url), all = async () => (await (await fetch(api)).json()).notes;
+  const { inOrder } = await import('../beside/services/board/rules.js'), api = new URL('/api/board?a=5', url), all = async () => (await (await fetch(api)).json()).notes;
   const post = async o => (await fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'check', ...o }) })).json(), order = async a => inOrder(await all(), a).map(n => n.id), every = async () => JSON.stringify((await all()).map(n => [n.id, n.area, n.x, n.y, n.r]));
   const text = 'move ' + Date.now().toString(36); for (let i = 0; i < 4; i++) await post({ op: 'add', text: text + ' ' + i, area: 'doing' });
   let posts = 0; const count = p => p.on('request', r => { if (r.method() === 'POST' && r.url().includes('/api/board')) posts++; }); count(b);

@@ -1,4 +1,5 @@
-// What the server's per-address limits share: a sliding window of times, and the one way to answer with JSON.
+// What the server's routes share: a sliding window of times, the one way to answer with JSON, and the way to compare a secret.
+import crypto from 'node:crypto';
 
 // At most `max` things in any `ms` milliseconds for each key (an address, or one key for the whole server). `full(key)` says whether
 // the window is full; `add(key)` records one more; `hit(key)` is both, refused or taken in one call. A key with nothing in the
@@ -16,3 +17,7 @@ export function slidingWindow(max, ms) {
 export function json(res, code, o, headers = {}) {
   res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(o));
 }
+
+const sha = s => crypto.createHash('sha256').update(String(s)).digest();
+// both sides are hashed first, so the comparison takes the same time whatever was sent, its length included
+export const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));

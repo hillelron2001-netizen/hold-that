@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { HOME, settleHome, trayOf, carry, makeApps } from '../src/client/watchapps.js';
 import { ICONS, HUE } from '../src/client/watchicons.js';
 import { PANELS } from '../src/client/hudlayout.js';
-import { ORDER_KINDS } from '../src/client/voicewords.js';
+import { ORDER_NAMES } from '../src/sim/index.js';
 import { ARMS_IDS } from '../src/client/chooser.js';
 import { MODE_IDS } from '../src/client/setupscreen.js';
 
@@ -31,5 +31,5 @@ test('an app is carried round the ring, and past the closed eye it is hidden, an
 });
 test('every app and row has a picture of its own, and every app a colour', () => {
   for (const id of HOME) { assert.ok(ICONS[id], id); assert.ok(HUE[id], id); }
-  for (const id of [...PANELS, ...ORDER_KINDS, ...MODE_IDS.map(k => 'mode-' + k), 'freeze', 'thaw', 'ours', 'theirs', 'cloth', 'accent', 'plain', 'mags', 'bodies', 'mapRange', 'newroom', 'code', 'begin', 'side-0', 'side-1', 'out', 'with', 'against', 'skill', 'gravity', 'endless', 'clear', 'mend', 'giant', 'nades', 'mines', 'sbx', ...['forest', 'wilds', 'deepwood', 'dojo'].map(k => 'room-' + k), ...ARMS_IDS.map(k => 'arms-' + k), 'again', 'pause', 'resume', 'leave', 'all', 'preview', 'comic', 'motion', 'hints', 'mapTurn', 'quality', 'fov', 'sens', 'musicOn', 'music', 'sfx', 'arrange', '<', '|', ...['settings', 'help', 'modes', 'mp', 'first', 'train', 'practice', 'news'].map(k => 'to-' + k)]) assert.ok(ICONS[id], id);
+  for (const id of [...PANELS, ...Object.keys(ORDER_NAMES), ...MODE_IDS.map(k => 'mode-' + k), 'freeze', 'thaw', 'ours', 'theirs', 'cloth', 'accent', 'plain', 'mags', 'bodies', 'mapRange', 'newroom', 'code', 'begin', 'side-0', 'side-1', 'out', 'with', 'against', 'skill', 'gravity', 'endless', 'clear', 'mend', 'giant', 'nades', 'mines', 'sbx', ...['forest', 'wilds', 'deepwood', 'dojo'].map(k => 'room-' + k), ...ARMS_IDS.map(k => 'arms-' + k), 'again', 'pause', 'resume', 'leave', 'all', 'preview', 'comic', 'motion', 'hints', 'mapTurn', 'quality', 'fov', 'sens', 'musicOn', 'music', 'sfx', 'arrange', '<', '|', ...['settings', 'help', 'modes', 'mp', 'first', 'train', 'practice', 'news'].map(k => 'to-' + k)]) assert.ok(ICONS[id], id);
 });

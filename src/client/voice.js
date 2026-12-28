@@ -1,5 +1,5 @@
 // A voice note: the microphone opened by a press and by nothing else, recorded small, and handed back as a data URL. Used by the watch (wrist.js) and by the Tell us screen (tellpanel.js).
-import { TELL } from '../net/report.js';
+import { VOICE_NOTE } from '../net/voicenote.js';
 import { canRecord, startRecording } from './util.js';
 
 // 'granted', 'prompt' (the browser will ask) or 'denied'. A browser that cannot say is taken as one that will ask
@@ -19,7 +19,7 @@ export async function listen() {
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => { }); const an = ac.createAnalyser(), buf = new Float32Array(an.fftSize = 1024); ac.createMediaStreamSource(stream).connect(an);
     meter = setInterval(() => { if (ac.state !== 'running') return; an.getFloatTimeDomainData(buf); sampled++; for (const x of buf) peak = Math.max(peak, Math.abs(x)); }, 100); } catch { ac = null; }
   const done = new Promise(ok => { ended = blob => { off(); clearInterval(meter); if (ac) ac.close().catch(() => { }); const ms = Math.round(performance.now() - t0), at = sampled >= 2 ? Math.round(peak * 1000) / 1000 : null; const seconds = Math.max(1, Math.round((performance.now() - t0) / 1000)), f = new FileReader();
-    f.onloadend = () => { const d = typeof f.result === 'string' ? f.result : ''; ok({ voice: blob.size && d.length <= TELL.maxVoice ? d : null, seconds, ms, peak: at }); }; f.readAsDataURL(blob); }; });
+    f.onloadend = () => { const d = typeof f.result === 'string' ? f.result : ''; ok({ voice: blob.size && d.length <= VOICE_NOTE.maxVoice ? d : null, seconds, ms, peak: at }); }; f.readAsDataURL(blob); }; });
   const stop = () => { if (r.state !== 'inactive') r.stop(); return done; };
   return { stream, done, stop, drop() { stop(); off(); clearInterval(meter); } };
 }

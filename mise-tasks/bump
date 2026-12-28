@@ -11,7 +11,7 @@ done_=0; trap 'if [ "$done_" = 0 ]; then for f in $files; do cp -p "$keep/$f" "$
 npm version "${usage_level?}" --no-git-tag-version >/dev/null
 v=$(node -p "require('./package.json').version")
 # What's new is the game's list and the release notes, and a unit test fails without the entry: say so now, not late in the Docker build
-node --input-type=module -e "import { NEWS } from './src/client/news.js'; process.exit(NEWS.some(n => n.v === process.argv[1]) ? 0 : 1)" "$v" \
-  || { echo "mise run bump: src/client/news.js has no entry for $v. Add it to NEWS there first, then bump; nothing was changed." >&2; exit 1; }
+node --input-type=module -e "import { NEWS } from './beside/services/news/news.js'; process.exit(NEWS.some(n => n.v === process.argv[1]) ? 0 : 1)" "$v" \
+  || { echo "mise run bump: beside/services/news/news.js has no entry for $v. Add it to NEWS there first, then bump; nothing was changed." >&2; exit 1; }
 npm version "$v" --prefix desktop --no-git-tag-version --allow-same-version >/dev/null
 done_=1; echo "$v"

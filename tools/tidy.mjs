@@ -4,7 +4,7 @@
 // "(tidy: keep NAME: why)", and is not listed again. mise run tidy
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url';
 
-const DIRS = ['src', 'server', 'mcp', 'tools', 'test', 'desktop', 'mise-tasks'], SKIP = new Set(['node_modules', 'app', 'dist', 'art']);
+const DIRS = ['src', 'server', 'beside', 'mcp', 'tools', 'test', 'desktop', 'mise-tasks'], SKIP = new Set(['node_modules', 'app', 'dist', 'art']);
 const walk = d => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap(e => SKIP.has(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 export function readCode(root) {
   const code = f => /\.(m?js|cjs|html)$/.test(f) || f.includes('mise-tasks' + path.sep);
@@ -12,6 +12,7 @@ export function readCode(root) {
     .filter(code).map(f => [path.relative(root, f).split(path.sep).join('/'), fs.readFileSync(f, 'utf8')]));
 }
 
+const isTest = f => f.startsWith('test/') || f.endsWith('.test.mjs');
 // a name in a comment is no use of it: whole-line comments and the tail after "; //" or " // " go before counting
 const bare = s => s.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').replace(/([;{}),]\s*)\/\/ .*$/gm, '$1');
 // taking a list of files -> text. "nowhere": the export is its only mention. "tests": only test files (and the sim's own list of exports) name it
@@ -19,19 +20,19 @@ export function unusedExports(files) {
   const words = Object.fromEntries(Object.entries(files).map(([f, s]) => { const m = new Map(); for (const w of bare(s).matchAll(/[\w$]+/g)) m.set(w[0], (m.get(w[0]) || 0) + 1); return [f, m]; }));
   const list = 'src/sim/index.js', nowhere = [], tests = [];
   for (const f of Object.keys(files)) {
-    if (!/^(src|server)\//.test(f)) continue;
+    if (!/^(src|server|beside)\//.test(f) || isTest(f)) continue;
     const text = bare(files[f]), names = new Set([...text.matchAll(/export (?:async )?(?:function\*?|class) ([\w$]+)/g)].map(m => m[1]));
     for (const m of text.matchAll(/export (?:const|let) ([^\n]*)/g)) for (const n of declared(m[1])) names.add(n);
     for (const n of names) {
       if (words[f].get(n) > 1 || files[f].includes('tidy: keep ' + n + ':')) continue;
       const by = Object.keys(files).filter(g => g !== f && g !== list && words[g].has(n));
-      if (!by.length) nowhere.push(f + ': ' + n); else if (by.every(g => g.startsWith('test/'))) tests.push(f + ': ' + n);
+      if (!by.length) nowhere.push(f + ': ' + n); else if (by.every(isTest)) tests.push(f + ': ' + n);
     }
   }
   return { nowhere, tests };
 }
 // a module no other file names, by its file name without the ending: nothing can import it
-export const unusedFiles = files => Object.keys(files).filter(f => /^(src|server)\/.*\.m?js$/.test(f) && !Object.entries(files).some(([g, s]) => g !== f && !g.startsWith('test/') && bare(s).includes(f.split('/').pop())));
+export const unusedFiles = files => Object.keys(files).filter(f => /^(src|server|beside)\/.*\.m?js$/.test(f) && !isTest(f) && !Object.entries(files).some(([g, s]) => g !== f && !isTest(g) && bare(s).includes(f.split('/').pop())));
 
 // the names of "A = 1, B = [2, 3], C = f(a, b)": commas inside brackets and strings belong to the value
 function declared(s) {
@@ -45,7 +46,7 @@ function declared(s) {
 
 // the same run of lines in two places: LINES in a row and at least CHARS long, so a pair of closing braces is not a find
 const LINES = 4, CHARS = 240;
-export function copies(files, dirs = /^(src|server|mcp|tools)\//) {
+export function copies(files, dirs = /^(src|server|beside|mcp|tools)\//) {
   const at = new Map(), rows = {};
   for (const [f, s] of Object.entries(files)) { if (!dirs.test(f)) continue;
     rows[f] = s.split('\n').map((t, i) => ({ t: t.trim(), n: i + 1 })).filter(r => r.t && !/^(\/\/|import )/.test(r.t));

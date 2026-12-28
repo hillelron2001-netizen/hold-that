@@ -267,7 +267,7 @@ function fellOp(p, o) {
   const boughs = TOUCH ? boughsOf(best) : null; fellTree(null, best, dir); if (TOUCH) { TOUCH.add(best); for (const b of boughs) TOUCH.add(b); FALLS.push(best.felled); }
   return say(p, 'fell', { star: best.i, dir });
 }
-/* ---- a live world reshaped from outside its battle (server/extras.mjs: a server plug-in's own call, never a player's command): the box, dig and fell ops above in any world, a room's included.
+/* ---- a live world reshaped from outside its battle (beside/services/extras/extras.mjs: a server plug-in's own call, never a player's command): the box, dig and fell ops above in any world, a room's included.
    Every change is written in w.edLog as rows a room's people are sent (net/protocol.js, a snapshot's `ed`) and a mirror copies (applyEdits):
      [0, star, x, y, z, hx, hy, hz, part]   a box as it is now (star === the list's length: one put in)
      [1, i, j, top]                          a pit's column (SBX.dig.cell a side) and the ground height there

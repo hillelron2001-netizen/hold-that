@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const DIRS = ['src', 'server', 'mcp', 'tools'];
+const DIRS = ['src', 'server', 'beside', 'mcp', 'tools'];
 // `from '../sim/x.js'`, `import('../sim/x.js')` or a bare `import '../sim/x.js'`, x anything but index
 export const DEEP = /\b(?:from|import)\s*\(?\s*['"][^'"]*\bsim\/(?!index\.js['"])[^'"]+['"]/;
 
@@ -14,7 +14,7 @@ const files = (dir, out = []) => {
   for (const f of readdirSync(dir)) {
     if (f === 'node_modules' || f === 'sim') continue;
     const p = join(dir, f), s = statSync(p);
-    if (s.isDirectory()) files(p, out); else if (/\.(m?js|cjs)$/.test(f)) out.push(p);
+    if (s.isDirectory()) files(p, out); else if (/(?<!\.test)\.(m?js|cjs)$/.test(f)) out.push(p);
   }
   return out;
 };

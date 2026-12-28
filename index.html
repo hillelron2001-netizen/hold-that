@@ -218,7 +218,7 @@
     <button class="ico" id="helpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.1.6-1.8 1.5-1.8 2.8v.6"/><path class="dotf" d="M12 19.2v.1"/></svg><span class="lbl" data-w="title.help">Help</span></button>
     <button class="ico" id="tellBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="lbl" data-w="tell.open">Tell us</span></button>
     <button class="ico gear" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.6.6 3 2.6 1.6-1.3 2.9 1.3 2.9-2.6 1.6-.6 3-3-.6L12 21.5l-1.6-2.6-3 .6-.6-3L4.2 14.9 5.5 12 4.2 9.1l2.6-1.6.6-3 3 .6z"/></svg><span class="lbl" data-w="title.settings">Settings</span></button>
-    <button class="version" id="newsBtn"><span id="gameVersion"></span><span class="dot"> · </span><b class="lbl" data-w="news.open">What's new</b></button>
+    <button class="version" id="newsBtn"><span id="gameVersion"></span><span class="dot" data-beside> · </span><b class="lbl" data-w="news.open" data-beside>What's new</b></button>
     </span>
     <span class="update" id="updateBox" hidden><span id="updateNote" aria-live="polite" hidden></span><button id="updateBtn" hidden></button></span>
   </div>
@@ -354,7 +354,7 @@
     </section>
     <!-- Keys: everything pressed, turned or said, by what is in the player's hands (data-for: which of them a row is for) -->
     <section class="set-pane" data-tab="keys">
-      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice">Voice</button></div>
+      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice" data-beside>Voice</button></div>
       <!-- the buttons as they are now, a tap from the editor, beside every layout there is to choose -->
       <div data-for="touch" class="touch-only" id="tkeysRow"><button id="tkeysOpen"><span id="tkeysPic"></span><b data-w="set.keys.open">Change</b></button><div class="tlooks" id="sTouchLook" role="radiogroup" aria-label="Your buttons"></div></div>
       <div data-for="pad" id="padDraw"><p class="say" id="padSay" role="status"></p><div id="padPic"></div></div>
@@ -423,7 +423,7 @@
       <div class="srow tile" id="teaserRow"><label><i class="si hat"></i><span class="vh" data-w="set.teaser">Teaser</span></label><div class="seg sw" id="sTeaser"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div></div>
       <div class="srow tile"><label><i class="si comic"></i><span data-w="set.signs">Signs</span></label><div class="seg sw" id="sSigns"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.signsTip">Lines and rings that show where a sign points.</span></div>
       <div class="srow tile"><label><i class="si comic"></i><span data-w="set.shotLines">Shot lines</span></label><div class="seg sw" id="sShotLines"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.shotLinesTip">A line of light from the gun to where the shot goes.</span></div>
-      <div class="srow tile"><label><i class="si journey"></i><span data-w="set.journey">Play moments</span></label><div class="seg sw" id="sJourney"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.journeyTip">Help improve the game: send anonymous play moments.</span></div>
+      <div class="srow tile" data-beside><label><i class="si journey"></i><span data-w="set.journey">Play moments</span></label><div class="seg sw" id="sJourney"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.journeyTip">Help improve the game: send anonymous play moments.</span></div>
       </div>
       <!-- what this player changed, to share, and the host's button for everyone's default (sharepage.js) -->
       <div id="shareBox"></div>

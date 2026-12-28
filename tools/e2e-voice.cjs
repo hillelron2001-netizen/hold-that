@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The two voice paths, recorded for real with a fake microphone: Tell us (src/client/voice.js, on the Tell us screen) and the Board's voice (src/client/boardvoice.js, in a note's form). Nothing is stubbed:
+// The two voice paths, recorded for real with a fake microphone: Tell us (src/client/voice.js, on the Tell us screen) and the Board's voice (beside/services/board/boardvoice.js, in a note's form). Nothing is stubbed:
 // Chromium is started with its own fake microphone (--use-fake-device-for-media-stream), so getUserMedia, MediaRecorder and the level meter all run as they do for a player.
 //   node tools/e2e-voice.cjs <url>     a server of your own with INBOX_DIR and BOARD_DIR set (the Board button shows only then); VOICE_WAV=<file.wav> feeds the microphone that file instead of the browser's beeps
 // What it holds fixed: a recording is offered after a real press, one stray press offers nothing, the microphone is shut after each recording, and the Board's note carries the audio up (POST /api/board/voice).

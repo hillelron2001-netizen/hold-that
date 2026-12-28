@@ -104,7 +104,7 @@ export function createRooms({ maxRooms = 32, maxClients = 256, maxClientsPerIp =
     cmd: (c, m) => room.command(c, m),
     say: (c, m) => room.say(c, m), // a line from the dead (room.mjs)
     netstat: (c, m) => room.netstat(c, m), // a page's own network numbers, for the status page (room.mjs); a server from before drops it
-    x: (c, m) => { if (extras) extras.message(c, m, io); }, // a server operator's extras (server/extras.mjs); nothing without them
+    x: (c, m) => { if (extras) extras.message(c, m, io); }, // a server operator's extras (beside/services/extras/extras.mjs); nothing without them
     leave(c) { leave(c); send(c.ws, { t: 'left' }); },
     ping(c, m) { send(c.ws, { t: 'pong', t0: m.t0 }); },
   };
