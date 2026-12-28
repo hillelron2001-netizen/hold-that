@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { headersOf, MOST, pack } from '../tools/web-pack.mjs';
-import worker from '../web/worker.js';
+import worker from '../beside/shops/web/worker.js';
 
 const APP = fs.readFileSync(new URL('../server/app.mjs', import.meta.url), 'utf8');
 
