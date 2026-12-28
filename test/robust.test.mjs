@@ -7,7 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { createGameServer } from '../server/app.mjs';
-import { RemoteSession } from '../src/agent/session.js';
+import { RemoteSession } from '../beside/agents/session.js';
 import { PROTOCOL } from '../src/net/protocol.js';
 import { sleep } from './helpers.mjs';
 

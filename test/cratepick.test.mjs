@@ -26,7 +26,7 @@ test('beside the crate the chip offers nothing to a suit that has everything, an
 });
 
 test('an agent is told its arms are frozen, then that both hands are free, where its crate is, and its use rearms it there', async () => {
-  const { AgentView, observe } = await import('../src/agent/agent.js');
+  const { AgentView, observe } = await import('../beside/agents/agent.js');
   const { w, a, b } = duel(), v = new AgentView(); v.faceRoom(0); freezePart(a, 'arms', b);
   assert.equal(observe(w, 0, v).you.state, 'arms frozen'); hold(w, ARMS.thaw + 0.1); toCrate(w, a);
   const you = observe(w, 0, v).you; assert.equal(you.state, 'active'); assert.equal(you.in_hand, 'nothing: both hands free'); assert.equal(you.crate.in_reach, true);

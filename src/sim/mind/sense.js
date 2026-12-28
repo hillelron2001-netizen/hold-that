@@ -1,4 +1,4 @@
-// What a bot knows: who the enemy is, whom it can see and shoot, who was seen lately. And the reason it keeps for what it does (src/lab/ reads it, no rule does)
+// What a bot knows: who the enemy is, whom it can see and shoot, who was seen lately. And the reason it keeps for what it does (beside/lab/ reads it, no rule does)
 import { H, GATE_Z, PRONE, sq } from '../constants.js';
 import { W, rand } from '../ctx.js';
 import { los } from '../physics.js';
@@ -10,7 +10,7 @@ export const underOrders = s => s.army.commander === 'human' && !W.arena && W.st
 export const orderOf = s => underOrders(s) ? s.army.orders[s.toon] : null;
 // the room against the 120 m one these ranges were tuned in. A gun does not reach further in a bigger room: what scales is how far a commander and its toons look and travel
 export const roomK = () => H / 60;
-// why a soldier does what it does: one short code, kept beside its goal for whoever looks in (src/lab/). No rule reads it, so it changes nothing and is in no hash. what: 'why' (its goal), 'aimWhy' (its target)
+// why a soldier does what it does: one short code, kept beside its goal for whoever looks in (beside/lab/). No rule reads it, so it changes nothing and is in no hash. what: 'why' (its goal), 'aimWhy' (its target)
 export const because = (s, code, what = 'why') => { s.ai[what] = code; return true; };
 // a move made by chance, for want of a better one: counted, and which kind
 export const chance = (s, code) => { s.ai.odd = (s.ai.odd || 0) + 1; s.ai.oddWhy = code; };

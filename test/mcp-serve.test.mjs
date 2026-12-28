@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer, startHttp } from '../mcp/server.mjs';
+import { buildServer, startHttp } from '../beside/agents/server.mjs';
 import { createGameServer } from '../server/app.mjs';
 import { CHARGE_TIME } from '../src/sim/index.js';
 import { sleep } from './helpers.mjs';

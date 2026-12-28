@@ -1,6 +1,6 @@
 // The test room's black box, with no page in it, so node --test runs it: every frame of the last minute and what it was spent on, the commands your seat was given,
 // and the short report made of both. The page is tryroom.js; the reports are read with node tools/try.mjs report.
-import { emptyCommand, sanitizeCommand } from '../sim/index.js';
+import { emptyCommand, sanitizeCommand } from '../../src/sim/index.js';
 
 /* ---- the frames ---- */
 // the parts of a frame, in the order the game's loop does them (main.js frame): the rules' ticks, the suits posed, the HUD and the camera, the effects, the picture handed to the graphics chip

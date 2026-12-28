@@ -7,8 +7,8 @@ import path from 'node:path';
 import http from 'node:http';
 import { tryRoutes, say } from '../tools/try.mjs';
 import { playScene, replayScene, sceneOpsFit, sceneFeeder, step, setCommand, emptyCommand, stateHash, sanitizeSbx, drainEvents, isActive, SPIN } from '../src/sim/index.js';
-import { CASES, caseById } from '../src/sandbox/cases.js';
-import { makeFrameLog, startsAtOnce, frameReport, causeOf, sayFrames, makeRec, logCommand, logHash, recording, savedLine, keyLine, placesFrom, KEEP } from '../src/client/trylog.js';
+import { CASES, caseById } from '../beside/testroom/cases.js';
+import { makeFrameLog, startsAtOnce, frameReport, causeOf, sayFrames, makeRec, logCommand, logHash, recording, savedLine, keyLine, placesFrom, KEEP } from '../beside/testroom/trylog.js';
 
 // play a case on from where the owner takes over, with a command a tick; each(w, events) after every step
 function play(c, ticks, cmd = () => emptyCommand(), each = () => { }) {

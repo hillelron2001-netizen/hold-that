@@ -5,7 +5,7 @@ import { createWorld, step, setCommand, emptyCommand, drainEvents, stateHash, bi
 import { mount } from '../src/sim/mg.js';
 import { createMirror, worldConfig } from '../src/net/protocol.js';
 import { cleanRoomConfig, worldOptions } from '../src/net/config.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { RATES, rateRow, fireRateOf } from '../src/client/setupscreen.js';
 import { armsCard } from '../src/client/chooser.js';
 import { holdFires } from '../src/client/scope.js';

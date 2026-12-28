@@ -6,7 +6,7 @@
 //   node tools/try.mjs replay <n> [--last 10]                     verdict n's battle in plain Node: the same hashes, and what happened to the player in its last seconds
 //   node tools/try.mjs open <case>                                the open page offers that moment first, by its name; going there is the player's own press
 //   node tools/try.mjs check [--only a,b] [--cpu 2]               every moment in a browser here, by itself: it starts, it runs, its verdict arrives and replays. A row each
-// Verdicts are files in clips/try/ (n.json, n.jpg). The page is src/client/tryroom.js, the moments src/sandbox/cases.js.
+// Verdicts are files in clips/try/ (n.json, n.jpg). The page is beside/testroom/tryroom.js, the moments beside/testroom/cases.js.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -69,7 +69,7 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, l
 }
 export async function serve({ port, host, dir = DIR, dist = DIST, names = [], secure = () => null, live = '' }) {
   if ([8790, 5174].includes(+port)) throw new Error('that port is the live game\'s');
-  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../src/sandbox/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure, live });
+  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../beside/testroom/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure, live });
   app.server.removeAllListeners('request'); app.server.on('request', (req, res) => { let done = false; try { done = handle(req, res); } catch { res.writeHead(400); res.end(); return; } if (!done) for (const f of own) f.call(app.server, req, res); });
   const a = await app.listen(port, host); return { app, port: a.port };
 }

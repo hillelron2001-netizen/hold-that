@@ -1,7 +1,7 @@
 // A battle of bots, recorded: ten times a second where everyone is, what each aims at, where each is going and why, and what each commander thinks. The rules run once; whoever looks (the Bot Lab's page,
 // tools/bot-report.mjs) reads the recording, so a battle can be stopped, stepped and run backwards. No DOM. The rules are handed in (sim), so another checkout's can be recorded the same way
 import { codeIndex } from './reasons.js';
-import { playLine } from './timeline.js';
+import { playLine } from '../../src/client/timeline.js';
 
 export const EVERY = 6; // ticks between two frames
 // numbers a soldier takes in a frame. f: x y z and the x y z of its goal. i: state, target, why, aimWhy, star held, moves made by chance so far. q: how its body is turned

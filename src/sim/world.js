@@ -363,7 +363,7 @@ export function setPilotConnected(w, pilotId, on) {
 }
 
 // Into any soldier of a battle of your own, mid-battle, as its first player (the Bot Lab's Jump in), and out of it again. The armies keep their commanders. Both are part of the battle, so a replay
-// does them on the same tick (src/lab/timeline.js). jumpIn answers the pilot, or null when there is nobody to be. GHOST for an id: into nobody, a ghost with no body of his own (ghost.js), who can enter any
+// does them on the same tick (src/client/timeline.js). jumpIn answers the pilot, or null when there is nobody to be. GHOST for an id: into nobody, a ghost with no body of his own (ghost.js), who can enter any
 export const GHOST = -1;
 export function jumpIn(w, id) {
   bind(w); const s = w.soldiers[id === GHOST ? 0 : id]; if (!w.own || !s || id !== GHOST && (s.gone || s.orb || s.dormant)) return null; if (w.pilots.length) jumpOut(w);

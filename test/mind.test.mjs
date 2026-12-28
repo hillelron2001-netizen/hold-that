@@ -7,8 +7,8 @@ import { choose } from '../src/sim/mind/choose.js';
 import { chooseTarget, starWorth, chooseSpot } from '../src/sim/mind/squad.js';
 import { los } from '../src/sim/physics.js';
 import { coverPointForStar } from '../src/sim/mind/places.js';
-import { recordBattle } from '../src/lab/record.js';
-import { measureMany, openings } from '../src/lab/measure.js';
+import { recordBattle } from '../beside/lab/record.js';
+import { measureMany, openings } from '../beside/lab/measure.js';
 const { createWorld, step, stateHash } = sim;
 const LINE = { level: 1, preset: 'gate', doctrine: 'line' }, NEW = { ...LINE, mind: 'new' }, run = (w, secs) => { for (let i = 0; i < secs * 60; i++) step(w); return w; };
 
@@ -44,7 +44,7 @@ test('the new mind wastes less aim, opens in more than one way, and beats the ol
   let won = 0; for (const s of seeds) for (const flip of [0, 1]) { const r = battle(flip ? [LINE, NEW] : [NEW, LINE], s), up = [0, 1].map(d => r.w.soldiers.filter(x => x.army.side === d && !x.full && !x.disabled).length); won += up[flip] > up[1 - flip]; } assert.ok(won >= 6, `${won} of 8`);
 });
 test('a world asked for the new mind has it on both sides, with a player\'s army still waiting for his orders, and a recording of it says so', async () => {
-  const { configOf } = await import('../src/sandbox/record.js'), w = createWorld({ battle: 0, pilots: 1, seed: 4, mind: 'new' });
+  const { configOf } = await import('../beside/testroom/record.js'), w = createWorld({ battle: 0, pilots: 1, seed: 4, mind: 'new' });
   assert.deepEqual(w.armies.map(a => [a.mind, a.commander]), [['new', 'human'], ['new', 'ai']]); assert.equal(configOf(w).mind, 'new');
   assert.deepEqual(createWorld({ battle: 0, pilots: 0, seed: 4, mind: 'new' }).armies.map(a => a.commander), ['human', 'ai'], 'an online room, made before its players sit down');
   const old = createWorld({ battle: 0, pilots: 1, seed: 4 }); assert.ok(old.armies.every(a => a.mind === 'old')); assert.ok(!('mind' in configOf(old)));

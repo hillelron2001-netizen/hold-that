@@ -1,12 +1,12 @@
 // How the bots think, measured with no browser: node tools/bot-report.mjs [--battle 0,1,tdm] [--map sphere] [--seeds 10] [--from 500] [--most 180] [--minds own|even|<json>] [--root <checkout>] [--json <file>]
-// Bots against bots, the battles recorded and measured the way the Bot Lab's page does it (src/lab/). --minds: `even` gives both sides the same army and level, so any gap between them is chance; `own` (the default) is the battle
+// Bots against bots, the battles recorded and measured the way the Bot Lab's page does it (beside/lab/). --minds: `even` gives both sides the same army and level, so any gap between them is chance; `own` (the default) is the battle
 // as it is, the first side led by a commander in a drill; or JSON, createWorld's minds. --root: another checkout's rules (one with createWorld's minds), for a before. --compare <file>: a --json file of an earlier run, shown beside this one
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { recordBattle } from '../src/lab/record.js';
-import { measureMany, ROWS, show } from '../src/lab/measure.js';
-import { shortOf } from '../src/lab/reasons.js';
+import { recordBattle } from '../beside/lab/record.js';
+import { measureMany, ROWS, show } from '../beside/lab/measure.js';
+import { shortOf } from '../beside/lab/reasons.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const root = arg('--root', null), sim = await import(root ? pathToFileURL(path.resolve(root, 'src/sim/index.js')).href : '../src/sim/index.js');

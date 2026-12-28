@@ -3,7 +3,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { WV, newWallView, resetWallView, viewAble, viewDown, viewStep, viewWay, viewAhead } from '../src/client/wallview.js';
 import { READY, MINE } from '../src/client/combos.js'; import { EXTRA } from '../src/client/touchkeys.js'; import { stepIcon } from '../src/client/touchicons.js'; import { WORDS } from '../src/client/words.js';
-import { crawlAxes } from '../src/sim/physics.js'; import { newClimbWay, climbWay } from '../src/client/surfaceview.js'; import { climbs } from '../src/client/climbpose.js'; import { CASES } from '../src/sandbox/cases.js';
+import { crawlAxes } from '../src/sim/physics.js'; import { newClimbWay, climbWay } from '../src/client/surfaceview.js'; import { climbs } from '../src/client/climbpose.js'; import { CASES } from '../beside/testroom/cases.js';
 
 const DT = 1 / 60, N = new Vector3(0, 0, 1), Y = new Vector3(0, 1, 0);
 const upOf = q => new Vector3(0, 1, 0).applyQuaternion(q), lookOf = (q, p) => new Vector3(0, 0, -1).applyQuaternion(q.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), p)));

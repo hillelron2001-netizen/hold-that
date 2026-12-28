@@ -1,7 +1,7 @@
 // The situations (the advert's and the scenes' source): every old id still there, each room's set, and the default.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SITUATIONS, HOME } from '../src/sandbox/situations.js';
+import { SITUATIONS, HOME } from '../beside/testroom/situations.js';
 
 const OLD = { situation: ['duel-swing', 'duel-swing-big', 'forest', 'forest-duel', 'forest-watch', 'wilds', 'wilds-battle', 'deepwood', 'guard-shot', 'guard-shot-eyes', 'parry', 'clash', 'clash-late', 'rope-swing', 'whip-guard', 'frozen-suit', 'battle-opening', 'battle-blades', 'battle-gun'] };
 

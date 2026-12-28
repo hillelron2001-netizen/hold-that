@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const DIRS = ['src', 'server', 'mcp', 'tools'];
+const DIRS = ['src', 'server', 'beside', 'tools'];
 // `from '../sim/x.js'`, `import('../sim/x.js')` or a bare `import '../sim/x.js'`, x anything but index
 export const DEEP = /\b(?:from|import)\s*\(?\s*['"][^'"]*\bsim\/(?!index\.js['"])[^'"]+['"]/;
 

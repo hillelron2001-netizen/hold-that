@@ -7,7 +7,7 @@
 // declaration, an assignment ended by a semicolon, an if/for/while with a brace, a return with a semicolon.
 // Code meant to be read in a comment goes in backticks (`a(); b();`), which this leaves alone; a line it is wrong
 // about ends with `comments: ok`.
-//   node tools/check-comments.mjs [dir or file ...]     (default: src/). Exit 1 and a line a hit when any is found.
+//   node tools/check-comments.mjs [dir or file ...]     (default: src/ and beside/). Exit 1 and a line a hit when any is found.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +54,7 @@ export function checkSource(src) { return lineComments(src).filter(swallowed); }
 function files(p) { const st = statSync(p); if (st.isFile()) return /\.(m?js|cjs)$/.test(p) ? [p] : []; return readdirSync(p).sort().flatMap(f => files(join(p, f))); }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const roots = process.argv.slice(2); if (!roots.length) roots.push('src');
+  const roots = process.argv.slice(2); if (!roots.length) roots.push('src', 'beside');
   let hits = 0;
   for (const f of roots.flatMap(files)) for (const c of checkSource(readFileSync(f, 'utf8'))) { hits++; console.log(`${relative('.', f)}:${c.line}: code after a comment does not run: //${c.text.slice(0, 120)}`); }
   if (hits) { console.log(`${hits} line${hits > 1 ? 's' : ''} with code swallowed by a comment. Move the code before the comment, put code meant as text in backticks, or end the line with "comments: ok".`); process.exit(1); }

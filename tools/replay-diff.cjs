@@ -9,7 +9,7 @@ if (/:8790(\/|$)/.test(url)) { console.error('refused: 8790 is the live game'); 
 const rec = JSON.parse(fs.readFileSync(file, 'utf8')), from = +arg('--from', 0), to = +arg('--to', rec.steps.length);
 (async () => {
   const lib = await import(pathToFileURL(path.join(__dirname, 'replay-diff-lib.mjs')).href), sim = await import(pathToFileURL(path.join(__dirname, '../src/sim/index.js')).href);
-  const { startReplay } = await import(pathToFileURL(path.join(__dirname, '../src/sandbox/replay.js')).href), THREE = await import('three');
+  const { startReplay } = await import(pathToFileURL(path.join(__dirname, '../beside/testroom/replay.js')).href), THREE = await import('three');
   const r = startReplay(rec, sim, n => n === 'Vector3' ? new THREE.Vector3() : n === 'Quaternion' ? new THREE.Quaternion() : {}), node = new Map();
   while (r.w.tick < to) { r.feed(); sim.step(r.w); sim.drainEvents(r.w); r.check(); if (r.w.tick >= from) node.set(r.w.tick, lib.snapshot(r.w)); } r.done();
   console.log(`node: ${r.diverged === null ? 'replays to every hash' : 'diverged at ' + r.diverged}`);
@@ -18,7 +18,7 @@ const rec = JSON.parse(fs.readFileSync(file, 'utf8')), from = +arg('--from', 0),
   page.on('pageerror', e => console.log('page error:', e.message));
   await page.goto(url); await page.waitForFunction(() => window.__holdthat && __holdthat.state.mode === 'title', null, { polling: 250, timeout: 180000 });
   const res = await page.evaluate(async ([rec, from, to]) => {
-    const b = __holdthat, sim = await import('/src/sim/index.js'), { startReplay } = await import('/src/sandbox/replay.js'), lib = await import('/tools/replay-diff-lib.mjs'), T = b.THREE;
+    const b = __holdthat, sim = await import('/src/sim/index.js'), { startReplay } = await import('/beside/testroom/replay.js'), lib = await import('/tools/replay-diff-lib.mjs'), T = b.THREE;
     b.setManual(true); const r = startReplay(rec, sim, n => n === 'Vector3' ? new T.Vector3() : n === 'Quaternion' ? new T.Quaternion() : {}), w = r.w;
     b.startBattle(rec.cfg.battle, { online: { world: w, pilot: -1, watch: true } }); b.state.online = false; b.setManual(true);
     b.tap((tw, phase) => { if (tw !== w) return; if (phase) r.check(); else r.feed(); });

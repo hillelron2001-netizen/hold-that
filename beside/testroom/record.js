@@ -12,7 +12,7 @@
 // differs (diff); a change to one of the rules' data tables while the battle runs (a tuning knob) is kept beside it, on its tick; the replay writes those values into its own world (patch). A world is described as path -> value:
 // 'soldiers.3.pos.x' -> 1.5. An object reached a second time is a pointer to the first path it was found at.
 
-import { worldConfig } from '../net/config.js';
+import { worldConfig } from '../../src/net/config.js';
 // not described: what is drained or rebuilt every tick, what never changes after the world is made, and the pilot's
 // command, which is recorded by itself
 const SKIP_ROOT = new Set(['events', 'rng', 'enemyCache', 'stars', 'cover']), SKIP_PILOT = new Set(['cmd', 'consumed']);

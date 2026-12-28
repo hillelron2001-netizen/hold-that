@@ -21,6 +21,7 @@ const OWN = new Set(['voice', 'board-editor', 'board-view', 'share']);
 // [what a path matches, the suites it touches]; the first rule that matches wins. 'all' is every suite
 const RULES = [
   [/^(docs\/|\.claude\/|clips\/|.*\.md$|test\/)/, []], // words and unit tests: npm test covers them
+  [/^beside\/(lab|agents|shops)\//, []], [/^beside\/testroom\//, ['view']], // (not in the game players get; the view suite builds the test room)
   [/^(tools\/e2e(-lib)?\.cjs|tools\/e2e-affected\.mjs|package(-lock)?\.json|vite\.config\.js|index\.html|src\/client\/sw\.js)$/, ['all']],
   [/^tools\/e2e-([\w-]+)\.cjs$/, m => fs.existsSync(m[0]) ? [m[1]] : []], // (a suite deleted on the branch is not run)
   [/^src\/sim\/(blade|combat|weapons)\.js$/, ['smoke', 'desktop', 'line', 'grab']],

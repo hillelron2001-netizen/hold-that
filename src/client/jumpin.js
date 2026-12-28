@@ -1,11 +1,10 @@
-// Jump in: the game opened by the Bot Lab (src/lab/page.js), in a frame over it, at one second of a battle of bots and in one soldier's body. The lab leaves what it wants in its own window (`__labJump`: line, name,
-// clock, view: where a ghost starts and how he looks, cover(): there is something to see, ready(), keep(line), done(line)); this builds the battle up to there, hands it to the game, keeps every command (src/lab/timeline.js) and gives the timeline back. With no lab round it, there is none of this
+// Jump in: the game opened by the Bot Lab (beside/lab/page.js), in a frame over it, at one second of a battle of bots and in one soldier's body. The lab leaves what it wants in its own window (`__labJump`: line, name,
+// clock, view: where a ghost starts and how he looks, cover(): there is something to see, ready(), keep(line), done(line)); this builds the battle up to there, hands it to the game, keeps every command (src/client/timeline.js) and gives the timeline back. With no lab round it, there is none of this
+import './jumpin.css';
 import { createWorld, step, drainEvents, emptyCommand, jumpIn, jumpOut, applyOps, setCommand, stateHash } from '../sim/index.js';
-import { playLine, keepLine, shorten, branch } from '../lab/timeline.js';
+import { playLine, keepLine, shorten, branch } from './timeline.js';
 import { makeTale, tell } from './timeback.js';
 const sim = { jumpIn, jumpOut, applyOps, setCommand, emptyCommand, stateHash };
-
-export function labAsks() { try { return (location.hash === '#jump' && window.parent !== window && window.parent.__labJump) || null; } catch { return null; } }
 
 // host: enter(world) puts the game into it, words (WORDS.jump)
 export function makeJump(ask, host) {

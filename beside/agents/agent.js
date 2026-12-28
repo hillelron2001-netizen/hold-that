@@ -1,6 +1,6 @@
 // An agent plays the way a person does: it sees what a pilot's eye and HUD would show (not the whole
 // world state), and it acts through the same per-tick command a keyboard and mouse produce. Nothing
-// here is MCP-specific; mcp/server.mjs exposes it as tools. No DOM, no renderer.
+// here is MCP-specific; beside/agents/server.mjs exposes it as tools. No DOM, no renderer.
 //
 //   const v = new AgentView(); v.look(30, -10);       // degrees, like moving the mouse
 //   const c = v.command(world, pilotId);               // what to send this tick
@@ -10,7 +10,7 @@ import {
   armsOf, hasCrates, crateAt, atCrate, handsFree,
   emptyCommand, bind, los, sweepEnv, pilotSpread, nearestSurface, pushExit, isKick, wallKick, pushSource, pickAnchor, canLine, probe, zoneAlong, isActive, countActive, canTakeover, takeoverCandidates, outcome, enemyGateZ,
   ORDER_NAMES, MINE, GATE_Z, H, SPHERE_R, R, EYE, FLAG_STRIKE, PUSH_MIN, PUSH_MAX, KICK_POWER, TUNE, V3, battleDef, GUARD, swordOf,
-} from '../sim/index.js';
+} from '../../src/sim/index.js';
 
 const X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1);
 const D = Math.PI / 180;

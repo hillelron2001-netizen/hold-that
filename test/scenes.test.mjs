@@ -3,9 +3,9 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SCENES, SCENE, playScene, recordScene, replayScene, sceneOpsFit, sanitizeSbx, sandboxReset, stateHash, drainEvents, emptyCommand, GIANT } from '../src/sim/index.js';
-import { SITUATIONS } from '../src/sandbox/situations.js';
-import { startReplay } from '../src/sandbox/replay.js';
-import { CASES } from '../src/sandbox/cases.js';
+import { SITUATIONS } from '../beside/testroom/situations.js';
+import { startReplay } from '../beside/testroom/replay.js';
+import { CASES } from '../beside/testroom/cases.js';
 import { createWorld, step, setCommand } from '../src/sim/index.js';
 
 let last = null; const keep = w => (last = w);

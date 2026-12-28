@@ -7,7 +7,7 @@ import { throughRing, flyRand } from '../src/sim/comet.js';
 import { cometGoal, leadPoint, ranked } from '../src/sim/mind/comet.js';
 import { leadTime, ballPath, PATH } from '../src/sim/mind/lead.js';
 import { createMirror, applySnapshot, encodeSnapshot, worldConfig, PROTOCOL } from '../src/net/protocol.js';
-import { REASONS } from '../src/lab/reasons.js';
+import { REASONS } from '../beside/lab/reasons.js';
 import { run } from './helpers.mjs';
 
 const cmd = (w, id, extra) => { const c = emptyCommand(); Object.assign(c, extra); setCommand(w, id, c); };

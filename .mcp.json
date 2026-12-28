@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "hold-that": { "command": "node", "args": ["${CLAUDE_PROJECT_DIR:-.}/mcp/server.mjs"] }
+    "hold-that": { "command": "node", "args": ["${CLAUDE_PROJECT_DIR:-.}/beside/agents/server.mjs"] }
   }
 }
