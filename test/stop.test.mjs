@@ -7,11 +7,11 @@ const go = (w, n, cmd = {}) => { for (let i = 0; i < n; i++) { setCommand(w, 0, 
 const still = on => ({ sbx: [{ op: 'still', on }] }), spots = w => w.soldiers.filter(s => s.pilot == null).map(s => s.pos.toArray());
 const own = o => createWorld({ battle: 'tdm', seats: [0], seed: 5, own: true, ...o });
 
-for (const [name, o] of [['a team fight', {}], ['the army', { battle: 0, seats: undefined }], ['the horde', { battle: 'survival' }], ['a wood with giants', { map: 'forest' }], ['flags', { battle: 'ctf' }]])
+for (const [name, o] of [['a team fight', {}], ['the army', { battle: 0, seats: undefined }], ['the horde', { battle: 'survival' }], ['the City', { map: 'city' }], ['flags', { battle: 'ctf' }]])
   test(`${name}: everyone stops where he is, and goes on with the speed he had`, () => {
     const w = go(own(o), 420), other = go(own(o), 420);
-    go(w, 1, still(true)); const at = spots(w), left = w.timeLimit - w.time, giants = (w.giants || []).map(g => g.pos.toArray());
-    go(w, 600); assert.deepEqual(spots(w), at); assert.ok(Math.abs(w.timeLimit - w.time - left) < 1e-6, 'the clock stood'); assert.deepEqual((w.giants || []).map(g => g.pos.toArray()), giants);
+    go(w, 1, still(true)); const at = spots(w), left = w.timeLimit - w.time;
+    go(w, 600); assert.deepEqual(spots(w), at); assert.ok(Math.abs(w.timeLimit - w.time - left) < 1e-6, 'the clock stood');
     go(w, 1, still(false)); go(other, 1); let same = 0, all = 0; for (const s of w.soldiers) if (s.pilot == null && !s.dormant) { all++; if (s.vel.distanceTo(other.soldiers[s.id].vel) < 1.5) same++; } assert.ok(same >= all * 0.8, `${same} of ${all} go on as if nothing had been`);
     go(w, 120); assert.notDeepEqual(spots(w), at); assert.ok(w.soldiers.every(s => !s.held && s.pos.toArray().every(Number.isFinite)));
   });

@@ -13,7 +13,7 @@ test('a new player has not flown, and anything the weightless game leaves behind
   for (const st of [{ flown: true }, { standings: { 0: { score: 1 } } }, { arenaStandings: { duel: {} } }, { unlocked: 2 }]) assert.equal(hasFlown(st), true, JSON.stringify(st));
 });
 
-test('the giants\' game does not cancel the first flight: its bests and a lesson learned in it are not flying', () => {
+test('bests and lessons left by the giants\' game, which is gone, are not flying: the first flight still comes', () => {
   for (const st of [{ giantsBest: { 'giants:alone:forest': { score: 9000 } } }, { learned: { hang: true } }, { giantsBest: { x: {} }, learned: { rope: true }, unlocked: 1 }]) assert.equal(hasFlown(st), false, JSON.stringify(st));
 });
 

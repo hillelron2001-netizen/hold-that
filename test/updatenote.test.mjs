@@ -10,7 +10,7 @@ test('the title and the menus in front of the title battle reload onto a new bui
   assert.equal(reloadOk({ ...calm, attract: false }), true, 'the title before its battle has started');
 });
 test('a battle of the player\'s never reloads, even paused or under its settings and help', () => {
-  for (const mode of ['intro', 'play', 'pause', 'outro', 'end', 'replay', 'giants']) assert.equal(reloadOk({ ...calm, mode, attract: false }), false, mode);
+  for (const mode of ['intro', 'play', 'pause', 'outro', 'end', 'replay']) assert.equal(reloadOk({ ...calm, mode, attract: false }), false, mode);
   for (const mode of ['settings', 'help']) assert.equal(reloadOk({ ...calm, mode, attract: false }), false, mode + ' over a battle');
 });
 test('a room, watching, online play and a clip being saved wait for the reload', () => {

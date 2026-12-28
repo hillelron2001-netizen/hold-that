@@ -242,18 +242,18 @@ test('a thrown blade is tested against the capsule too: one that flies over the 
 test('a page module may queue sandbox ops into its own battle and open a staged scene, and online both do nothing', async () => {
   const got = [], played = [], had = 'location' in globalThis; let online = false;
   globalThis.location ??= { protocol: 'file:' }; // (not http: startExtras keeps what main.js hands it and asks no server)
-  try { await startExtras({ net: () => online ? { send() { } } : null, ops: (...l) => got.push(...l), play: id => { played.push(id); return id === 'deepwood-hunt'; } }); } finally { if (!had) delete globalThis.location; }
+  try { await startExtras({ net: () => online ? { send() { } } : null, ops: (...l) => got.push(...l), play: id => { played.push(id); return id === 'rope-swing'; } }); } finally { if (!had) delete globalThis.location; }
   const api = pageApi(); assert.equal(typeof api.ops, 'function'); assert.equal(typeof api.play, 'function');
-  assert.equal(api.ops({ op: 'still', on: true }, null, 'x', { op: 'set', giant: 0, stop: true }), true); assert.deepEqual(got, [{ op: 'still', on: true }, { op: 'set', giant: 0, stop: true }], 'only objects, as they came: the sim sanitizes them');
+  assert.equal(api.ops({ op: 'still', on: true }, null, 'x', { op: 'set', id: 0, stop: true }), true); assert.deepEqual(got, [{ op: 'still', on: true }, { op: 'set', id: 0, stop: true }], 'only objects, as they came: the sim sanitizes them');
   api.ops(...Array.from({ length: 100 }, () => ({ op: 'still', on: false }))); assert.equal(got.length, 2 + 64, 'at most 64 a call');
-  assert.equal(api.play('deepwood-hunt'), true); assert.equal(api.play('nowhere'), false); assert.equal(api.play(7), false); assert.deepEqual(played, ['deepwood-hunt', 'nowhere']);
+  assert.equal(api.play('rope-swing'), true); assert.equal(api.play('nowhere'), false); assert.equal(api.play(7), false); assert.deepEqual(played, ['rope-swing', 'nowhere']);
   online = true; got.length = 0; played.length = 0;
-  assert.equal(api.ops({ op: 'still', on: true }), false); assert.equal(api.play('deepwood-hunt'), false); assert.deepEqual(got, []); assert.deepEqual(played, [], 'online: dropped');
+  assert.equal(api.ops({ op: 'still', on: true }), false); assert.equal(api.play('rope-swing'), false); assert.deepEqual(got, []); assert.deepEqual(played, [], 'online: dropped');
 });
 
 test('play(id, { seat: true }) asks the page for the player\'s seat in the staged scene; left out, or anything but true, it asks as before', async () => {
   const asked = [], had = 'location' in globalThis; globalThis.location ??= { protocol: 'file:' };
   try { await startExtras({ net: () => null, ops: () => { }, play: (id, o) => { asked.push([id, o]); return true; } }); } finally { if (!had) delete globalThis.location; }
-  const api = pageApi(); assert.equal(api.play('deepwood-hunt', { seat: true }), true); api.play('deepwood-hunt'); api.play('deepwood-hunt', { seat: 1 });
-  assert.deepEqual(asked, [['deepwood-hunt', { seat: true }], ['deepwood-hunt', undefined], ['deepwood-hunt', undefined]]);
+  const api = pageApi(); assert.equal(api.play('rope-swing', { seat: true }), true); api.play('rope-swing'); api.play('rope-swing', { seat: 1 });
+  assert.deepEqual(asked, [['rope-swing', { seat: true }], ['rope-swing', undefined], ['rope-swing', undefined]]);
 });

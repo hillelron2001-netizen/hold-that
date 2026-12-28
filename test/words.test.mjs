@@ -80,10 +80,10 @@ test('the system key cannot be an action\'s key, bound or saved, and Ctrl and Al
 
 // the key card (Help): one list of what a player can do, its keys read from the live key map
 const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-// a room with gravity (the forest) is not space: a hit hurts there and a suit is down, so no word of ice may reach its page
+// a room with gravity (the City) is not space: a hit hurts there and a suit is down, so no word of ice may reach its page
 const ICY = /froz|freez|thaw|\bice\b/i;
-const room = map => createWorld({ battle: 'duel', seats: [0], ...(map ? { map } : {}) }), FOREST = room('forest'), SPACE = room(), DOJO = room('dojo');
-// what the page prints, as main.js writes it, and what each room shows: [line, weightless, forest]
+const room = map => createWorld({ battle: 'duel', seats: [0], ...(map ? { map } : {}) }), CITY = room('city'), SPACE = room(), DOJO = room('dojo');
+// what the page prints, as main.js writes it, and what each room shows: [line, weightless, with gravity]
 const LINES = [
   ['FROZEN', 'FROZEN', 'DOWN'], ['ARMS FROZEN', 'ARMS FROZEN', 'ARMS HURT'], ['Frozen shield', 'Frozen shield', 'Hurt, a shield'],
   ['Condor 1-2 froze your legs', 'Condor 1-2 froze your legs', 'Condor 1-2 hurt your legs'], ['Your legs froze', 'Your legs froze', 'Your legs took a hit'], ['Frozen', 'Frozen', 'Down'], ['Friendly frozen', 'Friendly frozen', 'Friendly down'],

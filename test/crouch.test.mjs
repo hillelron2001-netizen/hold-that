@@ -1,14 +1,14 @@
 // The crouch (createWorld's `crouch`, W.crouch; the sandbox's `crouch` op turns it on and off): a player's Tuck held with something under the body lowers it; in free flight Tuck is the tuck and the roll as ever. Off, nothing differs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, step, setCommand, emptyCommand, stateHash, hitR, eyeOf, GRAV, FOREST, R, EYE, CROUCH, V3 } from '../src/sim/index.js';
-import { stillBots } from './helpers.mjs';
+import { createWorld, step, setCommand, emptyCommand, stateHash, hitR, eyeOf, GRAV, R, EYE, CROUCH, V3 } from '../src/sim/index.js';
+import { stillBots, pillarRoom, PILLARS } from './helpers.mjs';
 
-const mk = o => stillBots(createWorld({ battle: 'duel', seats: [0], seed: 7, ...o }));
+const mk = ({ map, ...o }) => stillBots(map === 'pillars' ? pillarRoom(o) : createWorld({ battle: 'duel', seats: [0], seed: 7, map, ...o }));
 const tick = (w, n, f) => { for (let i = 0; i < n; i++) { const c = emptyCommand(); f && f(c, i); setCommand(w, 0, c); step(w); } };
 const sbx = (w, on) => tick(w, 1, c => { c.sbx = [{ op: 'crouch', on }]; });
-const floor = (o, on) => { const w = mk({ map: 'forest', sandbox: true, ...o }), s = w.pilots[0].soldier; s.pos.set(0, FOREST.floor + R + 0.5, 0); s.vel.set(0, 0, 0); s.grab = false; s.contact = null; sbx(w, !!on); tick(w, 90); return { w, s }; };
-const air = (on, map = 'forest') => { const w = mk({ map, sandbox: true }), s = w.pilots[0].soldier; s.pos.set(0, map === 'forest' ? FOREST.floor + R + 12 : 0, 0); s.vel.set(0, 0, 0); s.grab = false; s.contact = null; sbx(w, !!on); return { w, s }; };
+const floor = (o, on) => { const w = mk({ map: 'pillars', sandbox: true, ...o }), s = w.pilots[0].soldier; s.pos.set(0, PILLARS.floor + R + 0.5, 0); s.vel.set(0, 0, 0); s.grab = false; s.contact = null; sbx(w, !!on); tick(w, 90); return { w, s }; };
+const air = (on, map = 'pillars') => { const w = mk({ map, sandbox: true }), s = w.pilots[0].soldier; s.pos.set(0, map === 'pillars' ? PILLARS.floor + R + 12 : 0, 0); s.vel.set(0, 0, 0); s.grab = false; s.contact = null; sbx(w, !!on); return { w, s }; };
 const wall = on => { const w = mk({ map: 'steel', sandbox: true }), s = w.pilots[0].soldier; s.pos.set(0, 0, 0); s.vel.set(0, 0, 0); s.grab = false; s.contact = null; sbx(w, !!on); for (let i = 0; i < 2000 && !s.contact; i++) { s.vel.set(0, -6, 0); tick(w, 1, c => { c.grab = true; }); } return { w, s }; };
 
 test('crouch is off unless the sandbox op turns it on: Tuck on a floor tucks and nothing more, and the world has no flag', () => {
@@ -44,5 +44,5 @@ test('a world with the switch never turned on hashes as before, and turning it o
   const play = on => { const { w } = floor({}, on); tick(w, 120, (c, i) => { c.tuck = i % 40 < 15; c.move = [0, i % 70 < 30 ? 1 : 0]; }); return stateHash(w); };
   assert.equal(play(false), play(false)); assert.notEqual(play(true), play(false));
   const { w, s } = floor({}, true); tick(w, 10, c => { c.tuck = true; }); assert.equal(s.crouched, true); sbx(w, false); assert.equal(s.crouched, false); assert.equal(w.crouch, undefined);
-  const plain = mk({ map: 'forest' }); tick(plain, 1, c => { c.sbx = [{ op: 'crouch', on: true }]; }); assert.ok(!plain.crouch, 'a world that is not the sandbox does not honour it');
+  const plain = mk({ map: 'pillars' }); tick(plain, 1, c => { c.sbx = [{ op: 'crouch', on: true }]; }); assert.ok(!plain.crouch, 'a world that is not the sandbox does not honour it');
 });

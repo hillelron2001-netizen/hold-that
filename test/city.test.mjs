@@ -1,6 +1,7 @@
 // The city (src/sim/city.js): the room to swing and climb in. What it is made of, and that its own rules (moves.js, MOVES.city) stay in it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pillarRoom } from './helpers.mjs';
 import { Vector3 } from 'three';
 import { createWorld, step, setCommand, emptyCommand, bind, stateHash, pickAnchor, rayEnv, MAPS, DEV_MAPS, GRAV, STEP } from '../src/sim/index.js';
 import { cityLayout, CITY } from '../src/sim/city.js';
@@ -28,8 +29,8 @@ test('looking down the street and sending one rope after another, a hand each, c
   assert.ok(far / n > 140, 'metres in eight seconds, on average: ' + far / n); assert.ok(caught / fired > 0.8, 'ropes that held: ' + caught / fired);
   const { w, s } = world(); s.pos.set(0, 40, 22); s.vel.set(0, -60, 0); s.contact = null; for (let i = 0; i < 240; i++) { setCommand(w, 0, emptyCommand()); step(w); } assert.ok(s.contact && !s.full && !s.fr.legs, 'a fall of 120 m');
 });
-test('only the city has its own rope: in the forest a fall still hurts and a rope into open air catches nothing', () => {
-  const w = createWorld({ battle: 'duel', map: 'forest', crouch: true, seats: [0], seed: 7, noIntro: true }); bind(w); for (let i = 0; i < 5; i++) step(w); const s = w.pilots[0].soldier;
+test('only the city has its own rope: in a room given gravity a fall still hurts and a rope into open air catches nothing', () => {
+  const w = pillarRoom({ crouch: true, noIntro: true }), s = w.pilots[0].soldier; s.pos.x = s.pos.z = 0; for (let i = 0; i < 5; i++) step(w);
   s.aim.set(0, 1, 0); assert.equal(pickAnchor(s, w, 0, 1), null); s.vel.set(0, -(GRAV.hurtLegs + 4), 0); s.contact = null; s.pos.y += 3; let hurt = false; for (let i = 0; i < 90; i++) { step(w); hurt ||= !!s.fr.legs || s.full; } assert.ok(hurt);
 });
 test('a city replays to the same hash', () => { const run = () => { const { w, s } = world(); s.pos.set(22, -44, 130); for (let i = 0; i < 300; i++) { const c = emptyCommand(); c.aim = V(0.1, 0.4, -1).normalize().toArray(); c.line = i % 60 < 40 ? 1 : -1; setCommand(w, 0, c); step(w); } return stateHash(w); }; assert.equal(run(), run()); });

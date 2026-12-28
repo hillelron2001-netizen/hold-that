@@ -58,5 +58,5 @@ test('a sprint on his feet takes hold of nothing, and s.pace says standing, runn
 test('a command\'s sprint is a yes or a no, and rooms of any other row play the same with it and without it', () => {
   assert.equal(sanitizeCommand({ sprint: 1 }).sprint, true); assert.equal(sanitizeCommand({}).sprint, false); assert.equal(emptyCommand().sprint, false);
   const run = (more, sprint) => { const a = world(more); let h = ''; for (let i = 0; i < 300; i++) { tick(a.w, { move: [i % 90 < 20 ? 1 : 0, i % 120 < 90 ? 1 : -1], grab: i % 70 > 50, charge: i % 100 > 80 ? 0.3 : 0, push: i % 100 === 0 ? { dir: [0, 0.6, -0.8], power: 0.5 } : null, sprint }); if (i % 20 === 0) h += stateHash(a.w); } return h; };
-  for (const more of [{ moves: 'swing' }, { moves: 'forest' }, { gravity: 0 }]) assert.equal(run(more, true), run(more, false), JSON.stringify(more)); assert.notEqual(run({}, true), run({}, false));
+  for (const more of [{ moves: 'swing' }, { moves: 'ground' }, { gravity: 0 }]) assert.equal(run(more, true), run(more, false), JSON.stringify(more)); assert.notEqual(run({}, true), run({}, false));
 });

@@ -11,7 +11,7 @@ import { createWorld, step, drainEvents, stateHash, editWorld, emptyCommand, STE
 import { encodeSnapshot, createMirror, applySnapshot, worldConfig } from '../src/net/protocol.js';
 import { wsClient, sleep } from './helpers.mjs';
 
-const boxes = w => w.stars.filter(s => s.part !== 'giant').map(s => [s.i, s.part || '', ...[s.c.x, s.c.y, s.c.z, s.h.x, s.h.y, s.h.z].map(v => Math.round(v * 100) / 100)]);
+const boxes = w => w.stars.map(s => [s.i, s.part || '', ...[s.c.x, s.c.y, s.c.z, s.h.x, s.h.y, s.h.z].map(v => Math.round(v * 100) / 100)]);
 const idle = (w, n) => { for (let i = 0; i < n; i++) { step(w); drainEvents(w); } };
 // a mirror of w as a page builds it, given w's snapshots from `from` on
 const mirrorOf = (w, from = 0) => { const m = createMirror(worldConfig(w)); applySnapshot(m, { ...encodeSnapshot(w, from), ev: [] }, 0); return m; };
@@ -24,7 +24,7 @@ test('the Steel Cube: a box op from outside takes its boxes out, the mirror copi
   const w = createWorld({ battle: 'tdm', map: 'steel', seed: 7 }); idle(w, 10); const b = w.stars[3];
   const r = editWorld(w, { op: 'box', at: [b.c.x, b.c.y, b.c.z], r: 2 }); assert.equal(r.ok, true); assert.ok(r.rows >= 1); assert.equal(w.stars[3].part, 'gone');
   assert.ok(!w.events.some(e => e.type === 'sbx'), 'the op\'s own answer is not put to the room');
-  assert.equal(editWorld(w, { op: 'box', add: [0, 0, 0, 2, 2, 2] }).ok, true, 'a box room takes one put in'); assert.equal(editWorld(w, { op: 'nope' }), null); assert.equal(editWorld(w, { op: 'set', id: 0, at: [0, 0, 0] }), null, 'only box, dig and fell');
+  assert.equal(editWorld(w, { op: 'box', add: [0, 0, 0, 2, 2, 2] }).ok, true, 'a box room takes one put in'); assert.equal(editWorld(w, { op: 'nope' }), null); assert.equal(editWorld(w, { op: 'set', id: 0, at: [0, 0, 0] }), null, 'only box');
   const m = mirrorOf(w); assert.deepEqual(boxes(m), boxes(w)); assert.equal(m.edIn, w.edLog.length); assert.ok(m.edits.length >= 1, 'the page is told to draw again');
   idle(w, 60); // (it steps on with the change)
 });
@@ -32,22 +32,18 @@ test('the Steel Cube: a box op from outside takes its boxes out, the mirror copi
 test('the Sphere and the Hull: a box op takes stars and pieces out and puts none in', () => {
   for (const map of ['sphere', 'hull']) { const w = createWorld({ battle: 'tdm', map, seed: 7 }); const st = w.stars[10];
     assert.equal(editWorld(w, { op: 'box', at: [st.c.x, st.c.y, st.c.z], r: 1 }).ok, true); assert.equal(w.stars[10].part, 'gone');
-    assert.equal(editWorld(w, { op: 'box', add: [0, 0, 0, 2, 2, 2] }).ok, false); assert.equal(editWorld(w, { op: 'dig', at: [0, 0, 0], r: 4, depth: 4 }).ok, false); assert.equal(editWorld(w, { op: 'fell', at: [0, 0, 0], dir: [1, 0] }).ok, false);
+    assert.equal(editWorld(w, { op: 'box', add: [0, 0, 0, 2, 2, 2] }).ok, false);
     const m = mirrorOf(w); assert.deepEqual(boxes(m), boxes(w)); idle(w, 30); }
   // a sandbox op in a glass-ball room still answers as before: no boxes there to take
   const s = createWorld({ battle: 'tdm', map: 'sphere', seed: 7, sandbox: true }); assert.ok(s.stars.every(b => b.part !== 'gone'));
 });
 
-test('the deepwood: a pit, a felled trunk and boxes taken out, copied into a mirror (the ground height too), and the trunk lands as a log there when its clock says', () => {
-  const w = createWorld({ battle: 'tdm', map: 'deepwood', seed: 12345 }); const t = w.stars.find(b => b.part === 'trunk' && Math.abs(b.c.x) < 300 && Math.abs(b.c.z) < 300);
-  const x = t.c.x + 30, z = t.c.z, before = w.groundAt(x, z);
-  assert.equal(editWorld(w, { op: 'dig', at: [x, before, z], r: 10, depth: 8, steps: 3 }).ok, true); assert.ok(w.groundAt(x, z) < before);
-  assert.equal(editWorld(w, { op: 'fell', at: [t.c.x, t.c.y, t.c.z], dir: [1, 0] }).ok, true);
-  const m = mirrorOf(w); assert.deepEqual(boxes(m), boxes(w)); assert.equal(m.groundAt(x, z), w.groundAt(x, z)); assert.equal(m.felled.length, 1);
-  idle(w, Math.ceil((w.felled[0].T + 0.5) / STEP)); assert.equal(w.stars[t.i].part, 'log');
-  applySnapshot(m, { ...encodeSnapshot(w), ev: [] }, 0); assert.equal(m.stars[t.i].part, 'log'); assert.deepEqual(boxes(m), boxes(w));
-  // a newcomer's mirror, built from nothing, has it all
-  assert.deepEqual(boxes(mirrorOf(w)), boxes(w));
+test('the City: boxes taken out and one put in, copied into a mirror, a newcomer\'s too', () => {
+  const w = createWorld({ battle: 'duel', map: 'city', seed: 12345 }), t = w.stars.find(b => b.part === 'tower');
+  assert.equal(editWorld(w, { op: 'box', at: [t.c.x, t.c.y, t.c.z], r: 2 }).ok, true); assert.equal(t.part, 'gone'); const m = mirrorOf(w); assert.deepEqual(boxes(m), boxes(w));
+  const from = w.edLog.length; w.edSent = from; assert.equal(editWorld(w, { op: 'box', add: [t.c.x, 0, t.c.z, 4, 4, 4], part: 'wall' }).ok, true); idle(w, 30);
+  applySnapshot(m, { ...encodeSnapshot(w), ev: [] }, 0); assert.equal(m.stars.at(-1).part, 'wall'); assert.deepEqual(boxes(m), boxes(w));
+  assert.deepEqual(boxes(mirrorOf(w)), boxes(w)); // (built from nothing, it has it all)
 });
 
 test('rows already copied are skipped, and a gap is not filled with guesses', () => {
@@ -58,8 +54,8 @@ test('rows already copied are skipped, and a gap is not filled with guesses', ()
   applySnapshot(m, { ...s1, ev: [] }, 0); applySnapshot(m, { ...s1, ev: [] }, 0); applySnapshot(m, { ...s2, ev: [] }, 0); assert.equal(m.edIn, w.edLog.length); assert.deepEqual(boxes(m), boxes(w));
 });
 
-test('with no edit, the deepwood, the Steel Cube and the Sphere step as they did: the same hash every tick as a twin world, over 960 ticks', () => {
-  for (const [map, seed] of [['deepwood', 12345], ['steel', 7], ['sphere', 7]]) { const a = createWorld({ battle: 'tdm', map, seed }), b = createWorld({ battle: 'tdm', map, seed });
+test('with no edit, the City, the Steel Cube and the Sphere step as they did: the same hash every tick as a twin world, over 960 ticks', () => {
+  for (const [map, seed] of [['city', 12345], ['steel', 7], ['sphere', 7]]) { const battle = map === 'city' ? 'duel' : 'tdm', a = createWorld({ battle, map, seed }), b = createWorld({ battle, map, seed });
     for (let i = 0; i < 960; i++) { step(a); step(b); drainEvents(a); drainEvents(b); if (i % 60 === 0) { assert.equal(stateHash(a), stateHash(b)); assert.equal(encodeSnapshot(a).ed, undefined); } } assert.equal(stateHash(a), stateHash(b)); }
 });
 

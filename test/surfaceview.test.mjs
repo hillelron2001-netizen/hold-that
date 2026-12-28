@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { createWorld, step, setCommand, emptyCommand, bind, STEP } from '../src/sim/index.js';
 import { newSurfaceView, stepSurfaceView, levelView, surfaceWay, newClimbWay, climbWay, doubleTap, SV, surfaceTurns, bumpShake } from '../src/client/surfaceview.js';
-import { speedFeel } from '../src/client/forest.js';
+import { speedFeel } from '../src/client/speedfeel.js';
 
 const V = (x, y, z) => new Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), DEG = 180 / Math.PI;
 const cam = (q, p) => q.clone().multiply(new Quaternion().setFromAxisAngle(X, p)), dir = (q, p, v) => v.clone().applyQuaternion(cam(q, p));
@@ -12,7 +12,7 @@ const facing = (f, up = Y) => { const r = V().crossVectors(f, up).normalize(), u
 
 // one player in a room, seen by the view as the page sees him; keys(t) gives { move, grab, yaw, pitch, busy }, and what the picture did comes back
 function fly({ world, at, vel = [0, 0, 0], look, pitch = 0, secs, keys, on = true, motion = true, set = null }) {
-  const w = createWorld({ battle: 'duel', seats: [0], seed: 7, giants: false, noIntro: true, ...world }); bind(w); for (let i = 0; i < 5; i++) step(w); const s = w.pilots[0].soldier; for (const o of w.soldiers) if (o !== s) { o.pos.set(0, 0, 0); o.puppet = true; }
+  const w = createWorld({ battle: 'duel', seats: [0], seed: 7, noIntro: true, ...world }); bind(w); for (let i = 0; i < 5; i++) step(w); const s = w.pilots[0].soldier; for (const o of w.soldiers) if (o !== s) { o.pos.set(0, 0, 0); o.puppet = true; }
   if (set) set(w, s); else { s.pos.set(...at); s.vel.set(...vel); s.contact = null; s.grab = false; } const S = newSurfaceView(), C = newClimbWay(), q = facing(V(...look).normalize()); let p = pitch, was = null, wr = 0; const out = { turn: 0, acc: 0, jump: 0, side: 0, least: 1, ticks: 0, lag: 0, late: 0, moved: 0, ups: [], S, s, w, frames: [] };
   for (let i = 0; i * STEP < secs; i++) { const t = i * STEP, k = keys(t, s, w) || {}, c = emptyCommand(); if (k.yaw) q.multiply(new Quaternion().setFromAxisAngle(Y, k.yaw)); if (k.pitch) p += k.pitch; if (k.level) levelView(S);
     c.q = q.toArray(); c.aim = dir(q, p, V(0, 0, -1)).toArray(); c.move = [...(k.move || [0, 0])]; c.grab = !!k.grab; c.line = k.line || 0; c.loose = !w.gravity; c.autoCatch = !c.loose; const moving = Math.hypot(...c.move) > 0.05;

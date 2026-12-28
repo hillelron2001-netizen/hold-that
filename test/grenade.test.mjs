@@ -95,7 +95,7 @@ test('a bot\'s swap never puts a grenade in its hand, and a battle of grenadier 
 });
 
 test('in a room with gravity a grenade falls', () => {
-  const w = stillBots(createWorld({ battle: 'duel', map: 'forest', seats: [0], seed: 3, arms: 'grenadier', giants: false })); const a = w.pilots[0].soldier; assert.equal(a.grenades, 2); a.hand = 'grenade';
+  const w = stillBots(createWorld({ battle: 'duel', map: 'city', seats: [0], seed: 3, arms: 'grenadier' })); const a = w.pilots[0].soldier; assert.equal(a.grenades, 2); a.hand = 'grenade';
   look(w, [0, 0.6, -0.8], { fire: true }); step(w); const g = w.grenades[0], vy = g.vel.y; run(w, 0.25);
   assert.ok(Math.abs(g.vel.y - (vy - w.gravity * 0.25)) < 1e-6);
 });
@@ -149,7 +149,7 @@ test('drawing a grenade is not counted as a blade draw', () => {
 });
 
 test('a suit its pilot leaves with a grenade in hand has the gun in hand on the next tick, and as a bot throws nothing', () => {
-  for (const o of [{ battle: 'tdm', map: 'steel' }, { battle: 'duel', map: 'forest' }]) {
+  for (const o of [{ battle: 'tdm', map: 'steel' }, { battle: 'duel', map: 'city' }]) {
     const w = createWorld({ ...o, seats: [0], seed: 5, arms: 'grenadier' }), a = w.pilots[0].soldier; assert.equal(a.grenades, 2, o.map);
     look(w, [0, 0, -1], { swap: true }); step(w); look(w, [0, 0, -1], { swap: true }); step(w); assert.equal(a.hand, 'grenade');
     setPilotConnected(w, 0, false); step(w); assert.equal(a.hand, 'gun', o.map); let bad = 0;

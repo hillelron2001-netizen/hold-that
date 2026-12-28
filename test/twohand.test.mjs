@@ -5,7 +5,7 @@ import { createWorld, bind, step, drainEvents, emptyCommand, stateHash, ARC, HEA
 import { covers, guardStops } from '../src/sim/combat.js';
 import { issueLoadout, kitOf } from '../src/sim/weapons.js';
 import { createGameServer } from '../server/app.mjs';
-import { wsClient } from './helpers.mjs';
+import { wsClient, pillarRoom, PILLARS } from './helpers.mjs';
 import { createMirror, applySnapshot, encodeSnapshot, worldConfig } from '../src/net/protocol.js';
 
 // the seat at the middle of the steel room looking at a foe `at` metres ahead, both still, the sword out
@@ -118,8 +118,8 @@ test('forward and the press with both hands is the heavy strike over a longer ar
   assert.equal(d.a.arc.kind, 3); assert.ok(d.a.arc.heavy); assert.ok(Math.abs(d.a.arc.ang - HEAVY.long * Math.PI / 180) < 1e-9 && HEAVY.long > HEAVY.angle); assert.ok(d.a.arc.d[1] < -0.9, 'it comes down'); });
 
 test('standing on something both hands close on the sword as they do in flight, in a room without gravity and on the ground of one with it', () => {
-  for (const map of ['cube', 'lab']) { const w = createWorld({ map, battle: 'duel', seats: [0], seed: 3, lines: 'endless', giants: 0 }); bind(w); const a = w.pilots[0].soldier, b = w.soldiers.find(s => s !== a), d = { w, a, b, p: w.pilots[0] };
-    b.ai.think = 1e9; b.ai.cmd = emptyCommand(); a.hand = 'blade'; a.blade = true; a.spin.set(0, 0, 0); a.vel.set(0, -3, 0); a.pos.set(0, map === 'cube' ? -12.5 : -13.4, 4); b.pos.set(0, a.pos.y + 6, -8); for (let i = 0; i < 240 && !(a.contact && a.vel.length() < 0.1); i++) hold(d, 1, {});
+  for (const map of ['cube', 'pillars']) { const w = map === 'cube' ? createWorld({ map, battle: 'duel', seats: [0], seed: 3, lines: 'endless' }) : pillarRoom({ seed: 3, lines: 'endless' }); bind(w); const a = w.pilots[0].soldier, b = w.soldiers.find(s => s !== a), d = { w, a, b, p: w.pilots[0] };
+    b.ai.think = 1e9; b.ai.cmd = emptyCommand(); a.hand = 'blade'; a.blade = true; a.spin.set(0, 0, 0); a.vel.set(0, -3, 0); a.pos.set(0, map === 'cube' ? -12.5 : PILLARS.floor + 0.6, 4); b.pos.set(0, a.pos.y + 6, -8); for (let i = 0; i < 240 && !(a.contact && a.vel.length() < 0.1); i++) hold(d, 1, {});
     assert.ok(a.contact, map + ': on the floor'); hold(d, 3, { grab: true, both: true }); assert.ok(twoHands(a), map + ': both hands on it'); hold(d, 1, { grab: true, both: true, slash: true }); assert.ok(a.arc && a.arc.heavy, map + ': the big strike'); hold(d, HEAVY.wind + 2, { grab: true, both: true }); assert.ok(a.vel.z < -1, map + ': and it carries him off his feet'); } });
 
 test('both hands guard wider than one, and a shot or a cut they stop does not knock the guard down', () => {
@@ -135,12 +135,6 @@ test('the side a guard faces crosses the wire, and a command with a crooked one 
   const d = duel(20); hold(d, 2, { guard: true, guardAt: [0, 1] }); assert.deepEqual(d.a.guardG, [0, 1]);
   const m = createMirror(worldConfig(d.w)); applySnapshot(m, encodeSnapshot(d.w)); assert.deepEqual(m.soldiers[d.a.id].guardG, [0, 1]);
   assert.deepEqual(sanitizeCommand({ guardAt: [0, 5] }).guardAt, [0, 1]); for (const bad of [null, 'x', [], [0, 0], [NaN, 1e999]]) assert.equal(sanitizeCommand({ guardAt: bad }).guardAt, null);
-});
-
-test('in the ground duel the enemy keeps its feet: it walks at a person\'s pace, comes close and cuts, and its cuts come from more than one side', () => {
-  const w = createWorld({ map: 'lab', battle: 'duel', arms: 'blades', giants: 0, seats: [0], seed: 11, diff: 1 }), me = w.pilots[0].soldier, o = w.soldiers.find(s => s !== me); let fast = 0, high = 0, cuts = 0, near = 0; const ways = new Set();
-  for (let i = 0; i < 60 * 60; i++) { Object.assign(w.pilots[0].cmd, emptyCommand(), { q: [0, 0, 0, 1], aim: [0, 0, -1], grab: true }); step(w); fast = Math.max(fast, Math.hypot(o.vel.x, o.vel.z)); high = Math.max(high, o.pos.y - me.pos.y); if (o.pos.distanceTo(me.pos) < 4) near++; if (o.arc) ways.add(o.arc.t0); for (const e of drainEvents(w)) if (e.type === 'slash' && e.id === o.id) cuts++; }
-  assert.ok(cuts > 5 && near > 600, `${cuts} cuts, ${near} ticks near`); assert.ok(fast < 13, `${fast} m/s`); assert.ok(high < 1.5, `${high} m up`); assert.ok(ways.size > 5);
 });
 
 test('a stab bites from anywhere inside its reach, standing still, coming in, or chest to chest; a cut with no flight behind it still only knocks him back', () => {

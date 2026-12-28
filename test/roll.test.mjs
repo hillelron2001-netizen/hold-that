@@ -1,11 +1,12 @@
 // The landing roll (createWorld's `roll`, gravity.landRoll): Tuck held as a body meets a surface fast, in a room with gravity
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pillarRoom } from './helpers.mjs';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, bind, stateHash, rollOf, GRAV, STEP, H } from '../src/sim/index.js';
 
-// a pilot h metres over the street (or the forest's floor), going 8 m/s along it; `cmd(c, k)` writes each tick's command, k the ticks since the fall was stopped (-1 until then)
+// a pilot h metres over the street (or over the pillar room's floor), going 8 m/s along it; `cmd(c, k)` writes each tick's command, k the ticks since the fall was stopped (-1 until then)
 const drop = (h, cmd, o = {}) => {
-  const { map = 'city', vx = 8, ticks = 150, ...more } = o, w = createWorld({ battle: 'duel', map, crouch: true, freeHands: true, roll: true, lines: 'endless', seats: [0], seed: 7, noIntro: true, sandbox: true, ...more }); bind(w); for (let i = 0; i < 5; i++) step(w);
+  const { map = 'city', vx = 8, ticks = 150, ...more } = o, opts = { crouch: true, freeHands: true, roll: true, lines: 'endless', seats: [0], seed: 7, noIntro: true, sandbox: true, ...more }, w = map === 'pillars' ? pillarRoom(opts) : createWorld({ battle: 'duel', map, ...opts }); bind(w); for (let i = 0; i < 5; i++) step(w);
   const s = w.pilots[0].soldier; for (const b of w.soldiers) if (b !== s) { b.pos.set(150, s.pos.y + 10, 150); b.puppet = true; }
   s.pos.set(-10, s.pos.y + h, 20); s.vel.set(vx, 0, 0); s.grab = false; s.contact = null; s.crawl = null; drainEvents(w);
   const ev = [], along = [], prog = []; let at = -1, into = 0;
@@ -56,8 +57,8 @@ test('a world made without roll never rolls, and lands the same with Tuck as a w
   assert.equal(a.rolls.length, 0); assert.ok(a.prog.every(p => p === -1)); assert.deepEqual(a.along.slice(0, 40), b.along.slice(0, 40)); assert.equal(stateHash(b.w), stateHash(c.w));
 });
 
-test('in the forest a roll takes the stagger off a 40 m fall, and a fall that takes the legs is not rolled', () => {
-  const a = drop(40, tuck, { map: 'forest' }), b = drop(40, none, { map: 'forest' }), c = drop(55, tuck, { map: 'forest' });
+test('in a room whose falls hurt a roll takes the stagger off a 40 m fall, and a fall that takes the legs is not rolled', () => {
+  const a = drop(40, tuck, { map: 'pillars' }), b = drop(40, none, { map: 'pillars' }), c = drop(55, tuck, { map: 'pillars' });
   assert.equal(a.rolls.length, 1); assert.ok(!a.ev.some(e => e.type === 'impact') && a.s.stunT < 0); assert.equal(b.ev.find(e => e.type === 'impact').tier, 'stagger');
   assert.ok(c.into >= GRAV.hurtLegs); assert.equal(c.rolls.length, 0); assert.ok(c.s.fr.legs);
 });
@@ -69,7 +70,7 @@ test('a room with no gravity never rolls: Tuck into a wall at 12 m/s is what it 
 });
 
 test('a bot that holds Tuck at a fast landing rolls by the same rule, and the battle replays to the same hash', () => {
-  const run = () => { const w = createWorld({ battle: 'duel', map: 'forest', crouch: true, freeHands: true, roll: true, pilots: 0, seed: 7 }); bind(w); const b = w.soldiers[0]; b.pos.y += 15; b.vel.set(6, 0, 0); b.grab = false; b.contact = null; b.crawl = null; let rolls = 0;
+  const run = () => { const w = createWorld({ battle: 'duel', map: 'city', crouch: true, freeHands: true, roll: true, pilots: 0, seed: 7 }); bind(w); const b = w.soldiers[0]; b.pos.y += 15; b.vel.set(6, 0, 0); b.grab = false; b.contact = null; b.crawl = null; let rolls = 0;
     for (let i = 0; i < 240; i++) { b.ai.cmd.tuck = true; step(w); rolls += drainEvents(w).filter(e => e.type === 'roll' && e.id === b.id).length; } return { rolls, hash: stateHash(w) }; };
   const a = run(), b = run(); assert.ok(a.rolls >= 1); assert.deepEqual(a, b);
 });

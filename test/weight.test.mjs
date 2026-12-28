@@ -55,7 +55,7 @@ test('a wall kick is the row\'s own, however it is pressed, and is no jump', () 
   const K = MOVES.weight.wall.kick, [x, y] = kick('weight'); assert.ok(Math.abs(x - K.out - K.look * 0.8) < 0.1 && Math.abs(y + 14 / 60 - K.up - K.look * 0.6) < 0.1, x + ' out, ' + y + ' up'); assert.ok(kick('swing')[0] > 10, 'the row under it has its own');
 });
 test('the row is asked for by name, follows gravity, and leaves a room without gravity as it is, bit for bit', () => {
-  const g = more => createWorld({ battle: 'duel', seats: [0], seed: 3, moves: 'weight', ...more }).gravity; assert.equal(g({ map: 'forest' }), 20); assert.equal(g({ map: 'forest', moves: 'swing' }), GRAV.g); assert.equal(g({ map: 'sphere' }), 0); assert.equal(g({ map: 'playground', gravity: 0 }), 0);
+  const g = more => createWorld({ battle: 'duel', seats: [0], seed: 3, moves: 'weight', ...more }).gravity; assert.equal(g({ map: 'city' }), 20); assert.equal(g({ map: 'city', moves: 'swing' }), GRAV.g); assert.equal(g({ map: 'sphere' }), 0); assert.equal(g({ map: 'playground', gravity: 0 }), 0);
   assert.equal(movesOf({ map: 'playground', gravity: 14 }), MOVES.swing); const run = moves => script({ moves, gravity: 0 }); assert.equal(run('weight'), run('swing'));
 });
 const script = (more, street = true) => { const { w, s } = world(more); if (street) put(s, X, 0, 90); let h = 2166136261;
