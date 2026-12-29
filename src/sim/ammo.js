@@ -12,17 +12,17 @@ import { AMMO, MAGS, EYE, V3 } from './constants.js';
 export const AMMO_KINDS = ['gun', 'm24', 'pistol', 'shotgun'];
 export const ammoOn = w => w.ammo != null;
 // the spares a suit is issued for a weapon, and the most magazines of it he ever carries (the one in the weapon too)
-export const sparesOf = (w, kind) => kind === 'shotgun' ? AMMO.shotgun.spares : Math.min(w.ammo, AMMO[kind].spares ?? w.ammo);
+export const sparesOf = (w, kind) => kind === 'shotgun' ? AMMO.shotgun.spares : !ammoOn(w) ? (AMMO[kind].spares ?? 3) : Math.min(w.ammo, AMMO[kind].spares ?? w.ammo);
 export const capOf = (w, kind) => 1 + sparesOf(w, kind);
 // full magazines for every firearm in `carries`, and nothing for a weapon he does not carry
 export function issueAmmo(s, carries, w = W) {
-  if (!ammoOn(w) && !carries.includes('shotgun')) return; s.am = {}; s.rl = 0; s.rlK = null; s.sgStage = null; s.rlD = false; s.topT = 0; s.topping = false; s.relT = 0; s.relS = false; s.wasReload = false;
-  for (const k of AMMO_KINDS) if (carries.includes(k) && (ammoOn(w) || k === 'shotgun')) s.am[k] = k === 'shotgun' ? { in: AMMO.shotgun.mag, sp: Array(AMMO.shotgun.spares).fill(1) } : { in: AMMO[k].mag, sp: Array(sparesOf(w, k)).fill(AMMO[k].mag) };
+  s.am = {}; s.rl = 0; s.rlK = null; s.sgStage = null; s.rlD = false; s.topT = 0; s.topping = false; s.relT = 0; s.relS = false; s.wasReload = false;
+  for (const k of AMMO_KINDS) if (carries.includes(k)) s.am[k] = k === 'shotgun' ? { in: AMMO.shotgun.mag, sp: Array(AMMO.shotgun.spares).fill(1) } : { in: AMMO[k].mag, sp: Array(sparesOf(w, k)).fill(AMMO[k].mag) };
 }
 const fullest = A => A.sp.reduce((b, n, i) => b < 0 || n > A.sp[b] ? i : b, -1);
 export const roundsOf = (s, kind) => { const A = s.am && s.am[kind]; return A ? A.sp.reduce((a, b) => a + b, A.in) : 0; };
 // a firearm with nothing left for it anywhere on him: false in an endless world
-export const dryOf = (w, s, kind) => (ammoOn(w)  || kind === 'shotgun')&& !!AMMO[kind] && roundsOf(s, kind) === 0;
+export const dryOf = (w, s, kind) => ammoOn(w) && !!AMMO[kind] && roundsOf(s, kind) === 0;
 // is something he was issued used up: what the crate gives back (crate.missing)
 export const ammoShort = (w, s, carries) => ammoOn(w) && AMMO_KINDS.some(k => carries.includes(k) && roundsOf(s, k) < AMMO[k].mag * capOf(w, k));
 const canTop = (A, mag) => { const p = A.sp.filter(n => n < mag).length; return p > 1 || (p === 1 && A.in > 0 && A.in < mag); };
@@ -37,7 +37,7 @@ function topStep(A, mag) {
 export const changePlan = (kind, drop) => AMMO[kind][drop ? 'drop' : 'keep'];
 export const changeAt = s => s.rl > 0 && s.rlK ? changePlan(s.rlK, s.rlD).t - s.rl : null;
 // the change: the fullest spare into the weapon, where it holds more than the one in it, or, asked for (`any`), whatever is in either: which one to have in is his to choose. An empty magazine, or none, is never kept; with none in the weapon the change starts where the old one is out
-export function startReload(s, kind, any = false) { if (kind === 'shotgun') { const A = s.am && s.am.shotgun; if (!A || s.rl > 0 || A.in >= AMMO.shotgun.mag || !A.sp.length) return false; s.rlK = 'shotgun'; s.rlD = false; s.sgStage = 'open'; s.rl = AMMO.shotgun.open; emit('reload', { id: s.id, weapon: 'shotgun' }); return true; }
+export function startReload(s, kind, any = false) { if (kind === 'shotgun') { const A = s.am && s.am.shotgun; if (!A || s.rl > 0 || A.in >= AMMO.shotgun.mag || (!A.sp.length && ammoOn(W))) return false; s.rlK = 'shotgun'; s.rlD = false; s.sgStage = 'open'; s.rl = AMMO.shotgun.open; emit('reload', { id: s.id, weapon: 'shotgun' }); return true; }
   const A = s.am && s.am[kind]; if (!A || s.rl > 0) return false; const i = fullest(A); if (i < 0 || (A.sp[i] <= A.in && !(any && A.sp[i] > 0))) return false;
   A.nx = null; s.rlD = A.no ? !!A.let : A.in <= 0; const C = changePlan(kind, s.rlD); s.rl = C.t - (A.no ? C.out : 0); s.rlK = kind; emit('reload', { id: s.id, weapon: kind }); return true;
 }
@@ -62,7 +62,7 @@ function letGo(s, kind, n) {
 }
 // may this weapon fire now, and one round less if it may. An endless world: always. Dry, it starts the change if there is a spare, and says so if there is none
 export function spend(s, kind) {
-  if (!ammoOn(W) && kind !== 'shotgun') return true; const A = s.am && s.am[kind]; if (!A) return false;
+  const A = s.am && s.am[kind]; if (!A) return false;
 if (kind === 'shotgun' && s.rl > 0 && s.rlK === 'shotgun' && A.in > 0) { s.rl = 0; s.rlK = null; s.rlD = false; s.sgStage = null; emit('loaded', { id: s.id, weapon: 'shotgun', n: A.in }); }   if (s.rl > 0 || s.topping) return false;
   if (A.in <= 0) { if (!startReload(s, kind)) { s.fireCd = Math.max(s.fireCd, 0.3); emit('dry', { id: s.id, weapon: kind }); } return false; }
   if (--A.in === 0) startReload(s, kind); return true;
@@ -75,10 +75,10 @@ export function ammoStep(s, held, dt) {
   if (held && !s.wasReload) { s.relS = false; if (s.rl > 0) { if (k !== 'shotgun') dropInstead(s); } else s.relS = !startReload(s, k); } else if (A.in <= 0 && s.rl <= 0) startReload(s, k);
   if (!held && s.relS) { s.relS = false; if (s.relT <= AMMO.hold) startReload(s, k, true); }
   s.relT = held ? s.relT + dt : 0; s.wasReload = held; let top = false;
-  if (s.rl > 0) { if (k === 'shotgun') { s.rl -= dt; if (s.rl <= 0) { if (s.sgStage === 'open') { s.sgStage = 'shell'; s.rl = AMMO.shotgun.shell; } else if (s.sgStage === 'shell') { if (A.sp.length && A.in < AMMO.shotgun.mag) { A.sp.pop(); A.in++; emit('magin', { id: s.id, weapon: 'shotgun', n: A.in }); } if (A.in < AMMO.shotgun.mag && A.sp.length) { s.sgStage = 'shell'; s.rl = AMMO.shotgun.shell; } else { s.sgStage = 'close'; s.rl = AMMO.shotgun.close; } } else { s.rl = 0; s.rlK = null; s.rlD = false; s.sgStage = null; emit('loaded', { id: s.id, weapon: 'shotgun', n: A.in }); } } } else {
+  if (s.rl > 0) { if (k === 'shotgun') { s.rl -= dt; if (s.rl <= 0) { if (s.sgStage === 'open') { s.sgStage = 'shell'; s.rl = AMMO.shotgun.shell; } else if (s.sgStage === 'shell') { if ((A.sp.length || !ammoOn(W)) && A.in < AMMO.shotgun.mag) { if (ammoOn(W)) A.sp.pop(); A.in++; emit('magin', { id: s.id, weapon: 'shotgun', n: A.in }); } if (A.in < AMMO.shotgun.mag && (A.sp.length || !ammoOn(W))) { s.sgStage = 'shell'; s.rl = AMMO.shotgun.shell; } else { s.sgStage = 'close'; s.rl = AMMO.shotgun.close; } } else { s.rl = 0; s.rlK = null; s.rlD = false; s.sgStage = null; emit('loaded', { id: s.id, weapon: 'shotgun', n: A.in }); } } } else {
     const C = changePlan(k, s.rlD), was = C.t - s.rl; s.rl -= dt; const at = C.t - s.rl;
     if (!A.no && was < C.out && at >= C.out) magOut(s, k, A);
-    if (A.no && at >= C.in) { const j = A.nx == null ? -1 : A.sp.lastIndexOf(A.nx); A.in = A.sp.splice(j < 0 ? fullest(A) : j, 1)[0] || 0; A.nx = null; A.no = false; emit('magin', { id: s.id, weapon: k, n: A.in }); }
+    if (A.no && at >= C.in) { if (!ammoOn(W)) { A.in = AMMO[k].mag; A.sp = Array(sparesOf(W, k)).fill(AMMO[k].mag); } else { const j = A.nx == null ? -1 : A.sp.lastIndexOf(A.nx); A.in = A.sp.splice(j < 0 ? fullest(A) : j, 1)[0] || 0; } A.nx = null; A.no = false; emit('magin', { id: s.id, weapon: k, n: A.in }); }
     if (s.rl <= 0) { s.rl = 0; s.rlK = null; s.rlD = false; emit('loaded', { id: s.id, weapon: k, n: A.in }); }
   } }
   else if (held && s.relT > AMMO.hold && canTop(A, AMMO[k].mag)) { top = true; s.topT += dt; if (s.topT >= AMMO[k].top) { s.topT = 0; topStep(A, AMMO[k].mag); emit('top', { id: s.id, weapon: k }); } }
