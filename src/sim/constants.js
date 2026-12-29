@@ -111,7 +111,7 @@ export const ARMS = { thaw: 4 };
 // home) and t (the weapon fires again). keep puts the old one back on the belt, drop lets it go in the room and is quicker. top: seconds to move one round between two magazines, while reload is held;
 // spares: the most spare magazines this weapon is ever issued, whatever the world asks (the M24: one, so ten shots a life). hold: seconds reload is held before rounds start to move.
 // spare: what a world is made with where nobody chose (the menus' default); most: the most a world can be asked for
-export const AMMO = { gun: { mag: 20, keep: { out: 0.5, in: 1.9, t: 2.4 }, drop: { out: 0.35, in: 1.35, t: 1.8 }, top: 0.25 }, m24: { mag: 5, keep: { out: 0.6, in: 2.5, t: 3.2 }, drop: { out: 0.45, in: 1.9, t: 2.6 }, top: 0.6, spares: 1 }, pistol: { mag: 18, keep: { out: 0.35, in: 1.2, t: 1.6 }, drop: { out: 0.25, in: 0.9, t: 1.25 }, top: 0.25 }, hold: 0.3, spare: 2, most: 4 };
+export const AMMO = { gun: { mag: 20, keep: { out: 0.5, in: 1.9, t: 2.4 }, drop: { out: 0.35, in: 1.35, t: 1.8 }, top: 0.25 }, m24: { mag: 5, keep: { out: 0.6, in: 2.5, t: 3.2 }, drop: { out: 0.45, in: 1.9, t: 2.6 }, top: 0.6, spares: 1 }, pistol: { mag: 18, keep: { out: 0.35, in: 1.2, t: 1.6 }, drop: { out: 0.25, in: 0.9, t: 1.25 }, top: 0.25 }, shotgun: { mag: 2, keep: { out: 0.8, in: 3.2, t: 4.0 }, drop: { out: 0.6, in: 2.6, t: 3.2 }, top: 0.6, spares: 3 }, hold: 0.3, spare: 2, most: 4 };
 // A magazine dropped with rounds in it is a thing in the room, like a loose weapon (LOOSE), for anyone with Grab in reach who can use it. speed: m/s it leaves the weapon with (ammo.magThrow);
 // scatter: m/s of random speed on top; r: m it is round; life: s it floats; max: in the room at once, the oldest gone first (a cap of its own, so magazines never push weapons out of LOOSE.max);
 // mine: s before the one who dropped it takes it back, so a hand already on Grab does not undo the drop
@@ -269,6 +269,8 @@ export const KICK = { windup: [0.2, 0.42], reach: [1.6, 1.75], speed: [8, 14], s
 // pause: times a rifle's wait between two of its pulls (ai.js), with the enemy nearer than `far` metres and past it: three rounds a pull, so without it a bot froze a fifth more with this than with a flash gun
 export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, far: 35, stand: 12, pause: [1.5, 3] };
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
+export const RANGE = { shotgun: 15, pistol: 35, gun: 65, m24: 120 };
+export const SHOTGUN = { cd: 0.75, pellets: 9, spread: 14, recoil: 0.6 };
 // The brace, a draft (brace.js; a world made with `brace`, off everywhere unless chosen): in free flight with nothing in reach, holding Grab brings the other hand to what is in the hands.
 // settle: seconds it takes to take hold (everything below grows from nothing to its full size over it: bracing late is no better than not bracing), release: seconds after letting go before a hand can close on a body.
 // A rifle or flash gun: spread, a share of what it was; recoil, a share of the M24's kick. A blade held in both hands: reach, metres more on the cut; fly, the share of ARC.fly (m/s the cutter must close at to freeze, else the body only reels) it needs;
