@@ -506,14 +506,14 @@ let vmNadeOne = null; // (the one grenade in the fist, without the clip: what a 
 /* magazines: a dark box with a lit window down each side that shows how many rounds are in it, as high as it is full; amber when few are left, a dull red edge when none are. MAG: for each firearm its width,
    length (down out of the weapon) and depth (m), where it goes in (the weapon's own frame) and how far it leans forward. One is in the weapon in your hands, one more (vmMagHand) is the one your hand carries
    through a change; a loose one in the room and the one in another suit's gun are the same shape */
-const MAG_KINDS = ['gun', 'm24', 'pistol'], MAG = { gun: { w: 0.036, len: 0.2, d: 0.058, at: V3(0, -0.07, -0.137), lean: 0.1 }, m24: { w: 0.026, len: 0.155, d: 0.14, at: V3(0, -0.025, -0.1), lean: 0 },
-  pistol: { w: 0.03, len: 0.17, d: 0.049, at: V3(0, -0.03, -0.1), lean: 0.12 } }; // (the handgun's is ahead of the trigger, as a machine pistol's is: tools/pistol-fit.mjs)
+const MAG_KINDS = ['gun', 'm24', 'pistol', 'shotgun'], MAG = { gun: { w: 0.036, len: 0.2, d: 0.058, at: V3(0, -0.07, -0.137), lean: 0.1 }, m24: { w: 0.026, len: 0.155, d: 0.14, at: V3(0, -0.025, -0.1), lean: 0 },
+  pistol: { w: 0.03, len: 0.17, d: 0.049, at: V3(0, -0.03, -0.1), lean: 0.12 } , shotgun: { w: 0.044, len: 0.14, d: 0.068, at: V3(0, -0.04, -0.08), lean: 0.08 }}; // (the handgun's is ahead of the trigger, as a machine pistol's is: tools/pistol-fit.mjs)
 let GUNS = null; const magsMade = []; // the models (gunmodel.js) once they are here, and the magazines made of boxes before that
 const MAG_LIT = { ok: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.5, 2.1) }), low: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.15, 0.2) }), none: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.08, 0.04) }) };
 const magShell = new THREE.MeshStandardMaterial({ color: 0x59646d, roughness: 0.5, metalness: 0.5, emissive: 0x0d1113 }), magLip = new THREE.MeshStandardMaterial({ color: 0xb59a5a, roughness: 0.4, metalness: 0.7, emissive: 0x2a2210 }), magWell = new THREE.MeshBasicMaterial({ color: 0x06090b }), vmMags = {};
 function makeMag(kind) {
   const M = MAG[kind], g = new THREE.Group(), add = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); return m; };
-  if (GUNS && GUNS[kind].mag) g.add(new THREE.Mesh(GUNS[kind].mag, GUNS[kind].mat)); else g.userData.boxes = [add(M.w, M.len, M.d, 0, -M.len / 2, 0, magShell), add(M.w * 1.16, 0.016, M.d * 1.1, 0, -M.len + 0.004, 0, magShell), add(M.w * 0.8, 0.012, M.d * 0.7, 0, 0.004, 0, magLip)];
+  if (GUNS && GUNS[kind] &&  GUNS[kind].mag) g.add(new THREE.Mesh(GUNS[kind].mag, GUNS[kind].mat)); else g.userData.boxes = [add(M.w, M.len, M.d, 0, -M.len / 2, 0, magShell), add(M.w * 1.16, 0.016, M.d * 1.1, 0, -M.len + 0.004, 0, magShell), add(M.w * 0.8, 0.012, M.d * 0.7, 0, 0.004, 0, magLip)];
   add(M.w * 1.04, M.len * 0.78, M.d * 0.42, 0, -M.len * 0.5, 0.004, magWell); const lit = add(M.w * 1.1, 1, M.d * 0.3, 0, 0, 0.004, MAG_LIT.ok);
   // (the window on the side that faces the one who holds it)
   add(M.w * 0.6, M.len * 0.78, 0.004, 0, -M.len * 0.5, M.d / 2 + 0.001, magWell); const back = add(M.w * 0.42, 1, 0.006, 0, 0, M.d / 2 + 0.003, MAG_LIT.ok);
@@ -563,9 +563,9 @@ const NADE_LAMP = new THREE.Color(0.75, 1.9, 2.6), vmNadeLamp = new THREE.Mesh(n
   const ball = (r, x, y, z, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), shell));
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.03, r * 0.3, 16), band); g.add(b); return g; };
   const held = ball(0.085, 0, -0.02, 0.04, vmNade); vmNadeLamp.position.set(0, 0.092, 0); held.add(vmNadeLamp); const pin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.03), grey); pin.position.set(0, 0.08, 0); held.add(pin); vmNadeOne = held;
-  vmMags.gun = makeMag('gun'); vmMags.m24 = makeMag('m24'); vmMags.gun.name = 'vmSeatGun'; vmMags.m24.name = 'vmSeatM24'; vmFlash.add(vmMags.gun); vmRifle.add(vmMags.m24); vmMags.pistol = makeMag('pistol'); vmMags.pistol.name = 'vmSeatPistol'; vmPistol.add(vmMags.pistol); for (const k of MAG_KINDS) seatMag(vmMags[k], k);
+  vmMags.shotgun = makeMag('shotgun'); vmMags.shotgun.name = 'vmSeatShotgun'; vmShotgun.add(vmMags.shotgun); vmMags.gun = makeMag('gun'); vmMags.m24 = makeMag('m24'); vmMags.gun.name = 'vmSeatGun'; vmMags.m24.name = 'vmSeatM24'; vmFlash.add(vmMags.gun); vmRifle.add(vmMags.m24); vmMags.pistol = makeMag('pistol'); vmMags.pistol.name = 'vmSeatPistol'; vmPistol.add(vmMags.pistol); for (const k of MAG_KINDS) seatMag(vmMags[k], k);
   // the counter: a small lit screen on the back of the receiver, facing your eye; on the M24 on a bracket beside the scope
-  for (const [k, parent, w, h, x, y, z, rx] of [['gun', vmFlash, 0.066, 0.05, 0, 0.094, 0.03, -0.25], ['m24', vmRifle, 0.066, 0.05, -0.058, 0.045, 0.02, -0.15]]) {
+  for (const [k, parent, w, h, x, y, z, rx] of [['shotgun', vmShotgun, 0.066, 0.05, 0, 0.085, 0.09, -0.25], ['gun', vmFlash, 0.066, 0.05, 0, 0.094, 0.03, -0.25], ['m24', vmRifle, 0.066, 0.05, -0.058, 0.045, 0.02, -0.15]]) {
     const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.012), dark); back.position.set(x, y, z - 0.0065); back.rotation.x = rx; back.name = 'count'; parent.add(back);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vmCountMat); face.position.set(x, y, z + 0.001); face.rotation.x = rx; face.name = 'count'; parent.add(face); vmFaces.push(face); if (k === 'gun') vmCounter.push([back, back.position.clone()], [face, face.position.clone()]); }
   { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.3), dark); b.position.set(0, -0.01, -0.06); vmPistol.add(b); const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.07), dark); g.position.set(0, -0.11, 0.09); g.rotation.x = 0.25; vmPistol.add(g); } // the handgun, of boxes until its model is here
@@ -1036,7 +1036,7 @@ export function updateViewModel(o, dt) {
   // o.scoped: the eye is at the scope, and the hands are out of the picture
   const hand = mover.shown || o.hand, mv = mover.out; if (!o.move || dr || o.frozen || o.zombie || o.out) mv.fill(0);
   // the sights at your eye (o.aim): the weapon's own lean is taken out and its sight line put on the middle of the view
-  const aim = (hand === 'gun' || hand === 'pistol') && !mover.phase ? (o.aim || 0) : 0, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
+  const aim = (hand === 'gun' || hand === 'pistol' || hand === 'shotgun') && !mover.phase ? (o.aim || 0) : 0, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
   if (hand === 'pistol' && bk > 0) { mv[0] -= 0.1 * bk * (1 - am); mv[1] += 0.12 * bk * (1 - am); } // (a handgun braced comes up and in, so the hand on its magazine is in the picture)
   { const g = vmGun.position; _me.set(mv[3] * (1 - 0.5 * am), mv[4], mv[5]); vmMove.quaternion.setFromEuler(_me); if (am > 0) { vmMove.quaternion.multiply(_mq2.identity().slerp(_mgq.copy(vmGun.quaternion).invert(), am)); mv[0] += (SG.x - g.x) * am; mv[1] += (SG.y - g.y) * am; mv[2] += (SG.z - g.z) * am; }
     mv[1] += VM_HAUL.lift * vmHaul * (1 - am);
@@ -1044,14 +1044,14 @@ export function updateViewModel(o, dt) {
   if (o.run && !o.frozen && !o.zombie && !o.out && am < 1) { const G = RUNH.gun, c = carryOf(o.run) * (1 - am) * (1 - bk); if (c > 0) { vmMove.position.sub(vmGun.position); vmMove.position.applyQuaternion(_mq2.setFromEuler(_me.set(G[0] * c, G[1] * c, 0))).add(vmGun.position); vmMove.quaternion.premultiply(_mq2); vmMove.position.x += G[2] * c; vmMove.position.y += G[3] * c; vmMove.position.z += G[4] * c; }
     runHand(_vrO, vmM, o.run, true); vmMove.position.addScaledVector(_vrO, (1 - am) * (1 - bk)); }
   for (const [m, at] of vmCounter) m.position.set(at.x - 0.085 * am, at.y - 0.045 * am, at.z);
-  vmGun.visible = !o.zombie && !o.out && !o.frozen && !o.scoped && o.hand !== 'blade' && (hand === 'gun' || hand === 'm24' || hand === 'grenade' || hand === 'pistol');
+  vmGun.visible = !o.zombie && !o.out && !o.frozen && !o.scoped && o.hand !== 'blade' && (hand === 'shotgun' || hand === 'gun' || hand === 'm24' || hand === 'grenade' || hand === 'pistol');
   vmFlash.visible = hand === 'gun'; vmRifle.visible = hand === 'm24'; vmPistol.visible = hand === 'pistol'; vmShotgun.visible = hand === 'shotgun'; vmNade.visible = hand === 'grenade'; vmNadeOne.visible = !mover.let;
   if (vmRifle.visible) { const w = 1 - (o.bolt || 0), lift = w <= 0 || w >= 1 ? 0 : Math.min(1, w / 0.15, (1 - w) / 0.15), back = w < 0.2 || w > 0.8 ? 0 : Math.sin(Math.PI * (w - 0.2) / 0.6); vmBolt.rotation.z = lift * 1.1; vmBolt.position.z = vmBoltZ + back * 0.1; }
   if (vmNade.visible) { vmNadeLamp.material.color.copy(NADE_LAMP).multiplyScalar(0.75 + 0.25 * Math.sin(t * 3)); }
   // on the machine gun none of this is drawn but the arm with the watch, while it is up
   if (o.mounted) vmGun.visible = vmRight.visible = vmBlade.visible = vmFlag.visible = false;
   // your other hand is under the gun's fore end, and goes where the gun goes, unless something else asks for it
-  { const on = !bladeL && !o.free && !held && !reachL && !o.carry && !o.zombie && !o.frozen && !o.mounted && !(o.me && (o.me.line || o.me.line2)) && (!mover.phase || mover.phase === 'draw') && vmGun.visible && (hand === 'gun' || hand === 'm24' || (hand === 'pistol' && (o.brace || 0) > 0)); vmForeK += ((on ? 1 : 0) - vmForeK) * (1 - Math.exp(-dt * 16)); if (vmForeK < 0.005) vmForeK = 0;
+  { const on = !bladeL && !o.free && !held && !reachL && !o.carry && !o.zombie && !o.frozen && !o.mounted && !(o.me && (o.me.line || o.me.line2)) && (!mover.phase || mover.phase === 'draw') && vmGun.visible && (hand === 'gun' || hand === 'm24' ||hand === 'shotgun' ||  (hand === 'pistol' && (o.brace || 0) > 0)); vmForeK += ((on ? 1 : 0) - vmForeK) * (1 - Math.exp(-dt * 16)); if (vmForeK < 0.005) vmForeK = 0;
     if (vmForeK > 0) { const B = VM_BRACE[hand] || VM_BRACE.gun, w = vmForeK > 0.98 ? 1 : vmForeK; vmGun.updateWorldMatrix(true, false); vmRig.updateWorldMatrix(true, false); vmRig.worldToLocal(vmGun.localToWorld(_mp.copy(VM_FORE[hand] || VM_FORE.gun))); vmLeft.position.lerp(_mp, w); vmLeft.quaternion.slerp(_mgq.setFromEuler(_me.set(B.r.x, B.r.y, B.r.z)).premultiply(vmMove.quaternion), w); vmLeftF.k += (1 - vmLeftF.k) * w; } }
   poseMag(o, dt); if (vmEdgeWas[0].k > 0 || vmEdgeWas[1].k > 0 || o.me && (o.me.ledge || o.me.anim && o.me.anim.reach && o.me.anim.reach.k > 0)) vmEdgeHands(o, bladeL, dt);
   const watching = !!o.watch && !o.zombie; const cutting = us < 1 || ut < 1 || !!o.arc; vmWatchK = clamp(vmWatchK + (cutting ? -dt * 5 : watching ? dt : -dt) / WATCH_UP.secs, 0, 1); wristWatch.group.visible = !!o.worn && !o.zombie && !(bladeL && vmWatchK <= 0 && !watching); // the watch is the free wrist's: with the sword out that hand is out of view, and comes up only to read it
@@ -1080,14 +1080,14 @@ const FROZEN_COLOR_VM = new THREE.Color(0xd2f3fb);
 /* your own change of magazine (magpose.js has when, the rules' stages): the weapon comes up and turns its underside to you, the left hand takes the old magazine to the belt or the wrist throws it out,
    the hand brings the next one up and pushes it home, and the weapon's lights run up to the new count. Laid over every other pose of the hand and given back (vmMagWas), as the watch is.
    A hand that holds a body or a flag stays there, and the new magazine comes up by itself */
-const vmPose = newPose(), vmMagWas = { on: false, p: V3(), q: new THREE.Quaternion(), s: 1, z: 0.2 }, vmMagHand = { gun: makeMag('gun'), m24: makeMag('m24'), pistol: makeMag('pistol') }, VM_BELT = V3(-0.26, -0.36, -0.55), VM_MAG_SHOULDER = V3(-0.42, -0.62, -0.05);
+const vmPose = newPose(), vmMagWas = { on: false, p: V3(), q: new THREE.Quaternion(), s: 1, z: 0.2 }, vmMagHand = {shotgun: makeMag('shotgun'),  gun: makeMag('gun'), m24: makeMag('m24'), pistol: makeMag('pistol') }, VM_BELT = V3(-0.26, -0.36, -0.55), VM_MAG_SHOULDER = V3(-0.42, -0.62, -0.05);
 const CANT = { gun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) }, m24: { p: V3(-0.1, 0.15, -0.08), r: V3(0.36, 0.28, -0.95) }, pistol: { p: V3(-0.12, 0.15, -0.04), r: V3(0.5, 0.3, -0.85) }, shotgun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) } }, _mp = V3(), _mgq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _me = new THREE.Euler(), _mh = V3(), _md = V3(), vmWristQ = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, -1), -2.2), vmBeltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, 0.2, 0.5));
 for (const k of MAG_KINDS) { vmMagHand[k].name = 'vmMagHand' + k; vmMagHand[k].scale.setScalar(0.75); vmMagHand[k].visible = false; vmRig.add(vmMagHand[k]); }
 const VM_FORE = { gun: V3(-0.01, -0.1, -0.2), m24: V3(-0.01, -0.09, -0.17), pistol: V3(-0.012, -0.15, -0.11), shotgun: V3(-0.01, -0.1, -0.2) }; // (the handgun's: round its magazine, and only while it is braced) // where the other glove sits, on the gun itself: under the fore end
 const vmDrop = { on: false, p: V3(), q: new THREE.Quaternion() }; // the sword hand's own pose, while the draw is laid over it
 let vmForeK = 0, vmGunUp = 0, vmHandOn = 0, vmFrom = 0, vmChanging = false, vmTopK = 0, vmOldN = 0;
 function poseMag(o, dt) {
-  const s = o.me, kind = o.hand === 'gun' || o.hand === 'm24' || o.hand === 'pistol' ? o.hand : null, A = kind && s && s.am ? s.am[kind] : null, at = A && s.rlK === kind ? changeAt(s) : null, P = vmPose;
+  const s = o.me, kind = o.hand === 'gun' || o.hand === 'm24' || o.hand === 'pistol' || o.hand === 'shotgun' ? o.hand : null, A = kind && s && s.am ? s.am[kind] : null, at = A && s.rlK === kind ? changeAt(s) : null, P = vmPose;
   if (at != null && !vmChanging) { vmFrom = A.no ? at : 0; vmOldN = A.in; } vmChanging = at != null; if (at != null && !A.no && at < changePlan(kind, s.rlD).out) vmOldN = A.in;
   changePose(at, at != null ? changePlan(kind, s.rlD) : null, !!s && s.rlD, vmFrom, P); if (A && A.no && at == null) P.seated = false;
   // topping up: the weapon half up, the thumb at the magazine, once a round
@@ -1188,7 +1188,7 @@ const TH0 = V3(-0.42, 0.66, -0.25), TH1 = V3(-0.12, 0.55, 0.85);                
 const _fo = V3(), _pq3 = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _ln = V3(), _t1 = V3(), _t2 = V3(), _p0 = V3(), _cd = V3(), _tl = V3(), _tr = V3();
 
 /* the same change on another suit: the gun hand comes in and up, the other goes to the magazine, to the belt and back. r.mag: this frame's pose (magpose.js), for the magazines renderSoldiers draws */
-const MAG_GUN = V3(0.1, 0.3, 0.4), MAG_BELT = V3(-0.22, -0.16, 0.17), MAG_WELL = { gun: V3(0, -0.1, 0.17), m24: V3(0, -0.07, 0.24), pistol: V3(0, -0.06, 0.18) };
+const MAG_GUN = V3(0.1, 0.3, 0.4), MAG_BELT = V3(-0.22, -0.16, 0.17), MAG_WELL = {shotgun: V3(0, -0.09, 0.18),  gun: V3(0, -0.1, 0.17), m24: V3(0, -0.07, 0.24), pistol: V3(0, -0.06, 0.18) };
 function poseChange(s, r) {
   const at = s.rl > 0 && s.rlK === s.hand && s.am && s.am[s.hand] ? changeAt(s) : null; if (at == null) { r.mag = null; r.magOn = false; return; }
   if (!r.magOn) { r.magOn = true; r.magFrom = s.am[s.hand].no ? at : 0; r.magN = s.am[s.hand].in; } const P = r.mag = changePose(at, changePlan(s.hand, s.rlD), s.rlD, r.magFrom, r.magP || (r.magP = newPose()));
@@ -1201,7 +1201,7 @@ const HANG = [V3(-0.3, -0.36, 0.14), V3(0.3, -0.36, 0.14)]; // a suit that is do
    to the next, but on the line of a shot at once. False: no gun in hand, or nobody aiming it (frozen, down), and it lies the way the body does */
 const _gd3 = V3(), _gq = new THREE.Quaternion(), _grel = new THREE.Quaternion();
 function gunDir(s, now, out) { const f = s.fxAim; return f && now - f.t < GUN_AIM.life * 1000 ? out.copy(f.d) : out.copy(s.aim); }
-const gunUp = (s, limp) => (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol') && !s.zombie && !limp && !s.full && !s.fr.arms && !s.block;
+const gunUp = (s, limp) => (s.hand === 'shotgun' || s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol') && !s.zombie && !limp && !s.full && !s.fr.arms && !s.block;
 function chestAim(s, A, q, now, dt, on) { // the chest turns part of the way after the gun
   let x = 0, y = 0; if (on) { gunDir(s, now, _gd3).applyQuaternion(_grel.copy(q).invert()); const h = Math.hypot(_gd3.x, _gd3.z); y = h > 0.05 ? clamp(Math.atan2(_gd3.x, _gd3.z), -GUN_AIM.twist, GUN_AIM.twist) : 0; x = clamp(-Math.atan2(_gd3.y, h), -GUN_AIM.bend, GUN_AIM.bend); }
   const k = 1 - Math.exp(-dt * GUN_AIM.ease); A.gunX += (x - A.gunX) * k; A.gunY += (y - A.gunY) * k;
@@ -1243,7 +1243,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
   if (s.anim && s.anim.gunOn) { mirQ(_grel.copy(qd).invert().multiply(s.anim.gun), m); gunHand(REST_GUN, SHOULDER[1], _grel, _tr); if (!s.carry) { gunHand(REST_SUPPORT, SHOULDER[1], _grel, _t1); if (_t1.distanceTo(SHOULDER[0]) < ARM.upper + ARM.fore) _tl.copy(_t1); } } // both hands go where the gun points; the second lets go of what it cannot reach
   _fo.copy(_tl); const free = handsFree(s); if (free) { _tl.copy(REST_OPEN); _tr.copy(REST_OPEN); _tr.x = -_tr.x; } // two open hands
   // the fingers: how far each hand is closed (0 open, 1 round something), and, when what it holds is the room, which way the room is
-  let snap = false, snapR = false, gL = s.carry || (s.blade && s.hand === 'blade') ? 1 : 0.15, gR = s.hand === 'gun' || s.hand === 'm24' || s.hand === 'grenade' || s.hand === 'pistol' ? 1 : 0.15; r.on = false; r.grip = -1;
+  let snap = false, snapR = false, gL = s.carry || (s.blade && s.hand === 'blade') ? 1 : 0.15, gR = s.hand === 'shotgun' || s.hand === 'gun' || s.hand === 'm24' || s.hand === 'grenade' || s.hand === 'pistol' ? 1 : 0.15; r.on = false; r.grip = -1;
   const other = s.hand === 'blade' && !!s.blade && !s.carry && !s.zombie && !!swW && swordSide(swW, s) !== mainHand(s); if (other) { _tr.copy(REST_BLADE); _tr.x = -_tr.x; gR = 1; } r.sword = other ? 1 : 0; // the sword passed to his other hand, his own on a rope
   if (s.zombie) { // reaching, clawing at the air
     gL = gR = 0.45;
@@ -1251,7 +1251,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
     _tr.set(0.22, 0.52 + Math.sin(t * 7 + s.id + 2.1) * 0.12, 0.6 + Math.cos(t * 4.7 + s.id) * 0.1);
   } else if (legs.prone > 0.5 && !s.hold && !s.heldBy) { // lying flat: the forearms on the floor, the weapon across them; moving, the elbows take turns (the low crawl)
     const a = Math.sin(legs.phase) * 0.11 * legs.low; r.flat = true;
-    if (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol') { _tr.set(0.15, 0.9 - a * 0.4, 0.2); _tl.set(-0.1, 1.04 + a * 0.4, 0.2); gL = gR = 1; } else if (s.noHands && s.fxAlone) { _tl.set(0.06, 0.2, 0.2); _tr.set(-0.04, 0.32, 0.22); gL = gR = 1; } /* (they have gone: he lies on his broken hands, held to his chest) */ else if (s.noHands) { _tl.set(-0.15, 0.74, 0.02); _tr.set(0.15, 0.74, 0.02); gL = gR = 1; } /* (beaten in the cell, chase.js: his arms over his head) */ else { _tl.set(-0.26, 0.98 + a, 0.2); _tr.set(0.26, 0.98 - a, 0.2); gL = gR = 0.8; }
+    if (s.hand === 'shotgun' || s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol') { _tr.set(0.15, 0.9 - a * 0.4, 0.2); _tl.set(-0.1, 1.04 + a * 0.4, 0.2); gL = gR = 1; } else if (s.noHands && s.fxAlone) { _tl.set(0.06, 0.2, 0.2); _tr.set(-0.04, 0.32, 0.22); gL = gR = 1; } /* (they have gone: he lies on his broken hands, held to his chest) */ else if (s.noHands) { _tl.set(-0.15, 0.74, 0.02); _tr.set(0.15, 0.74, 0.02); gL = gR = 1; } /* (beaten in the cell, chase.js: his arms over his head) */ else { _tl.set(-0.26, 0.98 + a, 0.2); _tr.set(0.26, 0.98 - a, 0.2); gL = gR = 0.8; }
   }
   else if (s.hold) { // one hand closed on the point of the other suit the rules hold it by (holdS.p, or on a mirror HOLD.arm out toward it), the other keeps what it has
     const o = s.hold, at = s.rpos || s.pos, side = s.blade && s.hand === 'blade' ? 1 : 0, T = side ? _tr : _tl;
@@ -1462,7 +1462,7 @@ function heldArm(HP, arm, armed, mr, q, pos, sc) {
 }
 // a figure's arm: the shoulder goes with the hand, the elbow bends as ever, and the hand is turned to what it holds. The second hand on a sword closes on the hilt under the first
 function figArm(s, rig, k, T, st) {
-  const g = k ? rig.gR : rig.gL, gun = s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol', two = figSwordK >= 0 && figSwordK !== k && onHilt(s) && !s.zombie; FJ.ep[k].copy(POLE[k]); FJ.curl[k] = Math.min(1, 0.22 + g * 0.8); _fw2.copy(T);
+  const g = k ? rig.gR : rig.gL, gun = s.hand === 'shotgun' || s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol', two = figSwordK >= 0 && figSwordK !== k && onHilt(s) && !s.zombie; FJ.ep[k].copy(POLE[k]); FJ.curl[k] = Math.min(1, 0.22 + g * 0.8); _fw2.copy(T);
   { const GP = s.anim && s.anim.ground; if (GP && !gun) FJ.ep[k].lerp(mirX(groundElbow(GP, rig.gh ? k : 1 - k, _gm), !rig.gh), groundLow(GP)); } /* (on his feet in the City the elbows are in at the ribs: groundpose.js) */
   { const FL = s.anim && s.anim.flow; if (FL && FL.mode && (!gun || FL.mode === 'ledge' && !k) && !rig.rope[k]) FJ.ep[k].lerp(mirX(flowElbow(FL, rig.gh ? k : 1 - k, _gm), !rig.gh), FL.k); }
   { const RB = s.anim && s.anim.roll; if (RB && RB.w > 0) FJ.ep[k].lerp(_gm.set((k ? 1 : -1) * ROLLBODY.elbow[0], ROLLBODY.elbow[1], ROLLBODY.elbow[2]), RB.w); }
@@ -1958,7 +1958,7 @@ let gunsAsked = false; export function startGuns() { if (gunsAsked) return; guns
     const m = new THREE.Mesh(G[kind].gun, G[kind].mat); m.name = 'model'; parent.add(m);
     const far = G[kind].far.clone().rotateY(Math.PI); farGuns[kind] = instanced(G[kind].mat, MAX_SOLDIERS, far); }
   vmBoltZ = 0.0; vmBolt.position.set(0.004, 0.022, vmBoltZ); vmBolt.scale.setScalar(0.75); vmLamp.scale.setScalar(0.5); vmLamp.position.set(0, 0.049, -0.572);
-  for (const g of magsMade) { if (!G[g.userData.kind].mag) continue; for (const b of g.userData.boxes) g.remove(b); g.add(new THREE.Mesh(G[g.userData.kind].mag, G[g.userData.kind].mat)); }
+  for (const g of magsMade) { if (!G[g.userData.kind] || !G[g.userData.kind].mag) continue; for (const b of g.userData.boxes) g.remove(b); g.add(new THREE.Mesh(G[g.userData.kind].mag, G[g.userData.kind].mat)); }
   for (const k of looseKinds) { for (const g of loosePool[k]) scene.remove(g); loosePool[k].length = 0; }
 }).catch(e => dlog('guns', { error: String(e) })); }
 const magShown = (kind, n) => { const g = looseTake(kind === 'm24' ? 'm24mag' : 'gunmag'); fillMag(g.userData.mag, kind === 'm24' ? 'm24' : 'gun', n); // (a handgun's magazine, loose: the flash gun's shape)
