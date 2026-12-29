@@ -7,6 +7,7 @@ import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
 import { makeCar, sign, SEAT } from './copcar.js';
+import { makeStation, stationFrame } from './station.js';
 
 const MOST = COPS.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dark = null, cam = null, car = null, cell = null, wail = 0, was = null, shown = '', yaw = 0, slid = 0, hurt = 0, shots = 0, snap = 0;
@@ -38,7 +39,7 @@ function make() {
   const books = J.inmates.map(() => { const b = new THREE.Group(); put(new THREE.BoxGeometry(0.17, 0.02, 0.24), paint(0x8c2f24), -0.09, 0, 0, b).rotation.z = 0.22; put(new THREE.BoxGeometry(0.17, 0.02, 0.24), paint(0x8c2f24), 0.09, 0, 0, b).rotation.z = -0.22; put(new THREE.BoxGeometry(0.3, 0.012, 0.22), paint(0xf2ead8), 0, 0.02, 0, b); b.visible = false; s.add(b); return b; });
   // (a box has no underside drawn: the ceiling is its own sheet)
   put(new THREE.PlaneGeometry(J.hall.x[1] - PLAY.east.x + 1, J.lobby.z[1] - J.z[0] + 1).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8fb3ad, side: THREE.DoubleSide }), (J.hall.x[1] + PLAY.east.x) / 2, y0 + J.h - 0.02, (J.lobby.z[1] + J.z[0]) / 2);
-  s.visible = false; scene.add(s); cell = { g: s, gate: gateG, books };
+  s.add(makeStation()); s.visible = false; scene.add(s); cell = { g: s, gate: gateG, books };
 }
 function boxes() {
   bar = document.createElement('div'); bar.id = 'chaseBar'; bar.hidden = true; bar.innerHTML = '<b></b><i><u></u></i>'; ring = document.createElement('div'); ring.id = 'chaseRing'; ring.hidden = true; ring.innerHTML = '<i></i><b></b>'; zap = document.createElement('div'); zap.id = 'chaseZap'; end = document.createElement('div'); end.id = 'chaseEnd'; end.hidden = true; end.innerHTML = '<b></b><span></span>'; hit = document.createElement('div'); hit.id = 'chaseHit'; hit.innerHTML = '<i></i>'; dark = document.createElement('div'); dark.id = 'chaseDark'; document.body.append(bar, ring, zap, hit, dark, end);
@@ -55,7 +56,7 @@ function struck(e) {
   if (SET.motion && c) { c.style.setProperty('--jx', rnd(-34, 34) * big + 'px'); c.style.setProperty('--jy', (boot ? rnd(-46, -22) : rnd(10, 30)) * big + 'px'); c.style.setProperty('--jr', rnd(-4, 4) * big + 'deg'); c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); }
 }
 /* What a policeman says: written at the foot of the picture, and said aloud by the browser's own voice where it has an English one, low and close; as loud as Settings has the police, and not at all with the sound off */
-let line = null, lineT = 0, saidT = -9e9, shoutT = 0; const SAID = {};
+let line = null, lineT = 0, saidT = -9e9, shoutT = 0; const SAID = {}, DESK = { said: false };
 try { window.speechSynthesis?.getVoices(); } catch { /* (asked for once now: a browser has none ready the first time, and his first line was silent) */ }
 function speak(k) {
   const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
@@ -161,7 +162,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
     lamps(beat, now); if (riding) rideTalk(C, dt, live); else RIDE.next = 4.8; RIDE.talk = Math.max(0, RIDE.talk - dt); { const k = Math.min(1, dt * 7), H = car.other.head, on = riding && RIDE.talk > 0; H.rotation.y += ((on ? 2.35 : 0) - H.rotation.y) * k; H.rotation.x = on ? Math.sin(now / 90) * 0.07 : 0; car.drives.head.rotation.y = Math.sin(now / 1900) * 0.25; }
     const me = world.pilots[C.men ? Math.max(0, C.men.findIndex(m => !m.cuffed)) : 0]?.soldier, B = car.beam; B.visible = A.mode === 'follow' && !!me; if (B.visible) { _d.subVectors(me.pos, A.pos); _d.y -= 1; const l = _d.length(); B.quaternion.setFromUnitVectors(_r.set(0, -1, 0), _d.divideScalar(l)).premultiply(_q.copy(car.g.quaternion).invert()); B.scale.set(1, l, 1); } }
   // the station: the gate slides, a book for each who reads
-  cell.g.visible = true; slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
+  cell.g.visible = true; { const me = world.pilots[0] && world.pilots[0].soldier; if (me) { stationFrame(dt, me.pos); if (C.stage !== 'walk') DESK.said = false; else if (live && !DESK.said && C.in) { DESK.said = true; setTimeout(() => { if (was === world && C.stage === 'walk') speak('desk'); }, 700); } } } slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
   C.inmates.forEach((s, i) => { const b = cell.books[i], m = s.inmate; if (!b) return; b.visible = m.pose === 'read' && !s.full && !m.watch; /* (he has put it down to look) */ if (!b.visible) return; const l = Math.hypot(m.face[0], m.face[2]) || 1, fx = m.face[0] / l, fz = m.face[2] / l; b.position.set(s.pos.x + fx * 0.46, s.pos.y - 0.12, s.pos.z + fz * 0.46); b.rotation.set(-0.5, Math.atan2(fx, fz), 0, 'YXZ'); });
   const M = C.men ? C.men[seat] : null, O = C.men ? C.men[1 - seat] : null; if (M) mateFrame(world, C, seat, live);
   const run = C.phase === 'run' && live, held = (M ? M.grip : C.grip) > 0.02, hid = !held && C.hidden > 0.3; bar.hidden = !run || !hid; document.body.classList.toggle('chase-held', run && held); document.body.classList.toggle('chase-gray', C.stage === 'slam'); document.body.classList.toggle('chase-cuffs', !!C.cuffed); document.body.classList.toggle('chase-jail', live && C.phase === 'jail'); document.body.classList.toggle('chase-taken', live && (C.phase === 'caught' || !!C.angry || !!M && M.cuffed)); // (taken: no crosshair, no name plate, no hint and no weapons, style.css)

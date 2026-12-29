@@ -23,5 +23,5 @@ for (let n = 0; ; n++) {
 }
 const ev = await pages[0].evaluate(() => window.__ev); await browser.close(); await s.app.close(); fs.rmSync(dir, { recursive: true, force: true });
 // the sheets: each picture with its tick, the beating's state and the blows so far under it
-const per = cols * 5; for (const v of views) for (let k = 0; k * per < log.length; k++) { const a = []; for (let n = k * per; n < Math.min(log.length, (k + 1) * per); n++) a.push('-label', `${log[n].t} ${log[n].a} ${log[n].n}`, path.join(out, `${v}-${String(n).padStart(3, '0')}.jpg`)); execFileSync('montage', [...a, '-tile', cols + 'x', '-geometry', '+2+2', '-background', '#111', '-fill', '#ddd', '-pointsize', '13', path.join(out, `sheet-${v}-${k}.jpg`)]); }
+const per = cols * 5; for (const v of views) for (let k = 0; k * per < log.length; k++) { const a = []; for (let n = k * per; n < Math.min(log.length, (k + 1) * per); n++) a.push('-label', `${log[n].t} ${log[n].a} ${log[n].n}`, path.join(out, `${v}-${String(n).padStart(3, '0')}.jpg`)); execFileSync('montage', [...a, '-tile', cols + 'x', '-geometry', '+2+2', '-pointsize', '13', path.join(out, `sheet-${v}-${k}.jpg`)]); }
 fs.writeFileSync(path.join(out, 'events.txt'), ev.join('\n') + '\n'); console.log(ev.join('\n')); console.log('errors', JSON.stringify(errs)); console.log(out); process.exit(0);

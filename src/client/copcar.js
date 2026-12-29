@@ -11,13 +11,14 @@ export function sign(text, { w = 512, h = 128, size = 104, color = '#f2f6ff', ba
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (back) { x.fillStyle = back; x.fillRect(0, 0, w, h); } x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${size}px "Big Shoulders Display", "Arial Narrow", Arial, sans-serif`; x.fillText(text, w / 2, h / 2 + size * 0.05, w * 0.94);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// one of them, seated: his chest and arms to the wheel, his helmet on a neck that turns (head)
-function officer(drives) {
+// one of them: seated in the car, his arms to the wheel (drives), or on his feet (stands: his boots at 0); his helmet on a neck that turns (head)
+export function officer(drives, stands = false) {
   const g = new THREE.Group(), add = (geo, mat, x, y, z, to = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; }, suit = paint(0x2c4270), vest = paint(0x18233a), shell = paint(0xe9eef5);
   add(new THREE.CapsuleGeometry(0.2, 0.34, 4, 12), suit, 0, 0.56, 0).scale.set(1.15, 1, 0.8); add(box(0.4, 0.42, 0.34), vest, 0, 0.56, 0);
-  for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.105, 10, 8), suit, s * 0.27, 0.74, 0); const a = add(new THREE.CapsuleGeometry(0.062, 0.36, 3, 8), suit, s * (drives ? 0.22 : 0.27), 0.6, 0.2); a.rotation.set(drives ? 1.15 : 0.85, 0, s * (drives ? 0.25 : 0)); add(new THREE.SphereGeometry(0.066, 8, 6), vest, s * (drives ? 0.16 : 0.27), 0.52 + (drives ? 0 : -0.04), 0.4); }
+  for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.105, 10, 8), suit, s * 0.27, 0.74, 0); if (stands) { add(new THREE.CapsuleGeometry(0.066, 0.46, 3, 8), suit, s * 0.31, 0.46, 0.02).rotation.set(-0.08, 0, s * 0.12); add(new THREE.SphereGeometry(0.07, 8, 6), vest, s * 0.34, 0.16, 0.05); add(new THREE.CapsuleGeometry(0.088, 0.62, 3, 10), suit, s * 0.12, -0.16, 0); add(box(0.15, 0.16, 0.3), vest, s * 0.12, -0.6, 0.05); continue; } const a = add(new THREE.CapsuleGeometry(0.062, 0.36, 3, 8), suit, s * (drives ? 0.22 : 0.27), 0.6, 0.2); a.rotation.set(drives ? 1.15 : 0.85, 0, s * (drives ? 0.25 : 0)); add(new THREE.SphereGeometry(0.066, 8, 6), vest, s * (drives ? 0.16 : 0.27), 0.52 + (drives ? 0 : -0.04), 0.4); }
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); g.add(head); add(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 12), vest, 0, -0.02, 0, head); add(new THREE.SphereGeometry(0.17, 18, 14), shell, 0, 0.16, 0, head).scale.set(0.95, 1.06, 1.05);
   add(new THREE.SphereGeometry(0.165, 16, 10, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.32, Math.PI * 0.3), paint(0x0a101c), 0, 0.165, 0.018, head); for (const s of [-1, 1]) add(box(0.062, 0.018, 0.012), glow(0xff5a3c), s * 0.055, 0.185, 0.186, head).rotation.set(0, s * 0.3, s * 0.36); add(box(0.355, 0.035, 0.2), paint(0x1d49c8), 0, 0.27, -0.01, head);
+  if (stands) { for (const [z, turn] of [[0.175, 0], [-0.175, Math.PI]]) add(new THREE.PlaneGeometry(0.3, 0.075).rotateY(turn), new THREE.MeshBasicMaterial({ map: sign('POLICE'), transparent: true, depthWrite: false }), 0, 0.64, z); const all = new THREE.Group(); all.add(...g.children.slice()); all.position.y = 0.68; g.add(all); g.scale.setScalar(1.06); }
   return { g, head };
 }
 export function makeCar() {
