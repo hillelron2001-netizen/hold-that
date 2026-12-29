@@ -1958,6 +1958,7 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #copSay{position:fixed;left:50%;bottom:calc(13% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);pointer-events:none;width:max-content;max-width:86vw;padding:6px 16px 8px;border-radius:4px;background:rgba(5,8,14,.86);text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;color:#fff}
 #copSay[hidden]{display:none}
 #copSay.near{color:#ff6a58;font-size:clamp(26px,3.4vw,48px)}
+#copSay.mate{color:#ffc27a;font-weight:600}
 #copSay.in{animation:copsay .18s ease-out both}
 @keyframes copsay{from{opacity:0;scale:1.25}}
 #copCall{position:fixed;left:50%;top:calc(108px + env(safe-area-inset-top,0px));z-index:10;transform:translateX(-50%);pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;padding:8px 16px 8px 12px;border-radius:14px;background:rgba(6,10,18,.86);border:1px solid rgba(120,160,255,.35);font-family:var(--display);color:#fff;text-align:left;white-space:nowrap}

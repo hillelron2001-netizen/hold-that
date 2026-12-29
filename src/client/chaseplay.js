@@ -61,7 +61,7 @@ const DOWN = V(), lying = (world, s) => { if (!s.cop || !s.cop.beat) return null
 const SAID = {}, DESK = { said: false };
 try { window.speechSynthesis?.getVoices(); } catch { /* (asked for once now: a browser has none ready the first time, and his first line was silent) */ }
 function speak(k) {
-  const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
+  const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.toggle('mate', k === 'mate' || k === 'hurt'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
   const v = Math.min(1, SET.police / 25) * SET.sfx / 100, /* (the sirens are set low by default; he is a hand's width away) */ S = window.speechSynthesis; if (!S || !(v > 0) || Audio.muted) return; try { const u = new SpeechSynthesisUtterance(t), V = S.getVoices().filter(o => /^en/i.test(o.lang) && o.localService !== false); /* (a voice of this machine: nothing he hears is sent anywhere) */ if (!V.length) return; u.voice = V.find(o => /male|david|daniel|guy|george|fred|alex/i.test(o.name) && !/female/i.test(o.name)) || V[0]; u.lang = u.voice.lang; const low = k === 'look' || k === 'threat' || k === 'again'; u.pitch = low ? 0.35 : 0.6; u.rate = low ? 0.85 : 1.2; u.volume = Math.min(1, v); S.cancel(); S.speak(u); } catch { /* (no voice: it is written) */ }
 }
 // while they are after him and near, one of them shouts at him, now and then
@@ -100,6 +100,14 @@ function tagFrame(world, live, seat) {
 // how loud the one who is speaking is, 0 to 1, a moment at a time: his eyes flare with it. The one who speaks is the nearest to the listener's eye
 let mouth = null;
 const talks = (s, now) => s === mouth && now < saidT + 1500 ? 0.45 + 0.55 * Math.abs(Math.sin(now / 61) * Math.sin(now / 143)) : 0;
+// what is said in the cell: the guard drags his rod along the bars as he passes and has a word for him, and the one who shares the cell talks, a line now and then, each once. Silent while they beat him
+const CELL = { of: null, t: 0, n: 0, hurt: 0, pass: 0, near: false };
+function cellTalk(world, C, dt, live) {
+  if (C.phase !== 'jail' || C.men) { CELL.of = null; return; } if (CELL.of !== world) Object.assign(CELL, { of: world, t: 7, n: 0, hurt: 0, pass: 9, near: true });
+  const me = world.pilots[0] && world.pilots[0].soldier, g = C.guard, W = WORDS.chase.says; if (!live || !me || C.angry) { if (C.angry) CELL.t = 6; return; } CELL.t -= dt; CELL.pass -= dt; const quiet = performance.now() > saidT + 2800;
+  const by = !!g && !g.full && !g.dormant && Math.abs(g.pos.x - me.pos.x) < 1.5 && Math.abs(g.pos.z - me.pos.z) < 8; if (by && !CELL.near && CELL.pass <= 0 && quiet) { CELL.pass = 20; mouth = g; speak('pass'); for (let i = 0; i < 5; i++) setTimeout(() => { if (was === world) Audio.cellDoor(0.16); }, i * 170); } CELL.near = by;
+  const k = C.hands ? 'mate' : 'hurt', n = C.hands ? CELL.n : CELL.hurt; if (CELL.t <= 0 && quiet && n < W[k].length && C.inmates[0] && !C.inmates[0].full) { CELL.t = rnd(11, 16); if (C.hands) CELL.n++; else CELL.hurt++; mouth = C.inmates[0]; SAID[k] = n - 1; speak(k); }
+}
 // the policemen of any battle: the lamps on their helmets, the rod where the sword would be, and the siren of the nearest
 function drawCops(L, dt, now, wails) {
   if (performance.now() > saidT + 1500) mouth = null; let near = null, nd = Infinity; const beat = Math.floor(now / 170) % 2;
@@ -166,7 +174,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
   // the station: the gate slides, a book for each who reads
   cell.g.visible = true; { const me = world.pilots[0] && world.pilots[0].soldier; if (me) { stationFrame(dt, me.pos); if (C.stage !== 'walk') DESK.said = false; else if (live && !DESK.said && C.in) { DESK.said = true; setTimeout(() => { if (was === world && C.stage === 'walk') speak('desk'); }, 700); } } } slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
   C.inmates.forEach((s, i) => { const b = cell.books[i], m = s.inmate; if (!b) return; b.visible = m.pose === 'read' && !s.full && !m.watch; /* (he has put it down to look) */ if (!b.visible) return; const l = Math.hypot(m.face[0], m.face[2]) || 1, fx = m.face[0] / l, fz = m.face[2] / l; b.position.set(s.pos.x + fx * 0.46, s.pos.y - 0.12, s.pos.z + fz * 0.46); b.rotation.set(-0.5, Math.atan2(fx, fz), 0, 'YXZ'); });
-  const M = C.men ? C.men[seat] : null, O = C.men ? C.men[1 - seat] : null; if (M) mateFrame(world, C, seat, live);
+  cellTalk(world, C, dt, live); const M = C.men ? C.men[seat] : null, O = C.men ? C.men[1 - seat] : null; if (M) mateFrame(world, C, seat, live);
   const run = C.phase === 'run' && live, held = (M ? M.grip : C.grip) > 0.02, hid = !held && C.hidden > 0.3; bar.hidden = !run || !hid; document.body.classList.toggle('chase-held', run && held); document.body.classList.toggle('chase-gray', C.stage === 'slam'); document.body.classList.toggle('chase-cuffs', !!C.cuffed); document.body.classList.toggle('chase-jail', live && C.phase === 'jail'); document.body.classList.toggle('chase-taken', live && (C.phase === 'caught' || !!C.angry || !!M && M.cuffed)); // (taken: no crosshair, no name plate, no hint and no weapons, style.css)
   // the circle that fills while they hold him: full, he is theirs. Once he is, it is there only while he pulls
   const took = C.phase === 'caught' && C.stage !== 'thrown'; ring.hidden = !live || !(run && held || took && (C.stage === 'march' || C.strain > 0.02)); ring.classList.toggle('low', took); ring.classList.toggle('good', took && C.stage === 'march'); if (!ring.hidden) { ring.style.setProperty('--p', took ? C.strain : C.grip); ring.lastChild.textContent = took && C.stage === 'march' ? WORDS.chase.pull : WORDS.chase.held; }
