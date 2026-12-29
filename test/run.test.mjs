@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, sanitizeCommand, bind, stateHash, freezePart, MOVES, CROUCH, R } from '../src/sim/index.js';
 import { PLAY } from '../src/sim/playground.js';
+import { CHASE } from '../src/sim/chase.js';
 
 const F = PLAY.floor, X = (PLAY.street.x[0] + PLAY.street.x[1]) / 2, G = MOVES.weight.run, RUN = MOVES.weight.walk, W = [0, 1], S = [0, -1], FAST = { move: W, sprint: true, grab: true };
 const world = (more = {}) => { const w = createWorld({ battle: 'duel', map: 'playground', moves: 'weight', crouch: true, freeHands: true, roll: true, lines: 'endless', seats: [0], seed: 7, noIntro: true, sandbox: true, ...more }); bind(w); for (let i = 0; i < 5; i++) step(w); const s = w.pilots[0].soldier, o = w.soldiers.find(x => x !== s); o.puppet = true; o.pos.set(100, F + R, 120); s.pos.set(X, F + R, 90); s.vel.set(0, 0, 0); s.contact = s.crawl = s.absorb = null; for (let i = 0; i < 20; i++) tick(w); return { w, s }; };
@@ -59,4 +60,15 @@ test('a command\'s sprint is a yes or a no, and rooms of any other row play the 
   assert.equal(sanitizeCommand({ sprint: 1 }).sprint, true); assert.equal(sanitizeCommand({}).sprint, false); assert.equal(emptyCommand().sprint, false);
   const run = (more, sprint) => { const a = world(more); let h = ''; for (let i = 0; i < 300; i++) { tick(a.w, { move: [i % 90 < 20 ? 1 : 0, i % 120 < 90 ? 1 : -1], grab: i % 70 > 50, charge: i % 100 > 80 ? 0.3 : 0, push: i % 100 === 0 ? { dir: [0, 0.6, -0.8], power: 0.5 } : null, sprint }); if (i % 20 === 0) h += stateHash(a.w); } return h; };
   for (const more of [{ moves: 'swing' }, { moves: 'ground' }, { gravity: 0 }]) assert.equal(run(more, true), run(more, false), JSON.stringify(more)); assert.notEqual(run({}, true), run({}, false));
+});
+test('in a world made with wind a sprint lasts seven seconds, then he only runs until he has his breath back, and a world that does not ask never tires', () => {
+  const B = G.wind, a = world({ wind: true }), lane = () => { a.s.pos.z = 90; }, spr = secs => { let v = 0; for (let i = 0; i < Math.round(secs * 60); i++) { lane(); tick(a.w, FAST); v = flat(a.s); } return v; };
+  near(spr(B.last - 0.5), 16, 0.01, 'still at it'); assert.ok(a.s.wind > 0 && a.s.wind < 0.2, 'nearly out: ' + a.s.wind); near(spr(2.4), 9, 0.01, 'out of breath, the key still held'); assert.equal(a.s.winded, true); assert.equal(a.s.grab, false, 'and the key takes no hold of the ground');
+  let i = 0; while (a.s.winded && i++ < 600) { lane(); tick(a.w, { move: W }); } assert.equal(a.s.winded, false); near(a.s.wind, B.again, 0.01); near(spr(1.2), 16, 0.01, 'and he sprints again');
+  for (let k = 0; k < 60 * (B.back + 1); k++) { lane(); tick(a.w, { move: W }); } assert.equal(a.s.wind, 1);
+  const b = world(); for (let k = 0; k < 60 * 12; k++) { b.s.pos.z = 90; tick(b.w, FAST); } near(flat(b.s), 16, 0.01); assert.equal(b.w.wind, undefined);
+});
+test('the air gives his breath back, and the police do not lose theirs: they are slower where he tires', () => {
+  const a = world({ wind: true }); for (let k = 0; k < 180; k++) { a.s.pos.z = 90; tick(a.w, FAST); } const was = a.s.wind; a.s.pos.y += 30; a.s.contact = a.s.crawl = null; for (let k = 0; k < 90; k++) tick(a.w, FAST); assert.ok(a.s.wind > was + 0.1, was + ' to ' + a.s.wind);
+  assert.ok(CHASE.tired[1] < CHASE.pace[1] && CHASE.tired[0] * G.sprint > RUN, 'faster than his run, slower than his sprint');
 });

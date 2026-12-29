@@ -2499,7 +2499,7 @@ function updateCamera(dt) {
     const sh = FX.shake * FX.shake * 0.02; if (sh > 0) { FX.shakeSeed += dt * 40; camera.quaternion.multiply(_q.setFromAxisAngle(X_AXIS, Math.sin(FX.shakeSeed * 1.3) * sh)).multiply(_q.setFromAxisAngle(Y_AXIS, Math.cos(FX.shakeSeed * 1.7) * sh)); }
     const more = FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), W = P.wide || (P.wide = { x: 0, v: 0 }); if (runsHere() && state.mode === 'play') stepWide(W, more, dt); else { W.x = more; W.v = 0; } const fov = scopeFov(fitFov() + W.x, P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   } else { FX.fovKick = 0; FX.shake = 0; const fov = scopeFov(fitFov(), P.scopeK, P.aimK); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
-  viewWeight(s, dt);
+  viewWeight(s, dt); breathView(s, dt);
   // the frozen-leg shield: the knees come up either side of the crosshair and just under it, and the gun comes in between them and nearer than they are
   const shield = shielding(s, P.tucked), kk = Math.min(1, dt * 10); FX.shield = (FX.shield || 0) + ((shield ? 1 : 0) - (FX.shield || 0)) * kk; const shv = FX.shield < 1e-3 ? 0 : FX.shield;
   knees.forEach((k, i) => { k.visible = s.mount == null && shv > 0.05; const ty = shield ? SHIELD.fp.knee.y : P.tucked || coils(s) ? -0.44 : -0.8; k.position.y += (ty - k.position.y) * kk; k.position.x = (i ? 1 : -1) * (0.17 + (SHIELD.fp.knee.x - 0.17) * shv); kneeShins[i].visible = shv > 0.5; });
@@ -2520,6 +2520,17 @@ function handMove(s, dt) {
   if (dt > 0) { const a = _sw.subVectors(s.vel, HM.pv).divideScalar(Math.max(dt, 1 / 240)); if (a.lengthSq() > 3600) a.setLength(60); HM.a.lerp(a, 1 - Math.exp(-dt * 18)); HM.pv.copy(s.vel); }
   _sw.copy(HM.a).applyQuaternion(HM.q.copy(camera.quaternion).invert()); const o = HM.o; o.acc[0] = _sw.x; o.acc[1] = _sw.y; o.acc[2] = _sw.z; o.speed = s.vel.length(); o.steady = P.scopeK > 0.05 || P.aimK > 0.05 || !!s.hold || !!s.rlK; o.now = performance.now() / 1000; return o;
 }
+// how he runs, for his own hands (runhands.js): the stride's phase is the one the bob goes by. drive: how much of a sprint it is
+const RUNL = { phase: 0, run: 0, drive: 0 }, onSoles = s => gravOn() && !!s.contact && s.contact.n.y >= GRAV.footing;
+function runLook(s) {
+  const G = s.anim && s.anim.ground, W = runsHere() && G && G.W || null; RUNL.phase = CAM.phase / (2 * Math.PI); RUNL.run = !gravOn() || !SET.motion ? 0 : CAM.bob.x * clamp(s.vel.length() / 7, 0, 1) * (1 - 0.6 * (P.crouchK || 0)); RUNL.drive = W ? W.drive : 0; return RUNL; }
+// his breath, where a sprint costs some (sim/run.js, breathe): a thin bar while any of it is gone, and he is heard breathing, harder the less there is
+let windEl = null, windT = 0;
+function breathView(s, dt) {
+  const on = !!world.wind && state.mode === 'play' && !s.full && s.wind < 0.995; if (!windEl) { if (!on) return; windEl = document.createElement('div'); windEl.id = 'wind'; windEl.innerHTML = '<i></i>'; document.body.append(windEl); }
+  windEl.classList.toggle('on', on); if (!on) { windT = 0; return; } windEl.classList.toggle('out', !!s.winded); windEl.style.setProperty('--w', s.wind.toFixed(3));
+  windT -= dt; if (windT <= 0 && !state.paused && (s.winded || s.wind < 0.5)) { const k = s.winded ? 1 : 1 - s.wind * 2; Audio.breath(0.35 + 0.65 * k); windT = 1.05 - 0.4 * k; }
+}
 function handsView(s, dt, shv) {
   if (P.drawT != null && P.drawT < DRAW.dur) P.drawT += dt;
   const draw = drawIn(P.drawT ?? -1, s.zombie ? null : s.hand, !!SET.motion);
@@ -2529,7 +2540,7 @@ function handsView(s, dt, shv) {
   wristWatch.draw({ face: 'rest', menu: wrist.menu, word: wrist.word, kept: tellKeeps(), clock: $('clock').textContent, seconds: wrist.seconds, level: ear ? ear.level() : wrist.talking ? Math.min(1, VOICE.level * 8) : 0, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, flat: wristWatch.flat, flatTall: wristWatch.flatTall, low: !!SET.mapTurn, map: mapC, fresh: !(SET.watchUsed >= 3) }, performance.now());
   if (GH.on) { updateViewModel({ worn: watchWorn(), watch: armUp(), mounted: false, draw: null, hand: null, blade: false, carry: false, flagSwing: 0, flagColor: null, zombie: false, frozen: false, out: false, grab: false, crawl: false, hold: false, free: true, guard: false, reach: GH.hold ? 'on' : 'off', bolt: 0, grenades: 0, scoped: false, slashT: 0, throwT: 0, arc: null, me: s, shield: 0, aim: 0, move: null }, dt); return; }
   updateViewModel({ worn: watchWorn(), watch: armUp() && P.scopeK <= SCOPE.ring, mounted: s.mount != null, draw, hand: s.hand, blade: s.blade, carry: !!s.carry, flagSwing: s.carry ? flagSwing(s, world.tick, performance.now()) : 0, flagColor: flag ? world.armies[flag.side].color : null, zombie: s.zombie, frozen: s.fr.arms, out: s.full,
-    grab: !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact), hold: !!s.hold, free: handsFree(s), cuffed: world.chase && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : world.chase && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s), side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: P.aimK || 0, move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
+    grab: !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: world.chase && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : world.chase && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: P.aimK || 0, move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
 }
 /* weight in your own view (the motion setting off leaves none of it): a slight bank into a hard turn under gravity, a hit-pause of a couple of frames
    when a blade bites, and hands that lag a fast turn, bob with the walk, kick on a hit and pull in as a rope fires. None of it moves the aim, which is P's */
@@ -3166,7 +3177,7 @@ $('tkHide').addEventListener('click', () => { Audio.click(); if (KEYED.lit) KEYE
 for (const [id, act] of [['tkSwap', 'swap'], ['tkUndo0', 'undo'], ['tkUndo', 'undo'], ['tkReset', 'reset']]) $(id).addEventListener('click', () => { Audio.click(); KEYED[act](); });
 window.addEventListener('resize', () => { keysOn(); KEYED.redraw(); }); keysOn();
 function applyChosenQuality() { GFX.auto = SET.quality < 0; GFX.lowStreak = GFX.highStreak = 0; GFX.before = 0; GFX.moot = false; applyQuality(SET.quality < 0 ? AUTO_START : SET.quality, 'settings'); }
-// the rows shown (Motion is SET.motion, the motion-sickness switch). Gore, callouts, auto-catch, trim, the roll keys and the real swing are no longer shown: each keeps what is stored (or its default)
+// the rows shown (Motion is SET.motion, the motion-sickness switch). Callouts, auto-catch, trim, the roll keys and the real swing are no longer shown: each keeps what is stored (or its default)
 const SEGS = [['sInvert', 'invert'], ['sKeyAim', 'keyAim'], ['sAutoGrab', 'autoCatch'], ['sLefty', 'lefty'], ['sStickSwap', 'stickSwap'], ['sMouseLeft', 'mouseLeft'], ['sDiff', 'diff'], ['sQuality', 'quality'], ['sMotion', 'motion'], ['sComic', 'comic'], ['sSigns', 'signs'], ['sShotLines', 'shotLines'], ['sThird', 'third'], ['sSurface', 'surface'], ['sPreview', 'preview'], ['sHints', 'hints'], ['sMusicOn', 'musicOn'], ['sMapTurn', 'mapTurn'], ['sOrdersOpen', 'ordersOpen'], ['sWatch', 'watchOn'], ['sJourney', 'journey'], ['sTeaser', 'teaser']];
 $('sSens').addEventListener('input', e => { SET.sens = +e.target.value; $('sSensV').textContent = SET.sens.toFixed(1); });
 $('sTurn').addEventListener('input', e => { SET.turnSpeed = +e.target.value; $('sTurnV').textContent = SET.turnSpeed; });

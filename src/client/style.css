@@ -1376,7 +1376,6 @@ body.touch .field{min-height:44px}
 #settings .si.invert{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4'/%3E%3C/svg%3E")}
 #settings .si.shake{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='10' height='14' rx='1'/%3E%3Cpath d='M3 8v8M21 8v8'/%3E%3C/svg%3E")}
 #settings .si.quality{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 20h3v-5H4zM10.5 20h3V10h-3zM17 20h3V4h-3z'/%3E%3C/svg%3E")}
-#settings .si.gore{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'/%3E%3C/svg%3E")}
 #settings .si.hints{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E")}
 #settings .si.callouts{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3v12M12 19v2'/%3E%3C/svg%3E")}
 #settings .si.layout{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 4h7v6H3zM14 4h7v10h-7zM3 14h7v6H3zM14 18h7'/%3E%3C/svg%3E")}
@@ -1922,6 +1921,12 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #chaseEnd.in{animation:chaseout 5s linear both}
 #chaseEnd.in b{animation:chasein .25s ease-out both}
 /* caught: the word is said once, for two seconds; the way to the station is his own eyes and nothing over them */
+/* his breath (main.js, breathView): there only while some of it is gone; amber, and red until a winded man may sprint again */
+#wind{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));width:150px;height:5px;margin-left:-75px;z-index:9;pointer-events:none;border-radius:3px;background:rgba(8,12,18,.6);opacity:0;transition:opacity .25s}
+#wind.on{opacity:1}
+#wind i{display:block;height:100%;width:100%;border-radius:3px;background:#ffd27a;transform:scaleX(var(--w,1))}
+#wind.out i{background:#ff5a45}
+body.chase-taken #wind{display:none}
 #chaseEnd[data-k=caught].in{animation-duration:2s}
 body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed{display:none!important}
 @keyframes chaseout{0%,85%{opacity:1}100%{opacity:0}}
@@ -1931,19 +1936,11 @@ body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.cha
 #chaseRing i{display:block;width:132px;height:132px;margin:0 auto 10px;border-radius:50%;background:conic-gradient(#ff3b2b calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0);-webkit-mask:radial-gradient(circle,transparent 51px,#000 52px);mask:radial-gradient(circle,transparent 51px,#000 52px);filter:drop-shadow(0 0 0 var(--hull))}
 #chaseZap{position:fixed;inset:0;z-index:10;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(190,235,255,.15) 30%,rgba(120,200,255,.75))}
 #chaseZap.on{animation:chasezap .32s ease-out both}
-/* beaten in the cell: red at every blow, darker and redder at the edges the more he has taken, blood that stays on the glass, the picture thrown aside and going soft */
-#chaseHit{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden;opacity:calc(min(1,var(--hurt,0)*40));background:radial-gradient(ellipse at center,transparent calc(70% - var(--hurt,0)*26%),rgba(60,0,0,calc(var(--hurt,0)*.8)) calc(108% - var(--hurt,0)*12%))}
-#chaseHit i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(255,40,20,.12) 25%,rgba(190,0,0,.8))}
+/* beaten in the cell: a dark flash at every blow, darker at the edges the more he has taken, the picture thrown aside and going soft */
+#chaseHit{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden;opacity:calc(min(1,var(--hurt,0)*40));background:radial-gradient(ellipse at center,transparent calc(70% - var(--hurt,0)*26%),rgba(4,6,10,calc(var(--hurt,0)*.85)) calc(108% - var(--hurt,0)*12%))}
+#chaseHit i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(4,6,10,.1) 25%,rgba(4,6,10,.85))}
 #chaseHit.on i{animation:chasezap .28s ease-out both}
-#chaseHit b{position:absolute;display:block;animation:chasesplat 8s linear both}
-#chaseHit b svg{display:block;width:100%;height:100%;overflow:visible;fill:#8e0509;opacity:.86}
-#chaseHit b .wet{fill:#c4161a;opacity:.5}
-#chaseHit b .run{transform-box:fill-box;transform-origin:50% 0;animation:chaserun 4s cubic-bezier(.2,.6,.3,1) both}
-#chaseHit b .bead{transform-box:fill-box;animation:chasebead 4s cubic-bezier(.2,.6,.3,1) both}
-@keyframes chasesplat{0%{scale:.25;opacity:1}1.2%{scale:1.06}2.5%{scale:1;opacity:1}70%{opacity:.85}100%{scale:1;opacity:0}}
-@keyframes chaserun{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
-@keyframes chasebead{0%{transform:translateY(-100%);opacity:0}8%{opacity:1}100%{transform:none}}
-#chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#050002;opacity:0}
+#chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#030406;opacity:0}
 #chaseDark.on{animation:chasedark 5.5s ease-in both}
 @keyframes chasedark{0%{opacity:.2}3%,26%{opacity:1}100%{opacity:0}}
 #chaseEnd[data-k=hands].in{animation-duration:3s}

@@ -5,6 +5,7 @@
 //                `ahead` (the cosine) of the look over the ground; back: m/s at most with them more than `behind` (a sine) backward. curve: [speed, m/s2], what the legs give at the speed he has, straight between the points. ease: m/s2 at which speed over the pace he asks for
 //                runs off, and keep in a sprint. stop: m/s2 with no key, or with the keys more than `about` (a cosine) against the way he goes, before he builds up again. turn: m/s2 across the way he goes, so the faster he is the wider he turns; shed: m/s2 it costs him over the run's pace,
 //                until the way he goes is within `slack` (a cosine) of the one he asks for. On footing Grab takes no hold of the ground, and of nothing at all in a sprint
+//                wind (run.breathe, only in a world made with `wind`): seconds of sprint a full breath lasts, seconds it takes to come back, seconds before it begins to, and the share of it a winded man needs before he sprints again
 //   g            null: the room's own gravity. Or m/s2, one number for a jump, a fall, a swing and after a wall: what a room that has gravity has, unless the world is given its own (gravityOf)
 //   jump         null: a push off footing is any push (physics.pushExit). Or a person's jump (jump.js), straight up and as high as the legs make it, whatever the look; his speed along the ground is kept whole and not added to.
 //                He leaves on the press. tap: metres up for a press let go at once. Held, from `from` to `to` seconds after he left, the legs give `lift` m/s2 more, until his speed is enough for `most` metres and never past it.
@@ -83,7 +84,7 @@ MOVES.swing = MOVES.playground = over(MOVES.city, { push: 1, rope: over(MOVES.ci
 // a body with weight: the same, with one gravity that nothing he does in the air is stronger than. A world asks for it by name
 MOVES.weight = over(MOVES.swing, {
   walk: 9,
-  run: { sprint: 16, back: 5.5, ahead: 0.64, behind: 0.3, curve: [[0, 30], [9, 18], [13, 12], [16, 8]], ease: 6, keep: 1.5, stop: 36, about: 0.5, turn: 50, shed: 6, slack: 0.94 },
+  run: { sprint: 16, back: 5.5, ahead: 0.64, behind: 0.3, curve: [[0, 30], [9, 18], [13, 12], [16, 8]], ease: 6, keep: 1.5, stop: 36, about: 0.5, turn: 50, shed: 6, slack: 0.94, wind: { last: 7, back: 6, wait: 0.5, again: 0.4 } },
   g: 20, jump: { tap: 1, most: 1.4, from: 0.1, to: 0.25, lift: 14, coyote: 0.15, buffer: 0.15 }, air: { acc: 6, keep: 9 },
   // nothing takes or turns more than a few m/s in a tick: 190 m/s2 is 3.2
   wall: { ...RUN, give: 190, kick: { out: 5, up: 6, look: 2, stop: 8 },

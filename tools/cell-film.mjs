@@ -1,6 +1,6 @@
 // The beating in the cell, filmed tick by tick to look at: node tools/cell-film.mjs [--out dir] [--step 12] [--from 0] [--to 1100] [--views eye,high,low] [--no-build] [--size 640x360] [--cols 6]
 // Builds the test room's page into a folder of its own (the one being played is not touched), serves it on a free port, opens the moment "The cell" once for each view, steps the same battle in each and
-// (side: beside him, near. phone: the one who films, from near.) Only his own eyes have the blood and the red over them: the others show the bodies plainly.
+// (side: beside him, near. phone: the one who films, from near.) Only his own eyes have the dark flash of a blow over them: the others show the bodies plainly.
 // writes a picture every --step ticks, then sheets of them (sheet-<view>-<n>.jpg) with the tick and what the rules say is going on under each. eye: his own eyes. high: from over the gate. low: from the far corner, at his chest.
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
