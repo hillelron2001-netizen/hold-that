@@ -270,7 +270,7 @@ export const KICK = { windup: [0.2, 0.42], reach: [1.6, 1.75], speed: [8, 14], s
 export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, far: 35, stand: 12, pause: [1.5, 3] };
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
 export const RANGE = { shotgun: 15, pistol: 35, gun: 65, m24: 120 };
-export const MOVE_SPEED = { none: 1.15, pistol: 1.0, blade: 1.0, gun: 0.86, shotgun: 0.86, m24: 0.68 };
+export const MOVE_SPEED = { none: 1.22, pistol: 1.0, blade: 1.0, gun: 0.8, shotgun: 0.8, m24: 0.58 };
 export const SHOTGUN = { cd: 0.75, pellets: 9, spread: 9, aimSpread: 4.2, recoil: 0.6 };
 // The brace, a draft (brace.js; a world made with `brace`, off everywhere unless chosen): in free flight with nothing in reach, holding Grab brings the other hand to what is in the hands.
 // settle: seconds it takes to take hold (everything below grows from nothing to its full size over it: bracing late is no better than not bracing), release: seconds after letting go before a hand can close on a body.
