@@ -402,7 +402,7 @@ export function vmFlare(color, k = 1) { flare.t = 0; flare.k = k; flare.g.visibl
 const WHITE_HOT_ = new THREE.Color(1, 1, 1); function fadeFlare(dt) { if (!flare.g.visible) return; flare.t += dt; const u = flare.t / 0.06; if (u >= 1) { flare.g.visible = false; return; } flare.g.scale.setScalar(flare.k * (0.75 + 0.5 * u)); flare.flame.color.copy(flare.base).multiplyScalar(1 - u * u); flare.star.color.copy(flare.flame.color); }
 // life: seconds it stays. w: how thick it is, against the flash gun's 1. The M24's (addRifleBeam) is thin, slow to go and its own colour, so a rifle shot reads from across the room
 export function addBeam(a, b, color, life = 0.14, w = 1) { if (beams.length >= MAX_BEAMS) beams.shift(); beams.push({ a: a.clone(), b: b.clone(), t: 0, life, w, color: color.clone().multiplyScalar(1.6) }); }
-export const RIFLE_BEAM = new THREE.Color(1.5, 1.05, 0.45), RIFLE_LIFE = 0.7;
+export const RIFLE_BEAM = new THREE.Color(1.5, 1.05, 0.45), RIFLE_LIFE = 0.7; export const SHOTGUN_BEAM = new THREE.Color(1.6, 0.85, 0.3);
 export function addRifleBeam(a, b) { addBeam(a, b, RIFLE_BEAM, RIFLE_LIFE, 0.4); }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = V3(), _v2 = V3(), _v3 = V3(), _s = V3(), _zf = V3(0, 0, 1);
 const Z_AXIS = V3(0, 0, 1);
@@ -501,7 +501,7 @@ export const vmGun = new THREE.Group(); vmGun.name = 'vmGun'; // (by name: the b
 export const vmLamp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.4, 2.0) }));
 // what the right glove holds, all on vmGun (main.js moves it): the flash gun (vmFlash), the M24 (vmRifle) or a grenade (vmNade). updateViewModel shows the one in hand
 const vmCounter = []; // the rifle's counter, out of the sight's way while you aim
-const vmFlash = new THREE.Group(), vmRifle = new THREE.Group(), vmNade = new THREE.Group(), vmBolt = new THREE.Group(), vmPistol = new THREE.Group(); // (vmPistol: the handgun: no counter, no magazine of its own)
+const vmShotgun = new THREE.Group(); const vmFlash = new THREE.Group(), vmRifle = new THREE.Group(), vmNade = new THREE.Group(), vmBolt = new THREE.Group(), vmPistol = new THREE.Group(); // (vmPistol: the handgun: no counter, no magazine of its own)
 let vmNadeOne = null; // (the one grenade in the fist, without the clip: what a loose grenade is drawn as)
 /* magazines: a dark box with a lit window down each side that shows how many rounds are in it, as high as it is full; amber when few are left, a dull red edge when none are. MAG: for each firearm its width,
    length (down out of the weapon) and depth (m), where it goes in (the weapon's own frame) and how far it leans forward. One is in the weapon in your hands, one more (vmMagHand) is the one your hand carries
@@ -571,7 +571,7 @@ const NADE_LAMP = new THREE.Color(0.75, 1.9, 2.6), vmNadeLamp = new THREE.Mesh(n
   { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.3), dark); b.position.set(0, -0.01, -0.06); vmPistol.add(b); const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.07), dark); g.position.set(0, -0.11, 0.09); g.rotation.x = 0.25; vmPistol.add(g); } // the handgun, of boxes until its model is here
   vmRifle.visible = vmNade.visible = vmPistol.visible = false; vmGun.add(vmFlash, vmRifle, vmNade, vmPistol);
   vmGun.position.set(0.3, -0.27, -0.55); vmGun.rotation.set(0.05, -0.08, 0); vmGun.scale.setScalar(0.75); vmTurn.add(vmGun); vmMove.add(vmTurn); vmRig.add(vmMove);
-}
+{ const w = new THREE.MeshStandardMaterial({ color: 0x5a351e, roughness: 0.72, metalness: 0.08 }), r = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.45, metalness: 0.65 }), bm = new THREE.MeshStandardMaterial({ color: 0x252a30, roughness: 0.4, metalness: 0.7 }), br = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }); const st = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.13, 0.34), w); st.position.set(0, -0.055, 0.24); st.rotation.x = 0.22; vmShotgun.add(st); const fo = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.058, 0.26), w); fo.position.set(0, -0.012, -0.22); vmShotgun.add(fo); const rv = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.095, 0.22), r); rv.position.set(0, 0.025, 0.02); vmShotgun.add(rv); for (const sx of [-0.024, 0.024]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.62, 12).rotateX(Math.PI / 2), bm); b.position.set(sx, 0.048, -0.39); vmShotgun.add(b); } const bd = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), br); bd.position.set(0, 0.074, -0.68); vmShotgun.add(bd); vmShotgun.visible = false; vmGun.add(vmShotgun); } }
 // gloves: the right one on the grip; the left arm carries the ice blade (or a flag, or holds on)
 // pale, so a hand reads against a dark room: a black glove on a black wall was no hand at all
 const GLOVE_VM = 0xa9a498, vmGloveMat = new THREE.MeshStandardMaterial({ color: GLOVE_VM, roughness: 0.8, metalness: 0.1, emissive: 0x2a2924 });
@@ -886,7 +886,7 @@ function vmRunHands(o, bladeL, busy, dt) {
   for (let i = 0; i < 2; i++) { const m = i ? vmRight : vmLeft, E = vmRunWas[i], held = !i && bladeL, sx = held ? vmArm : bladeL ? -vmArm : i ? 1 : -1; if (held && vmSw.swing || !i && !bladeL && !o.free) continue; // (with a gun the left hand is on it, or out of the picture)
     E.on = true; E.p.copy(m.position); if (!held) m.position.lerp(_vrO.set(sx * vmRunF.x, vmRunF.y, vmRunF.z), vmRunK * o.run.run); runHand(_vrO, sx * vmM, o.run, held); _vrO.x *= vmM; m.position.addScaledVector(_vrO, vmRunK); } }
 // the brace draft (sim/brace.js), your own hands: the weapon's second hand. A rifle or gun: the left glove goes out under the fore end, closed on it. A blade: both gloves on the one hilt, drawn in to the middle of the view. Eased in over the brace's own settle (o.brace, 0 to 1)
-const VM_BRACE = { gun: { p: V3(0.08, -0.3, -0.7), r: V3(-0.25, 0.25, 0.1) }, m24: { p: V3(0.02, -0.29, -0.86), r: V3(-0.2, 0.3, 0.1) }, pistol: { p: V3(0.1, -0.3, -0.6), r: V3(-0.15, 0.45, 0.25) }, blade: { p: V3(-0.17, -0.3, -0.64), r: V3(0.12, 0.1, 0.2), other: V3(0.14, 0.01, -0.02) } };
+const VM_BRACE = { shotgun: { p: V3(0.08, -0.3, -0.7), r: V3(-0.25, 0.25, 0.1) }, gun: { p: V3(0.08, -0.3, -0.7), r: V3(-0.25, 0.25, 0.1) }, m24: { p: V3(0.02, -0.29, -0.86), r: V3(-0.2, 0.3, 0.1) }, pistol: { p: V3(0.1, -0.3, -0.6), r: V3(-0.15, 0.45, 0.25) }, blade: { p: V3(-0.17, -0.3, -0.64), r: V3(0.12, 0.1, 0.2), other: V3(0.14, 0.01, -0.02) } };
 const _rp = V3();
 // your free hand on its rope, with the sword in the other: the arm goes out along it as far as stays in the view. Into _vsp, _vsd (the rig's frame); false with no rope
 function vmRopeTo(me) {
@@ -1045,7 +1045,7 @@ export function updateViewModel(o, dt) {
     runHand(_vrO, vmM, o.run, true); vmMove.position.addScaledVector(_vrO, (1 - am) * (1 - bk)); }
   for (const [m, at] of vmCounter) m.position.set(at.x - 0.085 * am, at.y - 0.045 * am, at.z);
   vmGun.visible = !o.zombie && !o.out && !o.frozen && !o.scoped && o.hand !== 'blade' && (hand === 'gun' || hand === 'm24' || hand === 'grenade' || hand === 'pistol');
-  vmFlash.visible = hand === 'gun'; vmRifle.visible = hand === 'm24'; vmPistol.visible = hand === 'pistol'; vmNade.visible = hand === 'grenade'; vmNadeOne.visible = !mover.let;
+  vmFlash.visible = hand === 'gun'; vmRifle.visible = hand === 'm24'; vmPistol.visible = hand === 'pistol'; vmShotgun.visible = hand === 'shotgun'; vmNade.visible = hand === 'grenade'; vmNadeOne.visible = !mover.let;
   if (vmRifle.visible) { const w = 1 - (o.bolt || 0), lift = w <= 0 || w >= 1 ? 0 : Math.min(1, w / 0.15, (1 - w) / 0.15), back = w < 0.2 || w > 0.8 ? 0 : Math.sin(Math.PI * (w - 0.2) / 0.6); vmBolt.rotation.z = lift * 1.1; vmBolt.position.z = vmBoltZ + back * 0.1; }
   if (vmNade.visible) { vmNadeLamp.material.color.copy(NADE_LAMP).multiplyScalar(0.75 + 0.25 * Math.sin(t * 3)); }
   // on the machine gun none of this is drawn but the arm with the watch, while it is up
@@ -1081,9 +1081,9 @@ const FROZEN_COLOR_VM = new THREE.Color(0xd2f3fb);
    the hand brings the next one up and pushes it home, and the weapon's lights run up to the new count. Laid over every other pose of the hand and given back (vmMagWas), as the watch is.
    A hand that holds a body or a flag stays there, and the new magazine comes up by itself */
 const vmPose = newPose(), vmMagWas = { on: false, p: V3(), q: new THREE.Quaternion(), s: 1, z: 0.2 }, vmMagHand = { gun: makeMag('gun'), m24: makeMag('m24'), pistol: makeMag('pistol') }, VM_BELT = V3(-0.26, -0.36, -0.55), VM_MAG_SHOULDER = V3(-0.42, -0.62, -0.05);
-const CANT = { gun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) }, m24: { p: V3(-0.1, 0.15, -0.08), r: V3(0.36, 0.28, -0.95) }, pistol: { p: V3(-0.12, 0.15, -0.04), r: V3(0.5, 0.3, -0.85) } }, _mp = V3(), _mgq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _me = new THREE.Euler(), _mh = V3(), _md = V3(), vmWristQ = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, -1), -2.2), vmBeltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, 0.2, 0.5));
+const CANT = { gun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) }, m24: { p: V3(-0.1, 0.15, -0.08), r: V3(0.36, 0.28, -0.95) }, pistol: { p: V3(-0.12, 0.15, -0.04), r: V3(0.5, 0.3, -0.85) }, shotgun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) } }, _mp = V3(), _mgq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _me = new THREE.Euler(), _mh = V3(), _md = V3(), vmWristQ = new THREE.Quaternion().setFromAxisAngle(V3(0, 0, -1), -2.2), vmBeltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.7, 0.2, 0.5));
 for (const k of MAG_KINDS) { vmMagHand[k].name = 'vmMagHand' + k; vmMagHand[k].scale.setScalar(0.75); vmMagHand[k].visible = false; vmRig.add(vmMagHand[k]); }
-const VM_FORE = { gun: V3(-0.01, -0.1, -0.2), m24: V3(-0.01, -0.09, -0.17), pistol: V3(-0.012, -0.15, -0.11) }; // (the handgun's: round its magazine, and only while it is braced) // where the other glove sits, on the gun itself: under the fore end
+const VM_FORE = { gun: V3(-0.01, -0.1, -0.2), m24: V3(-0.01, -0.09, -0.17), pistol: V3(-0.012, -0.15, -0.11), shotgun: V3(-0.01, -0.1, -0.2) }; // (the handgun's: round its magazine, and only while it is braced) // where the other glove sits, on the gun itself: under the fore end
 const vmDrop = { on: false, p: V3(), q: new THREE.Quaternion() }; // the sword hand's own pose, while the draw is laid over it
 let vmForeK = 0, vmGunUp = 0, vmHandOn = 0, vmFrom = 0, vmChanging = false, vmTopK = 0, vmOldN = 0;
 function poseMag(o, dt) {
