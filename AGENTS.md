@@ -29,7 +29,7 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | Command | What it does |
 |---|---|
 | `npm ci` | Install. Once |
-| `npm test` | The unit tests, `test/*.test.mjs` and those beside the services: about 1900, two to four minutes |
+| `npm test` | The unit tests, `test/*.test.mjs` and those beside the services: about 2000, two to four minutes |
 | `node --test test/view.test.mjs` | One file |
 | `node tools/check-comments.mjs [dirs]` | Finds code swallowed by a comment (a statement after `//` on the same line never runs); `npm test` runs it |
 | `node --test --test-name-pattern="wide cap" test/view.test.mjs` | One test |
