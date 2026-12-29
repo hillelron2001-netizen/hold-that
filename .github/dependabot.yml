@@ -1,16 +1,21 @@
 version: 2
+# (to features, like all work: main takes only the branch release)
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: features
     schedule: { interval: weekly }
     # three (the drawing and the rules' vectors) and playwright (the checks' browser) come each on its own: one of them breaking held the harmless ones back (#221)
     groups: { minor-and-patch: { update-types: [minor, patch], exclude-patterns: [three, playwright] } }
   - package-ecosystem: npm
     directory: /desktop
+    target-branch: features
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /
+    target-branch: features
     schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /
+    target-branch: features
     schedule: { interval: weekly }

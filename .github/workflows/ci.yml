@@ -10,6 +10,24 @@ permissions: { contents: read }
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 
 jobs:
+  # main is what players have: it takes a pull request from this repository's branch `release` and from nowhere else, and only with a version that is not out yet (release.yml publishes it at the merge)
+  from-release:
+    name: Comes from the release branch
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The branch
+        run: |
+          [ "$HEAD" = release ] && [ "$FROM" = "$GITHUB_REPOSITORY" ] || { echo "::error::main takes only the branch release. Open this pull request on features instead."; exit 1; }
+        env: { HEAD: "${{ github.head_ref }}", FROM: "${{ github.event.pull_request.head.repo.full_name }}" }
+      - uses: actions/checkout@v7
+      - name: The version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then echo "::error::v$v is out already: mise run ship makes the next one"; exit 1; fi
+          node tools/release-notes.mjs "$v"
+
   security:
     name: Security
     if: ${{ !github.event.repository.private }}

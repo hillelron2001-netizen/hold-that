@@ -77,7 +77,8 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | `mise run installers [--no-build] [--publish]` | The desktop installers built and tried here, the Windows one under Wine. About five minutes |
 | `mise run itch [--push]` | The game as itch.io takes it, into `dist-itch/`, checked and played; `--push` uploads it |
 | `mise run itch-page [--applied]` | The page on itch.io, kept in `beside/shops/itch/`: checked against itch's rules, and what is still to change by hand |
-| `mise run web [--deploy]` | The solo browser game at `omershachar.com/hold-that`, **the one place people are sent to play**; `--deploy` puts it there, from a release's tag, as the last step of every release |
+| `mise run web [--deploy]` | The solo browser game at `omershachar.com/hold-that`, **the one place people are sent to play**; GitHub puts it there at every release; `--deploy` does it from here, from a release's tag, for when GitHub cannot |
+| `mise run ship [patch\|minor\|major] [--merge]` | **A release**: bumps the version on `features`, brings `release` up to it and opens its pull request to `main`. The merge is the release (`release.yml`). Only when the owner asks |
 | `node tools/installer-art.cjs` | Draws the Windows installer's pictures again from `desktop/art/kick.png`; commit what changed |
 | `mise run health [--json] [--e2e <url>] [--tests]` | **What is broken, ranked**, each with its evidence and its age. Reads only, in seconds. The first command of any stabilising |
 | `mise run tidy` | What could be cleaned up: unused files and exports, code written twice, merged branches. It only lists; run it after a release |
@@ -85,7 +86,7 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | `mise run logs [-f]` | What the live server printed, a line a room event |
 | `mise run console` | tmux session `hold-that`: status, log, load. With no terminal it only starts it |
 
-**The live game** is the maintainer's, on the machine that hosts it; on yours, these commands host your own. `mise run up` (the game in the background on `:8790`, and on `:5174` too, in Docker, behind the file server `front` that owns those ports; also how it is updated), `mise run down`, `mise run rollback` and `mise run share [on|off]` (a public link through a Cloudflare quick tunnel, which exposes this machine) start, replace, stop and publish the live game, and `mise run ship` also pushes to GitHub and merges a PR. Run them only when asked. Since 2026-12-29 no server of the maintainer's runs for people: they play at `omershachar.com/hold-that`, which every release updates (`mise run web --deploy`). `mise run -q status --json` is how to read the live game's state.
+**The live game** is the maintainer's, on the machine that hosts it; on yours, these commands host your own. `mise run up` (the game in the background on `:8790`, and on `:5174` too, in Docker, behind the file server `front` that owns those ports; also how it is updated), `mise run down`, `mise run rollback` and `mise run share [on|off]` (a public link through a Cloudflare quick tunnel, which exposes this machine) start, replace, stop and publish the live game. Run them only when asked. Since 2026-12-29 no server of the maintainer's runs for people: they play at `omershachar.com/hold-that`, which GitHub updates at every release (`.github/workflows/release.yml`). `mise run -q status --json` is how to read the live game's state.
 
 **The browser.** `mise run e2e` and `mise run check` fetch Playwright's browser themselves when it is missing; by hand it is `./node_modules/.bin/playwright install chromium` (the repo's own binary, not `npx`, which may fetch a different browser build). `CHROME=<path>` points the checks at another browser; machine settings like that go in `mise.local.toml`.
 
@@ -141,7 +142,7 @@ Settings has a switch ("Play moments", on); a browser that sends Do Not Track or
 - `src/client/everyone.js`, the default for copies with no server, is written before a release by `node tools/everyone.mjs <url of the live game>`.
 - The Content-Security-Policy is written three times, in `server/app.mjs`, `desktop/main.cjs` and `front/Caddyfile` (which also holds the game's content types, cache rules and pictures' name rule).
 - Node's version is named in `mise.toml`/`mise.lock`, the `Dockerfile` and the four workflows.
-- `mise-tasks/ci` and `.github/workflows/ci.yml` run the same four jobs (security, tests, Docker, desktop): a step added to one is added to the other. The ruleset "Checks before main" on GitHub names the five jobs of `ci.yml`: a job renamed or removed there is changed in the ruleset too, or nothing can be merged.
+- `mise-tasks/ci` and `.github/workflows/ci.yml` run the same four jobs (security, tests, Docker, desktop): a step added to one is added to the other. (`ci.yml` has one more, "Comes from the release branch", which only means something on a pull request to `main`.) The ruleset "Checks before main" on GitHub names the jobs of `ci.yml`: a job renamed or removed there is changed in the ruleset too, or nothing can be merged.
 - `.gitignore` and `.dockerignore` list the same build outputs.
 
 ## Tests
@@ -159,8 +160,8 @@ Settings has a switch ("Play moments", on); a browser that sends Do Not Track or
 
 - Dense code: long lines, several statements a line, module-level scratch vectors (`_v`, `_q`) reused instead of allocating in the tick. Match the file you are in.
 - Comments say why, in plain sentences. Test names are full sentences describing the behaviour.
-- Commit subjects are plain sentences about what changed for the player or the contributor. `main` takes only a pull request whose checks passed (the ruleset "Checks before main" on GitHub), so a branch never carries `[skip ci]`: its checks would never come. `mise run ship` puts it on the squash of a bump that is no release; a tagged release commit must not carry it.
-- Two branches, here and on GitHub, and no others: `main` (what is released) and `features` (main plus everything not released yet; pushed freely). The checkout the live game runs from stays on `main`; `features` is a worktree beside it (`../hold-that-features`), and the test room runs from there. Work starts on `features`. A piece goes to main alone: its commits on a short branch cut from main, a pull request, the branch deleted with the merge, then main merged into `features`. `features` as a whole never goes to main: it holds things held on purpose (the file server in front, #141) and things the owner has not judged yet.
+- Commit subjects are plain sentences about what changed for the player or the contributor. `main` takes only a pull request whose checks passed (the ruleset "Checks before main" on GitHub), so no commit carries `[skip ci]`: the checks, or the release, would never come.
+- Three branches, here and on GitHub, and no others. `features`: all work starts and lands here, pushed freely, and pull requests from outside are opened on it. `release`: what goes out next, `features` as it was when the owner asked for a release; it only moves forward. `main`: what players have. It takes a pull request from `release` and from nothing else, merged with a merge commit (never squashed, or the branches part), and that merge publishes: the installer, the GitHub release with its tag, then `omershachar.com/hold-that`. What must not go out yet is not left in `features` when a release is cut. The checkout the live game runs from stays on `main`; `features` is a worktree beside it (`../hold-that-features`), and the test room runs from there. After a release main is merged into `features` (`mise run ship` does it at the next one).
 
 ## Agents
 

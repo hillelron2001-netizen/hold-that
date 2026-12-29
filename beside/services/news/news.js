@@ -7,6 +7,18 @@ export const PARTS = { board: /\bboard\b|\bnotes?\b/i, watch: /\bwatch\b(?! (the
   arms: /\bguns?\b|\bswords?\b|\bblades?\b|\brifle\b|\bgrenades?\b|\bmagazines?\b|\bshots?\b|\bropes?\b/i, look: /\bcomic\b|\bsuits?\b|\bdressing\b|\bcolours?\b|\blooks?\b/i, menu: /\btitle\b|\bmenu\b|\bsettings\b|\bkeys?\b|\bkey card\b/i, friends: /\bfriends?\b|\bmultiplayer\b|\banother person\b/i };
 export function touches(n) { const text = n.items.join(' '), at = Object.entries(PARTS).map(([k, re]) => [k, text.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return at.slice(0, 4).map(([k]) => k); }
 export const NEWS = [
+  { v: '0.84.0', date: '2026-12-29', items: [
+    'The police are a different thing now: they tackle you, hold you to the ground, cuff you and swear at you the whole way to the cell.',
+    'Pull hard enough on the way to the car and you break loose. You run in handcuffs, and they come after you again.',
+    'There is a way out of jail: tell the guard you are sorry. He will agree with you and throw you out.',
+    'Two players on one computer can run from the police together, each with half the screen or a screen of their own.',
+    'Call the police on anybody, in any battle of your own, from the phone or the pause.',
+    'In first person your own hands and sword run with you, and a sprint costs breath.',
+    'The phone has its apps and Settings inside it, and B opens it everywhere.',
+    'A controller has a normal layout, and any button takes any action.',
+    'The police station is a real one, with a desk, a wanted board, and somebody in your cell who talks to you.',
+    'The giants, their forest rooms and Comet are gone. There is one game now, and it is this one.',
+  ] },
   { v: '0.83.0', date: '2026-12-28', items: [
     'Your settings can be shared: Settings, Extras, Your settings. Share puts what you changed on the Board, under your name.',
     'A card of settings on the Board has a Use button. It puts on what the card lists and nothing else, and Undo takes it back.',
