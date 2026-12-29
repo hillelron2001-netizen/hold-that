@@ -110,7 +110,7 @@ for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => { if (wind
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.1); last = now; plugs(); if (S.win && S.win.closed) goneWindow();
-  if (second) { const big = full(); second.tag.textContent = big ? S.began ? W.paused : W.two : W.place; second.tag.hidden = S.began && big && !(S.stopped && S.seats[0].paused()); second.shield.hidden = S.began && S.seats[1] && S.seats[1].paused(); second.shield.style.background = S.began ? '' : '#101316'; }
+  if (second) { const big = full(); second.tag.textContent = S.began ? W.paused : big ? W.two : W.place; /* (in play nothing lies over the game, whatever the window's size) */ second.tag.hidden = S.began && !(S.stopped && S.seats[0].paused()); second.shield.hidden = S.began && S.seats[1] && S.seats[1].paused(); second.shield.style.background = S.began ? '' : '#101316'; }
   if (!S.began) { drawCard(); return; }
   if (!focused() && S.down.size) letGo(); // (a key let go while the window is away is never heard of)
   const ok = S.seats.map(s => s.ready()), paused = S.seats.map(s => s.paused()), stopped = paused[0] || paused[1]; halves.forEach((h, i) => { h.tag.hidden = !(paused[1 - i] && !paused[i]) || S.lost !== null; h.tag.textContent = W.paused; h.shield.hidden = paused[i] || S.hands[i] === 'mouse'; });
