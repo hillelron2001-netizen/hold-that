@@ -2131,12 +2131,12 @@ function updateRounds(s) {
   if (A) { const inHand = s.hand === k, at = inHand && s.rlK === k ? changeAt(s) : null, v = roundsView(k, A, { at, plan: at != null ? changePlan(k, s.rlD) : null, drop: !!s.rlD, topping: inHand && !!s.topping }), W = WORDS.arm.ammo;
     const word = v.word ? say(W.stage[v.word]) : '', sig = `${k}${v.n}|${v.f}|${v.mags.map(m => m.n)}|${word}|${inHand}`;
     if (el.dataset.t !== sig) { el.dataset.t = sig; cls(el, `hud-box ${k} ${v.tone}${inHand ? '' : ' away'}${at != null ? ' change' : ''}`); txt($('rdN'), v.n ?? 0); $('rdGun').innerHTML = weaponIcon(k); $('rdWord').innerHTML = word;
-      $('rdCur').innerHTML = magDraw(v.f, v.n == null ? 'out' : v.tone, v.cap); $('rdMags').innerHTML = v.mags.map(m => magDraw(m.f, m.tone, v.cap)).join(''); txt($('rdTotal'), W.spare({ n: v.total, mags: v.mags.length })); }
+      $('rdCur').innerHTML = magDraw(v.f, v.n == null ? 'out' : v.tone, v.cap); $('rdMags').innerHTML = k === 'shotgun' ? v.mags.map(() => shellDraw()).join('') : v.mags.map(m => magDraw(m.f, m.tone, v.cap)).join(''); txt($('rdTotal'), k === 'shotgun' ? `${v.total} ${v.total === 1 ? 'shell' : 'shells'}` : W.spare({ n: v.total, mags: v.mags.length })); }
     $('rdBar').style.transform = `scaleX(${v.u.toFixed(3)})`; }
   // (a phone has no panel: its Reload button carries the count)
   const b = $('tReload'); b.hidden = !A || !isActive(s); b.classList.toggle('on', !!A && (s.rl > 0 || !!s.topping)); if (A) txt(b.lastChild, `${A.in} | ${A.sp.join(' \u00b7 ') || '0'}`);
 }
-const magDraw = (f, tone, cap) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u></i>`;
+const magDraw = (f, tone, cap) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u></i>`, shellDraw = () => '<i class="shell"></i>';
 
 // aiming aids: who is under the crosshair and which part you would hit; where a push or a drift ends
 const _eye = V3(), _aim = V3(), _hitP = V3(), _pv = V3();
