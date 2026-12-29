@@ -1974,8 +1974,11 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
 body.duokeys #hint{display:none!important} /* (their keys are a controller to the game, and the line would name its buttons) */
 #chaseRing.good{color:#9fe8c0}#chaseRing.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0)}
-#chaseRing.low{top:66%}
-#chaseRing.low i{width:74px;height:74px;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px);margin-bottom:6px}
+/* led in cuffs: a small ring and its words on the plate of what the police say, up where nobody stands in the picture (below, it was pale on the pavement, or lay on a policeman's back) */
+#chaseRing.low{top:22%;display:flex;align-items:center;gap:12px;padding:7px 18px 7px 10px;border-radius:4px;background:rgba(5,8,14,.86);font-size:clamp(20px,2.3vw,32px);line-height:1;text-shadow:none;white-space:nowrap}
+#chaseRing.low[hidden]{display:none}
+#chaseRing.low i{width:44px;height:44px;margin:0;-webkit-mask:radial-gradient(circle,transparent 14px,#000 15px);mask:radial-gradient(circle,transparent 14px,#000 15px);background:conic-gradient(#ff3b2b calc(var(--p,0)*360deg),rgba(255,255,255,.22) 0)}
+#chaseRing.low.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(255,255,255,.22) 0)}
 
 /* the phone (phone.js): the watch's screen in a battle. The same body as the test room's (tryroom.css) */
 #phone[hidden],#phone [hidden]{display:none}
