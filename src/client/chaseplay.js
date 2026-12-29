@@ -16,9 +16,9 @@ let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dar
 const KEPT = 'hold-that.caught', kept = () => { try { return localStorage.getItem(KEPT); } catch { return null; } }, keep = v => { try { if ((kept() || '0') < v) localStorage.setItem(KEPT, v); } catch { /* (no storage: he is free next time) */ } };
 export const caughtAs = () => { const k = kept(); return k === '2' ? 'hurt' : k === '1' ? 'jail' : null; };
 const UP = V().set(0, 1, 0), _d = V();
-// his own bed thins out while it stands between the camera and him (seen from behind, it filled the picture for as long as they beat him): the whole of it, in the same fine pattern as nearfade.js, for a hole in it would still hide the men round him
+// his own bed thins out while it stands between the camera and him (seen from behind, it filled the picture for as long as they beat him): the whole of it, for a hole in it would still hide the men round him
 const BED = { value: 1 }, bedFade = m => { m.onBeforeCompile = sh => { sh.uniforms.uBed = BED; sh.fragmentShader = 'uniform float uBed;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
- { ivec2 nP = ivec2(gl_FragCoord.xy) & 3; int nI = nP.x ^ nP.y; if (uBed < float(((nI & 1) << 3) | ((nP.y & 1) << 2) | (nI & 2) | ((nP.y & 2) >> 1)) / 16. + .03) discard; }`); }; m.customProgramCacheKey = () => 'bed'; return m; };
+ if (uBed < .5) discard;`); }; m.customProgramCacheKey = () => 'bed'; return m; };
 function bedFrame(me, dt) {
   const [bx, bz] = PLAY.jail.bunks[0]; let hit = false; if (NEAR.value.w > 0 && me) { camera.getWorldPosition(_r); _d.copy(me.headAt || me.pos).sub(_r); let a = 0, b = 1; for (const [o, d, lo, hi] of [[_r.x, _d.x, bx - 1.5, bx + 1.5], [_r.y, _d.y, PLAY.floor, PLAY.floor + 2.8], [_r.z, _d.z, bz - 0.85, bz + 0.85]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) b = -1; continue; } const p = (lo - o) / d, q = (hi - o) / d; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } hit = a <= b; }
   BED.value = Math.max(0, Math.min(1, BED.value + (hit ? -dt : dt) * 5));
