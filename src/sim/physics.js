@@ -533,7 +533,7 @@ export function physicsStep(dt) {
     const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dy * dy + dz * dz;
     // two just out of a grip are closer than the bump's round size (a hand's reach, the drawn suits clear of each other): they are not thrown apart for it, only once clear of it do they bump again
     if (a.clearOf === b || b.clearOf === a) { if (d2 >= 4 * BODY_R * BODY_R) { if (a.clearOf === b) a.clearOf = null; if (b.clearOf === a) b.clearOf = null; } else if (W.crouch) { clinchApart(a, b); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z; } continue; }
-    if (d2 >= 4 * BODY_R * BODY_R || d2 < 1e-6) continue;
+    if (d2 >= 4 * BODY_R * BODY_R || d2 < 1e-6) continue; if (W.chase && (a.cop && a.cop.downT || b.cop && b.cop.downT)) continue; // (a policeman thrown on the ground is run over, not run into: chase.js breakFree)
     const d = Math.sqrt(d2), pen = 2 * BODY_R - d; tmpN.set(dx / d, dy / d, dz / d);
     const ia = contactInvMass(a, tmpN, invMass(a)), ib = contactInvMass(b, tmpN, invMass(b)), it = ia + ib; if (!it) continue;
     a.pos.addScaledVector(tmpN, -pen * ia / it); b.pos.addScaledVector(tmpN, pen * ib / it); keepInRoom(a.pos); keepInRoom(b.pos); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z;

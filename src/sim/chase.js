@@ -31,8 +31,8 @@ import { waysStep, cellAt, cellPos, topAround, N } from './ways.js';
 export const CHASE = { first: 3, most: 8, every: 8, begin: 1.5, near: 40, far: 85, pace: [0.86, 1], tired: [0.72, 0.86], hot: 60, see: 80, lose: 12, reach: 2.7, need: 3, short: 0.6, hold: 3, slip: 0.5, held: 0.95, reel: 0.7, slow: 0.5, numb: 0.93, stuck: 7, asked: [14, 32], turns: [2, 3], turn: 4, rest: 1.2, call: 8, wind: 24 };
 /* How they take him down, before the way to the cell. slam: seconds from the tackle to lying still, dash: m/s he is thrown along the ground at. pin: seconds they have him on the floor the first time, and again: when he had got away. haul: seconds until he is on his feet.
    blow: seconds between the blows on him as they walk him, knock: what one takes off his pulling, car: seconds they beat him against the car, and every: between those.
-   loose: how fast his pulling builds, a second; less by tired each time he has broken away. Full, he is out of their hands: in cuffs (no rope, no weapon), with stun seconds before those who had him are on their feet and grace seconds in which no hand holds. After that one pair of hands has him, in grab seconds */
-export const TAKE = { slam: 0.75, dash: 5.5, pin: 3.9, again: 2.3, haul: 0.9, blow: 1.5, knock: 0.22, car: 1.7, every: 0.5, loose: 0.75, tired: 0.8, stun: 2.2, grace: 1.2, grab: 0.25 };
+   loose: how fast his pulling builds, a second; less by tired each time he has broken away. Full, he is out of their hands: in cuffs (no rope, no weapon), with stun seconds before those who had him are on their feet and grace seconds in which no hand holds. After that one pair of hands has him, in grab seconds. fling: metres round him in which they are thrown off, and how fast, away and up (m/s). down: seconds until they get up from the ground */
+export const TAKE = { slam: 0.75, dash: 5.5, pin: 3.9, again: 2.3, haul: 0.9, blow: 1.5, knock: 0.22, car: 1.7, every: 0.5, loose: 0.75, tired: 0.8, stun: 2.2, grace: 1.2, grab: 0.25, fling: [3.2, 7, 4], down: 1.6 };
 /* The way to the cell. limp: seconds held where he was caught. walk, inside: m/s they take him at, outside and in the station. side, in: metres from him to the one at each arm, outside and in; back: to the one behind.
    strain: how fast his pulling builds and fades, a second; pull: metres it drags him off their line; drag: the share of their pace it costs them; zap: seconds after the rod's answer in which he cannot pull.
    load: seconds from the car's door until it lifts; out: seconds getting out of it; open: seconds the gate takes; throw: [up, in] m/s he is thrown at; thrown: seconds until the gate shuts behind him. most: seconds from caught to the cell at most */
@@ -133,6 +133,7 @@ export function chaseStep(dt) {
   waysStep(me.pos); if (W.ways.ready) carStep(dt, me); if (C.phase === 'caught') { taken(dt, me); return; }
   if (C.cops.length - (C.extra || 0) < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
   let seen = false, on = 0; const free = isActive(me), bare = !me.blade;
+  for (const s of C.cops) if (s.cop.downT) { s.prone = W.time < s.cop.downT && isActive(s) && !!s.contact; const c = s.ai.cmd; c.move[0] = c.move[1] = 0; c.sprint = c.grab = false; c.push = null; c.line = 0; if (W.time >= s.cop.downT) s.cop.downT = 0; } // (thrown off him: on the ground, until they are up)
   for (const s of C.cops) {
     if (s.respawns && s.respawns !== s.cop.back) { const n = s.respawns; if (comeIn(s)) s.cop.back = n; } // (up again after a cut: he comes in from somewhere else)
     if (!isActive(s) || s.dormant) continue;
@@ -199,7 +200,7 @@ function catchHim(me) {
   if (!C.car) C.car = { pos: V3(me.pos.x, me.pos.y + 45, me.pos.z), vel: V3(), mode: 'land', spot: V3(), cap: CAR.speed }; const car = C.car; car.mode = 'land'; car.cap = CAR.speed; landAt(me, car.spot);
   C.dir.set(car.spot.x - C.at.x, 0, car.spot.z - C.at.z).normalize(); C.door = car.spot.clone().addScaledVector(C.dir, -CAR.door); C.door.y = Math.max(C.at.y, car.spot.y - CAR.hover + R); C.path = [C.door]; C.pi = 0; C.in = false;
   // the three who have him: one at each arm, one behind
-  C.holders = C.cops.filter(s => isActive(s) && !s.dormant).sort((p, q) => p.pos.distanceToSquared(me.pos) - q.pos.distanceToSquared(me.pos)).slice(0, 3); for (const s of C.holders) { still(s); s.arc = null; }
+  C.holders = C.cops.filter(s => isActive(s) && !s.dormant).sort((p, q) => p.pos.distanceToSquared(me.pos) - q.pos.distanceToSquared(me.pos)).slice(0, 3); for (const s of C.holders) { still(s); s.arc = null; } for (const s of C.cops) if (s.cop.downT) { s.cop.downT = 0; s.prone = false; }
   // the nearest goes into him: he is thrown down away from that one, and lies looking the way he fell, if there is room before him for the one who will look him in the eye
   const by = C.holders[0]; _a.subVectors(me.pos, by ? by.pos : C.at).setY(0); if (_a.lengthSq() < 1e-6) _a.set(me.aim.x, 0, me.aim.z); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize(); C.fall = _a.clone(); C.face = _a.clone(); let room = 0;
   for (const [x, z] of [[_a.x, _a.z], [_a.z, -_a.x], [-_a.z, _a.x], [-_a.x, -_a.z]]) { const l = rayEnv(C.at, _c.set(x, 0, z)); if (l > room + 0.5 && room < 2) { room = l; C.face.set(x, 0, z); } }
@@ -209,7 +210,8 @@ function catchHim(me) {
 // out of their hands, his own still in the cuffs: the ones who had him go down, and he runs
 function breakFree(me) {
   const C = W.chase; C.breaks = (C.breaks | 0) + 1; C.worn = (C.worn ?? 1) * TAKE.tired; C.phase = 'run'; C.stage = null; C.grip = 0; C.hidden = 0; C.strain = 0; C.due = null; C.graceT = W.time + TAKE.grace; C.tug.set(0, 0, 0); if (C.car) { C.car.mode = 'follow'; C.car.cap = CAR.speed; }
-  for (const s of C.holders) { _a.subVectors(s.pos, me.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); s.vel.copy(_a.normalize()).multiplyScalar(5); s.vel.y = 1.5; s.stunT = W.tick + Math.round(TAKE.stun * 60); s.staggerT = W.time + TAKE.stun; s.cop.beat = s.cop.kneel = false; s.cop.best = 1e9; s.cop.bestT = W.time; }
+  // (thrown off a step they stood round him all the same, and he ran on the spot against them until they had him again. In a world made with `rough` they fly, whoever stands by too)
+  for (const s of W.rough ? C.cops.filter(s => C.holders.includes(s) || isActive(s) && !s.dormant && s.pos.distanceTo(me.pos) < TAKE.fling[0]) : C.holders) { _a.subVectors(s.pos, me.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); s.vel.copy(_a.normalize()).multiplyScalar(W.rough ? TAKE.fling[1] : 5); s.vel.y = W.rough ? TAKE.fling[2] : 1.5; if (W.rough) { s.cop.downT = W.time + TAKE.down; s.contact = s.crawl = s.run = s.absorb = null; s.grab = false; } s.stunT = W.tick + Math.round(TAKE.stun * 60); s.staggerT = W.time + TAKE.stun; s.cop.beat = s.cop.kneel = false; s.cop.best = 1e9; s.cop.bestT = W.time; }
   me.prone = false; me.stunT = W.tick; me.vel.copy(C.dir).multiplyScalar(6); emit('chase', { what: 'broke', id: me.id, n: C.breaks }); C.holders = [];
 }
 // one of them hits him: shown before it lands (C.due), and his pulling is the less for it

@@ -2385,7 +2385,8 @@ function heldView(s) {
   if (by < 0 || by !== HELD_VIEW.by) { HELD_VIEW.by = by; HELD_VIEW.was.copy(b.tq); return; }
   turnSince(_heldQ, b.tq, HELD_VIEW.was); HELD_VIEW.was.copy(b.tq); if (_heldQ.w > 1 - 1e-12) return;
   if (s.hold && (o.full || o.orb || heldMove < 0.05)) return; // (the sim climbs round only a live suit, on a move of 0.05 or more: world.js)
-  if (!SET.motion) withoutRoll(_heldQ, _heldQ, lookForward(_heldF));
+  if (world.gravity) { _heldQ.x = _heldQ.z = 0; if (Math.abs(_heldQ.y) + Math.abs(_heldQ.w) < 1e-6) return; _heldQ.normalize(); } // (where there is a down, a grip turns his view and never tips it: nothing there brings it back level)
+  else if (!SET.motion) withoutRoll(_heldQ, _heldQ, lookForward(_heldF));
   P.bodyQ.premultiply(_heldQ);
 }
 /* in a grip, held or holding, the view steps back behind your eye (heldview.js GRIP_VIEW) and comes back to it once the grip is over and the other suit is clear: at

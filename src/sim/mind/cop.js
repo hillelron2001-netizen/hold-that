@@ -20,6 +20,7 @@ export function copThink(s, dt) {
   const c = s.ai.cmd, C = W.chase, m = s.cop, K = W.ways, me = quarry(s); if (s.inmate) return;
   c.move[0] = c.move[1] = 0; c.grab = c.both = c.tuck = c.trim = c.autoCatch = c.guard = c.fire = c.slash = c.thrust = c.sprint = false; c.push = null; c.charge = 0; c.line = 0; s.ai.keysOut = false; s.ai.target = me;
   if (!m || !me) return;
+  if (W.time < m.downT) { look(s, c, me.pos.x - s.pos.x, 0, me.pos.z - s.pos.z); stand(c); return; } // (thrown off him, he is on the ground: chase.js)
   _to.subVectors(me.pos, s.pos); const flat = Math.sqrt(_to.x * _to.x + _to.z * _to.z);
   if (C.phase === 'caught' && (m.beat || m.kneel) && C.holders.includes(s)) { look(s, c, _to.x, m.eye ? -0.35 : _to.y - (me.prone ? 0.75 : 0.25), _to.z); stand(c); c.tuck = !!m.kneel; if (W.tick - m.swing < 3) c.slash = true; if (W.tick === m.boot) c.kick = 1; return; } // (on him: a knee, a rod, a boot, or his face before his)
   if (C.phase === 'caught' && C.stage !== 'hold' && C.holders && C.holders.includes(s)) return; // (he walks the caught man: chase.js turns him the way they go)
