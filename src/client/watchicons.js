@@ -56,5 +56,6 @@ export const ICONS = {
 };
 ICONS.exp = { d: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9' }; ICONS.note = ICONS.us = ICONS.tell; ICONS.plane = { d: 'M21 3L10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500z' }; ICONS.on = ICONS.tell; ICONS.ok = ICONS['<'];
 // a colour an app: what belongs to it wears it, on the ring, in the middle and while you talk
-export const HUE = { map: '#9fe3ff', cops: '#5f8dff', freeze: '#c8f1ff', room: '#8fb4ff', sand: '#f0d08a', kit: '#a5e27f', orders: '#5fb4ff', play: '#ff9a4d', friends: '#ff9fc6', suit: '#b9c4ff', go: '#d9e4ea', screen: '#5fe0c0', look: '#d79bff', sound: '#ffd45c', tell: '#ff6b5e', exp: '#7fd98f', arrange: '#9fb0ba' };
+export const HUE = { map: '#9fe3ff', cops: '#5f8dff', freeze: '#c8f1ff', room: '#8fb4ff', sand: '#f0d08a', kit: '#a5e27f', orders: '#5fb4ff', play: '#ff9a4d', friends: '#ff9fc6', suit: '#b9c4ff', go: '#d9e4ea', screen: '#5fe0c0', look: '#d79bff', sound: '#ffd45c', tell: '#ff6b5e', exp: '#7fd98f', arrange: '#9fb0ba', set: '#c3ced6', test: '#7fe0a0' };
+ICONS.set = { d: 'M4 7h9M18 7h2M4 17h2M11 17h9M4 12h2M11 12h9', f: 'M15.500 4.800a2.200 2.200 0 1 0 .01 0zM8.500 9.800a2.200 2.200 0 1 0 .01 0zM8.500 14.800a2.200 2.200 0 1 0 .01 0z' }; ICONS.test = { d: 'M6 3.500h12v17H6zM9 9l1.500 1.500L13.500 7.500M9 15.500h6' };
 export const iconOf = (id, app) => ICONS[id] || ICONS[app] || ICONS.go;

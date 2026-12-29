@@ -109,6 +109,10 @@ async function padChecks({ browser, url, check, watch = () => { }, shotsDir = pr
   await shot('help');
   await tap(BTN.BACK); const cardShut = await B(() => ({ shut: document.getElementById('help').hidden, mode: __holdthat.state.mode }));
   check('pad: Back again puts the key card away, and play goes on', cardShut.shut && cardShut.mode === 'play', cardShut);
+  { const ph = () => B(() => { const m = __holdthat.wrist.menu; return { up: !document.getElementById('phone').hidden, home: !!(m && m.grid), app: m ? m.app : null, sel: m ? m.sel : -1, mode: __holdthat.state.mode, card: !document.getElementById('help').hidden }; }), hold = async () => { await down(BTN.BACK); await wait(400); await frames(page, 2); await up(BTN.BACK); await frames(page, 2); };
+    await B(() => __holdthat.setManual(true)); // (the battle waits meanwhile: somebody hit in it puts Replay on the pause, which the next checks do not walk)
+    await hold(); const p1 = await ph(); await tap(BTN.RIGHT); const p2 = await ph(); await tap(BTN.LEFT); await tap(BTN.A); const p3 = await ph(); await tap(BTN.B); const p4 = await ph(); await hold(); const p5 = await ph(); await B(() => __holdthat.setManual(false));
+    check('pad: Back held brings the phone, the d-pad walks its apps, A opens one, B steps back, and Back held puts it away', p1.up && p1.home && !p1.card && p2.sel === p1.sel + 1 && p3.up && !p3.home && p4.home && !p5.up && p5.mode === 'play', { p1, p2, p3, p4, p5 }); }
   // from the pause screen Help is a screen of its own: Back, B and Start each close it, back to the pause
   const closed = {}; await tap(BTN.START);
   for (const [k, btn] of [['back', BTN.BACK], ['b', BTN.B], ['start', BTN.START]]) { await B(() => document.getElementById('pauseHelp').focus()); await tap(BTN.A); const open = await mode(); await tap(btn); closed[k] = `${open} > ${await mode()}`; }

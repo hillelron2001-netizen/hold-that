@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ACTIONS } from '../src/client/keys.js';
 import { WORDS } from '../src/client/words.js';
 import { EXP_IDS, expOn, expSet } from '../src/client/experiments.js';
-import { shiftPress, ringStep, ringOf, watchKeyIn, makeMineKey, MINE_HOLD } from '../src/client/sbxbehave.js';
+import { shiftPress, ringStep, ringOf, makeMineKey, MINE_HOLD } from '../src/client/sbxbehave.js';
 import { createWorld, setCommand, emptyCommand, step, drainEvents, stateHash, sanitizeSbx, SCENE, playScene, sceneFeeder } from '../src/sim/index.js';
 import { run } from './helpers.mjs';
 
@@ -28,10 +28,6 @@ test('2. Hands are weapon 0: the ring goes hands first', () => {
   assert.equal(ringStep([], 'hands', 1, true), null, 'with nothing carried there is nowhere to go'); assert.equal(ringStep(['gun'], 'gun', 1, true), 'hands');
 });
 
-test('3. The watch key: the first key of the left hand nothing has, and B where every one is taken', () => {
-  const taken = { ...DEFAULTS }; assert.equal(watchKeyIn(taken), 'KeyB', 'the default keys take every one: B, whose order a fight does not need');
-  assert.equal(watchKeyIn({ spread: 'KeyB' }), 'KeyV'); assert.equal(watchKeyIn({}), 'KeyB');
-});
 
 test('4. The mines key: a tap lays on its release, a hold sets them off once at 0.4 s and lays nothing, a tap with the bag empty sets them off, the fill runs to 1', () => {
   const k = makeMineKey(); assert.equal(MINE_HOLD, 0.4);

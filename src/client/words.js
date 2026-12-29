@@ -262,7 +262,9 @@ export const WORDS = {
     roll: 'Roll for more', broken: 'Broken', unfair: 'Unfair', idea: 'Idea', love: 'Love it', hear: 'Let the watch hear you', notes: 'Your notes',
     apps: { cops: 'Police', 'cops-on': 'Call', 'cops-after': 'Go after', 'cops-off': 'Send them away', freeze: 'Freeze everyone', thaw: 'Let them go', room: 'Room', sand: 'Sandbox', kit: 'Arms', with: 'With you', against: 'Against you', skill: 'Skill', gravity: 'Gravity', endless: 'No end', clear: 'Empty the room', mend: 'Mend me', nades: 'Grenades', mines: 'Mines', sbx: 'Enter the sandbox', duel: 'The Dojo', free: 'Say "watch"', suit: 'Suits', ours: 'Your colour', theirs: 'Their colour', cloth: 'Cloth', accent: 'Visor', plain: 'As they were', endlessMags: 'Endless', reach: 'Map reach', reaches: { near: 'Near', mid: 'Middle', room: 'All' }, friends: 'Friends', newroom: 'Open a room', begin: 'Start', copied: 'Copied', link: 'Copy link', out: 'Leave the room',
       screen: 'Screen', all: 'Everything', rings: 'Rings', map: 'Map', orders: 'Orders', play: 'Play', go: 'Go to', resume: 'Resume', look: 'Look', sound: 'Sound', tell: 'Tell us', arrange: 'Arrange', back: 'Back', up: 'Up', down: 'Down', hide: 'Hide', show: 'Show', on: 'On', off: 'Off',
-      again: 'Start again', pause: 'Pause', leave: 'Leave battle', view: 'View', aim: 'Aim', music: 'Music', volume: 'Volume', sfx: 'Effects', mute: 'Mute', exp: 'Experiments' },
+      again: 'Start again', pause: 'Pause', leave: 'Leave battle', view: 'View', aim: 'Aim', music: 'Music', volume: 'Volume', sfx: 'Effects', mute: 'Mute', exp: 'Experiments', set: 'Settings', allset: 'All settings', shut: 'Close', less: 'Less', more: 'More' },
+    // under the phone until it has been used a few times
+    keys: { key: grab => [['Wheel', grab ? 'Change' : 'Choose'], ...(grab ? [] : [['Click', 'Open']]), ['Right click', 'Back'], ...(KEY.watch ? [[key('watch'), 'Close']] : [])], pad: grab => [['D-pad', grab ? 'Change' : 'Choose'], ...(grab ? [] : [['A', 'Open']]), ['B', 'Back']] },
   },
   // the watch's Experiments app (experiments.js): one word or two for each, the drafts keep the names they had under their switches
   exp: { names: { grabuse: 'Shift', hands: 'Hands', wheel: 'Wheel', mines: 'Mines', brace: 'Brace', prone: 'Lie flat', capstalk: 'Caps', firstMinute: 'First minute' } },
@@ -611,7 +613,7 @@ export const KEYCARD = [
   ]],
 ];
 // the rows of Settings > Keys that are one of several on the card: the four of the move keys, the two ropes
-const KEY_NAMES = { squadNext: 'Next squad', inspect: 'Inspect', film: 'Film it', watch: 'Watch', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', lineL: 'Rope left', lineR: 'Rope right',
+const KEY_NAMES = { squadNext: 'Next squad', inspect: 'Inspect', film: 'Film it', watch: 'Phone', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', lineL: 'Rope left', lineR: 'Rope right',
   reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · sword', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', slot5: 'Weapon 5 · handgun', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads',
   lookL: 'Look left', lookR: 'Look right', lookU: 'Look up', lookD: 'Look down', lookSlow: 'Look slower', turnBack: 'Turn round', levelView: 'Look level', fire: 'Fire', blade: 'Sword', kick: 'Kick' };
 export const keyLabel = id => KEY_NAMES[id] || KEYCARD.flatMap(([, rows]) => rows).find(r => r.id === id)?.name;

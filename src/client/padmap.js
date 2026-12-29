@@ -9,7 +9,7 @@ export const isPlace = p => { const s = splitPlace(p); return BUTTONS.includes(s
 
 /* The ready ones. standard: the triggers attack and guard, A jumps, B crouches, X reloads and picks up, Y changes weapon, R3 kicks and L3 holds on, as shooters and first-person sword games have them; the bumpers are the two ropes, a hand each.
    classic: how it was until 2026-12-29 */
-const ORDERS = { 12: ['follow'], '12h': ['lock'], 13: ['hold'], 14: ['spread'], 15: ['gate'], 8: ['help'] };
+const ORDERS = { 12: ['follow'], '12h': ['lock'], 13: ['hold'], 14: ['spread'], 15: ['gate'], 8: ['help'], '8h': ['watch'] };
 export const PRESETS = {
   standard: { 7: ['fire'], 6: ['blade'], 4: ['lineL'], 5: ['lineR'], 0: ['push'], 1: ['tuck'], 2: ['reload', 'use'], 3: ['last'], '3h': ['stow'], '6+3': ['throw'], '6+2': ['nade'], 10: ['grab'], 11: ['kick'], ...ORDERS, '6+12': ['squadNext'] },
   classic: { 7: ['fire'], 6: ['blade'], 4: ['grab'], 5: ['squadNext'], '5h': ['lineR'], '5+11': ['lineL'], 0: ['push'], 2: ['tuck'], 1: ['use'], '1h': ['reload'], 3: ['nade'], '6+3': ['throw'], 10: ['last'], '10h': ['stow'], 11: ['kick'], ...ORDERS },

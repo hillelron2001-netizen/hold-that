@@ -38,6 +38,10 @@ export function makeWrist({ snap, mic, talk = null, send, quick, menu = () => nu
   w.pick = (i = w.menu ? w.menu.sel : -1) => { const m = w.menu; if (!m || !m.items[i]) return; show('rest'); m.pick(m.items[i].id); };
   // a word of somebody else's on the screen, one or two lines
   // one step back out of a ring, or away from the first one
+  // sideways on a row that has two ways to go, a level or a switch: d 1 is more, or on. False: that row has none
+  w.side = (d, i = w.menu ? w.menu.sel : -1) => !!(w.menu && w.menu.side && w.menu.side(i, d));
+  // the phone, up or away, whatever the length of the press
+  w.tap = () => { if (w.menu) { show('rest'); return; } const m = menu(); if (m) w.open(m); };
   w.back = () => { if (!w.menu) return; const b = w.menu.back; if (b) b(); else show('rest'); };
   w.say = (lines, ms = WRIST.note) => { if (w.held || w.waiting) return; w.word = lines; show('word', ms); };
 
@@ -48,6 +52,8 @@ export function makeWrist({ snap, mic, talk = null, send, quick, menu = () => nu
     // (a note with both hands free is not sent by a press in its first second, nor before the microphone is open: that is somebody who thinks nothing has happened yet, or is about to talk)
     if (w.held) { const h = w.held; if (h.free && (h.ear ? now() - h.ear.at >= WRIST.least : now() - h.at > 4000)) w.release(false, true); return; }
     if (w.waiting) { if (now() - (w.waiting.at ?? -1e9) < WRIST.twice) return; /* the second half of a double click takes nothing back */ w.waiting = next = null; save(); show('undone', WRIST.note); return; }
+    // nothing there to hear you: the key is the phone's alone, and it is up at the press. (A slow press used to be taken for a word, and asked about the microphone instead)
+    if (say && talk && talk.ready && !talk.ready() && !(w.face === 'failed' && w.lost.length)) { w.tap(); return; }
     const said = !!(say && talk), report = said ? null : snap(); if (!said && !report) return;
     const h = w.held = { report, talk: said, at: now(), ear: null, end: null, again: w.face === 'failed' && w.lost.length > 0, shut: !!w.menu }; show('open');
     (said ? talk.open() : mic()).catch(() => 'none').then(ear => {

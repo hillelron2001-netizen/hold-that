@@ -4,6 +4,7 @@
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
 import { CASES, caseById } from './cases.js';
+import { KEY } from '../../src/client/keys.js';
 import { store, SET, saveSettings, resetSettings } from '../../src/client/settings.js'; import { resetKeys } from '../../src/client/keys.js'; import { askEveryone } from '../../src/client/sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
 export { makeFrameLog, makeRec, logCommand, logHash, recording } from './trylog.js'; // (main.js has them by this door)
@@ -73,13 +74,14 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   const pageAt = id => { const q = new URLSearchParams(location.search); q.delete('case'); if (id) q.set('case', id); const t = q.toString(); return location.pathname + (t ? '?' + t : ''); };
 
   /* ---- the phone. Low, it is a small body on the glass that names the moment and holds Again, Good and Bad. F6 (or a tap on it) raises it: then it is the game's own phone (phone.js, the one B brings), with the
-     moments on it: the wheel chooses, a click, a tap or a number takes, the right button lowers it, and the fight goes on. Its last row, More, is everything else the phone does ---- */
+     moments on it: the wheel chooses, a click, a tap or a number takes, the right button lowers it, and the fight goes on. Back is the phone's first screen, where Test room is one app of many ---- */
   const others = () => placesFrom(BY_ROOM, S.at, S.asked), mark = c => { const v = S.state.verdicts[c.id]; return v === 'good' ? '✓' : v === 'bad' ? '✗' : ''; };
   const whyRows = (pre = '') => WRONG.map((w, i) => ({ id: pre + w, label: w, mark: S.bad.wrong.has(w) ? '✓' : '', head: i ? '' : 'What was wrong?' })).concat({ id: '/write', label: 'Write it', tone: 'dim' });
-  // what is on it, top to bottom: what was wrong (after a Bad), the moments under their rooms, the list, Hide, More. It opens on the first other place (a phone: on the one being played)
+  // what is on it, top to bottom: Again, Good and Bad, what was wrong (after a Bad), the moments under their rooms, the list, Hide. It opens on the first other place (a phone: on the one being played)
   function menuOf() {
-    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: away_ ? 'Show' : 'Hide', tone: 'dim' }, { id: '/more', label: 'More', tone: 'dim' }];
-    return { test: true, ms: 60000, title: S.at ? S.at.name : 'The whole game', items, sel: Math.max(0, items.findIndex(i => i.id === (isTouch ? S.at && S.at.id : first && first.id))), pick: id => { if (id[0] === '/') act(id.slice(1)); else if (id.startsWith('w:')) because(id.slice(2)); else { b.Audio.init(); play(id); } } };
+    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: away_ ? 'Show the buttons' : 'Hide the buttons', tone: 'dim' }, { id: '<', label: 'Back', tone: 'dim' }];
+    items.unshift(...(S.at ? [{ id: '/again', label: 'Again', as: 'again' }] : []), { id: '/good', label: 'Good', as: 'yes', tone: 'done' }, { id: '/bad', label: 'Bad', as: 'no', tone: 'live' });
+    return { test: true, ms: 600000, back: () => b.wrist.home(), title: S.at ? S.at.name : 'The whole game', items, sel: Math.max(0, items.findIndex(i => i.id === (isTouch ? S.at && S.at.id : first && first.id))), pick: id => { if (id === '<') b.wrist.home(); else if (id[0] === '/') act(id.slice(1)); else if (id.startsWith('w:')) because(id.slice(2)); else { b.Audio.init(); play(id); } } };
   }
   const isUp = () => !!(b.wrist.menu && b.wrist.menu.test);
   let line = null;
@@ -90,7 +92,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
       <div class="rc-foot"><button type="button" data-a="remote">Change<kbd>${KEYS.remote}</kbd></button></div>`;
     line = strip.querySelector('#tryFps');
   }
-  tab.innerHTML = `<button type="button" aria-label="Show the phone"><i></i></button>`; tab.addEventListener('click', () => raise(true));
+  tab.innerHTML = `<button type="button" aria-label="Show the phone"><i></i></button>`; tab.addEventListener('click', () => { if (b.state.mode === 'play') b.wrist.home(); else raise(true); }); // (one phone: the button is the game's, and the moments are an app on it)
   function raise(yes, why = false) {
     if (!yes) { if (isUp()) b.wrist.close(); return; }
     if (on && (b.state.mode === 'end' || b.state.mode === 'replay')) { openList(); return; } // (the battle is over: the list itself)
@@ -100,11 +102,13 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   strip.addEventListener('click', e => { const t = e.target.closest('button'); if (t) act(t.dataset.a); });
   // (the phone is there in the test room whatever Settings say, and a short press of its own key is the game's list: the moments are F6's)
   b.wrist.menuFor = () => null;
+  b.wrist.more = () => list.hidden ? [{ id: 'test', label: 'Test room', run: () => { if (on && b.state.mode === 'play') raise(true); else openList(); } }] : [];
   window.addEventListener('keydown', e => {
     const a = Object.keys(KEYS).find(k => KEYS[k] === e.key);
     // the words are typed over the fight, which goes on: the keys are the line's until Enter or Escape
     if (!why.hidden && document.activeElement === words && !a) { e.stopImmediatePropagation(); if (e.key === 'Enter') { e.preventDefault(); const t = words.value.trim(); if (t) addWhy({ words: t }); else closeWhy(); } else if (e.key === 'Escape') closeWhy(); return; }
-    if (!list.hidden) { if (!a) e.stopPropagation(); return; }
+    // (over the list the phone's key is the phone's, and while it is up every key is)
+    if (!list.hidden) { if (!a && e.code !== KEY.watch && !b.wrist.menu) e.stopPropagation(); return; }
     if (!a || e.repeat || !on) return; e.preventDefault(); e.stopImmediatePropagation(); act(a);
   }, true);
 
@@ -158,7 +162,8 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     else if (s.order && s.order.n > S.order) { S.order = s.order.n; S.asked = caseById(s.order.id); if (S.asked && !list.hidden) { drawList(); list.querySelector('button.next').focus(); } else if (S.asked) tell(`Next to try: ${S.asked.name}`, { sub: isTouch ? 'Press Change to go there.' : `${KEYS.remote} to go there.`, ms: 6000 }); }
   }
   setInterval(() => { if (S.at && S.ready && on && !moment()) { S.at = null; drawStrip(); } if (!line || strip.hidden) return; const r = frameReport(frames.list.slice(-120), [], hz()); line.textContent = `${r ? Math.round(r.fps) + ' fps' : ''}${S.stale ? ' · new version ready' : ''}`; line.dataset.slow = !!r && r.fps < 45; }, 500);
-  setInterval(showKeys, 200);
+  // (something begun from the phone over the list: the list is out of its way)
+  setInterval(() => { showKeys(); if (!list.hidden && !S.at && away()) { list.hidden = true; S.bad = null; service(true); drawStrip(); } }, 200);
   poll(); setInterval(poll, 5000);
   window.__try = { raise, get up() { return isUp(); }, get said() { return saidAt.hidden ? '' : saidAt.textContent; }, get waiting() { return waiting(); }, get chosen() { const m = b.wrist.menu; return isUp() ? m.items[m.sel].id : null; }, get away() { return away_; }, play, openList, act, rows: () => menuOf().items.map(i => i.id), S, frames, chip, report: () => frameReport(frames.list, frames.gpus, hz()) };
 }
