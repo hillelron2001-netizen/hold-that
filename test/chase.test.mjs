@@ -56,6 +56,12 @@ test('torn loose, the ones who had him lie on the ground: he runs over them with
       setCommand(w, 0, c); step(w); drainEvents(w); if (t < 0 || C.phase !== 'run') continue; assert.equal(me.hold, null, 'a policeman in his hands'); if (w.time - t < 1.4) { down = Math.max(down, C.cops.filter(s => s.prone).length); far = Math.max(far, me.pos.distanceTo(from)); } }
     assert.equal(C.phase, 'caught', 'they get him again'); assert.ok(down >= 3, down + ' on the ground'); assert.ok(far > 9, 'he got ' + far.toFixed(1) + ' m away'); assert.ok(C.cops.every(s => !s.prone && !s.cop.downT), 'they are up'); }
 });
+test('he says he is sorry, three times, and the guard agrees, throws him out of the station, and he has his weapons and his hands again', () => {
+  for (const chase of [true, 'hurt']) { const w = playScene({ ...scene, world: { ...scene.world, seed: 2, chase: chase === true ? 'cell' : chase } }), me = w.pilots[0].soldier, C = w.chase, J = PLAY.jail, said = []; until(w, 5, w => C.phase === 'jail' && w.time > 3); assert.equal(C.phase, 'jail'); let presses = 0;
+    while (w.time < 60 && C.phase === 'jail') { const c = emptyCommand(); if (w.tick % 30 === 0 && presses < 4) { c.use = true; presses++; } setCommand(w, 0, c); step(w); for (const e of drainEvents(w)) if (e.type === 'chase' && ['sorry', 'agreed', 'gate', 'taken', 'released', 'landed', 'out'].includes(e.what)) said.push(e.what); }
+    assert.deepEqual(said, ['sorry', 'sorry', 'sorry', 'agreed', 'gate', 'taken', 'released', 'landed', 'gate', 'out']); assert.equal(C.phase, 'free'); for (let i = 0; i < 180; i++) step(w);
+    assert.ok(me.pos.x < J.x[0] - 2, 'in the street: ' + me.pos.toArray()); assert.ok(me.blade && !me.noHands && C.hands && !me.prone && !me.fr.legs, 'his own man'); assert.equal(C.phase, 'free', 'nobody is after him'); assert.equal(C.gate, false); }
+});
 test('pulling against them all the way ends in the cell too, and fewer than three never have him the first time', () => {
   const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier; let zaps = 0, few = 0;
   while (w.time < 200 && w.chase.phase !== 'jail') { if (w.chase.phase === 'caught') { const c = emptyCommand(); c.aim = [0, 0, 1]; c.move = [1, -1]; c.slash = w.tick % 20 < 2; setCommand(w, 0, c); } else if (!w.chase.cuffed && w.chase.on < CHASE.need && w.chase.grip > CHASE.short + 1e-9) few++; step(w); for (const e of drainEvents(w)) if (e.type === 'chase' && e.what === 'zap') zaps++; }

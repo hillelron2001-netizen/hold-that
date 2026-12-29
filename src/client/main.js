@@ -71,7 +71,8 @@ import { flagSwing, renderLoose, addTake, magLeft, vmTakeAt, render as drawFrame
 import { makeWrist } from './wrist.js'; import { makeApps, gridStep } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
-import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
+import { sorryHeard, SORRY_WORDS } from './sorry.js';
+import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
@@ -787,6 +788,8 @@ function swapWeapon() { if (state.mode === 'play' && !state.paused && me() && is
 // the action: take the machine gun in reach, or leave the one you are on. A weapon by its number (a place in the rules' SLOTS, from 1), and the one held before this one
 const canAct = () => state.mode === 'play' && !state.paused && me() && isActive(mySoldier());
 function useAction() { if (canAct()) P.pendingUse = true; }
+// in the cell what he says out loud (the talk key, Voice orders) is said to the guard: a sentence a press, however many he said in one breath (sorry.js)
+PLEAD.press = useAction; function pleads() { const n = PLEAD.on ? sorryHeard(VOICE.heard, PLEAD.next) : 0; for (let i = 0; i < n; i++) setTimeout(() => { if (PLEAD.on) useAction(); }, i * 1100); return n > 0; }
 function drawSlot(n) { if (canAct()) P.pendingSlot = n; }
 // the wheel goes through what you carry, in the order of the number keys, round the ends: down the next, up the one before. A notch is a weapon, and a pad under two fingers, which sends a stream, gives one at a time.
 // Online the hand answers a moment later, so it counts on from the one asked for: two quick notches are two weapons on
@@ -832,6 +835,7 @@ const TALK = { on: false, cueT: 0, asked: false, badgeT: 0, raf: 0 };
 const orderCue = (cls, on) => { const o = $('orders'); if (o) o.classList.toggle(cls, on); };
 function unheard() { orderCue('hearing', false); orderCue('unheard', false); void $('orders').offsetWidth; orderCue('unheard', true); clearTimeout(TALK.cueT); TALK.cueT = setTimeout(() => orderCue('unheard', false), 700); }
 function voiceOrder(m) {
+  if (pleads()) return;
   if (!m) { unheard(); return; }
   if (state.mode !== 'play' || state.paused || state.watching || !me()) return;
   if (m.which != null) { P.selected = m.which; renderToons(); updateOrdersUI(); }
@@ -856,14 +860,14 @@ $('dictate').addEventListener('keydown', e => { if (e.code === KEY.talk && e.rep
 $('dictate').addEventListener('blur', () => setTimeout(() => { if (DICT.open && document.activeElement !== $('dictate')) dictateClose(); }, 0));
 // the talk key with voice orders off turns them on (the built-in listener unless the player chose their own), rather than doing nothing
 function voiceByKey() { if (!BESIDE) return; SET.voice = 1; saveSettings(); renderKeymap(); if (voiceBy() === 'vosk') { TALK.asked = true; voiceOn(orderWords()); } voiceSays(VOICE); if (voiceBy() === 'own') talkDown(); }
-function talkDown() { ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
+function talkDown() { ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; if (PLEAD.on) voiceMore(SORRY_WORDS); orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
 function talkUp() { if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
 // the badge in the middle of the screen: Listening with the microphone's level while the key is held, then what was heard and the order it gave, so a player talking sees he was heard
 function talkBadge(how, m) {
   const S = WORDS.set.voice, el = $('talkBadge'), says = $('talkSays'); clearTimeout(TALK.badgeT); cancelAnimationFrame(TALK.raf);
   el.hidden = false; el.dataset.s = how;
   if (how === 'listen' || how === 'wait') { says.textContent = S.listening; const lv = $('talkLevel'), tick = () => { lv.style.transform = `scaleX(${Math.min(1, VOICE.level * 8).toFixed(3)})`; if (TALK.on) TALK.raf = requestAnimationFrame(tick); }; tick(); return; }
-  const t = VOICE.heard; el.dataset.s = m ? 'ok' : 'miss';
+  const t = VOICE.heard; if (PLEAD.on && sorryHeard(t, PLEAD.next)) { el.hidden = true; return; } el.dataset.s = m ? 'ok' : 'miss';
   says.textContent = m ? `${S.heard({ t })}: ${S.orders[m.kind] || m.kind}` : t ? `${S.heard({ t })}: ${S.notOrder}` : S.nothing;
   TALK.badgeT = setTimeout(() => { el.hidden = true; }, 2600);
 }
@@ -1525,7 +1529,7 @@ function keyDoes(act, e) {
   if (act === 'watch') { e.preventDefault(); if (!e.repeat) wristDown(); } // (the wheel's press is the kick; the watch's key brings the phone, whoever plays)
 }
 // the moments a shared key asks about
-function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; bind(world);
+function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; if (when === 'near' && PLEAD.on) return true; /* (the guard at the cell: Use is what he says to him) */ bind(world);
   return when === 'near' ? s.mount != null || usableHere(s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
 window.addEventListener('keyup', e => { if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch) wrist.release(); if (e.code === KEY.talk) talkUp(); if (means(e.code, 'cops')) copsUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
   if (KL.on) for (const id of MOUSE_ACTIONS) if (means(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
@@ -2468,7 +2472,7 @@ function footSounds() {
 const _stQ = new THREE.Quaternion(), _stV = new THREE.Vector3();
 const STARE = { k: 0, at: new THREE.Vector3(), lookT: 0, far: 0 }, LED = ['march', 'out', 'walk', 'open'];
 function stareView(dt) {
-  const play = state.mode === 'play' && !state.paused, C = world && world.chase, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
+  const play = state.mode === 'play' && !state.paused, C = world && world.chase, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
   // (dragged to his feet, he is turned the way they go; walked, softly, and only while he does not look about himself: he sees the station, the gate and the cell he is brought to)
   if (eye && TP.on) { const m = mySoldier().pos; _stV.set(eye.x - m.x, 0, eye.z - m.z).normalize().y = -0.2; } /* (from behind: along the floor to the one over him, or the camera, which is above that face, would look down on their heads) */ else if (eye) _stV.copy(eye).sub(camera.getWorldPosition(_v)); else _stV.set(C.dir.x, -0.05, C.dir.z); _stV.applyQuaternion(camera.getWorldQuaternion(_stQ).invert()); const f = Math.min(1, dt * (eye || C.stage === 'haul' ? 9 : 2.6)), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK), yaw = Math.atan2(_stV.x, -_stV.z), pitch = Math.atan2(_stV.y, Math.hypot(_stV.x, _stV.z)); look(yaw * f / k, (SET.invert ? 1 : -1) * pitch * f / k); STARE.lookT = own;
 }

@@ -1959,6 +1959,14 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseMate::after,#copTag::after{content:'';display:block;width:0;height:0;margin:4px auto 0;border:7px solid transparent;border-top-color:currentColor;border-bottom:0}
 #copSay{position:fixed;left:50%;bottom:calc(13% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);pointer-events:none;width:max-content;max-width:86vw;padding:6px 16px 8px;border-radius:4px;background:rgba(5,8,14,.86);text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;color:#fff}
 #copSay[hidden]{display:none}
+#copSay.me{color:#9fdcff}
+/* what he has to say to the guard to be let out (chaseplay.js pleadFrame) */
+body.pleads #copSay{bottom:calc(17% + env(safe-area-inset-bottom,0px))}
+#plead{position:fixed;left:50%;bottom:calc(3% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 18px 10px;border:0;border-radius:4px;background:rgba(5,8,14,.86);color:#fff;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;white-space:nowrap;pointer-events:none;touch-action:none}
+#plead[hidden]{display:none}
+#plead small{font-weight:600;font-size:.62em;color:#9fdcff}
+#plead span{font-size:.62em}
+body.touch #plead{pointer-events:auto;bottom:calc(27% + env(safe-area-inset-bottom,0px))}body.touch #plead span{display:none}
 #copSay.near{color:#ff6a58;font-size:clamp(26px,3.4vw,48px)}
 #copSay.mate{color:#ffc27a;font-weight:600}
 #copSay.in{animation:copsay .18s ease-out both}

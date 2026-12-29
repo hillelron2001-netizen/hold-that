@@ -457,6 +457,7 @@ function applyCommand(s, c, dt, p) {
   s.charge = s.fr.legs || kneesUp ? 0 : c.charge;
   if (legs) sprintKey(s, c);
   if (W.gravity && W.mv.jump) jumpKey(s, c); // (moves.js, jump: he leaves on the press)
+  if (c.use && p && W.chase && W.chase.phase === 'jail') { W.chase.says = true; c.use = false; } // (in the cell Use is a word to the guard: chase.js sorryStep)
   if (W.prone) proneRule(s, c);
   // under gravity a stagger takes the legs and the blade for its moment
   if (W.gravity) { if (W.tick < s.stunT) { c.push = null; s.kickBuf = null; c.slash = c.throw = false; if (s.zombie || s.hand === 'blade') c.fire = false; } }
