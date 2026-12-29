@@ -35,6 +35,11 @@ test('with his back to a wall they get him too: the sword a rod knocks away flie
     while (w.time < 80 && w.chase.phase === 'run') { const c = emptyCommand(); c.aim = f.slice(); c.q = [0, f[0] > 0 ? -y : y, 0, Math.sqrt((1 + cos) / 2)]; if (w.time < 25) { c.move = [0, 1]; c.sprint = true; } setCommand(w, 0, c); step(w); for (const e of drainEvents(w)) if (e.type === 'pickup' && e.id === me.id) took++; }
     assert.equal(w.chase.phase, 'caught', 'seed ' + seed); assert.ok(took < 5, took + ' times it came back'); }
 });
+test('taken beside a wall or in a corner, the one before his face is there and nobody else stands in his eyes', () => {
+  for (const p of [[77, -69, 127], [-127, -69, 127], [-127, -69, 106], [-90, -69, -127]]) { const w = playScene(at(p, 5)), me = w.pilots[0].soldier; until(w, 60, w => w.chase.stage === 'pin'); assert.equal(w.chase.stage, 'pin', 'at ' + p); until(w, w.time + 1, () => false);
+    const C = w.chase, F = C.face, e = C.holders[2], off = Math.hypot(e.pos.x - me.pos.x - F.x * 1.15, e.pos.z - me.pos.z - F.z * 1.15); assert.ok(off < 0.5, 'at ' + p + ' he is ' + off.toFixed(2) + ' m from his place');
+    const ex = (e.pos.x + me.pos.x) / 2, ez = (e.pos.z + me.pos.z) / 2; for (const s of C.cops) if (s !== e && !s.dormant && !s.full) assert.ok(Math.hypot(s.pos.x - ex, s.pos.y - me.pos.y, s.pos.z - ez) > 0.8, 'at ' + p + ' somebody is in his eyes'); }
+});
 test('they take him down hard: tackled, on the floor with one of them before his face who threatens him, cuffed, hit on the way and against the car', () => {
   const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier, C = w.chase, hits = {}, told = []; let eye = 0, n = 0, moved = 0, from = null;
   while (w.time < 150 && C.phase !== 'jail') { step(w); if (C.stage === 'slam') { from = from || me.pos.clone(); moved = me.pos.distanceTo(from); } if (C.stage === 'pin' && w.time - C.stT > 0.6) { n++; assert.ok(me.prone, 'on the floor'); const e = C.holders.at(-1), x = e.pos.x - me.pos.x, z = e.pos.z - me.pos.z, a = e.ai.cmd.aim; if (Math.hypot(x, z) < 1.8 && (a[0] * -x + a[2] * -z) / Math.hypot(x, z) > 0.8) eye++; } for (const e of drainEvents(w)) if (e.type === 'chase') { if (e.what === 'blow') hits[C.stage] = (hits[C.stage] || 0) + 1; if (e.what === 'say') told.push(e.k); } if (C.stage === 'march') assert.ok(C.cuffed && me.noHands && !me.prone); }

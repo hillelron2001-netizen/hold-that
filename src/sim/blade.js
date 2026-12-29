@@ -409,7 +409,7 @@ export function throwBlade(s, aim) {
 const KNOCK = { room: 7 }, TURNS = [[1, 0], [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2], [0, 1], [0, -1], [-Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2], [-1, 0]], _k = V3(), _kb = V3();
 function roomFor(s, dir) { let best = -1; for (const [c, n] of TURNS) { _k.set(dir.x * c - dir.z * n, dir.y, dir.x * n + dir.z * c); const l = rayEnv(s.pos, _k); if (l > best) { best = l; _kb.copy(_k); } if (l >= KNOCK.room) break; } return _kb; }
 export function knockBlade(s, dir) {
-  if (!s.blade || s.zombie) return null; if (W.flung) dir = roomFor(s, dir); s.blade = false; s.arc = null; s.slashCd = 0.4; afterLosing(s); eyeOf(s, _e);
+  if (!s.blade || s.zombie) return null; if (W.rough) dir = roomFor(s, dir); s.blade = false; s.arc = null; s.slashCd = 0.4; afterLosing(s); eyeOf(s, _e);
   const b = { id: W.bladeSeq++, owner: s.id, army: s.army.id, state: 'loose', t: W.time, pos: _e.clone().addScaledVector(s.up, -0.25), vel: s.vel.clone().addScaledVector(dir, 9).setY(5), dir: dir.clone() };
   W.blades.push(b); emit('throw', { id: s.id, b: b.id }); return b;
 }

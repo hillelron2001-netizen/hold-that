@@ -204,7 +204,7 @@ function catchHim(me) {
   const by = C.holders[0]; _a.subVectors(me.pos, by ? by.pos : C.at).setY(0); if (_a.lengthSq() < 1e-6) _a.set(me.aim.x, 0, me.aim.z); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize(); C.fall = _a.clone(); C.face = _a.clone(); let room = 0;
   for (const [x, z] of [[_a.x, _a.z], [_a.z, -_a.x], [-_a.z, _a.x], [-_a.x, -_a.z]]) { const l = rayEnv(C.at, _c.set(x, 0, z)); if (l > room + 0.5 && room < 2) { room = l; C.face.set(x, 0, z); } }
   C.told = 0; C.due = null; C.nextBlow = W.time + 1.2; C.turn = 0;
-  emit('chase', { what: 'caught', spot: car.spot.toArray() }); emit('chase', { what: 'tackle', by: by ? by.id : -1, again: C.breaks | 0 }); stage('slam');
+  emit('chase', { what: 'caught', spot: car.spot.toArray() }); emit('chase', { what: 'tackle', by: by ? by.id : -1, again: C.breaks | 0 }); if (W.rough) { pinRoom(); pinPlaces(); } stage('slam');
 }
 // out of their hands, his own still in the cuffs: the ones who had him go down, and he runs
 function breakFree(me) {
@@ -223,9 +223,26 @@ function places() {
   for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) { const d = far(L[o[0]], at[0]) + far(L[o[1]], at[1]) + far(L[o[2]], at[2]); if (d < bd - 1e-9) { bd = d; best = o; } } C.holders = best.map(i => L[i]);
 }
 const tell = (k, by) => emit('chase', { what: 'say', k, by: by ? by.id : -1, n: W.chase.breaks | 0 });
+// (a world made with `rough`) the places round a man on the floor for the two who kneel on him: at his sides, and where a wall is in the way at his legs, or behind the one who has the free side. A place inside a wall sends its man
+// round to the front, where he pushes away the one who looks him in the eye. ahead, side: metres; the last two are for a corner
+const PIN_AT = [[0, 0.75], [0, -0.75], [-1.05, 0], [-0.8, 0.75], [-0.8, -0.75], [0, 2.1], [0, -2.1]], PIN_EYE = [1.15, 0], pinAt = [PIN_AT[0], PIN_AT[1], PIN_EYE];
+function pinRoom() {
+  const C = W.chase, F = C.face; let n = 0;
+  // (thrown along the ground up to a wall there is no room before him any more: he lies the way there is)
+  if (C.stage !== 'pin' && rayEnv(C.at, F) < PIN_EYE[0] + 0.7) { const x = F.x, z = F.z; let room = 0; for (const [a, b] of [[z, -x], [-z, x], [-x, -z]]) { const l = rayEnv(C.at, _c.set(a, 0, b)); if (l > room + 0.5) { room = l; F.set(a, 0, b); } } } pinAt[0] = pinAt[1] = null;
+  for (const p of PIN_AT) { if (n > 1) break; const [f, l] = p, d = Math.sqrt(f * f + l * l); _c.set((F.x * f + F.z * l) / d, 0, (F.z * f - F.x * l) / d); if (n && f === 0 && pinAt[0][1] * l > 1) continue; if (rayEnv(C.at, _c) > Math.max(1.06, d) + 0.6) pinAt[n++] = p; }
+  while (n < 2) pinAt[n++] = PIN_AT[2];
+}
+// each of the three to the place nearest him, all three together: the last of them is the one before his face
+function pinPlaces() {
+  const C = W.chase, L = C.holders, F = C.face; if (L.length < 3) return; const far = (s, [f, l]) => { const a = s.pos.x - C.at.x - F.x * f - F.z * l, b = s.pos.z - C.at.z - F.z * f + F.x * l; return Math.sqrt(a * a + b * b); }; let best = null, bd = Infinity;
+  for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) { const d = far(L[o[0]], pinAt[0]) + far(L[o[1]], pinAt[1]) + 3 * far(L[o[2]], pinAt[2]); /* (the one before his face first of all: he comes from where nobody is in his way) */ if (d < bd - 1e-9) { bd = d; best = o; } } C.holders = best.map(i => L[i]);
+}
+// (the same world) whoever does not hold him gives the three room
+function standBack(dt) { const C = W.chase; for (const s of C.cops) { if (C.holders.includes(s) || !isActive(s) || s.dormant) continue; _b.subVectors(s.pos, C.at).setY(0); const d = _b.length(); if (d > 2.6 || Math.abs(s.pos.y - C.at.y) > 1.5) continue; if (d < 1e-3) _b.copy(C.face).negate(); else _b.divideScalar(d); _b.multiplyScalar(2.8).add(C.at); _b.y = s.pos.y; walkTo(s, _b, 3, dt); } }
 // on the floor: one at each side with his knee on him, and the third down before his face, looking him in the eye
 function pinned(me, dt) {
-  const C = W.chase, F = C.face, n = C.holders.length; C.holders.forEach((s, i) => { const eye = i === (n > 2 ? 2 : n - 1), m = s.cop; if (eye) _b.copy(C.at).addScaledVector(F, 1.15); else _b.set(F.z, 0, -F.x).multiplyScalar(i ? -0.75 : 0.75).add(C.at); _b.y = C.at.y; round(s, _b); walkTo(s, _b, 9, dt); m.beat = true; m.kneel = eye || W.tick - Math.max(m.swing || -99, m.boot || -99) > 45; m.eye = eye; }); me.prone = true;
+  const C = W.chase, F = C.face, n = C.holders.length; C.holders.forEach((s, i) => { const eye = i === (n > 2 ? 2 : n - 1), m = s.cop; if (eye) _b.copy(C.at).addScaledVector(F, 1.15); else if (W.rough) { const [f, l] = pinAt[i]; _b.set(F.x * f + F.z * l, 0, F.z * f - F.x * l).add(C.at); } else _b.set(F.z, 0, -F.x).multiplyScalar(i ? -0.75 : 0.75).add(C.at); _b.y = C.at.y; round(s, _b); walkTo(s, _b, 9, dt); m.beat = true; m.kneel = eye || W.tick - Math.max(m.swing || -99, m.boot || -99) > 45; m.eye = eye; }); me.prone = true;
 }
 // one the rules walk looks where they say: over the ground, his body upright (the mind's own look is three times a second, and at the man he holds)
 function face(s, x, z) { const l = Math.sqrt(x * x + z * z); if (l < 1e-6) return; const c = s.ai.cmd, cos = -z / l, y = Math.sqrt(Math.max(0, (1 - cos) / 2)); c.aim[0] = x / l; c.aim[1] = 0; c.aim[2] = z / l; c.q[0] = 0; c.q[1] = x > 0 ? -y : y; c.q[2] = 0; c.q[3] = Math.sqrt(Math.max(0, (1 + cos) / 2)); }
@@ -253,6 +270,7 @@ function taken(dt, me) {
   const along = v => { const to = C.path[C.pi]; _a.subVectors(to, C.at); _a.y = 0; const d = _a.length(), st = Math.min(d, v * (1 - A.drag * C.strain) * dt); if (d > 1e-6) { C.at.addScaledVector(_a, st / d); me.vel.copy(_a).multiplyScalar(st / d / dt); C.dir.lerp(_a.divideScalar(d), Math.min(1, 5 * dt)).normalize(); } C.at.y = to.y; if (d <= 0.05) { C.pi++; return C.pi >= C.path.length; } return false; };
   const k = C.stage;
   if (k === 'slam' || k === 'pin') {
+    if (W.rough) { pinRoom(); if (k === 'slam') pinPlaces(); standBack(dt); }
     const last = C.breaks ? TAKE.again : TAKE.pin, eye = C.holders[C.holders.length > 2 ? 2 : C.holders.length - 1]; me.vel.set(0, 0, 0);
     if (k === 'slam') { const v = TAKE.dash * Math.max(0, 1 - t / 0.5), K = W.ways, feet = C.at.y - R; _c.copy(C.at).addScaledVector(C.fall, v * dt); if (v > 0 && rayEnv(C.at, C.fall) > R + 0.5 && Math.abs(K.h[cellAt(_c)] - feet) < 0.6) C.at.copy(_c); if (t > TAKE.slam) { tell('look', eye); stage('pin'); } }
     else { if (!C.told && t > last * 0.42) { C.told = 1; tell('threat', eye); } if (t < last - 0.5) beatHim(me, C.holders.filter(s => s !== eye), 1.1, dt); if (t > last) { C.due = null; if (!C.cuffed) emit('chase', { what: 'cuffs', id: me.id }); C.cuffed = true; me.noHands = true; tell('up', eye); places(); stage('haul'); } }

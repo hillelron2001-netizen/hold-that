@@ -8,6 +8,7 @@ import { WORDS } from './words.js';
 import { SET } from './settings.js';
 import { makeCar, sign, SEAT } from './copcar.js';
 import { makeStation, stationFrame } from './station.js';
+import { nearFade } from './nearfade.js';
 
 const MOST = COPS.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dark = null, cam = null, car = null, cell = null, wail = 0, was = null, shown = '', yaw = 0, slid = 0, hurt = 0, shots = 0, snap = 0;
@@ -23,7 +24,7 @@ function make() {
   kit = { g, parts: [of(new THREE.BoxGeometry(0.25, 0.03, 0.12).translate(0, 0.338, 0), new THREE.MeshLambertMaterial({ color: 0x18233a }))], lamps: [of(lamp(0.058), lit()), of(lamp(-0.058), lit())],
     words: [of(new THREE.PlaneGeometry(0.25, 0.0625).translate(0, 0.448, 0.216), word), of(new THREE.PlaneGeometry(0.27, 0.0675).rotateY(Math.PI).translate(0, 0.25, -0.292), word)],
     // the rod: a dark stick, its far half alive
-    rod: [of(new THREE.CylinderGeometry(0.024, 0.03, 0.55, 8).translate(0, 0.275, 0), new THREE.MeshLambertMaterial({ color: 0x10141c })), of(new THREE.CylinderGeometry(0.036, 0.036, 0.45, 8).translate(0, 0.775, 0), lit())] }; scene.add(g);
+    rod: [of(new THREE.CylinderGeometry(0.024, 0.03, 0.55, 8).translate(0, 0.275, 0), new THREE.MeshLambertMaterial({ color: 0x10141c })), of(new THREE.CylinderGeometry(0.036, 0.036, 0.45, 8).translate(0, 0.775, 0), lit())] }; scene.add(g); for (const m of [...kit.parts, ...kit.lamps, ...kit.rod]) nearFade(m.material); /* (they thin out before the lens with the man who wears them, or his lamps hang in the air) */
   // the phone one of them films with: its back is what the filmed man sees, a lens, a lamp and a red light
   { const p = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; }; add(new THREE.BoxGeometry(0.085, 0.17, 0.012).scale(1.5, 1.5, 1.5), new THREE.MeshLambertMaterial({ color: 0x1a1f2a }), 0, 0, 0); add(new THREE.CylinderGeometry(0.014, 0.014, 0.006, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x05070a }), 0.02, 0.055, 0.008);
     const lampM = add(new THREE.SphereGeometry(0.011, 8, 6), lit(), -0.012, 0.055, 0.008), rec = add(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.05, 0.05) }), 0.02, 0.03, 0.008); p.visible = false; scene.add(p); for (const m of p.children.slice(1)) m.position.multiplyScalar(1.5);
