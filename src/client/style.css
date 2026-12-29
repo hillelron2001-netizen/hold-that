@@ -1928,7 +1928,7 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #wind.out i{background:#ff5a45}
 body.chase-taken #wind{display:none}
 #chaseEnd[data-k=caught].in{animation-duration:2s}
-body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed{display:none!important}
+body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed,body.chase-taken #feed,body.chase-jail #mapbox,body.chase-jail #compass,body.chase-jail #target,body.chase-jail #hint{display:none!important}
 @keyframes chaseout{0%,85%{opacity:1}100%{opacity:0}}
 @keyframes chasein{0%{opacity:0;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
 /* the circle that fills while they hold you; the flash of a rod; and the grey of the moment you are caught */
@@ -1955,9 +1955,9 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseMate,#copTag{position:fixed;left:0;top:0;z-index:10;pointer-events:none;text-align:center;font-family:var(--display);font-weight:800;font-size:var(--fs-d5);letter-spacing:var(--ls-3);text-transform:uppercase;color:#ffc24a;text-shadow:0 2px 0 var(--hull);white-space:nowrap}
 #copTag{color:#ff5a45}
 #chaseMate::after,#copTag::after{content:'';display:block;width:0;height:0;margin:4px auto 0;border:7px solid transparent;border-top-color:currentColor;border-bottom:0}
-#copSay{position:fixed;left:50%;bottom:26%;z-index:12;transform:translateX(-50%);pointer-events:none;max-width:86vw;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(22px,3.6vw,40px);line-height:1.1;color:#fff;text-shadow:0 0 12px #000,0 2px 0 #000}
+#copSay{position:fixed;left:50%;bottom:calc(13% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);pointer-events:none;width:max-content;max-width:86vw;padding:6px 16px 8px;border-radius:4px;background:rgba(5,8,14,.86);text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;color:#fff}
 #copSay[hidden]{display:none}
-#copSay.near{color:#ff4a3a;font-size:clamp(28px,5vw,60px)}
+#copSay.near{color:#ff6a58;font-size:clamp(26px,3.4vw,48px)}
 #copSay.in{animation:copsay .18s ease-out both}
 @keyframes copsay{from{opacity:0;scale:1.25}}
 #copCall{position:fixed;left:50%;top:calc(108px + env(safe-area-inset-top,0px));z-index:10;transform:translateX(-50%);pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;padding:8px 16px 8px 12px;border-radius:14px;background:rgba(6,10,18,.86);border:1px solid rgba(120,160,255,.35);font-family:var(--display);color:#fff;text-align:left;white-space:nowrap}
@@ -1973,7 +1973,7 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 #chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
 body.duokeys #hint{display:none!important} /* (their keys are a controller to the game, and the line would name its buttons) */
 #chaseRing.good{color:#9fe8c0}#chaseRing.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0)}
-#chaseRing.low{top:80%}
+#chaseRing.low{top:66%}
 #chaseRing.low i{width:74px;height:74px;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px);margin-bottom:6px}
 
 /* the phone (phone.js): the watch's screen in a battle. The same body as the test room's (tryroom.css) */

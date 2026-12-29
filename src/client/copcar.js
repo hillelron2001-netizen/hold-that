@@ -17,7 +17,7 @@ function officer(drives) {
   add(new THREE.CapsuleGeometry(0.2, 0.34, 4, 12), suit, 0, 0.56, 0).scale.set(1.15, 1, 0.8); add(box(0.4, 0.42, 0.34), vest, 0, 0.56, 0);
   for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.105, 10, 8), suit, s * 0.27, 0.74, 0); const a = add(new THREE.CapsuleGeometry(0.062, 0.36, 3, 8), suit, s * (drives ? 0.22 : 0.27), 0.6, 0.2); a.rotation.set(drives ? 1.15 : 0.85, 0, s * (drives ? 0.25 : 0)); add(new THREE.SphereGeometry(0.066, 8, 6), vest, s * (drives ? 0.16 : 0.27), 0.52 + (drives ? 0 : -0.04), 0.4); }
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); g.add(head); add(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 12), vest, 0, -0.02, 0, head); add(new THREE.SphereGeometry(0.17, 18, 14), shell, 0, 0.16, 0, head).scale.set(0.95, 1.06, 1.05);
-  add(new THREE.SphereGeometry(0.165, 16, 10, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.32, Math.PI * 0.3), paint(0x0a101c), 0, 0.165, 0.018, head); add(box(0.355, 0.035, 0.2), paint(0x1d49c8), 0, 0.27, -0.01, head);
+  add(new THREE.SphereGeometry(0.165, 16, 10, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.32, Math.PI * 0.3), paint(0x0a101c), 0, 0.165, 0.018, head); for (const s of [-1, 1]) add(box(0.062, 0.018, 0.012), glow(0xff5a3c), s * 0.055, 0.185, 0.186, head).rotation.set(0, s * 0.3, s * 0.36); add(box(0.355, 0.035, 0.2), paint(0x1d49c8), 0, 0.27, -0.01, head);
   return { g, head };
 }
 export function makeCar() {

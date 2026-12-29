@@ -2436,7 +2436,7 @@ function thirdView(dt) {
     const yaw = -_tk.right / Math.max(0.3, Math.cos(P.pitch)); camera.quaternion.premultiply(_gcq.setFromAxisAngle(_tp, yaw)).multiply(_q.setFromAxisAngle(X_AXIS, _tk.up)); P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, yaw)); P.pitch = clamp(P.pitch + _tk.up, -1.9, 1.45); thirdAxes(); }
   TP.k = T.k; TP.aim = aim; TP.scope = scope; thirdOff(T, aim, scope, narrow); if (!TP.on) return;
   // while they have him the camera stands further off: the three round him are the picture, and the one behind him was in the lens
-  { const C = world.chase; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
+  { const C = world.chase; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : C.stage === 'slam' || C.stage === 'pin' ? 0.1 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
   _tq.copy(camera.position).lerp(TP.eye, thirdEase(T.k)); for (let i = 0; i < 6; i++) { thirdPlace(camera.position, _tq, TAX, T.off); if (thirdGap(camera.position) > 0.1) break; T.off.x *= 0.7; T.off.y *= 0.7; T.off.z *= 0.7; } // (the last word: never inside anything)
   s.eyeing = Math.max(aim, Math.min(1, scope)); NEAR.value.set(-T.off.x, -T.off.y, -T.off.z, 1 + Math.max(1 - thirdEase(T.k), Math.min(1, -Math.min(0, T.s)))); knees.forEach((k, i) => { k.visible = false; kneeShins[i].visible = false; });
 }

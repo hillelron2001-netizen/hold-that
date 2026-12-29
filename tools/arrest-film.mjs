@@ -20,6 +20,6 @@ for (const v of views) {
     await frames(p, 2); const f = path.join(out, v + '-' + String(shots.length).padStart(3, '0') + '-' + k + '.jpg'); await p.screenshot({ path: f, type: 'jpeg', quality: 82 }); const say = await p.evaluate(() => { const e = document.getElementById('copSay'); return e && !e.hidden ? e.textContent : ''; }); if (say && say !== last) says.push(v + ' ' + k + ': ' + say); last = say; shots.push([f, k + ' ' + t]);
   }
   says.push(v + ' events: ' + (await p.evaluate(() => window.__said.join(' | ')))); await c.close();
-  const per = cols * 5; for (let i = 0; i * per < shots.length; i++) execFileSync('montage', [...shots.slice(i * per, (i + 1) * per).flatMap(([f, l]) => ['-label', l, f]), '-tile', cols + 'x', '-geometry', Math.round(1920 / cols) + 'x+3+3', '-background', '#111', '-fill', '#ddd', '-pointsize', '15', path.join(out, 'sheet-' + v + '-' + i + '.jpg')]); console.log(v, shots.length);
+  const per = cols * 5; for (let i = 0; i * per < shots.length; i++) execFileSync('montage', [...shots.slice(i * per, (i + 1) * per).flatMap(([f, l]) => ['-label', l, f]), '-tile', cols + 'x', '-geometry', Math.round(1920 / cols) + 'x+3+3', '-pointsize', '15', path.join(out, 'sheet-' + v + '-' + i + '.jpg')]); console.log(v, shots.length);
 }
 await br.close(); fs.writeFileSync(path.join(out, 'says.txt'), says.join('\n') + '\n'); console.log(says.join('\n')); console.log(out); process.exit(0);

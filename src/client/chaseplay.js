@@ -6,7 +6,7 @@ import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
-import { makeCar, SEAT } from './copcar.js';
+import { makeCar, sign, SEAT } from './copcar.js';
 
 const MOST = COPS.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dark = null, cam = null, car = null, cell = null, wail = 0, was = null, shown = '', yaw = 0, slid = 0, hurt = 0, shots = 0, snap = 0;
@@ -17,8 +17,10 @@ const UP = V().set(0, 1, 0), _d = V();
 // two lamps on the helmet, red and blue by turns
 function make() {
   const g = new THREE.Group(), of = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; g.add(m); return m; }, lit = () => new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const lamp = x => new THREE.CylinderGeometry(0.055, 0.065, 0.1, 12).translate(x, 0.36, 0);
-  kit = { g, parts: [of(new THREE.BoxGeometry(0.26, 0.04, 0.12).translate(0, 0.295, 0), new THREE.MeshLambertMaterial({ color: 0x0a0d14 }))], lamps: [of(lamp(0.07), lit()), of(lamp(-0.07), lit())],
+  // a low bar of lamps over the crown, and what is written on his chest and his back
+  const lamp = x => new THREE.BoxGeometry(0.105, 0.05, 0.1).translate(x, 0.372, 0), word = new THREE.MeshBasicMaterial({ map: sign('POLICE'), transparent: true, depthWrite: false, alphaTest: 0.3 });
+  kit = { g, parts: [of(new THREE.BoxGeometry(0.25, 0.03, 0.12).translate(0, 0.338, 0), new THREE.MeshLambertMaterial({ color: 0x18233a }))], lamps: [of(lamp(0.058), lit()), of(lamp(-0.058), lit())],
+    words: [of(new THREE.PlaneGeometry(0.25, 0.0625).translate(0, 0.448, 0.216), word), of(new THREE.PlaneGeometry(0.27, 0.0675).rotateY(Math.PI).translate(0, 0.25, -0.292), word)],
     // the rod: a dark stick, its far half alive
     rod: [of(new THREE.CylinderGeometry(0.024, 0.03, 0.55, 8).translate(0, 0.275, 0), new THREE.MeshLambertMaterial({ color: 0x10141c })), of(new THREE.CylinderGeometry(0.036, 0.036, 0.45, 8).translate(0, 0.775, 0), lit())] }; scene.add(g);
   // the phone one of them films with: its back is what the filmed man sees, a lens, a lamp and a red light
@@ -92,16 +94,21 @@ function tagFrame(world, live, seat) {
   _p.copy(s.rpos || s.pos); _p.y += 1.35; const d = camera.getWorldPosition(_r).distanceTo(_p); _p.project(camera); let x = _p.x, y = _p.y; if (_p.z > 1) { x = -x; y = -0.8; } const k = Math.max(1, Math.abs(x) / 0.68, y / 0.72, -y / 0.2); x /= k; y /= k;
   const t = s.nabbed ? WORDS.chase.call.held[0] : WORDS.chase.wanted + ' ' + Math.round(d) + ' m'; if (tag.textContent !== t) tag.textContent = t; tag.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
+// how loud the one who is speaking is, 0 to 1, a moment at a time: his eyes flare with it. The one who speaks is the nearest to the listener's eye
+let mouth = null;
+const talks = (s, now) => s === mouth && now < saidT + 1500 ? 0.45 + 0.55 * Math.abs(Math.sin(now / 61) * Math.sin(now / 143)) : 0;
 // the policemen of any battle: the lamps on their helmets, the rod where the sword would be, and the siren of the nearest
 function drawCops(L, dt, now, wails) {
-  let near = null, nd = Infinity; const beat = Math.floor(now / 170) % 2;
+  if (performance.now() > saidT + 1500) mouth = null; let near = null, nd = Infinity; const beat = Math.floor(now / 170) % 2;
   for (let i = 0; i < MOST; i++) { const s = L[i], on = s && !s.dormant && !s.gone && s.headAt; if (s) RODS.add(s.id); const K = on && !s.full ? knifeDrawn(s.id) : null;
     if (K && K.on) { const l = _d.subVectors(K.tip, K.from).length(); _m.compose(K.from, _q.setFromUnitVectors(UP, _d.divideScalar(l || 1)), _r.set(1, l, 1)); kit.rod[0].setMatrixAt(i, _m); kit.rod[1].setMatrixAt(i, _m); const f = 0.75 + 0.25 * Math.sin(now / 37 + i * 2); kit.rod[1].setColorAt(i, _c.setRGB(0.9 * f, 2.2 * f, 3.4 * f)); } else for (const m of kit.rod) m.setMatrixAt(i, HIDE);
-    if (!on) { for (const m of [...kit.parts, ...kit.lamps]) m.setMatrixAt(i, HIDE); continue; }
-    _m.compose(s.headAt, s.headQ, _s); for (const m of kit.parts) m.setMatrixAt(i, _m); kit.lamps.forEach((m, k) => { const lit = !s.full && (beat + i + k) % 2; m.setMatrixAt(i, _m); m.setColorAt(i, k ? _c.setRGB(lit ? 0.2 : 0.02, lit ? 0.5 : 0.05, lit ? 4 : 0.35) : _c.setRGB(lit ? 1.5 : 0.35, 0.02, 0.02)); });
+    if (!on) { for (const m of [...kit.parts, ...kit.lamps, ...kit.words]) m.setMatrixAt(i, HIDE); continue; }
+    _m.compose(s.headAt, s.headQ, _s); for (const m of kit.parts) m.setMatrixAt(i, _m); s.flare = talks(s, now); /* (his eyes, figuredraw.js) */ kit.lamps.forEach((m, k) => { const lit = !s.full && (beat + i + k) % 2; m.setMatrixAt(i, _m); m.setColorAt(i, k ? _c.setRGB(lit ? 0.2 : 0.02, lit ? 0.5 : 0.05, lit ? 4 : 0.35) : _c.setRGB(lit ? 1.5 : 0.35, 0.02, 0.02)); });
+    if (s.chestAt) { _m.compose(s.chestAt, s.chestQ, _s); for (const m of kit.words) m.setMatrixAt(i, _m); } else for (const m of kit.words) m.setMatrixAt(i, HIDE);
     if (!s.full) { const d = s.pos.distanceToSquared(camera.getWorldPosition(_p)); if (d < nd) { nd = d; near = s; } } }
   for (let i = L.length; i < MOST; i++) for (const m of kit.rod) m.setMatrixAt(i, HIDE);
-  for (const m of [...kit.parts, ...kit.lamps, ...kit.rod]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  for (const m of [...kit.parts, ...kit.lamps, ...kit.rod, ...kit.words]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  if (!mouth && performance.now() < saidT + 1500) mouth = near;
   if (wails && near && (wail -= dt) <= 0) { wail = 1.05; const d = Math.sqrt(nd); camera.getWorldPosition(_p); _r.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(_q)); Audio.siren(Math.max(0.05, 0.55 * Math.max(0, 1 - d / 110) ** 1.5), Math.max(-0.9, Math.min(0.9, _r.dot(_p.subVectors(near.pos, _p).normalize())))); }
 }
 /* The call (sim/police.js, W.call), as a phone at the top of the picture: who it is about and how far it has got. It stays for as long as they are here, so it always says whom they are after; you, when it is you */
@@ -138,7 +145,7 @@ function policeFrame(world, dt, now, live) {
 }
 const free = { world: null, n: 0, seat: 0 };
 export function chaseFrame(world, dt, now, live, seat = 0) {
-  free.seat = seat; tagFrame(world, live, seat); cardFrame(world, live, seat); waysFrame(world, live, now, seat); const C = world && world.chase; if (!C && world && (world.call || world.police && world.police.length)) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; if (line) line.hidden = true; document.body.classList.remove('chase-cuffs', 'chase-gray', 'chase-held', 'chase-taken'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
+  free.seat = seat; tagFrame(world, live, seat); cardFrame(world, live, seat); waysFrame(world, live, now, seat); const C = world && world.chase; if (!C && world && (world.call || world.police && world.police.length)) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; if (line) line.hidden = true; document.body.classList.remove('chase-cuffs', 'chase-gray', 'chase-held', 'chase-taken', 'chase-jail'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
   if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
   drawCops(C.cops, dt, now, live && C.phase === 'run'); if (C.phase === 'run') shout(C.cops, world.pilots[seat] && world.pilots[seat].soldier, now, live); const beat = Math.floor(now / 170) % 2;
   // the one who films: no rod in his hand but a phone held up before his face, its back to the beaten man, a red light that blinks and a lamp that glares
@@ -157,7 +164,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
   cell.g.visible = true; slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
   C.inmates.forEach((s, i) => { const b = cell.books[i], m = s.inmate; if (!b) return; b.visible = m.pose === 'read' && !s.full && !m.watch; /* (he has put it down to look) */ if (!b.visible) return; const l = Math.hypot(m.face[0], m.face[2]) || 1, fx = m.face[0] / l, fz = m.face[2] / l; b.position.set(s.pos.x + fx * 0.46, s.pos.y - 0.12, s.pos.z + fz * 0.46); b.rotation.set(-0.5, Math.atan2(fx, fz), 0, 'YXZ'); });
   const M = C.men ? C.men[seat] : null, O = C.men ? C.men[1 - seat] : null; if (M) mateFrame(world, C, seat, live);
-  const run = C.phase === 'run' && live, held = (M ? M.grip : C.grip) > 0.02, hid = !held && C.hidden > 0.3; bar.hidden = !run || !hid; document.body.classList.toggle('chase-held', run && held); document.body.classList.toggle('chase-gray', C.stage === 'slam'); document.body.classList.toggle('chase-cuffs', !!C.cuffed); document.body.classList.toggle('chase-taken', live && (C.phase === 'caught' || !!C.angry || !!M && M.cuffed)); // (taken: no crosshair, no name plate, no hint and no weapons, style.css)
+  const run = C.phase === 'run' && live, held = (M ? M.grip : C.grip) > 0.02, hid = !held && C.hidden > 0.3; bar.hidden = !run || !hid; document.body.classList.toggle('chase-held', run && held); document.body.classList.toggle('chase-gray', C.stage === 'slam'); document.body.classList.toggle('chase-cuffs', !!C.cuffed); document.body.classList.toggle('chase-jail', live && C.phase === 'jail'); document.body.classList.toggle('chase-taken', live && (C.phase === 'caught' || !!C.angry || !!M && M.cuffed)); // (taken: no crosshair, no name plate, no hint and no weapons, style.css)
   // the circle that fills while they hold him: full, he is theirs. Once he is, it is there only while he pulls
   const took = C.phase === 'caught' && C.stage !== 'thrown'; ring.hidden = !live || !(run && held || took && (C.stage === 'march' || C.strain > 0.02)); ring.classList.toggle('low', took); ring.classList.toggle('good', took && C.stage === 'march'); if (!ring.hidden) { ring.style.setProperty('--p', took ? C.strain : C.grip); ring.lastChild.textContent = took && C.stage === 'march' ? WORDS.chase.pull : WORDS.chase.held; }
   // (in cuffs, or at the other one's: the circle is how near he is to being out of them)
