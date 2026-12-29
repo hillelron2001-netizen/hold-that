@@ -52,5 +52,6 @@ const SHAPES = {
   m24: '<path d="M1 9h9l3-2h12V5h9v2h3v1h10v2H37v1H22l-2 2h-7l-2 4H5l2-5H1z"/>',
   pistol: '<path d="M10 5h24v2h3v4H23v2h-5l-2 6h-6l2-8h-2z"/>',
   grenade: '<path d="M20 4h6v3h-2v2a6 6 0 1 1-4 0V7h0z"/><path d="M26 5h5l2 4h-2l-1-2h-4z"/>',
+  shotgun: '<path d="M2 8h10l2-2h14v1h18v4H32v2h-9v-2h-4l-2 6h-5l2-6H8l-6 2z"/>',
 };
 export const weaponIcon = k => SHAPES[k] ? `<svg class="wp ${k}" viewBox="0 0 48 20" aria-hidden="true">${SHAPES[k]}</svg>` : '';
