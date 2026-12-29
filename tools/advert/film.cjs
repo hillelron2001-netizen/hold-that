@@ -5,7 +5,7 @@
 // and three scenes can be filmed at once. Then tools/advert/edit.sh cuts the frames into the advert.
 // A scene (scenes.cjs) is { mode, map, tick, seconds, fp, init, frame } (map: a room by name, else the page's chosen one): init and frame are page-side functions.
 // init(b, H) runs once after the battle has been stepped to world.tick === tick; frame(b, H, i, t) runs before each
-// drawn frame and sets the camera (H.cam(pos, look)) and any staged commands. H is the helper (makeHelper in src/sandbox/situations.js).
+// drawn frame and sets the camera (H.cam(pos, look)) and any staged commands. H is the helper (makeHelper in beside/testroom/situations.js).
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { ARGS } = require('../e2e-lib.cjs'), { holdClock } = require('../clip.cjs');
@@ -26,7 +26,7 @@ fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive:
     const b = __holdthat; b.GFX.auto = false; b.applyQuality(q < 0 ? b.QUALITY.length - 1 : q, 'film'); b.startBattle(mode, { side: 0, ...(map ? { map } : {}) }); b.skipIntro(); b.setManual(true);
     while (b.world.tick < tick) b.step(1);
     document.documentElement.classList.toggle('clip-outside', !fp);
-    const H = window.__H = new Function('b', `return (${helper})(b)`)(b); // the helper that places and commands bots: makeHelper in src/sandbox/situations.js
+    const H = window.__H = new Function('b', `return (${helper})(b)`)(b); // the helper that places and commands bots: makeHelper in beside/testroom/situations.js
     window.__frame = new Function('b', 'H', 'i', 't', `return (${frame})(b, H, i, t)`);
     window.__init = () => { if (init) new Function('b', 'H', `return (${init})(b, H)`)(b, H); b.setManual(false); return b.world.tick; };
     return { tick: b.world.tick, map: b.world.map, quality: b.GFX.level, n: b.world.soldiers.length, now: Date.now() };

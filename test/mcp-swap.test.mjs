@@ -3,9 +3,9 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../mcp/server.mjs';
-import { LocalSession, RemoteSession } from '../src/agent/session.js';
-import { trajectory, observe } from '../src/agent/agent.js';
+import { buildServer } from '../beside/agents/server.mjs';
+import { LocalSession, RemoteSession } from '../beside/agents/session.js';
+import { trajectory, observe } from '../beside/agents/agent.js';
 import { STEP, bind, setCommand, step, emptyCommand } from '../src/sim/index.js';
 import { createGameServer } from '../server/app.mjs';
 import { sleep } from './helpers.mjs';
@@ -20,7 +20,7 @@ test('swap_weapon changes what fire does, both ways', async () => {
   const fire = async () => { await call('wait', { seconds: 1 }); return (await call('fire')).heard.join('|'); };
   assert.match(await fire(), /Your shot/, 'the gun to start with');
   await call('swap_weapon'); const cut = await fire();
-  assert.match(cut, /Your blade is sweeping/, cut); assert.doesNotMatch(cut, /Your shot/);
+  assert.match(cut, /Your sword is sweeping/, cut); assert.doesNotMatch(cut, /Your shot/);
   await call('swap_weapon'); assert.match(await fire(), /Your shot/, 'and back');
   await client.close();
 });
@@ -32,7 +32,7 @@ test('guard holds the blade up, drawing it, and a cut lowers it for itself', asy
   const call = async (name, args = {}) => JSON.parse((await client.callTool({ name, arguments: args })).content[0].text);
   await call('battle_start', { battle: '1', seed: 7, map: 'steel' });
   await call('guard'); const up = await call('guard'); assert.equal(up.did, 'guard up'); assert.equal(up.now.you.in_hand, 'blade'); assert.match(up.now.you.guard, /^up/);
-  assert.match((await call('slash')).heard.concat((await call('wait', { seconds: 0.2 })).heard).join('|'), /Your blade is sweeping/); const off = await call('guard', { on: false }); assert.equal(off.did, 'guard lowered'); assert.equal(off.now.you.guard, null);
+  assert.match((await call('slash')).heard.concat((await call('wait', { seconds: 0.2 })).heard).join('|'), /Your sword is sweeping/); const off = await call('guard', { on: false }); assert.equal(off.did, 'guard lowered'); assert.equal(off.now.you.guard, null);
   await client.close();
 });
 

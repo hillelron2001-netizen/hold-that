@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, bind, stateHash, applyOps, GRAV, MOVES, movesOf } from '../src/sim/index.js';
 import { worldConfig, worldOptions } from '../src/net/config.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { ownConfig } from '../src/client/lastkill.js';
 
 // every tick's hash folded into one, so a difference that comes and goes shows too
@@ -11,10 +11,10 @@ const fold = (h, x) => Math.imul(h ^ parseInt(x, 16), 16777619) >>> 0;
 const bots = (cfg, ticks = 600) => { const w = createWorld({ pilots: 0, seed: 21, crouch: true, freeHands: true, roll: true, ...cfg }); bind(w); let h = 2166136261, ropes = 0;
   for (let i = 0; i < ticks; i++) { step(w); h = fold(h, stateHash(w)); for (const e of drainEvents(w)) if (e.type === 'line') ropes++; } return { hash: h.toString(16), ropes }; };
 const ROOMS = {
-  sphere: [{ battle: 0, map: 'sphere' }, '4caa892'], steel: [{ battle: 0, map: 'steel' }, 'fee81794'], forest: [{ battle: 'tdm', map: 'forest' }, 'b7d13c1c'], wilds: [{ battle: 'tdm', map: 'wilds' }, '84644a4d'],
-  lab: [{ battle: 'duel', map: 'lab', giants: true }, '7e25a7ac'], 'a forest duel': [{ battle: 'duel', map: 'forest' }, 'ccf8f526'],
-  'a sphere with gravity': [{ battle: 0, map: 'sphere', gravity: 14 }, 'f7d141af'], 'a forest without': [{ battle: 'duel', map: 'forest', gravity: 0 }, 'd5a5d8d2'],
-  'a dojo with both old options': [{ battle: 'duel', map: 'dojo', reelRope: true, wallMoves: true }, '4cb72dbb'], 'a forest with both': [{ battle: 'duel', map: 'forest', reelRope: true, wallMoves: true }, 'd0850bcc'] };
+  sphere: [{ battle: 0, map: 'sphere' }, '4caa892'], steel: [{ battle: 0, map: 'steel' }, 'fee81794'], 'a city duel': [{ battle: 'duel', map: 'city' }, '42dad039'],
+  playground: [{ battle: 'duel', map: 'playground' }, '65149d0'], 'a steel cube with gravity': [{ battle: 'tdm', map: 'steel', gravity: 14 }, '92d377f3'],
+  'a sphere with gravity': [{ battle: 0, map: 'sphere', gravity: 14 }, 'f7d141af'], 'a city without': [{ battle: 'duel', map: 'city', gravity: 0 }, '93e82124'],
+  'a dojo with both old options': [{ battle: 'duel', map: 'dojo', reelRope: true, wallMoves: true }, '4cb72dbb'], 'a steel cube with gravity and both': [{ battle: 'duel', map: 'steel', gravity: 14, reelRope: true, wallMoves: true }, 'c9cd403d'] };
 test('bots in every kind of room fight as they did before the table, tick by tick', () => {
   for (const [name, [cfg, hash]] of Object.entries(ROOMS)) assert.equal(bots(cfg).hash, hash, name);
 });
@@ -44,13 +44,13 @@ test('one flight in the City, with each of its two old options, both and neither
 
 test('a world is given its row by its map and its gravity, and a tuned number of the rules is read as it is now', () => {
   const at = (map, gravity, more) => movesOf({ map, gravity, ...more });
-  assert.equal(at('sphere', 0), MOVES.space); assert.equal(at('forest', 0), MOVES.space); assert.equal(at('sphere', 14), MOVES.forest); assert.equal(at('wilds', 14), MOVES.forest); assert.equal(at('lab', 14), MOVES.lab); assert.equal(at('city', 14), MOVES.city); assert.equal(at('playground', 14), MOVES.swing); assert.equal(at('city', 14, { moves: 'swing' }), MOVES.swing); assert.equal(at('playground', 0).rope.reel, MOVES.space.rope.reel); assert.equal(at('playground', 0).rope.swing, null);
-  const w = createWorld({ battle: 'duel', map: 'forest', seats: [0], seed: 3 }), was = GRAV.walk; assert.equal(w.mv, MOVES.forest); w.gravity = 0; step(w); assert.equal(w.mv, MOVES.space); w.gravity = 14; step(w); assert.equal(w.mv, MOVES.forest);
-  const o = createWorld({ battle: 'duel', map: 'forest', seats: [0], seed: 3, own: true }); applyOps(o, [{ op: 'gravity', g: 0 }]); assert.equal(o.mv, MOVES.space); applyOps(o, [{ op: 'rule', key: 'world.gravity', value: 9 }]); assert.equal(o.mv, MOVES.forest);
-  try { GRAV.walk = 9; assert.equal(w.mv.walk, 9); assert.equal(MOVES.city.walk, 9); assert.equal(MOVES.lab.walk, 6); } finally { GRAV.walk = was; }
+  assert.equal(at('sphere', 0), MOVES.space); assert.equal(at('steel', 0), MOVES.space); assert.equal(at('sphere', 14), MOVES.ground); assert.equal(at('steel', 14), MOVES.ground); assert.equal(at('city', 14), MOVES.city); assert.equal(at('playground', 14), MOVES.swing); assert.equal(at('city', 14, { moves: 'swing' }), MOVES.swing); assert.equal(at('playground', 0).rope.reel, MOVES.space.rope.reel); assert.equal(at('playground', 0).rope.swing, null);
+  const w = createWorld({ battle: 'duel', map: 'steel', gravity: 14, seats: [0], seed: 3 }), was = GRAV.walk; assert.equal(w.mv, MOVES.ground); w.gravity = 0; step(w); assert.equal(w.mv, MOVES.space); w.gravity = 14; step(w); assert.equal(w.mv, MOVES.ground);
+  const o = createWorld({ battle: 'duel', map: 'steel', gravity: 14, seats: [0], seed: 3, own: true }); applyOps(o, [{ op: 'gravity', g: 0 }]); assert.equal(o.mv, MOVES.space); applyOps(o, [{ op: 'rule', key: 'world.gravity', value: 9 }]); assert.equal(o.mv, MOVES.ground);
+  try { GRAV.walk = 9; assert.equal(w.mv.walk, 9); assert.equal(MOVES.city.walk, 9); } finally { GRAV.walk = was; }
 });
 test('the option moves names a row, goes with the world\'s config, and a name that is no row is as none', () => {
-  const w = createWorld({ battle: 'duel', map: 'forest', seats: [0], seed: 3, moves: 'city' }); assert.equal(w.mv, MOVES.city);
-  for (const cfg of [configOf(w), ownConfig(w), worldOptions(worldConfig(w))]) { assert.equal(cfg.moves, 'city'); assert.equal(createWorld(cfg).mv, MOVES.city); }
-  for (const moves of [undefined, 'nowhere', 'constructor', 3]) { const o = createWorld({ battle: 'duel', map: 'forest', seats: [0], seed: 3, moves }); assert.equal(o.mv, MOVES.forest); assert.ok(!('moves' in worldConfig(o)) && !('moves' in ownConfig(o))); }
+  const w = createWorld({ battle: 'duel', map: 'city', seats: [0], seed: 3, moves: 'swing' }); assert.equal(w.mv, MOVES.swing);
+  for (const cfg of [configOf(w), ownConfig(w), worldOptions(worldConfig(w))]) { assert.equal(cfg.moves, 'swing'); assert.equal(createWorld(cfg).mv, MOVES.swing); }
+  for (const moves of [undefined, 'nowhere', 'constructor', 3]) { const o = createWorld({ battle: 'duel', map: 'city', seats: [0], seed: 3, moves }); assert.equal(o.mv, MOVES.city); assert.ok(!('moves' in worldConfig(o)) && !('moves' in ownConfig(o))); }
 });

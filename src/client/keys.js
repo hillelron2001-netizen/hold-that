@@ -1,7 +1,7 @@
 // The keyboard: what each action is bound to, kept in this browser. Everything else asks here, so a rebind reaches the
 // controls, the hints, the help screen and the tutorial's words at once.
 import { store, SET, everyone } from './settings.js';
-import { clash } from './keyshare.js';
+import { clash } from './keyshare.js'; import { splitChord } from './keychord.js'; import { cleanMap, fromOld, preset, presetNow, takeGroups, placesOf, splitPlace, isCombo } from './padmap.js';
 
 /* What a fight needs is within the left hand's reach from W A S D, as the big shooters have it: twenty keys (SHORT). Left of T, G and B, nothing further.
    An action that means something only now and then stands on one of those keys and does its part when its moment comes (keyshare.js): the blade thrown with Reload's, a ghost's and a dead man's keys, mines, talking, the watch.
@@ -14,15 +14,16 @@ export const ACTIONS = [
     ['kick', 'Kick. Held, both feet', null], ['lookL', 'Look left', null], ['lookR', 'Look right', null], ['lookU', 'Look up', null], ['lookD', 'Look down', null], ['lookSlow', 'Look slower, while you hold it: for a careful shot', null],
     ['turnBack', 'Turn round, to what is behind you', null], ['levelView', 'Look straight ahead again, neither up nor down', null]]],
   ['Weapons', [['use', 'Use: your weapons back at your crate, or the machine gun within reach', 'KeyF'],
-    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the knife, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'], ['slot5', 'Weapon 5: the handgun, where you carry one', 'Digit5'],
-    ['reload', 'Reload: a tap puts your fullest spare magazine in, a second tap drops the old one (faster), held on it tops your magazines up', 'KeyR'], ['last', 'Last weapon: the one you held before this one', 'Tab'], ['nade', 'Throw a grenade, without changing weapons', 'KeyG'], ['lay', 'Lay a mine on the surface you touch (a battle with mines)', 'KeyT'], ['detonate', 'Set off every mine you laid, wherever you are', 'KeyT'], ['throw', 'Throw the blade', 'KeyR'],
-    ['fire', 'Fire. With the knife in your hand, cut', null], ['blade', 'The knife: a tap cuts, held it guards. With a rifle in your hand, its sights', null]]],
+    ['slot1', 'Weapon 1: the gun, where you carry one', 'Digit1'], ['slot2', 'Weapon 2: the sword, where you carry one', 'Digit2'], ['slot3', 'Weapon 3: the M24, where you carry one', 'Digit3'], ['slot4', 'Weapon 4: the grenades, where you carry any', 'Digit4'], ['slot5', 'Weapon 5: the handgun, where you carry one', 'Digit5'],
+    ['reload', 'Reload: a tap puts your fullest spare magazine in, a second tap drops the old one (faster), held on it tops your magazines up', 'KeyR'], ['last', 'Last weapon: the one you held before this one', 'Tab'], ['nade', 'Throw a grenade, without changing weapons', 'KeyG'], ['lay', 'Lay a mine on the surface you touch (a battle with mines)', 'KeyT'], ['detonate', 'Set off every mine you laid, wherever you are', 'KeyT'], ['throw', 'Throw the sword', 'KeyR'],
+    ['fire', 'Fire. With the sword in your hand, cut', null], ['blade', 'The sword: a tap cuts, held it guards. With a rifle in your hand, its sights', null]]],
   ['Orders', [['orders', 'Orders to your squad: opens the list. A number gives one, or the wheel and a click; again, the next squad', 'KeyZ'], ['follow', 'Follow me', null], ['hold', 'Hold that star', null], ['gate', 'Rush the gate', null], ['spread', 'Spread out', null], ['lock', 'Lock on me: fly as one block', null], ['talk', 'Hold, say an order, let go (Voice orders, in Settings)', 'KeyV'],
     ['squad1', 'Your orders go to squad 1', null], ['squad2', 'Your orders go to squad 2', null], ['squad3', 'Your orders go to squad 3', null], ['squad4', 'Your orders go to squad 4', null], ['squad5', 'Your orders go to squad 5', null], ['squadAll', 'Your orders go to every squad', null]]],
   ['View', [['replay', 'Replay: your last strike, or the last one on you. Again, or any key, goes back to the fight', 'KeyR'], ['view', 'Third person: see yourself from behind. Again for your own eyes', null],
     ['watch', 'The phone: a tap opens it, held you talk to it', 'KeyB'],
     ['ghost', 'Ghost: out of your body once you are out of the fight, and out of any body you entered; on the title, into the battle behind it', 'KeyF'],
-    ['inspect', 'Inspect, as a ghost: see yourself from outside. 1 to 5 change the shot, the mouse turns round you, the wheel comes nearer', 'KeyX'], ['film', 'Inspect: film what you see, to a video on this computer. Again to stop', 'KeyG'], ['help', 'The key card: every key at a glance, over the battle. Again, or held and let go, puts it away', null], ['map', 'Tactical map', null], ['mapRange', 'Tactical map: near, middle, the whole room', null], ['mute', 'Sound on or off', null], ['restart', 'Restart on the spot (a battle of your own)', null]]],
+    ['inspect', 'Inspect, as a ghost: see yourself from outside. 1 to 5 change the shot, the mouse turns round you, the wheel comes nearer', 'KeyX'], ['film', 'Inspect: film what you see, to a video on this computer. Again to stop', 'KeyG'], ['help', 'The key card: every key at a glance, over the battle. Again, or held and let go, puts it away', null], ['map', 'Tactical map', null], ['mapRange', 'Tactical map: near, middle, the whole room', null], ['mute', 'Sound on or off', null], ['restart', 'Restart on the spot (a battle of your own)', null],
+    ['cops', 'Call the police on whoever you look at: they take that player to jail, out of the battle for good. Held, they come after you. In a battle of your own', 'Digit6']]],
 ];
 // what the real swing adds (an experiment): listed and bindable only where the swing is on
 // the weapons by number, in the order of the rules' SLOTS (the command's `slot` is the place, from 1), and the squads your orders go to, the last of them every squad
@@ -52,9 +53,9 @@ export const KEYS_V = 6;
 const WAS = { stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0',
   replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' };
 const SQUADS_5 = { squad1: 'Digit6', squad2: 'Digit7', squad3: 'Digit8', squad4: 'Digit9', squad5: 'Digit0', squadAll: 'Minus' };
-// Ctrl, Alt and the system key are the browser's: held with a move key they are its shortcuts, which a page cannot stop (Ctrl+W closes the tab,
-// Ctrl+S and Ctrl+D open a dialog that takes the mouse, Alt alone goes to the browser's menu). None of them can be an action's key, and a saved map that has one gets its default back
-export const BROWSER_KEYS = ['ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
+// The system key is never an action's: the system takes it before the page hears of it. Ctrl and Alt may be (the panel at the key warns of what the browser does with them, and main.js asks before a tab closes in a fight),
+// alone or with another key (keychord.js). A saved map with a system key in it gets that one's default back
+export const BROWSER_KEYS = ['MetaLeft', 'MetaRight', 'OSLeft', 'OSRight'];
 // what a browser calls a key: letters and digits, nothing else. A map comes from storage or from another player's code, and its keys are written into the page
 const isKey = code => typeof code === 'string' && /^[A-Za-z0-9]{1,32}$/.test(code);
 export function settleKeys(saved, v = KEYS_V) {
@@ -70,7 +71,8 @@ export function settleKeys(saved, v = KEYS_V) {
 // the keys until the player changes one: the game's, with everyone's default on them (settings.js). A player who changed any has them all as he left them
 // (what is stored, or null when that is nothing: an empty list is no change either)
 const keptKeys = () => { const k = store.get('keys', null); return k && typeof k === 'object' && Object.keys(k).length ? k : null; };
-export const plainMap = () => { const e = everyone(); return e && e.keys ? settleKeys({ ...DEFAULTS, ...e.keys }) : { ...DEFAULTS }; };
+export const plainMap = () => { const e = everyone(); if (!e || !e.keys) return { ...DEFAULTS };
+  const map = { ...DEFAULTS, ...e.keys }; for (const id in DEFAULTS) if (DEFAULTS[id] && !(id in e.keys) && Object.keys(e.keys).some(o => e.keys[o] === DEFAULTS[id] && clash(o, id))) delete map[id]; return settleKeys(map); }; // (a key that default gave to something else is not this action's too: settleKeys finds it a free one)
 // (Default keys stored the whole list until 2026-12-27: a browser with every key where the game puts it has changed none. Once)
 if (!store.get('keysOnce', false)) { const k = keptKeys(); if (k && !store.get('keysMine', null)) { const now = settleKeys(k, store.get('keysV', 1)); if (Object.keys(DEFAULTS).every(id => now[id] === DEFAULTS[id])) { store.set('keys', {}); store.set('keysV', KEYS_V); } } store.set('keysOnce', true); }
 export const KEY = keptKeys() ? settleKeys(keptKeys(), store.get('keysV', 1)) : plainMap();
@@ -91,9 +93,11 @@ export function rebind(id, code) {
   const way = left ? actionsOn(left).filter(o => !SHORT.includes(o) && moved.some(m => SHORT.includes(m) && clash(o, m))) : []; for (const o of [...moved, ...way]) KEY[o] = null;
   for (const m of moved) KEY[m] = fits(m, left) ? left : spare() || old; for (const o of way) KEY[o] = fits(o, code) ? code : spare() || old; save(); return [...moved, ...way];
 }
+// who is on a key an action is to go to: those that contradict it, and those it could share the key with. And keys put as they are given (null: none): the panel at the key asks first (keypanel.js)
+export const takers = (id, code) => { const l = actionsOn(code).filter(o => o !== id); return { leave: l.filter(o => clash(o, id)), stay: l.filter(o => !clash(o, id)) }; };
+export function setKeys(map) { Object.assign(KEY, map); save(); }
 // the keys and the controller's buttons of a setup brought from elsewhere (combos.js readSetup)
 export function takeKeys(keys, v = KEYS_V) { Object.assign(KEY, settleKeys(Object.fromEntries(Object.entries(keys).filter(([id]) => Object.hasOwn(DEFAULTS, id))), v)); save(); }
-export function takePad(map) { Object.assign(PAD_MAP, cleanPad(map)); store.set('pad', PAD_MAP); }
 // the map a ready keyboard is, or the game's own
 export const mapOf = name => name && Object.hasOwn(MAPS_BY, name) ? MAPS_BY[name] : DEFAULTS;
 // the keys as they are, and the way back to them (a shared setup taken back)
@@ -102,7 +106,7 @@ export function resetKeys() { Object.assign(KEY, plainMap()); store.set('keys', 
 export const held = (keys, id) => (keys.has(KEY[id]) && means(KEY[id], id)) || (id === 'grab' && KEY.grab === 'ShiftLeft' && keys.has('ShiftRight') && !Object.values(KEY).includes('ShiftRight') && !(quiet.has('ShiftRight') && quiet.get('ShiftRight').has('grab')));
 
 /* Playing without a mouse: one ready key map (setKeyboard), WASD and the arrows: the short list as it is, and seven keys for the right hand. Its name is in WORDS.set.keyboards.
-    Middle and ring on the arrows, index on Enter and ', thumb on /. Whatever is held together is under different fingers, and the knife's key (held for the sights) is never under the finger that fires.
+    Middle and ring on the arrows, index on Enter and ', thumb on /. Whatever is held together is under different fingers, and the sword's key (held for the sights) is never under the finger that fires.
    No Ctrl, Alt, system or F key (the browser's) */
 export const KEYBOARDS = {
   arrows: { ...DEFAULTS, lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', fire: 'Enter', blade: 'Slash', kick: 'Quote' },
@@ -146,7 +150,7 @@ export const keyboardOf = (map = KEY) => Object.keys(MAPS_BY).find(n => Object.k
 
 // a code as a person reads it
 export function keyName(code) {
-  if (!code) return 'No key';
+  if (!code) return 'No key'; const pair = splitChord(code); if (pair.mod) return pair.mod + '+' + keyName(pair.code);
   if (code.startsWith('Numpad')) { const k = code.slice(6); return 'Num ' + ({ Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: '.' }[k] || k); }
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
@@ -154,32 +158,34 @@ export function keyName(code) {
 }
 // the pad's buttons, and whether a pad was the last thing touched: while it was, the same words name those instead
 // noMouse: the keys do what the mouse did, and the words name them
-export const input = { pad: false, ps: false, touch: false, noMouse: false };
-const PAD = { ghost: 'L3 + R3', forward: 'L stick ↑', back: 'L stick ↓', left: 'L stick ←', right: 'L stick →', push: 'A', grab: 'LB', tuck: 'X', kick: 'R3', lineL: 'hold RB, R stick ←', lineR: 'hold RB', line2: 'R3',
-  last: 'L3', nade: 'Y', use: 'B', reload: 'hold B', stow: 'hold L3', throw: 'LT + Y', follow: 'D-pad ↑', hold: 'D-pad ↓', spread: 'D-pad ←', gate: 'D-pad →', lock: 'hold D-pad ↑', help: 'Back', fire: 'RT', blade: 'LT', scope: 'hold LT', look: 'R stick', pause: 'Start', toons: 'RB', skip: 'B' };
+export const input = { padMap: null, pad: false, ps: false, touch: false, noMouse: false };
 const PS = { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', Back: 'Share', Start: 'Options' };
-/* a controller's buttons can be changed too: PADS is each button by its place in the standard layout, PAD_ACTS what is changed, by the button it is made on, and PAD_MAP where each now is ({ made on: now on }).
-   The d-pad, Start and Back stay, and out of the body is both sticks pressed whatever they do */
-const PADS = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, L3: 10, R3: 11 }, padAt = Object.fromEntries(Object.entries(PADS).map(([k, i]) => [i, k]));
-export const PAD_ACTS = [7, 6, 0, 4, 5, 2, 11, 1, 3, 10];
-export function cleanPad(v) { const out = Object.fromEntries(PAD_ACTS.map(i => [i, i])); if (!v || typeof v !== 'object') return out; const got = PAD_ACTS.map(i => v[i]); if (new Set(got).size === PAD_ACTS.length && got.every(i => PAD_ACTS.includes(i))) for (const i of PAD_ACTS) out[i] = v[i]; return out; }
-export const PAD_MAP = cleanPad(store.get('pad', null));
-export const padButton = i => PAD_MAP[i] ?? i;
-// a button already doing something else swaps with it, as a key does. False: not a button that can be changed
-export function rebindPad(act, now) { if (!PAD_ACTS.includes(now)) return false; const other = PAD_ACTS.find(i => PAD_MAP[i] === now); PAD_MAP[other] = PAD_MAP[act]; PAD_MAP[act] = now; store.set('pad', PAD_MAP); return true; }
-// the ready ones. shooter: Reload on X and Tuck on B, as most shooters have reload and crouch
-export const PAD_PRESETS = { standard: {}, shooter: { 1: 2, 2: 1 } };
-export function setPad(name) { Object.assign(PAD_MAP, cleanPad({ ...cleanPad(null), ...PAD_PRESETS[name] })); store.set('pad', PAD_MAP); }
-const called = t => input.ps && PS[t] || t;
-export const padButtonName = act => called(padAt[padButton(act)]);
-// any of its buttons by its place, the d-pad too, for a combo
-const DPAD = { 8: 'Back', 9: 'Start', 12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →' };
-export const padPlace = i => called(padAt[i] || DPAD[i]);
-export const padName = id => !PAD[id] ? '' : PAD[id].replace(/\b(LB|RB|LT|RT|L3|R3|Back|Start|[ABXY])\b/g, m => called(id !== 'ghost' && m in PADS ? padAt[padButton(PADS[m])] : m));
+const PADS = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start', 10: 'L3', 11: 'R3', 12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →' }, called = t => input.ps && PS[t] || t;
+/* What the controller's buttons do: PAD_MAP, { place: [actions] } (padmap.js), any action on any button. Kept as 'padmap' once the player changes it; until then it is the game's own.
+   'pad' was the map before it, ten acts that changed places */
+export const PAD_NOT = ['forward', 'back', 'left', 'right', 'lookL', 'lookR', 'lookU', 'lookD', 'lookSlow', 'inspect', 'film']; // (the sticks', and what only a ghost with a keyboard has)
+export const padActions = voiceOn => ACTIONS.map(([t, l]) => [t, [...l.filter(([id]) => !PAD_NOT.includes(id) && (voiceOn || !VOICE_ACTIONS.includes(id))).map(([id]) => id), ...(t === 'Orders' ? ['squadNext'] : [])]]);
+const padKnows = id => id === 'squadNext' || Object.hasOwn(DEFAULTS, id) && !PAD_NOT.includes(id) || isCombo(id);
+export let PAD_MAP = cleanMap(store.get('padmap', null), padKnows) || fromOld(store.get('pad', null)) || preset('standard');
+export function putPad(map) { PAD_MAP = cleanMap(map, padKnows) || {}; store.set('padmap', PAD_MAP); }
+export const setPad = name => { PAD_MAP = preset(name); if (name === 'standard') { store.set('padmap', null); store.set('pad', null); } else store.set('padmap', PAD_MAP); }, padPreset = () => presetNow(PAD_MAP);
+// a setup brought from elsewhere, of this map or the one before; groups: its combos, which may name a button of their own
+export function takePad(map, groups) { const m = cleanMap(map, padKnows) || fromOld(map) || preset('standard'); takeGroups(m, groups); putPad(m); }
+// combos of the player's that still name a button of their own: on the map from here on. Whether there were any
+export function padFromGroups(groups) { const m = { ...PAD_MAP }; if (!takeGroups(m, groups)) return false; putPad(m); return true; }
+// a combo that is gone is on no button
+export function padDrop(live) { const m = Object.fromEntries(Object.entries(PAD_MAP).map(([p, l]) => [p, l.filter(id => !isCombo(id) || live.includes(id))]).filter(([, l]) => l.length)); if (Object.keys(m).length !== Object.keys(PAD_MAP).length) putPad(m); }
+// any of its buttons by its number, and a place as it is said: LT + Y, hold B, A twice
+export const padButtonName = i => called(PADS[i] || '');
+export const padPlace = p => { const s = splitPlace(p), n = padButtonName(s.at); return s.held != null ? padButtonName(s.held) + ' + ' + n : s.how === 'h' ? 'hold ' + n : s.how === 'd' ? n + ' twice' : n; };
+// (input.padMap: the fixed one of a player whose keys come out as a controller, duokeys.js)
+export const padPlaceOf = id => placesOf(input.padMap || PAD_MAP, id)[0] || null, padButtonOf = (id, or) => { const p = padPlaceOf(id); return p ? splitPlace(p).at : or; };
+const PAD_SAYS = { forward: 'L stick ↑', back: 'L stick ↓', left: 'L stick ←', right: 'L stick →', look: 'R stick' }, PAD_SAME = { line2: 'lineL', toons: 'squadNext' };
+export const padName = id => { if (PAD_SAYS[id]) return PAD_SAYS[id]; if (id === 'pause') return called('Start'); if (id === 'skip') return called('Back'); if (id === 'scope') { const p = padPlaceOf('blade'); return p ? 'hold ' + padPlace(p).replace(/^hold /, '') : ''; } const p = padPlaceOf(PAD_SAME[id] || id); return p ? padPlace(p) : id === 'ghost' ? 'L3 + R3' : ''; }; // (both sticks are out of the body whatever else is)
 // the buttons on a touch screen, by the names they carry. No roll, no map, no mute there: those have no name. Use is there only while there is something to use
 const TOUCH = { ghost: 'Be a ghost', forward: 'Move stick ↑', back: 'Move stick ↓', left: 'Move stick ←', right: 'Move stick →', push: 'Push', grab: 'Grab', tuck: 'Tuck', kick: 'Kick', lineL: 'Rope L', lineR: 'Rope R',
-  last: 'Gun', nade: 'Grenade', use: 'Use', reload: 'Reload', stow: 'Hands', throw: 'Throw', follow: 'Orders: Follow me', hold: 'Orders: Hold that star', spread: 'Orders: Spread out', gate: 'Orders: Rush the gate', lock: 'Orders: Lock on me', help: 'II, then Help', fire: 'Fire', blade: 'Knife', scope: 'Scope', look: 'Drag', pause: 'II', toons: 'Tap a squad' };
+  last: 'Gun', nade: 'Grenade', use: 'Use', reload: 'Reload', stow: 'Hands', throw: 'Throw', follow: 'Orders: Follow me', hold: 'Orders: Hold that star', spread: 'Orders: Spread out', gate: 'Orders: Rush the gate', lock: 'Orders: Lock on me', help: 'II, then Help', fire: 'Fire', blade: 'Sword', scope: 'Scope', look: 'Drag', pause: 'II', toons: 'Tap a squad' };
 export const touchName = id => TOUCH[id];
-export const kbd = id => `<kbd>${input.pad && PAD[id] ? padName(id) : input.touch && TOUCH[id] ? TOUCH[id] : keyName(KEY[id])}</kbd>`;
+export const kbd = id => `<kbd>${input.pad && !(id.startsWith('look') && id !== 'look') ? padName(id) || '–' : input.touch && TOUCH[id] ? TOUCH[id] : keyName(KEY[id])}</kbd>`;
 // the four move keys together
 export const kbdMove = () => input.pad ? '<kbd>L stick</kbd>' : input.touch ? '<kbd>Move stick</kbd>' : ['forward', 'left', 'back', 'right'].map(kbd).join('');

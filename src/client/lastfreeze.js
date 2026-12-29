@@ -149,7 +149,7 @@ function lkSkip(e) {
 export const lkFront = () => { if (LK.behind) lkStop(); };
 // the end screen's own row: the replay again (or for the first time, when it was not shown), and the clip, where this browser can record one
 export function lkButtons() {
-  const has = !!LK.plan && !state.giantsGame; $('clipRow').hidden = !has; if (!has) return;
+  const has = !!LK.plan; $('clipRow').hidden = !has; if (!has) return;
   const grav = gravOn(), share = !!(LK.clip && LK.clip.share), saving = !!CLIP.rec, label = (b, t) => { b.querySelector('.vh').textContent = t; b.title = t; };
   label($('replayBtn'), LK.shown ? WORDS.replay.again : grav ? WORDS.replay.grav.watch : WORDS.replay.watch);
   $('clipBtn').hidden = !CLIP.type; label($('clipBtn'), saving ? WORDS.replay.saving : share ? WORDS.replay.share : WORDS.replay.save); $('clipBtn').classList.toggle('busy', saving); $('clipBtn').classList.toggle('share', share);

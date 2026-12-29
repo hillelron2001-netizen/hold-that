@@ -1,4 +1,4 @@
-/* The pilots of a room with gravity, as shapes: our own design, built from code like the giants (giantfig.js). A lean figure in a fitted charcoal flight suit with panel seams: a helmet with a dark glass visor over a neck guard,
+/* The pilots of a room with gravity, as shapes: our own design, built from code. A lean figure in a fitted charcoal flight suit with panel seams: a helmet with a dark glass visor over a neck guard,
    a harness of leather straps over the chest and down the back, a belt, a gas canister on the back with a window that shows what is left in it, a rope launcher on each hip,
    gloves and boots of leather, and the army's colour where it reads from far off: the shoulders, a sash across the chest, the band round the canister, the stripe on the helmet
    and a long scarf from the neck that hangs at rest and streams and flutters behind at speed.

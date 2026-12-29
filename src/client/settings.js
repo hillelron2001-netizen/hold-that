@@ -1,7 +1,6 @@
 // Per-viewer settings and standings, kept in this browser only.
 import { PREFIX, carrySaves } from './saves.js';
 import { expMigrate, expOn, expSet } from './experiments.js';
-import { coloursOnly } from './wardrobe.js';
 import { EVERYONE } from './everyone.js'; import { SHARED, cleanShare, same } from '../net/share.js';
 // before the first read: what a player saved under the game's old name is copied to the new keys, once (saves.js)
 try { carrySaves(localStorage); } catch (e) { }
@@ -11,13 +10,13 @@ export const store = {
 };
 
 // exp: the experiments that are on, { id: true } (experiments.js, the watch's Experiments app); every one is off until turned on
-// callouts: the big words for a great moment (GIANT DOWN, AIR KILL), on unless turned off. gore: blood and torn bodies when a giant eats (on unless turned off; off draws dust and keeps every body whole). quality -1 = auto. voice: Voice orders (voiceorders.js), off unless turned on; voiceBy: who hears it, 'vosk' (built in) or 'own' (the player's own dictation). voiceFree: the watch answers to its name with no button held, off unless turned on. swing: the real swing, an experiment, off unless asked for. No map here: with none chosen the room is DEFAULT_MAP
-export const DEFAULTS = Object.freeze({ nades: false, mines: false, mags: 3, fireRate: 1, lines: 'endless', sens: 1, padLook: 1, fov: 80, invert: 0, diff: 1, quality: -1, motion: 1, gore: 1, music: 70, musicOn: 1, sfx: 80, preview: 0, autoCatch: 1, lefty: 0, mouseLeft: 0, trim: 1, hints: 1, callouts: 1, voice: 0, voiceBy: 'vosk', voiceFree: 0, swing: 0, arms: 'standard', myArms: 'standard', bodies: null, teams: Object.freeze([null, null]),
+// callouts: the big words for a great moment (AIR KILL, DASH STRIKE), on unless turned off. quality -1 = auto. voice: Voice orders (voiceorders.js), off unless turned on; voiceBy: who hears it, 'vosk' (built in) or 'own' (the player's own dictation). voiceFree: the watch answers to its name with no button held, off unless turned on. swing: the real swing, an experiment, off unless asked for. No map here: with none chosen the room is DEFAULT_MAP
+export const DEFAULTS = Object.freeze({ nades: false, mines: false, mags: 3, fireRate: 1, lines: 'endless', sens: 1, padLook: 1, stickSwap: 0, fov: 80, invert: 0, diff: 1, quality: -1, motion: 1, music: 70, musicOn: 1, sfx: 80, police: 15, preview: 0, autoCatch: 1, lefty: 0, mouseLeft: 0, trim: 1, hints: 1, callouts: 1, voice: 0, voiceBy: 'vosk', voiceFree: 0, swing: 0, arms: 'standard', myArms: 'standard', bodies: null, teams: Object.freeze([null, null]),
   // the battle screen: the map turns with you (or is fixed, the far gate up), how far it reaches (tacmap.js RANGES), the orders panel kept open, and where the panels stand (hudlayout.js)
   mapTurn: 1, mapRange: 'mid', ordersOpen: 1, hud: null,
   // watchOn: the watch, on the wrist in a battle and over the menus, off unless asked for (the owner, 2026-12-18); watch, watchUsed: how its pictures lie and how often it was used
-  // the suit soldiers wear in the weightless rooms: a ready one of bodies.js, or 'kit' (the camouflaged operators)
-  watchOn: 0, exp: Object.freeze({}), signs: 0, shotLines: 0, third: 0, surface: 0, journey: 1, watch: null, watchUsed: 0, comic: 1, suit: 'base', wardrobe: null,
+  // wardrobe: the colours of the two armies (wardrobe.js)
+  watchOn: 0, exp: Object.freeze({}), signs: 0, shotLines: 0, third: 0, surface: 0, journey: 1, watch: null, watchUsed: 0, comic: 1, wardrobe: null,
   // signs: a sign's light (a line to the enemy pointed at, a ring round the star, ribbons, pulses) is drawn; off (the default) none of it is, only the arm shows the sign
   // shotLines: a shot draws its line of light from gun to target; off (the default) only its flash and where it lands show
   // third: the view stands behind your shoulder (main.js TP); off (the default) you look through your own eyes
@@ -59,9 +58,6 @@ if (!store.get('comicOn', false)) { if (had) SET.comic = 1; store.set('comicOn',
 if (!store.get('autoGrabOn', false)) { if (had) SET.autoCatch = 1; store.set('autoGrabOn', true); saveSettings(); }
 // the orders panel is open from 2026-12-21 (the owner: "i want the commands to always be shown", a switch kept), the same way: once over a stored off, and a choice made after sticks
 if (!store.get('ordersOn', false)) { if (had) SET.ordersOpen = 1; store.set('ordersOn', true); saveSettings(); }
-// the new suit is everyone's from 2026-12-23 (the owner), the same way: once over a stored suit and over the pieces of the old ones, colours kept. What was worn before stays under wardrobeOld, and an outfit picked after sticks
-if (!store.get('suitOn', false)) { SET.suit = 'base'; const made = store.get('wardrobeMade', null); if (SET.wardrobe || made) store.set('wardrobeOld', { worn: SET.wardrobe, made });
-  SET.wardrobe = coloursOnly(SET.wardrobe); if (made) store.set('wardrobeMade', coloursOnly(made)); store.set('suitOn', true); saveSettings(); }
 // what was never changed is everyone's from here on
 if (whole) for (const k in BASE) if (same(SET[k], DEFAULTS[k])) SET[k] = copy(BASE[k]);
 if (whole || !had) { store.set('settingsV', 2); if (whole) saveSettings(); }

@@ -38,6 +38,8 @@ export function groundMode(s, gravity, stands = false, runs = false) {
   if (s.contact) return s.contact.n.dot(s.up) > 0.6 || stands && s.up.y > 0.6 ? 'ground' : null;
   return s.line || s.line2 || s.tucked || s.wantGrab && !runs ? null : 'air';
 }
+// a policeman or a prisoner the chase itself walks (chase.js walkTo): the rules put him where he goes and he touches nothing, yet his soles are on the floor. Not in the air, then: he stands and walks. foot: the height of a standing body's middle there
+export const ledOnFoot = (s, foot) => !!(s.cop || s.inmate) && !s.contact && !s.line && !s.line2 && Math.abs(s.pos.y - foot) < 0.1 && Math.abs(s.vel.y) < 0.5;
 // is he using what is in his hands right now? A swing, a guard, a throw, a shot, an eye at the sights, a blow taken on the blade, both hands on the sword
 export const groundBusy = (s, now) => !!s.arc || !!s.guard || (s.twoT >= 0 && !s.ledge) || s.braceT >= 0 || s.eyeing > 0 || s.rl > 0 || now - (s.fxSlash || -1e9) < 300 || now - (s.fxThrow || -1e9) < 400 || now - (s.fxNade || -1e9) < 450
   || (!!s.fxAim && now - s.fxAim.t < 300) || now - (s.fxClash || -1e9) < 300 || now - (s.fxGuard || -1e9) < 300 || now - (s.fxKnock || -1e9) < 500;

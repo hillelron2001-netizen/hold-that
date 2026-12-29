@@ -1,7 +1,7 @@
 // A world's boxes (its stars) in a uniform grid over the ground plane, x and z, so a question about one place asks the few boxes near it instead of every box in the room.
-// Built once for a world's list of stars, and again only when that list is replaced or grows (a test that swaps w.stars). A star that moves (a giant)
-// is filed again by setBox. Every query here answers with candidates only; the caller runs the same test it ran on every star, in the same order
-// where order decides a tie, so an indexed answer is the full loop's answer to the last bit (test/wilds.test.mjs compares them).
+// Built once for a world's list of stars, and again only when that list is replaced or grows (a test that swaps w.stars). A box that changes
+// is filed again by changeBox. Every query here answers with candidates only; the caller runs the same test it ran on every star, in the same order
+// where order decides a tie, so an indexed answer is the full loop's answer to the last bit (test/grid.test.mjs compares them).
 import { GRID } from './constants.js';
 
 // the grid of world w's stars, built on first use
@@ -26,20 +26,8 @@ const ix = (g, x) => { const i = Math.floor((x - g.x0) / g.cs); return i < 0 ? 0
 const iz = (g, z) => { const k = Math.floor((z - g.z0) / g.cs); return k < 0 ? 0 : k >= g.nz ? g.nz - 1 : k; };
 const nextStamp = g => { if (++g.stamp >= 0xffffffff) { g.mark.fill(0); g.stamp = 1; } return g.stamp; };
 
-// a star that moves (a giant walking, turning, falling): its box becomes centre x, y, z with half sizes hx, hy, hz, and if its footprint now covers other cells it is filed again,
-// in each cell at its place in the order of the list, so the grid still answers as the full loop would. A grid not built yet is built from the boxes as they are then
-export function setBox(list, st, x, y, z, hx, hy, hz) {
-  const g = grids.get(list), on = g && g.n === list.length && !g.small, k = st.i;
-  const a0 = on ? ix(g, st.min.x) : 0, a1 = on ? ix(g, st.max.x) : 0, b0 = on ? iz(g, st.min.z) : 0, b1 = on ? iz(g, st.max.z) : 0;
-  st.c.set(x, y, z); st.h.set(hx, hy, hz); st.min.set(x - hx, y - hy, z - hz); st.max.set(x + hx, y + hy, z + hz);
-  if (!on || list[k] !== st) return;
-  const i0 = ix(g, st.min.x), i1 = ix(g, st.max.x), k0 = iz(g, st.min.z), k1 = iz(g, st.max.z); if (i0 === a0 && i1 === a1 && k0 === b0 && k1 === b1) return;
-  for (let c = b0; c <= b1; c++) for (let i = a0; i <= a1; i++) if (c < k0 || c > k1 || i < i0 || i > i1) { const cell = g.cells[c * g.nx + i], j = cell.indexOf(k); if (j >= 0) cell.splice(j, 1); }
-  for (let c = k0; c <= k1; c++) for (let i = i0; i <= i1; i++) if (c < b0 || c > b1 || i < a0 || i > a1) { const cell = g.cells[c * g.nx + i]; let j = cell.length; while (j > 0 && cell[j - 1] > k) j--; if (cell[j - 1] !== k) cell.splice(j, 0, k); }
-  if (Math.max(hx, hy, hz) > g.maxH) g.maxH = Math.max(hx, hy, hz);
-}
-// a box that changes for good (a trunk felled to a stump, then a log; a bough gone with it): taken out of every cell it was in and put in every cell it is in now, each at its place in
-// the order of the list, so the grid answers as the full loop would after the change as before it (test/giants-world.test.mjs). The same as setBox, for any box, without its shortcut
+// a box that changes for good (a sandbox op that takes one out): taken out of every cell it was in and put in every cell it is in now, each at its place in
+// the order of the list, so the grid answers as the full loop would after the change as before it (test/grid.test.mjs)
 export function changeBox(list, st, x, y, z, hx, hy, hz) {
   const g = grids.get(list), on = g && g.n === list.length && !g.small, k = st.i;
   if (on && list[k] === st) { const i0 = ix(g, st.min.x), i1 = ix(g, st.max.x), k0 = iz(g, st.min.z), k1 = iz(g, st.max.z); for (let c = k0; c <= k1; c++) for (let i = i0; i <= i1; i++) { const cell = g.cells[c * g.nx + i], j = cell.indexOf(k); if (j >= 0) cell.splice(j, 1); } }

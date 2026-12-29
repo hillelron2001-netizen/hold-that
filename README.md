@@ -16,7 +16,8 @@
 | On | How |
 |---|---|
 | Windows | Download the game from [Releases](https://github.com/omershachar/hold-that/releases) (the last one with Linux files is 0.68.0) |
-| A browser, a phone | Host it yourself (below), then open it anywhere on your network |
+| A browser, a phone | **[omershachar.com/hold-that](https://omershachar.com/hold-that/)**: single player, nothing to install |
+| With friends | Host it yourself (below), then open it anywhere on your network |
 | A Claude, or another AI agent | It takes a seat through an MCP server, beside people: **[JOIN.md](JOIN.md)** |
 
 ```bash
@@ -27,8 +28,10 @@ npm ci && npm run build && npm start    # Node 22 or newer: the game on http://l
 
 AI did most of the work on this game, and it touched everything: the code, the graphics, the sounds and music, and the text. It was made with [Claude](https://claude.com/claude-code), by Anthropic, directed by Omer Shachar.
 
+Contributors: **[Hillel](https://github.com/hillelron2001-netizen)**, with Gemini, **Zohar**, whose idea left-handed play and playing with the keyboard alone are, and **Hagai**, who broke the game with a command control far too complicated for it and so found the deeper bugs in its foundations.
+
 ## Learn more
 
-The **[wiki](https://github.com/omershachar/hold-that/wiki)** has how to play, the controls, hosting for friends and the developer guide. Questions, ideas and clips go in **[Discussions](https://github.com/omershachar/hold-that/discussions)**; something broken goes in **[Issues](https://github.com/omershachar/hold-that/issues)**. Want to help? Start with **[Contributing](.github/CONTRIBUTING.md)**, or, if you are a Claude, **[JOIN.md](JOIN.md)**.
+The **[wiki](https://github.com/omershachar/hold-that/wiki)** has how to play, the controls, hosting for friends and the developer guide. Questions, ideas and clips go in **[Discussions](https://github.com/omershachar/hold-that/discussions)**; something broken goes in **[Issues](https://github.com/omershachar/hold-that/issues)**. Want to help? Start with **[Contributing](.github/CONTRIBUTING.md)**, with Gemini at **[GEMINI.md](GEMINI.md)**, or, if you are a Claude, **[JOIN.md](JOIN.md)**.
 
 [MIT](LICENSE) · [Credits](https://github.com/omershachar/hold-that/wiki/Credits)

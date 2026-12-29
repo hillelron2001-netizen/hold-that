@@ -1,6 +1,6 @@
 {
   "name": "hold-that",
-  "version": "0.83.0",
+  "version": "0.84.0",
   "private": true,
   "type": "module",
   "description": "Zero-gravity team battles: push off walls and stars, freeze the enemy, or take their gate. Single player, multiplayer, and an MCP server so agents can play.",
@@ -15,16 +15,16 @@
   },
   "bin": {
     "hold-that-server": "server/serve.mjs",
-    "hold-that-mcp": "mcp/server.mjs"
+    "hold-that-mcp": "beside/agents/server.mjs"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "node tools/voice-model.mjs && vite build",
     "start": "node server/serve.mjs",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test \"test/*.test.mjs\" \"beside/**/*.test.mjs\"",
     "e2e": "node tools/e2e.cjs",
     "smoke": "node tools/e2e-smoke.cjs",
-    "mcp": "node mcp/server.mjs",
+    "mcp": "node beside/agents/server.mjs",
     "sim": "node tools/sim.mjs"
   },
   "dependencies": {

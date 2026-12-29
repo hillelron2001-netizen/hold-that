@@ -62,7 +62,7 @@
   --sp-3:12px;
   --sp-4:16px;
   --sp-5:24px;
-  /* the callouts: one big word for a great moment, over the forest's pale ground and its dark trunks alike: light type, a dark edge and drop, an ember glow */
+  /* the callouts: one big word for a great moment, over a pale ground and a dark wall alike: light type, a dark edge and drop, an ember glow */
   --callout-ink:#fff1cf;
   --callout-edge:#101316;
   --callout-glow:rgba(255,106,26,.85);
@@ -96,6 +96,7 @@ body.padmode .overlay :focus{outline:3px solid var(--freeze);outline-offset:3px}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [hidden]{display:none!important}
+html.alone [data-beside]{display:none!important} /* (a build without beside/services/: src/client/beside.js) */
 .touch-only{display:none!important}
 body.touch .touch-only{display:grid!important}
 body.touch .desk-only{display:none!important}
@@ -177,7 +178,7 @@ body.touch #news .news-v .btn{min-height:44px}
 #board .bd-area{position:relative;flex:none;width:440px;box-sizing:border-box;display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--line);cursor:auto}#board .bd-area.over{border-color:var(--freeze)}
 #board .bd-area h3{flex:none;box-sizing:border-box;height:56px;margin:0;display:flex;align-items:center;gap:var(--sp-2);padding:4px 4px 4px 14px;border-bottom:1px solid var(--line);font-family:var(--display);font-size:22px/* off-scale: 22px, a column's name is read from afar */;text-transform:uppercase}#board .bd-area h3 b{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #board .bd-area h3 i{font-style:normal;color:var(--dim)}#board .bd-add{margin-left:auto;flex:none;width:44px;height:44px;font-size:28px/* off-scale: 28px, a plus */;line-height:1;color:var(--freeze)}#board .bd-add:hover{background:var(--panel)}
-/* a column is a list of equal slots (CLOTH in src/net/board.js holds the same numbers), with a free one at its foot to drop on */
+/* a column is a list of equal slots (CLOTH in beside/services/board/rules.js holds the same numbers), with a free one at its foot to drop on */
 #board .bd-pane{position:relative;flex:1;box-sizing:border-box;min-height:400px;display:flex;flex-direction:column;gap:12px;padding:14px 14px 138px}
 #board .bd-slot{flex:none;box-sizing:border-box;height:112px;border:2px dashed var(--freeze);background:rgba(127,214,242,.16)}#board .bd-area[data-area=done] .bd-slot{border-color:var(--ink);background:rgba(6,18,27,.22)}
 #board .bd-older{flex:none;min-height:44px;border:1px solid var(--ink);font-family:var(--display);font-size:var(--fs-d3);color:var(--ink)}#board .bd-older::after{content:" ▾"}#board .bd-older[aria-expanded=true]::after{content:" ▴"}#board .bd-older:hover{background:rgba(6,18,27,.14)}#board .bd-older[hidden],#board .bd-note[hidden]{display:none}
@@ -230,14 +231,7 @@ kbd{font-family:var(--mono);font-size:var(--fs-small);background:var(--well);bor
    (the offset takes the overlay's padding back, as the wide row's does), so the bar ends on the screen's edge and nothing scrolls into view under the button.
    The third shadow is the same steel pushed down to that depth; the first alone ends 2 x --pad-x - 12px under the button, 20px on a phone */
 @media (max-width:640px){
-  #settings .plate{display:flex;flex-direction:column;--bar-b:max(var(--pad-b),env(safe-area-inset-bottom,0px));padding-bottom:var(--bar-b)}
-  #settings .plate>.actions{display:contents}
   #end .plate>.actions{display:flex;flex-wrap:wrap;gap:var(--sp-2)}#end .plate>.actions>.btn{flex:1 1 auto;padding-inline:14px;white-space:nowrap} /* (in one row: Main menu lay under Play again until the page was scrolled) */
-  #settings .plate>.actions>.info{margin-bottom:var(--sp-5)}
-  #settings .plate>.actions>.btn{align-self:flex-start;margin-top:10px}
-  #settings .plate>.actions>.btn:not(.ghost){order:1;align-self:stretch;margin-top:auto;position:sticky;bottom:calc(var(--bar-b) - var(--pad-end));z-index:2;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 calc(var(--pad-x) - 12px) 0 var(--pad-x) var(--plate-bar),0 calc(var(--pad-x) - 13px) 0 var(--pad-x) var(--edge),0 calc(var(--bar-b) - var(--pad-x)) 0 var(--pad-x) var(--plate-bar);
-    clip-path:inset(-13px calc(-1 * var(--pad-x)) calc(-1 * var(--bar-b)))}
 }
 .btn{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:var(--ls-4);font-size:var(--fs-d4);padding:10px 22px;background:var(--ours);color:var(--ink);border:1px solid #7fc2ee;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:transform .08s,background .15s}
 .btn:hover{background:#6ab2e6}.btn:active{transform:translateY(1px)}
@@ -312,7 +306,6 @@ body.touch .field:not(.code){font-size:var(--fs-d2)} /* under 16px, iOS zooms th
 #title .menu-item.play{font-weight:900;font-size:clamp(46px,12.5vh,92px)/* off-scale: fluid */;line-height:.92;letter-spacing:.03em/* off-scale: .03em */;color:var(--ice-hi);border-left-width:5px;padding-left:var(--sp-3)}
 #title .menu-item.sub{font-size:clamp(17px,3.6vh,22px)/* off-scale: fluid */;color:var(--text);margin-left:var(--sp-4)}
 #title .menu-item.sub .sub-line{display:block;font-family:var(--body,inherit);font-weight:400;font-size:.62em;letter-spacing:0;text-transform:none;opacity:.7;margin-top:2px}
-#title .menu-item.apart{margin-top:clamp(8px,3vh,26px)}
 /* the lit item: an accent bar on its left and a small shift. The mouse lights what it is over (main.js moves the focus), so one item is lit at a time */
 #title .menu-item:focus,#title .menu-item:hover{outline:none;color:var(--freeze);border-left-color:var(--ours);transform:translateX(6px)}
 #title .menu-item.play:focus,#title .menu-item.play:hover{color:#fff;border-left-color:var(--freeze)}
@@ -428,14 +421,13 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
   #title{background:linear-gradient(90deg,var(--shade-mid),var(--shade-0)) bottom/100% 640px no-repeat,linear-gradient(0deg,var(--shade),var(--shade) 420px,var(--shade-mid) 560px,var(--shade-0) 640px)}}
 /* a window smaller than any phone on its side (the smoke check's duel windows): the strip would cover the menu, so it goes */
 @media (max-height:300px) and (max-width:560px){#title .title-strip .by,#title .title-strip #newsBtn,#title .title-strip #creditsBtn,#title .title-strip #tellBtn{display:none}}
-/* a short screen (a phone on its side): Play to Giants in one column with no scrolling; Training opens along its row, and the strip goes to the bottom right */
+/* a short screen (a phone on its side): the menu in one column with no scrolling; Training opens along its row, and the strip goes to the bottom right */
 @media (max-height:500px){
   #title{padding-block:calc(10px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
   #title .logo{margin-bottom:6px;font-size:36px/* off-scale: 36px */}
   #title .menu-item{font-size:clamp(20px,6.6vh,28px)/* off-scale: fluid */;padding-block:1px}
   #title .menu-item.play{font-size:clamp(40px,14vh,60px)/* off-scale: fluid */}
   #title .menu-item.sub{font-size:var(--fs-d3)}
-  #title .menu-item.apart{margin-top:6px}
   #title .menu-sub{flex-flow:row wrap;column-gap:var(--sp-2)}
   #title .menu-item.sub .sub-line{display:none}
   #title .title-strip{position:absolute;right:var(--gutter-r);bottom:calc(4px + env(safe-area-inset-bottom,0px));padding:0;margin:0;color:var(--text)}
@@ -451,7 +443,6 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
   body.touch #title .menu>*{grid-column:1/-1}
   body.touch #title .menu>.play{grid-column:1}
   body.touch #title .menu>.choose{grid-column:2;margin:0 0 0 var(--sp-2)}
-  body.touch #title .menu-item.apart{margin-top:0}
   /* Board and Extras share a row: six rows of 40 px are taller than a phone 360 px high */
   body.touch #title .menu>#boardBtn:not([hidden]){grid-column:1}
   body.touch #title .menu>#boardBtn:not([hidden])+#extrasMenu{grid-column:2;margin-left:var(--sp-2)}
@@ -494,7 +485,7 @@ body.touch #title .menu-item{min-height:40px;min-width:40px}
 .mpic .trail{stroke:var(--dim);stroke-width:1.6;stroke-linecap:round;fill:none}
 .mpic .box{fill:rgba(200,67,31,.14);stroke:#e8552d;stroke-width:2}
 .mpic .pole{stroke:var(--text);stroke-width:1.6;fill:none}.mpic .flag{fill:#e8552d}
-.mpic .ring{stroke:#e8552d;stroke-width:1.8;fill:none}.mpic .comet{fill:#ffd27a}.mpic .fly{fill:#b8ff8a}
+
 .mpic .wallp{fill:#3b4650}.mpic .vent{fill:#000;stroke:var(--horde);stroke-width:1}
 .mpic .ship{fill:#566370;stroke:#8fa0ad;stroke-width:1}.mpic .cargo{fill:var(--gold)}.mpic .bridge{fill:#dde4e8}.mpic .mg{fill:var(--warn)}.mpic .mgx{stroke:var(--warn);stroke-width:1.2;fill:none}
 /* a room's picture: its plan from above, the stars this fight puts in it, our gate left and theirs right */
@@ -578,38 +569,6 @@ body.touch #modes .opt .seg button{min-width:44px;min-height:44px}
 /* ---------- arena ---------- */
 .btn.arena{background:linear-gradient(180deg,var(--freeze),var(--ice));border-color:var(--ice-hi);color:var(--ink)}
 .btn.arena:hover{background:var(--ice-hi)}
-/* ---------- the giants' screen (the rooms with gravity): amber, the giants' colour on the tactical map ---------- */
-.btn.giants{background:linear-gradient(180deg,var(--gold),var(--warn));border-color:var(--gold);color:var(--ink)}
-.btn.giants:hover{background:var(--gold)}
-#giants .field-maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:var(--sp-2) 0 var(--sp-3)}
-#giants .field-card{text-align:left;padding:var(--sp-2) var(--sp-3) var(--sp-3);border:1px solid var(--line);background:var(--panel);min-width:0;display:flex;flex-direction:column;gap:var(--sp-1);color:var(--text)}
-#giants .field-card b{font-family:var(--display);font-weight:700;font-size:24px/* off-scale: 24px, as a mode card */;letter-spacing:.05em/* off-scale: .05em */;text-transform:uppercase;line-height:1}
-#giants .field-card span{font-size:var(--fs-note);color:var(--dim);line-height:1.35}
-#giants .field-card[aria-checked="true"]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn);background:linear-gradient(180deg,rgba(224,162,27,.14),var(--panel))}
-#giants #giantsFury button:disabled{text-decoration:line-through;cursor:not-allowed}
-#giants .field-pic{width:100%;max-width:150px;height:auto;aspect-ratio:96/56;display:block;margin-bottom:var(--sp-1)}
-#giants .field-pic path,#giants .field-pic circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#giants .field-pic .gr{stroke:var(--edge);stroke-width:1.5}
-#giants .field-pic .tr{stroke:var(--text);stroke-width:2}
-#giants .field-pic .tr.thin{stroke:var(--dim);stroke-width:1.5}
-#giants .field-pic .bo,#giants .field-pic .lf{stroke:var(--dim);stroke-width:1.5}
-#giants .field-pic .gi path,#giants .field-pic .gi circle{stroke:var(--warn);stroke-width:2.2}
-#giants .field-card[aria-checked="true"] .field-pic .tr{stroke:var(--ice-hi)}
-#giants .field-line{margin:2px 0 var(--sp-2);font-size:var(--fs-note)}
-/* the giants' game is not the blue one: its menu's edge, its heading and what is picked on it are amber */
-#giants{--sel-fill:rgba(224,162,27,.3);--sel-line:var(--warn);--sel-ring:inset 0 0 0 1px var(--warn)}
-#giants .plate{border-top:3px solid var(--warn)}
-#giants .plate h2{color:var(--gold)}
-#giants .field-row{display:grid;grid-template-columns:7.5em auto minmax(0,1fr);align-items:center;gap:var(--sp-1) var(--sp-3);padding:6px 0;border-top:1px dashed var(--seam)}
-#giants .field-row label{font-family:var(--display);font-weight:700;font-size:var(--fs-d3);letter-spacing:var(--ls-3);text-transform:uppercase;color:var(--text)}
-#giants .field-row .seg{border-color:var(--edge)}
-#giants .field-row .seg button{color:var(--text)}
-#giants .field-row .seg button[aria-pressed="true"]{box-shadow:var(--sel-ring);color:var(--ice-hi)}
-#giants .field-row .field-line{margin:0;color:var(--text)}
-@media (max-width:900px){#giants .field-row{grid-template-columns:minmax(0,1fr)}}
-@media (max-height:500px){#giants .field-row{grid-template-columns:6em auto minmax(0,1fr);padding:3px 0}#giants .field-row .field-line{font-size:var(--fs-small)}#giants .plate h2{display:none}}
-@media (max-width:560px){#giants .field-maps{grid-template-columns:minmax(0,1fr)}#giants .field-card{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:var(--sp-3);align-items:center}#giants .field-card .field-pic{grid-row:span 2;margin:0}}
-@media (max-height:500px){#giants .field-maps{gap:6px;margin:var(--sp-1) 0}#giants .field-card{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:var(--sp-2);row-gap:2px;align-items:center;padding:6px var(--sp-2)}#giants .field-card .field-pic{grid-row:span 2;margin:0;max-width:64px}#giants .field-card span{font-size:var(--fs-small);line-height:1.3}#giants .field-card b{font-size:19px/* off-scale: 19px, as a mode card */}#giants .field-line{margin:0 0 var(--sp-1)}}
 /* ---------- the card before a battle ---------- */
 #introcard{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:15;text-align:center}
 #introcard .eyebrow{color:var(--freeze)}
@@ -996,7 +955,7 @@ body.touch #prompt .ctl button{min-height:40px;min-width:44px;padding:0 var(--sp
 #charge.full{background:conic-gradient(#fff 1turn,#fff 0)}
 #blocked{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;rotate:45deg;background:linear-gradient(var(--warn),var(--warn)) center/10px 2px no-repeat,linear-gradient(var(--warn),var(--warn)) center/2px 10px no-repeat}
 #cross.enemy::before,#cross.enemy::after{background:var(--enemy)}
-/* the dojo is white and the forest is daylight (both development rooms; main.js marks them `pale`): pale marks and loose words over the battle would be white on white there, so the marks are dark and the words get a backing */
+/* the dojo is white and the City is daylight ( main.js marks them `pale`): pale marks and loose words over the battle would be white on white there, so the marks are dark and the words get a backing */
 body.pale #cross{box-shadow:0 0 0 1px rgba(16,19,22,.45)}
 body.pale #cross:not(.enemy):not(.friend)::before,body.pale #cross:not(.enemy):not(.friend)::after{background:#101316;opacity:1}
 body.pale #cross.hit:not(.enemy):not(.friend)::before,body.pale #cross.hit:not(.enemy):not(.friend)::after{background:#0b6a8f}
@@ -1007,8 +966,8 @@ body.pale #hint{opacity:1}
 body.pale #vignette{display:none}
 body.pale #hitflash{background:radial-gradient(ellipse at center,rgba(11,79,108,0) 40%,rgba(11,79,108,.5) 100%)}
 body.pale #frozenbanner,body.pale #frozenbanner .take{color:#0b4f6c;text-shadow:none}
-/* a room with gravity (the forest): a hit hurts, it does not freeze, so what the HUD drew in ice is red there. Light red on the HUD's dark glass;
-   the banner is over the room, a pale ground or a brown trunk, so it is a light red with a dark edge that reads on either */
+/* a room with gravity: a hit hurts, it does not freeze, so what the HUD drew in ice is red there. Light red on the HUD's dark glass;
+   the banner is over the room, a pale ground or a dark wall, so it is a light red with a dark edge that reads on either */
 body.grav #suit .part.fz{fill:#c8402e;stroke:#ffd9d2}
 body.grav #status #legsV.f,body.grav #hitlabel{color:#ff9d8f}
 body.grav #hitlabel.full{color:#fff}
@@ -1375,10 +1334,6 @@ body.touch .field{min-height:44px}
 @media (max-height:375px) and (orientation:landscape){body.touch #hint:not([hidden])~#feed div:nth-last-child(n+2){display:none}}
 @media (max-height:340px) and (orientation:landscape){body.touch #hint:not([hidden])~#feed{display:none}}
 
-#dread{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;background:radial-gradient(ellipse at center,rgba(4,2,3,0) 35%,rgba(4,2,3,.6) 75%,rgba(4,2,3,.95) 100%)} /* a giant near: the edge of the screen darkens (main.js) */
-#goreveil{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(20,18,16,.25) 30%,rgba(20,18,16,.9) 100%)} /* held in a giant's fist (main.js goreVeil): the view closes in; with gore, red */
-#goreveil.gore{background:radial-gradient(ellipse at center,rgba(110,4,8,.3) 25%,rgba(70,0,4,.92) 100%)}
-#goreveil.black{background:#000;transition:opacity .08s}
 
 /* ==================== SETTINGS: one screen, eight tabs (main.js showTab) ====================
    A tab is an icon and a word; a row is an icon, a word or two and its control; what a row does is its tooltip, shown on hover or focus */
@@ -1421,7 +1376,6 @@ body.touch .field{min-height:44px}
 #settings .si.invert{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4'/%3E%3C/svg%3E")}
 #settings .si.shake{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='7' y='5' width='10' height='14' rx='1'/%3E%3Cpath d='M3 8v8M21 8v8'/%3E%3C/svg%3E")}
 #settings .si.quality{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 20h3v-5H4zM10.5 20h3V10h-3zM17 20h3V4h-3z'/%3E%3C/svg%3E")}
-#settings .si.gore{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'/%3E%3C/svg%3E")}
 #settings .si.hints{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M4 5h16v11H9l-5 4z'/%3E%3C/svg%3E")}
 #settings .si.callouts{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 3v12M12 19v2'/%3E%3C/svg%3E")}
 #settings .si.layout{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 4h7v6H3zM14 4h7v10h-7zM3 14h7v6H3zM14 18h7'/%3E%3C/svg%3E")}
@@ -1447,9 +1401,8 @@ body.touch .field{min-height:44px}
 .pick:hover,.pick:focus-visible{border-color:var(--ice)}
 @media (max-width:640px){#settings .set-tabs{flex-wrap:nowrap;gap:3px}#settings .set-tabs button{min-width:0;flex:1 1 0;padding-inline:2px;font-size:var(--fs-small)}#settings .srow{grid-template-columns:7.5em minmax(0,1fr) auto;gap:var(--sp-2)}#settings .srow:has(#sMusicOn){grid-template-columns:7.5em auto minmax(0,1fr) auto}#settings .srow input[type=range]{min-width:0}}
 @media (max-height:500px){#settings .set-tabs button{flex-direction:row;padding:4px 8px}#settings .set-tabs svg{width:16px;height:16px}}
-#settings details.keys>summary{display:none}#settings #moreKeys{margin-top:var(--sp-3)}#settings #moreKeys>summary{padding:10px 0;color:var(--ice);font-family:var(--display);font-size:var(--fs-d2);font-weight:700;text-transform:uppercase;letter-spacing:var(--ls-2)}
-#settings #keymap .srow,#settings #padmap .srow{grid-template-columns:1fr auto}#settings .devoff,#settings .srow[hidden]{display:none!important}@media (max-width:760px){#settings.overlay.open{background:#090c0f}} /* (solid: over a battle its buttons and its clock were read through the page) */#settings #setDev{display:flex;margin:var(--sp-3) 0 var(--sp-2)}#settings #setDev button{flex:1;min-height:44px;text-align:center;align-content:center}#settings .srow .chips .chip{min-height:40px;letter-spacing:0}
-@media (min-width:900px){#settings #padmap{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--sp-4)}}
+#settings #keymap .srow{grid-template-columns:1fr auto}#settings .devoff,#settings .srow[hidden]{display:none!important}@media (max-width:760px){#settings.overlay.open{background:#090c0f}} /* (solid: over a battle its buttons and its clock were read through the page) */#settings #setDev{display:flex;margin:var(--sp-3) 0 var(--sp-2)}#settings #setDev button{flex:1;min-height:44px;text-align:center;align-content:center}#settings .srow .chips .chip{min-height:40px;letter-spacing:0}
+
 /* Settings > Keys, Voice: a field for each order's words, and a line for what the switch is doing (getting the model, ready, no microphone) */
 #settings .si.voice{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E")}
 #settings .voice-state{color:var(--text);font-size:var(--fs-note);text-align:right}
@@ -1497,32 +1450,6 @@ body.touch .field{min-height:44px}
 #tellNote{flex:1 1 220px;align-self:center;margin:0;overflow-wrap:anywhere}
 @media (max-width:640px){.tell-grid{grid-template-columns:minmax(0,1fr)}#tellShot{max-height:30vh}}
 
-/* ---------- the dressing room (dressroom.js) ---------- */
-#dress{padding:0;display:grid;align-items:stretch;justify-content:stretch;grid-template-rows:100%;grid-template-columns:1fr minmax(290px,360px);background:radial-gradient(circle at 38% 45%,#2c3a46,#12171c 62%,#0a0d10)}
-#dress[hidden]{display:none}
-#dressView{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:grab}
-#dressView:active{cursor:grabbing}
-.dress-side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:22px 20px;background:var(--glass-80);border-left:1px solid var(--edge)}
-.dress-side h2{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;margin:0 0 4px;text-transform:uppercase}
-.dress-side button{min-height:36px;cursor:pointer;color:var(--text);background:var(--steel-85);border:1px solid var(--line);font-family:var(--display);font-size:var(--fs-d2);letter-spacing:var(--ls-1)}
-.dress-side button[aria-pressed="true"]{background:var(--ice);color:var(--ink);border-color:var(--ice)}
-.dress-side .seg{display:flex}.dress-side .seg button{flex:1}
-.dress-side .who{display:flex;flex-wrap:wrap;gap:4px}.dress-side .who button{width:36px}.dress-side .who .gap{flex-basis:100%}
-#dressForm{display:flex;flex-direction:column;gap:9px}
-#dressForm .ready{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-#dressForm .row{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;font-family:var(--mono);font-size:var(--fs-body)}
-#dressForm .row>span{color:var(--dim)}
-#dressForm .pickp{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center}
-#dressForm .pickp b{font-family:var(--display);font-size:var(--fs-d3);font-weight:700}
-#dressForm .sw{display:flex;flex-wrap:wrap;gap:5px}
-#dressForm .sw button,#dressForm .sw .own{width:26px;height:26px;min-height:0;padding:0;border:2px solid #0a0d10;outline:1px solid var(--line);background:var(--c)}
-#dressForm .sw button[aria-pressed="true"]{outline:2px solid #fff;background:var(--c)}
-#dressForm .sw .own{position:relative;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);cursor:pointer}
-#dressForm .sw .own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-#dressForm input[type=range]{width:100%;accent-color:var(--ice)}
-.dress-do{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;margin-top:auto;padding-top:8px}
-.dress-do .primary{background:var(--ice);color:var(--ink)}
-@media (max-width:760px) and (orientation:portrait){#dress{grid-template-columns:1fr;grid-template-rows:42% 58%}.dress-side{border-left:0;border-top:1px solid var(--edge);padding:12px 14px}.dress-side h2{display:none}}
 #mapbox{transition:opacity .15s}
 body.watchup #mapbox{opacity:0}
 body.norings #handcue .ring,body.norings #handcue::before,body.norings #handcue::after{display:none;content:none}
@@ -1543,15 +1470,6 @@ body.ghost #tKick,body.ghost #tThrow,body.ghost #tScope,body.ghost #tStow,body.g
 #ghostbar i{font-style:normal;font-weight:700;background:var(--glass-80);padding:3px 10px}
 body.ghost canvas#c,body.ghost #game{filter:saturate(.72) contrast(1.04)}
 body.ghost #hint,body.ghost #suit,body.ghost #rounds,body.ghost #wstrip,body.ghost #frozenbanner,body.ghost #strikecue{display:none!important}
-
-/* jumped in from the Bot Lab (jumpin.js): the cover while the battle is built up to its second, then one line at the top */
-.jumped #title,.jumped #watchbar{display:none}
-#jumpcover{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--hull);color:var(--text);text-align:center;padding:20px}#jumpcover[hidden]{display:none}
-#jumpcover b{font:700 34px/1.1 var(--display)}#jumpcover i{display:block;width:min(320px,70vw);height:4px;background:var(--glass-80)}#jumpcover u{display:block;height:100%;background:currentColor}
-#jumpbar{position:fixed;left:50%;top:132px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;pointer-events:none;color:var(--text);max-width:92vw}#jumpbar[hidden]{display:none}
-#jumpbar b{font-size:24px;line-height:1.15;text-shadow:0 1px 3px #000}#jumpbar span{font-size:var(--fs-small);background:var(--glass-80);padding:3px 10px}#jumpbar:not(.wait){left:12px;top:12px;transform:none}
-body.touch #jumpbar.wait{top:auto;bottom:calc(200px + env(safe-area-inset-bottom,0px));width:max-content}body.touch #jumpbar b{font-size:17px}
-@media (orientation:portrait){body.touch #jumpbar.wait{bottom:auto;top:250px}}
 
 /* ==================== 6b. TOUCH, two other ways (touchlook.js): Two thumbs (body.tl-a) and Gestures (body.tl-b) ====================
    Glass you can see the room through, round, 44 px targets at least, kept out of the notch and off the home indicator (the gutters carry the safe areas). The rarer buttons live in the fan */
@@ -1808,7 +1726,7 @@ svg.lay rect{fill:currentColor;opacity:.8}svg.lay rect.fr{fill:none;stroke:curre
 #modes .card[aria-checked="true"]::after{border-width:0 12px 12px 0;opacity:.85}
 
 /* an icon for every menu choice, drawn before its word (the word is the owner's and stays): one shape, the word's own colour */
-#mpBtn::before, #trainMenu::before, #extrasMenu::before, #boardBtn::before, #firstBtn::before, #trainBtn::before, #practiceBtn::before, #swordBtn::before, #sandboxBtn::before, #playgroundBtn::before, #chaseBtn::before, #cityBtn::before, #aboutBtn::before, #labBtn::before, #hagayBtn::before, #resumeBtn::before, #pauseSettings::before, #restartBtn::before, #pauseHelp::before, #pauseSound::before, #pauseReplay::before, #pauseTell::before, #pauseHear::before, #pauseNotes::before, #quitBtn::before{content:'';flex:none;display:inline-block;width:.78em;height:.78em;background:currentColor;opacity:.85;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#mpBtn::before, #trainMenu::before, #extrasMenu::before, #boardBtn::before, #firstBtn::before, #trainBtn::before, #practiceBtn::before, #swordBtn::before, #sandboxBtn::before, #playgroundBtn::before, #chaseBtn::before, #pairBtn::before, #cityBtn::before, #labBtn::before, #hagayBtn::before, #resumeBtn::before, #pauseSettings::before, #restartBtn::before, #pauseCops::before, #pauseHelp::before, #pauseSound::before, #pauseReplay::before, #pauseTell::before, #pauseHear::before, #pauseNotes::before, #quitBtn::before{content:'';flex:none;display:inline-block;width:.78em;height:.78em;background:currentColor;opacity:.85;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 #mpBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M16 14c2.8 0 5 2.2 5 5'/%3E%3C/svg%3E")}
 #trainMenu{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Ccircle cx='12' cy='12' r='1' fill='black'/%3E%3C/svg%3E")}
 #extrasMenu{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z'/%3E%3Cpath d='M18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z'/%3E%3C/svg%3E")}
@@ -1819,13 +1737,14 @@ svg.lay rect{fill:currentColor;opacity:.8}svg.lay rect.fr{fill:none;stroke:curre
 #swordBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L18 6l1-3-3 1L3 17M4 15l5 5M3 21l2-2'/%3E%3C/svg%3E")}
 #chaseBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18v-5a5 5 0 0 1 10 0v5M4 21h16M5 18h14M12 2v2M4.5 5.5l1.4 1.4M19.5 5.5l-1.4 1.4'/%3E%3C/svg%3E")}
 #playgroundBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3v18M14 5l-3 5 4 3-2 6M11 10l-5 1M15 13l5 1M13 3v0'/%3E%3C/svg%3E")}
+#pairBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM12 5v14M7.500 10v4M16.500 10v4'/%3E%3C/svg%3E")}
 #cityBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V9h6v12M11 21V3h7v18M8 13v0M8 17v0M14.500 7v0M14.500 11v0M14.500 15v0'/%3E%3C/svg%3E")}
 #sandboxBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 4.5v9L12 21l-8-4.5v-9z'/%3E%3Cpath d='M4 7.5l8 4.5 8-4.5M12 12v9'/%3E%3C/svg%3E")}
-#aboutBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l5 7h-3l4 6H6l4-6H7z'/%3E%3Cpath d='M12 16v5'/%3E%3C/svg%3E")}
 #labBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3'/%3E%3Cpath d='M7.5 15h9'/%3E%3C/svg%3E")}
 #hagayBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h12l-2.5 4L17 12H5'/%3E%3C/svg%3E")}
 #resumeBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E")}
 #pauseSettings{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2.5l1.6 2.6 3-.6.6 3 2.6 1.6-1.3 2.9 1.3 2.9-2.6 1.6-.6 3-3-.6L12 21.5l-1.6-2.6-3 .6-.6-3L4.2 14.9 5.5 12 4.2 9.1l2.6-1.6.6-3 3 .6z'/%3E%3C/svg%3E")}
+#pauseCops{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a7 7 0 0 1 14 0M3 19h18M12 5V2.500M5 7L3.500 5.500M19 7l1.500-1.500'/%3E%3C/svg%3E")}
 #restartBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.5-5.8'/%3E%3Cpath d='M4 3v5h5'/%3E%3C/svg%3E")}
 #pauseHelp{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.3-1.5 2.4v.5'/%3E%3Ccircle cx='12' cy='19' r='.6' fill='black'/%3E%3C/svg%3E")}
 #pauseSound{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E")}
@@ -1966,21 +1885,18 @@ body.touch #pause .pause-acts>.btn{width:70px}
 #keyboard .cap.down,#padPic .pb.down{background:var(--k,var(--ice)) padding-box;color:var(--ink);box-shadow:none;transform:translateY(2px);opacity:1}#keyboard .cap.down b,#padPic .pb.down b{color:var(--ink);opacity:1}
 #keyboard.asking .cap:not(.dead):not(.sel),#padPic.asking .pb:not(.dead):not(.sel){border-color:rgba(127,214,242,.3)}
 #keyboard .ms{position:relative;flex:none;width:84px;height:138px;border-radius:42px;background:linear-gradient(180deg,#38424b,#262e35);box-shadow:inset 0 -4px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);color:var(--k1);overflow:hidden}#keyboard .ms i{position:absolute;top:0;height:64px;width:41px;display:flex;align-items:center;justify-content:center}#keyboard .ms [data-mouse="0"]{left:0}#keyboard .ms [data-mouse="2"]{right:0;border-left:1px solid rgba(0,0,0,.5)}#keyboard .ms [data-mouse="1"]{left:32px;top:16px;width:20px;height:34px;border-radius:10px;background:#1a2025;color:var(--k0);z-index:1}#keyboard .ms svg{width:20px;height:20px}#keyboard .ms [data-mouse="1"] svg{width:14px;height:14px}#keyboard .ms span{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--k3)}#keyboard .ms .down{background:var(--k1);color:var(--ink)}
-#keymap .srow label svg,#padmap .srow label svg{width:18px;height:18px;margin-right:var(--sp-2);vertical-align:-4px;color:var(--k)}
-@media (min-width:1000px){#settings #keymap{display:grid;grid-template-columns:repeat(3,1fr);column-gap:var(--sp-4)}#settings #keymap h3{grid-column:1/-1}#settings #moreKeys{grid-column:1/-1}#settings #moreKeys[open]{display:grid;grid-template-columns:subgrid}#settings #moreKeys[open]>summary{grid-column:1/-1}#settings #moreKeys[open]::details-content{display:contents}#settings #keymap .tip{display:none}}
-#padPic{position:relative;width:min(100%,500px,93vh);aspect-ratio:3/2;margin:0 auto}#padPic .body{position:absolute;inset:0;width:100%;height:100%;fill:#2b343c;stroke:#4b5862;stroke-width:3}
+#keymap .srow label svg{width:18px;height:18px;margin-right:var(--sp-2);vertical-align:-4px;color:var(--k)}
+#padPic .pic{position:relative;width:min(100%,440px,72vh);aspect-ratio:3/2;margin:0 auto}#padPic .body{position:absolute;inset:0;width:100%;height:100%;fill:#2b343c;stroke:#4b5862;stroke-width:3}
 #padPic .pb{position:absolute;transform:translate(-50%,-50%);width:13%;aspect-ratio:1;padding:0;border:2px solid transparent;border-radius:50%;background:linear-gradient(180deg,#46525c,#30393f) padding-box;color:var(--k,var(--dim));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.4),0 0 0 2px #171c20;cursor:pointer}#padPic .pb b{font:700 var(--fs-micro)/1 var(--mono);color:var(--text);opacity:.85}#padPic .pb svg{width:46%;height:46%}#padPic .pb.down{transform:translate(-50%,-46%)}
 #padPic .pb.fc{width:11%}#padPic .pb.st{width:17%;background:radial-gradient(circle at 50% 40%,#4a5660,#262d33) padding-box}#padPic .pb.tr,#padPic .pb.sh{width:20%;height:11%;aspect-ratio:auto;flex-direction:row;gap:6px;border-radius:14px 14px 6px 6px}#padPic .pb.sh{height:10%;border-radius:8px}#padPic .pb.tr svg,#padPic .pb.sh svg{width:22px;height:70%}#padPic .pb.sm{width:8%;gap:0}#padPic .pb.sm b{display:none}#padPic .pb.dp{width:8.500%;border-radius:8px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.4)}#padPic .pb.dead{cursor:default}
 /* a phone on its side: the whole controller, no scrolling, with the line about it at its left */
-@media (orientation:landscape) and (max-height:500px){body:not(.live) #padDraw{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}body:not(.live) #padDraw .say{flex-wrap:wrap;margin:0}body:not(.live) #padPic{width:auto;height:max(150px,calc(100vh - 220px - env(safe-area-inset-bottom,0px)))}}
 /* Try it (livetry.js): the settings at the foot of the screen, the room over them. Only the plate takes the mouse */
 #settings .set-foot{background-color:#0d1114}#settings .set-foot>.btn:not(.ghost){background-color:var(--ours)} /* (what scrolls under it does not show through) */
 #tryLive{border-color:var(--sel-line);color:var(--ice)}#tryLive[hidden]{display:none}#liveBar{display:flex;align-items:center;gap:var(--sp-2)}#liveBar[hidden]{display:none}#liveBar .btn{padding:8px 20px}#liveBar .chip{min-height:38px}#liveSay{margin-left:auto;color:var(--dim);font-size:var(--fs-note)}
 body.live #hud,body.live #lockhint,body.live #frozenbanner,body.live #gatemark,body.live #enemymark,body.live #target,body.live #eta,body.live #prompt,body.live #wavebanner,body.live #callout{display:none!important}
 body.live #settings.overlay.open{inset:auto 0 0;height:auto;max-height:56vh;padding:0;justify-content:center;background:none;pointer-events:none}body.live #settings.overlay.open>.plate{pointer-events:auto;width:min(100%,1040px);min-height:0;margin:0 auto;padding:var(--sp-3) var(--sp-4) var(--sp-4);background:rgba(12,16,19,.82);border:1px solid var(--hair);border-bottom:0;border-radius:16px 16px 0 0}
-body.live #settings .set-top,body.live #settings .set-foot,body.live #settings .set-tabs,body.live #settings #setDev,body.live #settings .set-pane[data-tab=keys]>.srow,body.live #settings .set-pane[data-tab=keys]>details:not(.free),body.live #settings #padmap{display:none!important}body.live #keyboard .cap{height:40px}body.live #padPic{width:min(100%,440px)}body.live #settings .say{margin:var(--sp-2) 0 4px;min-height:32px}body.live #settings #liveBar{position:sticky;top:0;z-index:3}
+body.live #settings .set-top,body.live #settings .set-foot,body.live #settings .set-tabs,body.live #settings #setDev,body.live #settings .set-pane[data-tab=keys]>.srow,body.live #settings .set-pane[data-tab=keys]>details:not(.free){display:none!important}body.live #keyboard .cap{height:40px}body.live #settings .say{margin:var(--sp-2) 0 4px;min-height:32px}body.live #settings #liveBar{position:sticky;top:0;z-index:3}
 body.live.touch #settings.overlay.open{inset:env(safe-area-inset-top,0px) 0 auto;max-height:none}body.live.touch #settings.overlay.open>.plate{width:auto;padding:var(--sp-2);border-radius:0 0 14px 14px;border:0}body.live.touch #settings .set-pane,body.live #tPause,body.live #turnhint,body.live #settings .srow:has(#sThird){display:none!important}
-@media (max-width:760px) and (min-height:501px){#settings .plate>.actions>#tryLive{position:absolute;top:calc(clamp(14px,5vh,44px) - 10px + env(safe-area-inset-top,0px));right:var(--pad-x);margin:0;height:44px;padding:0 16px;order:0}}@media (max-width:640px) and (min-height:501px){#settings .plate>.actions>#tryLive{top:22px}} /* (level with the heading, clear of the Suit tab; an upright phone's page is long and its foot is Back alone) */
 /* played without a mouse: its place empty and crossed out */
 #keyboard .ms.off{background:none;box-shadow:inset 0 0 0 2px var(--dim);opacity:.5}#keyboard .ms.off::before{content:"";position:absolute;left:41px;top:22px;width:2px;height:26px;background:var(--dim)}#keyboard .ms.off::after{content:"";position:absolute;left:-30px;right:-30px;top:68px;height:2px;background:var(--text);transform:rotate(-58deg)}
 @media (max-width:900px){#keyboard .ms.off{display:none}}
@@ -2002,11 +1918,19 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #chaseEnd{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);text-shadow:0 3px 0 var(--hull)}
 #chaseEnd b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
 #chaseEnd span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+#chaseEnd:not([hidden]){padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8);text-shadow:none}
+#chaseEnd span:empty{display:none}
 #chaseEnd.in{animation:chaseout 5s linear both}
 #chaseEnd.in b{animation:chasein .25s ease-out both}
 /* caught: the word is said once, for two seconds; the way to the station is his own eyes and nothing over them */
-#chaseEnd[data-k=caught].in{animation-duration:2s}
-body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed{display:none!important}
+/* his breath (main.js, breathView): there only while some of it is gone; amber, and red until a winded man may sprint again */
+#wind{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));width:150px;height:5px;margin-left:-75px;z-index:9;pointer-events:none;border-radius:3px;background:rgba(8,12,18,.6);opacity:0;transition:opacity .25s}
+#wind.on{opacity:1}
+#wind i{display:block;height:100%;width:100%;border-radius:3px;background:#ffd27a;transform:scaleX(var(--w,1))}
+#wind.out i{background:#ff5a45}
+body.chase-taken #wind{display:none}
+#chaseEnd[data-k=caught].in,#chaseEnd[data-k=broke].in{animation-duration:2s} /* (torn loose: gone before they can have him down again) */
+body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed,body.chase-taken #feed,body.chase-jail #mapbox,body.chase-jail #compass,body.chase-jail #target,body.chase-jail #hint{display:none!important}
 @keyframes chaseout{0%,85%{opacity:1}100%{opacity:0}}
 @keyframes chasein{0%{opacity:0;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
 /* the circle that fills while they hold you; the flash of a rod; and the grey of the moment you are caught */
@@ -2014,19 +1938,11 @@ body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.cha
 #chaseRing i{display:block;width:132px;height:132px;margin:0 auto 10px;border-radius:50%;background:conic-gradient(#ff3b2b calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0);-webkit-mask:radial-gradient(circle,transparent 51px,#000 52px);mask:radial-gradient(circle,transparent 51px,#000 52px);filter:drop-shadow(0 0 0 var(--hull))}
 #chaseZap{position:fixed;inset:0;z-index:10;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(190,235,255,.15) 30%,rgba(120,200,255,.75))}
 #chaseZap.on{animation:chasezap .32s ease-out both}
-/* beaten in the cell: red at every blow, darker and redder at the edges the more he has taken, blood that stays on the glass, the picture thrown aside and going soft */
-#chaseHit{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden;opacity:calc(min(1,var(--hurt,0)*40));background:radial-gradient(ellipse at center,transparent calc(70% - var(--hurt,0)*26%),rgba(60,0,0,calc(var(--hurt,0)*.8)) calc(108% - var(--hurt,0)*12%))}
-#chaseHit i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(255,40,20,.12) 25%,rgba(190,0,0,.8))}
+/* beaten in the cell: a dark flash at every blow, darker at the edges the more he has taken, the picture thrown aside and going soft */
+#chaseHit{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden;opacity:calc(min(1,var(--hurt,0)*40));background:radial-gradient(ellipse at center,transparent calc(70% - var(--hurt,0)*26%),rgba(4,6,10,calc(var(--hurt,0)*.85)) calc(108% - var(--hurt,0)*12%))}
+#chaseHit i{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(4,6,10,.1) 25%,rgba(4,6,10,.85))}
 #chaseHit.on i{animation:chasezap .28s ease-out both}
-#chaseHit b{position:absolute;display:block;animation:chasesplat 8s linear both}
-#chaseHit b svg{display:block;width:100%;height:100%;overflow:visible;fill:#8e0509;opacity:.86}
-#chaseHit b .wet{fill:#c4161a;opacity:.5}
-#chaseHit b .run{transform-box:fill-box;transform-origin:50% 0;animation:chaserun 4s cubic-bezier(.2,.6,.3,1) both}
-#chaseHit b .bead{transform-box:fill-box;animation:chasebead 4s cubic-bezier(.2,.6,.3,1) both}
-@keyframes chasesplat{0%{scale:.25;opacity:1}1.2%{scale:1.06}2.5%{scale:1;opacity:1}70%{opacity:.85}100%{scale:1;opacity:0}}
-@keyframes chaserun{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
-@keyframes chasebead{0%{transform:translateY(-100%);opacity:0}8%{opacity:1}100%{transform:none}}
-#chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#050002;opacity:0}
+#chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#030406;opacity:0}
 #chaseDark.on{animation:chasedark 5.5s ease-in both}
 @keyframes chasedark{0%{opacity:.2}3%,26%{opacity:1}100%{opacity:0}}
 #chaseEnd[data-k=hands].in{animation-duration:3s}
@@ -2035,35 +1951,84 @@ body.chase-beat #c{filter:blur(calc(var(--hurt,0)*1.8px)) saturate(calc(1 - var(
 @keyframes chasejolt{0%{transform:translate(var(--jx),var(--jy)) rotate(var(--jr)) scale(1.08)}100%{transform:none}}
 @keyframes chasezap{0%{opacity:1}100%{opacity:0}}
 #c{transition:filter .25s}
+body.chase-cuffs #hint,body.chase-cuffs #wstrip,body.chase-cuffs #cross{display:none!important}
 body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
-#chaseRing.low{top:80%}
-#chaseRing.low i{width:74px;height:74px;-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px);margin-bottom:6px}
+/* two on one screen (duo.js): where the other one is, and red when they need you */
+#chaseMate,#copTag{position:fixed;left:0;top:0;z-index:10;pointer-events:none;text-align:center;font-family:var(--display);font-weight:800;font-size:var(--fs-d5);letter-spacing:var(--ls-3);text-transform:uppercase;color:#ffc24a;text-shadow:0 2px 0 var(--hull);white-space:nowrap}
+#copTag{color:#ff5a45}
+#chaseMate::after,#copTag::after{content:'';display:block;width:0;height:0;margin:4px auto 0;border:7px solid transparent;border-top-color:currentColor;border-bottom:0}
+#copSay{position:fixed;left:50%;bottom:calc(13% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);pointer-events:none;width:max-content;max-width:86vw;padding:6px 16px 8px;border-radius:4px;background:rgba(5,8,14,.86);text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;color:#fff}
+#copSay[hidden]{display:none}
+#copSay.me{color:#9fdcff}
+/* what he has to say to the guard to be let out (chaseplay.js pleadFrame) */
+body.pleads #copSay{bottom:calc(17% + env(safe-area-inset-bottom,0px))}
+#plead{position:fixed;left:50%;bottom:calc(3% + env(safe-area-inset-bottom,0px));z-index:12;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 18px 10px;border:0;border-radius:4px;background:rgba(5,8,14,.86);color:#fff;font-family:var(--display);font-weight:800;font-size:clamp(20px,2.3vw,32px);line-height:1.1;white-space:nowrap;pointer-events:none;touch-action:none}
+#plead[hidden]{display:none}
+#plead small{font-weight:600;font-size:.62em;color:#9fdcff}
+#plead span{font-size:.62em}
+body.touch #plead{pointer-events:auto;bottom:calc(27% + env(safe-area-inset-bottom,0px))}body.touch #plead span{display:none}
+#copSay.near{color:#ff6a58;font-size:clamp(26px,3.4vw,48px)}
+#copSay.mate{color:#ffc27a;font-weight:600}
+#copSay.in{animation:copsay .18s ease-out both}
+@keyframes copsay{from{opacity:0;scale:1.25}}
+#copCall{position:fixed;left:50%;top:calc(108px + env(safe-area-inset-top,0px));z-index:10;transform:translateX(-50%);pointer-events:none;display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;padding:8px 16px 8px 12px;border-radius:14px;background:rgba(6,10,18,.86);border:1px solid rgba(120,160,255,.35);font-family:var(--display);color:#fff;text-align:left;white-space:nowrap}
+#copCall[hidden]{display:none}
+#copCall i{grid-row:1/3;width:14px;height:14px;border-radius:50%;background:#ff3b30;box-shadow:16px 0 0 #2f6bff;margin-right:16px;animation:coplamp .34s steps(1) infinite}
+#copCall b{font-weight:800;font-size:var(--fs-d5);letter-spacing:var(--ls-3);text-transform:uppercase}
+#copCall span{font-size:15px;color:#ff8a7a}
+#copCall span:empty{display:none}
+#copCall[data-k=jail] i{animation:none;background:#5b6474;box-shadow:16px 0 0 #5b6474}
+@keyframes coplamp{50%{background:#5a1512;box-shadow:16px 0 0 #7fa6ff}}
+#chaseMate.held{color:#ff5a45;animation:chasemate .7s ease-in-out infinite alternate}
+@keyframes chasemate{to{opacity:.45}}
+#chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
+body.duokeys #hint{display:none!important} /* (their keys are a controller to the game, and the line would name its buttons) */
+#chaseRing:not(.low) b{display:inline-block;padding:6px 16px;border-radius:4px;background:rgba(5,8,14,.86);line-height:1.1;text-shadow:none;white-space:nowrap} /* (the words lie over whoever holds him: on a plate, as Break free is) */
+#chaseRing.good{color:#9fe8c0}#chaseRing.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0)}
+/* led in cuffs: a small ring and its words on the plate of what the police say, up where nobody stands in the picture (below, it was pale on the pavement, or lay on a policeman's back) */
+#chaseRing.low{top:22%;display:flex;align-items:center;gap:12px;padding:7px 18px 7px 10px;border-radius:4px;background:rgba(5,8,14,.86);font-size:clamp(20px,2.3vw,32px);line-height:1;text-shadow:none;white-space:nowrap}
+#chaseRing.low[hidden]{display:none}
+#chaseRing.low i{width:44px;height:44px;margin:0;-webkit-mask:radial-gradient(circle,transparent 14px,#000 15px);mask:radial-gradient(circle,transparent 14px,#000 15px);background:conic-gradient(#ff3b2b calc(var(--p,0)*360deg),rgba(255,255,255,.22) 0)}
+#chaseRing.low.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(255,255,255,.22) 0)}
 
 /* the phone (phone.js): the watch's screen in a battle. The same body as the test room's (tryroom.css) */
-#phone[hidden]{display:none}
-#phone{--w:min(292px,calc(100vw - 24px));position:fixed;z-index:58;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:var(--w);box-sizing:border-box;padding:16px 14px 18px;color:#e8eef6;font:14px/1.3 var(--body,system-ui,sans-serif);
-  background:linear-gradient(100deg,#39424f,#1c232d 18%,#171d26 80%,#0d1117);border:1px solid #4d5a6c;border-radius:26px 26px 34px 34px;box-shadow:inset 0 1px 0 #7d8b9e,inset -3px 0 6px rgba(0,0,0,.5),0 18px 40px rgba(0,0,0,.55);transform-origin:100% 100%;transform:perspective(900px) rotateY(-12deg) rotateX(5deg) rotateZ(-1.5deg)}
+#phone[hidden],#phone [hidden]{display:none}
+#phone{--w:min(300px,calc(100vw - 24px));position:fixed;z-index:58;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:var(--w);box-sizing:border-box;padding:14px 12px 16px;color:#e8eef6;font:15px/1.3 var(--body,system-ui,sans-serif);
+  background:linear-gradient(100deg,#39424f,#1c232d 18%,#171d26 80%,#0d1117);border:1px solid #4d5a6c;border-radius:30px;box-shadow:inset 0 1px 0 #7d8b9e,inset -3px 0 6px rgba(0,0,0,.5),0 18px 40px rgba(0,0,0,.55);transform-origin:100% 100%;transform:perspective(1400px) rotateY(-3deg);animation:phup .16s ease-out}
+@keyframes phup{from{transform:translateY(60%);opacity:0}}
+#phone .ph-screen{background:#06121a;border:1px solid #05080c;border-radius:18px;box-shadow:inset 0 0 18px rgba(127,200,255,.16),0 1px 0 #46536a;padding:0 10px 10px;height:min(540px,calc(100dvh - 128px));box-sizing:border-box;overflow-y:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}
+#phone .ph-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;min-height:44px;margin:0 -10px 4px;padding:0 14px;background:#06121a}#phone .ph-head b{flex:1;font-size:17px;color:#fff}#phone .ph-head em{font-style:normal;color:#a9b8ca;font-variant-numeric:tabular-nums}
+#phone button{font:inherit;color:inherit;cursor:pointer}#phone kbd{font:11px var(--mono,monospace);color:#8fa0b5}
+#phone svg{width:22px;height:22px;flex:none}#phone svg .l{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#phone svg .f{fill:currentColor}
+#phone .ph-back,#phone .ph-x{display:grid;place-items:center;width:40px;height:40px;padding:0;background:none;border:0;border-radius:10px;color:#9fd8ff}#phone .ph-back{margin-left:-12px}#phone .ph-back.on{background:#7fc8ff;color:#06101a}#phone .ph-x{display:none;margin-right:-10px;font-size:24px;color:#a9b8ca}
+body.phonemenu #phone .ph-x{display:grid}#phone .ph-back[hidden]{display:none}
+#phone .ph-map{display:block;width:100%;aspect-ratio:1;border-radius:12px;margin:0 0 8px}#phone .ph-map[hidden]{display:none}
+/* the first screen: the apps */
+#phone .ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 4px}
+#phone .ph-grid button{position:relative;display:grid;justify-items:center;align-content:start;gap:5px;min-width:0;padding:7px 2px 6px;background:none;border:0;border-radius:14px;text-align:center}
+#phone .ph-app{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:linear-gradient(160deg,color-mix(in srgb,var(--h) 92%,#fff),color-mix(in srgb,var(--h) 72%,#06121a));color:#08131c}#phone .ph-app svg{width:30px;height:30px}
+#phone .ph-grid span{font-size:12.5px;line-height:1.15;color:#c9d5e2;overflow-wrap:anywhere}#phone .ph-grid kbd{position:absolute;top:4px;left:6px;font-size:10px}#phone .ph-grid kbd:empty{display:none}#phone[data-grid] .ph-head b{display:none}#phone[data-grid] .ph-head em{margin-right:auto;font-size:17px;color:#fff}
+#phone .ph-grid button.on{background:rgba(127,200,255,.2);box-shadow:inset 0 0 0 2px #7fc8ff}#phone .ph-grid button.on span{color:#fff;font-weight:600}
+/* everything else: rows */
+#phone .ph-row{border-radius:10px}#phone .ph-row>button{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:4px 8px;background:none;border:0;border-radius:10px;text-align:left}
+#phone .ph-row>button span{flex:1;min-width:0}#phone .ph-row>button svg{color:var(--h)}#phone .ph-row>button kbd{width:9px}#phone .ph-row>button kbd:empty{display:none}#phone .ph-mark{font-style:normal;color:#9fd8ff}
+#phone .ph-row.dim span{color:#8fa0b5}#phone .ph-row[data-tone="live"] span{color:#ff9a7a}#phone .ph-row[data-tone="done"] span{color:#7fe0a0}
+#phone .ph-row.on{background:rgba(127,200,255,.2);box-shadow:inset 0 0 0 2px #7fc8ff}#phone .ph-row.on span{color:#fff}#phone .ph-row.held{box-shadow:inset 0 0 0 2px #ffd27a;background:rgba(255,210,122,.2)}#phone .ph-row.carry{box-shadow:inset 0 0 0 2px #7fe0a0;background:rgba(127,224,160,.2)}
+#phone .ph-sw{position:relative;width:38px;height:22px;flex:none;border-radius:11px;background:#33414d}#phone .ph-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#c9d5e2}#phone .ph-sw[data-on="true"]{background:#2f9d5c}#phone .ph-sw[data-on="true"]::after{left:19px;background:#fff}
+#phone .ph-lv{display:flex;align-items:center;gap:8px;padding:0 6px 6px 8px}#phone .ph-lv u{flex:1;height:6px;border-radius:3px;background:#33414d;overflow:hidden;text-decoration:none}#phone .ph-lv s{display:block;height:100%;background:var(--h)}#phone .ph-lv i{min-width:34px;max-width:96px;font-style:normal;font-size:13px;text-align:right;color:#c9d5e2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone .ph-lv button{width:34px;height:30px;padding:0;background:#1c2a36;border:0;border-radius:9px;font-size:18px;line-height:1}#phone .ph-lv button:hover{background:#2b3f50}
+#phone h3{margin:10px 8px 2px;font-size:12px;font-weight:600;color:#8fa0b5;break-after:avoid}
+#phone .ph-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;padding:8px 2px 0;font-size:12px;color:#c9d5e2}#phone .ph-keys kbd{color:#fff}
 #phone .ph-eye{position:absolute;top:-7px;left:50%;width:46px;height:10px;margin-left:-23px;border-radius:8px 8px 0 0;background:radial-gradient(circle at 50% 40%,#ff5a4a,#5a1612 60%,#2a0b09)}
-#phone .ph-screen{background:#06121a;border:1px solid #05080c;border-radius:10px;box-shadow:inset 0 0 18px rgba(127,200,255,.16),0 1px 0 #46536a;padding:8px 10px;min-height:150px;max-height:calc(100dvh - 120px);box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
-#phone .ph-head{display:flex;justify-content:space-between;gap:8px;min-height:22px}#phone .ph-head b{font-size:15px;color:#9fd8ff}#phone .ph-head em{font-style:normal;color:#6d8299;font-variant-numeric:tabular-nums}
-#phone .ph-map{display:block;width:100%;aspect-ratio:1;border-radius:8px;margin:4px 0 6px}#phone .ph-map[hidden]{display:none}
-#phone button{font:inherit;color:inherit;cursor:pointer}#phone kbd{font:11px var(--mono,monospace);opacity:.65}#phone kbd:empty{visibility:hidden}
-#phone .ph-rows button{display:grid;grid-template-columns:18px 1fr auto auto;gap:0 8px;align-items:center;width:100%;min-height:30px;padding:3px 6px;background:none;border:0;border-radius:5px;text-align:left}
-#phone .ph-rows i{font-style:normal;color:#9fd8ff;font-size:13px;white-space:nowrap}#phone .ph-rows .dim span{color:#7f93a8}
-#phone .ph-rows [data-tone="live"] span{color:#ff9a7a}#phone .ph-rows [data-tone="done"] span{color:#7fe0a0}
-#phone .ph-rows button.on{background:#7fc8ff;color:#06101a;font-weight:600}#phone .ph-rows button.on i,#phone .ph-rows button.on span{color:inherit}
-#phone .ph-rows button.held{background:#ffd27a}#phone .ph-rows button.carry{background:#7fe0a0}
-#phone .ph-sw{padding:1px 8px;border-radius:10px;background:#26323a;color:#a9b8ca}#phone .ph-sw[data-on="true"]{background:#2f7d4f;color:#e8fff0}#phone .ph-rows button.on .ph-sw{background:rgba(6,16,26,.18)}
-#phone .ph-lv{display:inline-block;width:54px;height:6px;border-radius:3px;background:#26323a;overflow:hidden}#phone .ph-lv u{display:block;height:100%;background:#7fc8ff}#phone .ph-rows button.on .ph-lv{background:rgba(6,16,26,.25)}#phone .ph-rows button.on .ph-lv u{background:#06101a}
 #phone .ph-say{display:grid;justify-items:center;gap:6px;padding:22px 6px 16px;text-align:center}#phone .ph-say b{font-size:22px}#phone .ph-say span{color:#a9b8ca;min-height:18px}
 #phone .ph-dot{width:14px;height:14px;border-radius:50%;background:#7fc8ff}#phone[data-face="listen"] .ph-dot{background:#ff5a4a;animation:phbeat 1s ease-in-out infinite}#phone[data-face="done"] .ph-dot,#phone[data-face="undone"] .ph-dot{background:#7fe0a0}
 #phone[data-face="none"] .ph-dot,#phone[data-face="ask"] .ph-dot,#phone[data-face="deaf"] .ph-dot,#phone[data-face="quiet"] .ph-dot,#phone[data-face="failed"] .ph-dot{background:#ff9a4a}
 #phone .ph-level{display:none;width:70%;height:6px;border-radius:3px;background:#26323a;overflow:hidden}#phone[data-face="listen"] .ph-level{display:block}#phone .ph-level u{display:block;height:100%;width:0;background:#ff5a4a}
 @keyframes phbeat{50%{transform:scale(1.35)}}
-@media (max-height:640px){#phone{bottom:8px;padding:12px 10px 10px;--w:min(400px,calc(100vw - 16px))}#phone .ph-rows{columns:2;column-gap:6px}#phone .ph-map{width:50%;margin:4px auto}}
-@media (prefers-reduced-motion:reduce){#phone[data-face="listen"] .ph-dot{animation:none}}
-#phone h3{margin:8px 0 2px;font-size:12px;font-weight:600;color:#6d8299;break-after:avoid}#phone .ph-head b{flex:1}#phone .ph-x{display:none;min-width:40px;min-height:40px;margin:-8px -8px -8px 0;background:none;border:0;font-size:22px;color:#a9b8ca}
-@media (pointer:coarse){#phone .ph-x{display:block}#phone .ph-rows button{min-height:40px}}
+/* a low window, a phone on its side: wider, six apps in a row, the rows in two columns */
+@media (max-height:640px){#phone{bottom:8px;padding:8px;--w:min(440px,calc(100vw - 16px));border-radius:22px}#phone .ph-screen{height:calc(100dvh - 34px)}#phone .ph-grid{grid-template-columns:repeat(6,1fr)}#phone .ph-rows{columns:2;column-gap:6px}#phone .ph-row{break-inside:avoid}#phone .ph-map{width:auto;height:min(220px,calc(100dvh - 180px));margin:0 auto 6px}}
+@media (prefers-reduced-motion:reduce){#phone{animation:none}#phone[data-face="listen"] .ph-dot{animation:none}}
+@media (pointer:coarse){#phone .ph-x{display:grid}#phone .ph-row>button{min-height:44px}#phone .ph-lv button{width:44px;height:40px}}
 /* the tab that brings the phone where there is no key for it (a touch screen): at the left edge, clear of the thumbs */
 #phoneTab[hidden]{display:none}
 #phoneTab{position:fixed;z-index:57;left:calc(4px + env(safe-area-inset-left,0px));top:22%;display:flex;align-items:center;justify-content:center;min-width:36px;min-height:44px;padding:6px 8px;background:linear-gradient(100deg,#39424f,#171d26);border:1px solid #4d5a6c;border-radius:10px;opacity:.7;cursor:pointer;touch-action:manipulation}
@@ -2075,3 +2040,76 @@ body.phonemenu #phone{z-index:70}
 #shareBox .shl{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp-3) 0;color:var(--dim);font-size:var(--fs-note)}#shareBox .shl span{padding:4px 10px;border-radius:var(--r-soft);background:var(--sel-fill);color:var(--text)}
 #shareBox .shb{display:flex;flex-wrap:wrap;gap:var(--sp-2)}#shareBox .chip{min-height:40px;min-width:44px}#shareBox textarea{width:100%;box-sizing:border-box;margin-top:var(--sp-2);font-family:var(--mono);font-size:var(--fs-note)}#shareBox .shn{min-height:40px;margin:var(--sp-2) 0 0;color:var(--ice);font-size:var(--fs-note)}#shareBox .shn .chip{margin-left:var(--sp-2)}
 #boardUse[hidden]{display:none}
+
+/* ---------- Settings fits the screen: a line of tabs, the page, a line of buttons, and nothing scrolls (fitSettings in main.js draws a page smaller where even this is too tall; .long is the last resort) ---------- */
+body:not(.live) #settings.overlay.open{overflow:hidden;align-items:stretch;padding-block:0}
+body:not(.live) #settings.overlay.open>.plate{display:grid;grid-template:"h tabs" auto "pane pane" minmax(0,1fr) "foot foot" auto/auto minmax(0,1fr);column-gap:var(--sp-5);min-height:0;height:100%;padding-block:calc(12px + env(safe-area-inset-top,0px)) 0}
+body:not(.live) #settings .set-top{grid-area:h;align-self:center}body:not(.live) #settings .set-top h2{margin:0;font-size:clamp(26px,5vh,40px)}
+body:not(.live) #settings .set-tabs{grid-area:tabs;margin:0;padding:0;border:0;flex-wrap:nowrap}
+#settings .set-tabs button{flex-direction:row;gap:var(--sp-2);min-height:44px;padding:0 12px}#settings .set-tabs svg{flex:none;width:18px;height:18px}
+#settings .set-pane:not([hidden]){grid-area:pane;min-height:0;padding-top:var(--sp-3);box-sizing:border-box}#settings .set-pane.long{overflow-y:auto}
+body:not(.live) #settings .set-foot{grid-area:foot;position:static;display:flex;align-items:center;gap:var(--sp-2);margin:0 calc(-1 * var(--pad-x));padding:var(--sp-2) var(--pad-x) max(var(--sp-2),env(safe-area-inset-bottom,0px))}
+#settings .set-foot .btn{padding:6px 20px;min-height:44px}
+@media (max-width:760px){#settings .set-foot>#settingsClose{flex:1}#settings .set-foot .btn{padding-inline:14px}}
+@media (min-width:1000px){body:not(.live) #settings.overlay.open>.plate{width:min(100%,760px)}#settings.overlay.open[data-dev]:not([data-dev=""])>.plate{width:min(100%,1040px)!important}}
+@media (max-height:500px){#settings.overlay.open>.plate{width:100%;--pad-x:16px}body:not(.live) #settings.overlay.open>.plate{padding-top:calc(4px + env(safe-area-inset-top,0px));column-gap:0}#settings .set-pane:not([hidden]){padding-top:var(--sp-2)}#settings .set-foot .btn{padding-block:2px}body:not(.live) #settings .set-foot{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom,0px))}}
+@media (max-width:640px){body:not(.live) #settings.overlay.open>.plate{grid-template:"h" auto "tabs" auto "pane" minmax(0,1fr) "foot" auto/minmax(0,1fr)}#settings .set-tabs button{flex-direction:column;gap:2px;padding:4px 2px}}
+/* a switch by itself: a row of its own height, its picture beside its word */
+#settings .tiles{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));border-bottom:0}#settings .srow.tile{flex-direction:row;justify-content:flex-start;min-height:52px;padding:var(--sp-2) 26px var(--sp-2) var(--sp-3)}#settings .srow.tile>label{flex-direction:row;gap:var(--sp-3);text-align:left}#settings .srow.tile .si{width:24px;height:24px}#settings .srow.tile::after{top:50%;right:12px;transform:translateY(-50%)}
+@media (max-width:640px){#settings .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Keys: two columns, the drawing across both */
+body:not(.live) #settings .set-pane[data-tab=keys]:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp-5);align-content:start}#settings .set-pane[data-tab=keys]>*{grid-column:1/-1}#settings .set-pane[data-tab=keys]>.srow{grid-column:auto}
+#settings #setDev{margin:0 0 var(--sp-2)}#settings #setDev button{min-height:40px}#settings .say{margin:0}#keyDraw,#padDraw{margin-bottom:var(--sp-2)}
+#settings .keybar{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}#settings .keybar .say{flex:1;min-width:0;max-width:none}#settings .keybar .chip{min-height:36px}#settings .keybar .chip[aria-pressed=true]{border-color:var(--sel-line);background:var(--sel-fill);color:var(--text)}body.live #settings .keybar .chip{display:none}
+body:not(.live) #keyboard .cap{height:clamp(30px,6.2vh,46px)}body:not(.live) #keyboard .kr:first-child .cap{height:clamp(26px,4.6vh,34px)}
+#settings:not(.list) .set-pane>.keys{display:none}body:not(.live) #settings.list[data-dev=key] :is(#keyboard,.set-pane[data-tab=keys]>.srow){display:none}
+#settings #keymap .tip{display:none}#settings #keymap{display:block;columns:220px;column-gap:var(--sp-5)}#settings #keymap h3{margin:0;padding:6px 0 2px;break-after:avoid}#settings #keymap .srow{padding:2px 0;break-inside:avoid}#settings #keymap .keybtn{min-height:28px;padding-block:3px}
+body:not(.live) #settings #padDraw{grid-column:1/-1;display:block}#settings #padDraw{order:-1}#settings #setDev{order:-2}
+
+#settings #voiceWords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp-5)}#settings #voiceWords h3{grid-column:1/-1;margin:var(--sp-2) 0}
+#combos{margin:0}#combos .cbl{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}#combos .cbc{min-height:56px;padding-block:4px}#combos h3{margin:var(--sp-3) 0 var(--sp-2)}
+#combos:has(.cbe){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp-5);align-items:start}#combos .cba h3:first-of-type{margin-top:0}#combos .cbk{display:none}#combos .cba .cbg button{height:58px}#combos .cbs{margin-top:var(--sp-2)}
+@media (max-width:760px),(max-height:500px){#combos .cba h3,#combos .cba .cbg:not(.on){display:none}#combos .cbk{display:flex;margin-bottom:var(--sp-2)}}
+@media (orientation:landscape) and (max-height:500px){#settings #tkeysRow{grid-column:1;grid-row:2/span 8;margin:0}#settings #setDev button{min-height:36px}#settings .set-pane[data-tab=keys][data-tab]>.srow{padding:4px 0}#settings[data-dev=touch] .set-pane[data-tab=keys]>.srow{grid-column:2}body:not(.live) #settings[data-dev=pad] .set-pane[data-tab=keys]:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr));column-gap:var(--sp-4)}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow{grid-column:span 2;grid-template-columns:auto minmax(0,1fr) auto}#settings[data-dev=pad] .srow>label{letter-spacing:0}#settings #padFrom .chip{min-height:32px;padding-inline:6px}#settings[data-dev=pad] .srow input[type=range]{min-width:0}body:not(.live) #padPic .pb svg{display:none}#settings #padFrom .chips{flex-wrap:nowrap}#tkeysOpen{width:180px}}
+@media (max-width:760px) and (min-height:501px){#settings .set-pane[data-tab=keys]>.srow:not(:has(>.seg.sw)){grid-column:1/-1}#settings:not([data-dev=pad]) .set-pane[data-tab=keys]>.srow{grid-column:1/-1}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow:has(>.seg.sw){grid-template-columns:minmax(0,1fr) auto}#settings[data-dev=pad] .srow>label{letter-spacing:0;font-size:var(--fs-d1);line-height:1.1;white-space:nowrap;gap:6px}#settings .set-pane[data-tab=keys]{column-gap:var(--sp-4)!important}body:not(.live) #settings #padDraw{grid-column:1/-1}#settings #tkeysRow{margin:0 0 var(--sp-2)}#settings #voiceWords{grid-template-columns:minmax(0,1fr)}#combos:has(.cbe){grid-template-columns:minmax(0,1fr)}#combos .cbl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#settings #keymap .srow>label{min-width:0}#settings #keymap svg{flex:none}#settings #keymap .srow>label{font-size:var(--fs-d1);letter-spacing:0;white-space:nowrap}#settings #keymap .keybtn{min-width:68px;padding-inline:8px}
+@media (max-height:640px){#settings #keymap .keybtn{min-height:24px;padding-block:1px}#settings #keymap .srow{padding:1px 0}}
+/* a phone on its side: a combo and a player's own settings flow into two columns */
+@media (orientation:landscape) and (max-height:500px){#combos:has(.cbe){display:block;columns:2;column-gap:var(--sp-5)}#combos .cbe{display:contents}#combos .cbs{position:static;break-inside:avoid;min-height:64px;margin-top:4px}#combos .cbs button{height:58px}#combos .cbx,#combos .cba,#combos .cbon{break-inside:avoid}#combos .cbx{padding:2px var(--sp-2);margin-top:4px}#combos .cbo{margin:3px 0}#combos .seg button,#combos .cbx .chip{min-height:34px}#combos .cbon{margin-top:4px}#combos .cba{padding-top:4px}#combos .cba .cbg button{height:46px}#combos .cbh button{height:40px}#combos input{height:40px}
+#settings #shareBox{columns:2;column-gap:var(--sp-5)}#settings #shareBox>*{break-inside:avoid}#settings #shareBox h3{margin:0 0 var(--sp-1);break-after:avoid}#settings #shareBox .shl{margin:var(--sp-2) 0}#settings .tiles{padding:0 0 var(--sp-2)}}
+/* the battle screen's layout, over the keyboard: one line */
+#layRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--sp-5);margin-bottom:var(--sp-2)}#layRow.devoff{display:none}#settings #layRow .srow{display:flex;align-items:center;gap:var(--sp-2);padding:0;border:0;min-height:0}#settings #layRow .srow>label{flex:none;font-size:var(--fs-d1)}#layRow .srow:has(#sMapRange){margin-left:calc(var(--sp-2) - var(--sp-5))}#settings #layRow .srow:has(#sMapRange)>label{display:none}#layRow .seg button{min-height:36px}#layRow .chip{min-height:36px}#layRow .srow::after{display:none}
+/* what a key does with Shift, Ctrl or Alt held: a letter for each, in its corner */
+#keyboard .cap u{position:absolute;right:3px;bottom:1px;font:700 9px/1.2 var(--mono);letter-spacing:1px;text-decoration:none;color:var(--ice)}
+/* every key: a list at the side, the keyboard still there */
+body #settings.list[data-dev=key]>.plate,body.live.dock #settings.list[data-dev=key].overlay.open>.plate{margin:0 min(42vw,500px) 0 0!important;width:auto!important;backdrop-filter:none}#settings.list[data-dev=key] .set-pane>.keys{position:fixed;z-index:5;right:0;top:0;bottom:0;width:min(42vw,492px);padding:var(--sp-3);background:rgba(12,16,19,.94);border-left:1px solid var(--hair);overflow:auto;pointer-events:auto}#settings.list[data-dev=key] #keymap{columns:2;column-gap:var(--sp-4)}#settings.list[data-dev=key] #keymap .srow{padding:0;min-height:0;grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:center}#settings.list[data-dev=key] #keymap .keybtn{min-height:22px;padding-block:0;min-width:56px}#settings.list[data-dev=key] #keymap h3{padding:4px 0 0}
+/* the panel at a key */
+.kpanel{position:fixed;z-index:60;width:min(520px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:var(--sp-3);background:#12181d;border:1px solid var(--sel-line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.6);pointer-events:auto;text-align:left}.kpanel[hidden]{display:none}.kpanel[data-view=combo]{width:min(760px,calc(100vw - 16px))}
+.kpanel .kph{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}.kpanel .kph>span{flex:1}.kpanel .kph kbd{font-size:16px;padding:4px 12px}.kpanel .kpx{width:34px;height:34px;border:0;background:none;color:var(--dim);font-size:22px;cursor:pointer}.kpanel .chip{min-height:32px}
+.kpanel .kpm button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px}.kpanel .kpm button:disabled{opacity:.35}.kpanel i>svg{width:18px;height:18px;display:block}
+.kpanel .kpr,.kpanel .kpv{display:flex;align-items:center;gap:var(--sp-2);padding:4px 0}.kpanel .kpr>b,.kpanel .kpv>span{flex:1;min-width:0}.kpanel .kpr{margin-top:var(--sp-2)}.kpanel .kpv>input{flex:2;min-width:0;min-height:34px;padding:4px 10px;background:rgba(255,255,255,.06);border:1px solid var(--hair);border-radius:6px;color:var(--text);font:inherit}
+.kpanel .kpn{margin:var(--sp-2) 0;color:var(--dim);font-size:var(--fs-d1)}.kpanel .kpn.on{color:var(--ice)}.kpanel .kpq{margin:var(--sp-3) 0;font-size:18px}.kpanel .kpo{display:grid;gap:var(--sp-2)}.kpanel .kpo .btn{width:100%;min-height:42px;padding:6px 14px}
+.kpanel .kpg{margin:var(--sp-2) 0}.kpanel .kpg button{min-height:34px;padding-inline:4px}.kpanel .kpa{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.kpanel .kpt{display:grid;justify-items:center;align-content:center;gap:2px;min-height:62px;padding:4px 2px;background:rgba(255,255,255,.04);border:1px solid var(--hair);border-radius:8px;color:var(--text);cursor:pointer;font:inherit}.kpanel .kpt:hover{border-color:var(--sel-line)}.kpanel .kpt[aria-pressed=true]{border-color:var(--ice);background:var(--sel-fill)}.kpanel .kpt b{font-size:11px;font-weight:600;line-height:1.1;text-align:center}.kpanel .kpt small{font:600 10px var(--mono);color:var(--dim)}.kpanel .kpt.new i{font-size:20px;font-style:normal;line-height:18px}
+/* Settings under the game itself */
+body.live.dock #hud{display:grid!important}body.arranging #settings{display:none!important}
+body.live.dock #settings.overlay.open{max-height:none;backdrop-filter:none}body.live.dock #settings.overlay.open>.plate{display:grid;grid-template:"tabs reset bar" auto "pane pane pane" minmax(0,1fr)/auto auto minmax(0,1fr);column-gap:var(--sp-4);width:min(100%,1180px)!important;max-height:60vh;padding:var(--sp-2) var(--sp-4) var(--sp-3);position:relative}
+body.live.dock #settings .set-tabs{display:flex!important;grid-area:tabs;margin:0;padding:0;border:0}body.live.dock #settings .set-tabs [hidden]{display:none!important}body.live.dock #settings #liveBar{grid-area:bar;position:static;justify-content:flex-end}body.live.dock #settings #liveSay{order:-1;margin:0 auto 0 0}body.live.dock #settings #liveDone{order:3}
+body.live.dock #settings .set-pane:not([hidden]){grid-area:pane;min-height:0;overflow:visible;padding:var(--sp-2) 0 0}body.live.dock #settings .set-pane.long{overflow:auto}
+body.live.dock #settings .set-pane[data-tab=keys]:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}body.live.dock #settings #setDev{display:flex!important;flex:none;margin:0;order:-3}body.live.dock #settings #layRow{order:-2;flex:1;margin:0}body.live.dock #settings #layRow.devoff{display:none}
+body.live.dock #settings :is(#keyDraw,#combos,#voiceWords,#padDraw){flex:1 0 100%}body.live.dock #settings .devoff{display:none!important}body.live.dock #settings .set-pane[data-tab=keys]>.srow:not(.devoff):not([hidden]){display:flex!important;align-items:center;gap:var(--sp-2);padding:0;border:0;min-height:0}body.live.dock #settings .set-pane[data-tab=keys]>.srow>label{font-size:var(--fs-d1)}body.live.dock #settings .set-pane[data-tab=keys]>.srow input[type=range]{width:110px}
+body.live.dock #settings .keybar .chip{display:inline-flex}body.live.dock #keyboard .cap{height:clamp(26px,4.3vh,42px)}body.live.dock #settings .say{margin:0;min-height:0}body.live.dock #settings .keybar{margin-bottom:4px}
+body.live.dock #settings .srow .tip{top:auto;bottom:calc(100% + 4px)}
+body.live.dock #settings .set-foot{display:contents!important}body.live.dock #settings .set-foot>:not(#resetSettings){display:none}body.live.dock #settings #resetSettings{grid-area:reset;align-self:center;min-height:38px;padding:4px 14px;font-size:var(--fs-d1)}
+/* the controller drawn, with what every button does in words on both sides of it (keydraw.js padHtml). A line and its button are one press */
+#padPic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:var(--sp-3)}
+#padPic .pls{display:grid;gap:3px;min-width:0}#padPic .pl{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:34px;padding:2px 8px;background:rgba(255,255,255,.035);border:1px solid transparent;border-radius:8px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#padPic .pl>kbd{flex:none;min-width:46px;margin:0;text-align:center;white-space:nowrap}#padPic .pl>span{display:flex;flex-wrap:wrap;gap:0 12px;min-width:0}#padPic .pl>span>span{display:inline-flex;align-items:center;gap:5px;min-height:20px;color:var(--k,var(--dim))}#padPic .pl svg{width:16px;height:16px;flex:none}#padPic .pl b{font-weight:500;font-size:var(--fs-d1);color:var(--text)}#padPic .pl small{font-size:var(--fs-small);color:var(--dim)}#padPic .pl .none{color:var(--dim)}
+#padPic .pl:not(.dead):hover,#padPic .pl.sel{border-color:var(--sel-line);background:var(--sel-fill)}#padPic .pl.down{border-color:var(--ice);background:var(--sel-fill)}#padPic .pl.dead{cursor:default;opacity:.7}#padPic .pl:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+.kpanel .kpw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:4px}.kpanel .kpw button{min-width:0;min-height:30px;padding-inline:2px;letter-spacing:0;text-transform:none}.kpanel [data-back]{display:none!important}
+#setupBox{grid-template-columns:auto 1fr}#setupBox textarea{grid-column:1/-1;width:100%;box-sizing:border-box;padding:var(--sp-2);background:var(--steel-85);border:1px solid var(--line);color:var(--text);font:inherit;font-size:16px/* off-scale: under it an iPhone zooms in */;resize:none;overflow-wrap:anywhere}#setupBox .cbn{grid-column:1/-1;margin:0;color:var(--ice);font-size:var(--fs-note)}#setupBox .cbn:empty{display:none}
+@media (max-width:900px){#padPic{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#padPic .pic{grid-column:1/-1;grid-row:1;width:min(100%,340px,52vh)}#padPic .pl{min-height:36px}}
+@media (orientation:landscape) and (max-height:500px){#padPic .pic{display:none}}
+.kpanel .mini,#padPic .mini{display:inline-flex;gap:4px;color:var(--dim)}.kpanel .mini svg{width:16px;height:16px}#padPic .mini svg{width:13px;height:13px}
+/* a phone on its side has no room for the words: the drawing alone, whose buttons open the same panel, and the settings beside it */
+@media (orientation:landscape) and (max-height:430px){#padPic{display:block}#padPic .pls{display:none}#padPic .pic{display:block;width:min(100%,264px)}body:not(.live) #settings #padDraw{grid-column:1/span 2;grid-row:2/span 7;margin:0}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow{grid-column:span 4;padding:1px 0!important}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow:has(>.seg.sw){grid-column:span 2}#settings #setDev{grid-column:1/-1}}
+@media (max-width:760px) and (min-height:501px){#padPic{gap:var(--sp-2)}#padPic .pic{width:min(100%,220px)}#padPic .pl{min-height:28px;padding-block:0}#padPic .pls{gap:2px}}

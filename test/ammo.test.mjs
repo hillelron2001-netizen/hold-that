@@ -18,7 +18,7 @@ test('A world made without ammo is endless and hashes as it always did; one made
   const { a } = room('all'); assert.deepEqual(mags(a), [20, 20, 20]); assert.deepEqual(mags(a, 'm24'), [5, 5]);
   const four = room('all', { ammo: 4 }); assert.deepEqual(mags(four.a), [20, 20, 20, 20, 20]); assert.deepEqual(mags(four.a, 'm24'), [5, 5]);
   for (const bad of [-1, 9, 1.5, '2', true]) assert.equal(createWorld({ battle: 'tdm', seats: [0], ammo: bad }).ammo, undefined, `${bad} is no number of spares`);
-  assert.equal(createWorld({ battle: 'duel', seats: [0], map: 'forest', ammo: 2 }).ammo, undefined, 'a room with gravity has no guns');
+  assert.equal(createWorld({ battle: 'duel', seats: [0], map: 'city', ammo: 2 }).ammo, undefined, 'a room with gravity has no guns');
   assert.equal(room('blades').a.am.gun, undefined, 'no magazines for a weapon he does not carry');
 });
 

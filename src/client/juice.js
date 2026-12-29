@@ -1,60 +1,49 @@
 // The fight's loud moments, decided with no DOM, no WebAudio and no renderer:
-// which callout a tick's events earn, the tone of a blade through the air, and how bright a giant's eyes burn with its rage.
-import { GIANT, clamp } from '../sim/index.js';
+// which callout a tick's events earn, and the tone of a blade through the air.
+import { clamp } from '../sim/index.js';
 
-// how long apart two of your giants may fall and still count as one run (DOUBLE, TRIPLE), and how soon after your dash a down is a DASH STRIKE (world seconds)
-export const CALLOUT = { chain: 6, dash: 1, ms: 1200 };
+// how soon after your dash a down is a DASH STRIKE (world seconds)
+export const CALLOUT = { dash: 1, ms: 1200 };
 // the callouts from the strongest down: when one tick earns several, the first of these is the one shown
-export const CALLOUT_ORDER = ['triple', 'double', 'dash', 'air', 'giant', 'blind', 'kneel'];
+export const CALLOUT_ORDER = ['dash', 'air'];
 
 /* createCallouts(): one a battle. take(events, ctx) reads one batch of events (one drain of the world) and returns the key of the callout it earns
    (a key of WORDS.callout), or null. ctx: { me (your soldier's id, -1 for none), time (world seconds), air (you are off the ground now), foe (id => a soldier on the other side),
-   grav (a room with gravity: the callouts are the forest's, and nothing is called anywhere else) }.
-   GIANT DOWN: a giant your cut dropped. DOUBLE, TRIPLE: the second, the third (or more) within CALLOUT.chain s of the one before. AIR KILL: a foe put Out by you while you are off the ground.
-   DASH STRIKE: a giant or a foe down by you within CALLOUT.dash s of your dash.
-   KNEECAPPED: your cut lamed a giant's second knee and dropped it to its knees (giantKneel). BLINDED: your blade put out a giant's last eye (giantBlind with blind) */
+   grav (a room with gravity: nothing is called anywhere else) }.
+   AIR KILL: a foe put Out by you while you are off the ground.
+   DASH STRIKE: a foe down by you within CALLOUT.dash s of your dash. */
 export function createCallouts() {
-  let lastGiant = -1e9, run = 0, dashT = -1e9;
+  let dashT = -1e9;
   return {
     take(events, ctx) {
       if (!ctx || !ctx.grav || !(ctx.me >= 0)) return null;
       let best = -1; const pick = k => { const i = CALLOUT_ORDER.indexOf(k); if (best < 0 || i < best) best = i; };
       for (const e of events) {
         if (e.type === 'roll' && e.kind === 'dash' && e.id === ctx.me) dashT = ctx.time;
-        else if (e.type === 'giantDown' && e.by === ctx.me) { run = ctx.time - lastGiant <= CALLOUT.chain ? run + 1 : 1; lastGiant = ctx.time; pick(run >= 3 ? 'triple' : run === 2 ? 'double' : 'giant'); if (ctx.time - dashT <= CALLOUT.dash) pick('dash'); }
         else if (e.type === 'out' && e.by === ctx.me && e.id !== ctx.me && ctx.foe && ctx.foe(e.id)) { if (ctx.time - dashT <= CALLOUT.dash) pick('dash'); if (ctx.air) pick('air'); }
-        else if (e.type === 'giantKneel' && e.by === ctx.me) pick('kneel');
-        else if (e.type === 'giantBlind' && e.blind && e.by === ctx.me) pick('blind');
       }
       return best < 0 ? null : CALLOUT_ORDER[best];
     },
-    reset() { lastGiant = -1e9; run = 0; dashT = -1e9; },
+    reset() { dashT = -1e9; },
   };
 }
 
 
-/* why a suit went Out, for the kill feed's one line: createOutCauses() one a battle; take(events, time) reads one batch of events and keeps, for each Out in it, its cause, read back by causeOf(id).
-   eaten: a giant's bite in the same tick (the bite froze it). crushed: a giant's fist closed on it (giantCrush). swatted: a giant's hand or foot sent it flying within OUT_SWAT s, and the landing put it down.
+/* why a suit went Out, for the kill feed's one line: createOutCauses() one a battle; take(events) reads one batch of events and keeps, for each Out in it, its cause, read back by causeOf(id).
    fell: a landing put it down (an impact whose tier is full, this tick). cut: another put it down (by). self: by itself. other: anything else (a frozen weightless suit, a wall) */
-export const OUT_SWAT = 3;
 export function createOutCauses() {
-  const swatT = new Map(), cause = new Map();
+  const cause = new Map();
   return {
-    take(events, time) {
-      cause.clear(); let outs = false;
-      for (const e of events) { if (e.type === 'giantSwat') swatT.set(e.id, time); else if (e.type === 'out') outs = true; }
-      if (!outs) return cause;
+    take(events) {
+      cause.clear();
       for (const e of events) { if (e.type !== 'out') continue; const id = e.id; let c = 'other';
-        if (events.some(x => x.type === 'giantEat' && x.victim === id)) c = 'eaten';
-        else if (events.some(x => x.type === 'giantCrush' && x.id === id)) c = 'crushed';
-        else if (e.by >= 0) c = e.by === id ? 'self' : 'cut';
-        else if (swatT.has(id) && time - swatT.get(id) <= OUT_SWAT) c = 'swatted';
+        if (e.by >= 0) c = e.by === id ? 'self' : 'cut';
         else if (events.some(x => x.type === 'impact' && x.id === id && x.tier === 'full')) c = 'fell';
         cause.set(id, c); }
       return cause;
     },
     causeOf(id) { return cause.get(id) || 'other'; },
-    reset() { swatT.clear(); cause.clear(); },
+    reset() { cause.clear(); },
   };
 }
 
@@ -73,13 +62,4 @@ export function whooshTone(speed, p, out) {
   out.f = clamp(220 + v * 120 * (1.3 - 0.9 * heavy), 180, 4200); out.q = 0.7 + 2 * (1 - heavy);
   out.g = k * k * (0.1 + 0.09 * heavy) * swell; out.sub = heavy * Math.min(1, v / 14) ** 2 * 0.14 * swell; out.sf = 48 + v * 2.2;
   return out;
-}
-
-// how bright a giant's eyes burn (0..1) `age` seconds after it was enraged with `rage` (the giantRage event's): its fury fades as the rules fade it (GIANT.rage.add every GIANT.rage.fade s),
-// and the eyes with it. A calm giant (rage 0) only turns on the one who cut: its eyes flare and die in CALM_GLOW s
-export const CALM_GLOW = 4;
-export function eyeGlow(rage, age) {
-  if (!(age >= 0)) return 0;
-  if (!(rage > 0)) return age < CALM_GLOW ? 0.8 * (1 - age / CALM_GLOW) : 0;
-  return clamp(2 * (rage - age * GIANT.rage.add / GIANT.rage.fade), 0, 1);
 }

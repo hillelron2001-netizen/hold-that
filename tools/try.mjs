@@ -6,7 +6,7 @@
 //   node tools/try.mjs replay <n> [--last 10]                     verdict n's battle in plain Node: the same hashes, and what happened to the player in its last seconds
 //   node tools/try.mjs open <case>                                the open page offers that moment first, by its name; going there is the player's own press
 //   node tools/try.mjs check [--only a,b] [--cpu 2]               every moment in a browser here, by itself: it starts, it runs, its verdict arrives and replays. A row each
-// Verdicts are files in clips/try/ (n.json, n.jpg). The page is src/client/tryroom.js, the moments src/sandbox/cases.js.
+// Verdicts are files in clips/try/ (n.json, n.jpg). The page is beside/testroom/tryroom.js, the moments beside/testroom/cases.js.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +18,8 @@ const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] :
 const DIR = process.env.TRY_DIR || path.join(ROOT, 'clips/try'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, nums = () => fs.existsSync(DIR) ? fs.readdirSync(DIR).map(f => /^(\d+)\.json$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b) : [];
 const read = n => json(path.join(DIR, n + '.json'));
+// the live game's address: TRY_LIVE, or the one line of clips/try/live.txt (not in the repository). Neither: the test room has the game's own defaults
+const liveAt = () => { let a = process.env.TRY_LIVE || ''; if (!a) try { a = fs.readFileSync(path.join(DIR, 'live.txt'), 'utf8').trim(); } catch { } return /^https?:\/\//.test(a) ? a : ''; };
 
 // built beside the one being served and put in its place whole, so a page never loads half a build
 async function build(note, dist = DIST) {
@@ -32,7 +34,9 @@ async function build(note, dist = DIST) {
 // the routes the page talks to, in front of the game server's own
 // names: the host names this page is opened by, beside plain addresses. Another name that points here is another site's trick (DNS rebinding)
 // secure(): the https address of the same page, or null. The watch's microphone opens only there
-export function tryRoutes({ dir, dist, cases, names = [], secure = () => null }) {
+// live: the address of the live game, whose everyone's default (/api/setup) is the test room's too, so what is tried there starts as a player has it. What it last said is kept, for when it does not answer
+export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, live = '' }) {
+  const keptSetup = path.join(dir, 'live-setup.json'), setupNow = async () => { try { const r = await fetch(new URL('/api/setup', live), { signal: AbortSignal.timeout(4000) }), o = r.ok ? await r.json() : null; if (o && 'setup' in o) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(keptSetup, JSON.stringify({ setup: o.setup })); return o.setup; } } catch { } const k = json(keptSetup); return k ? k.setup : null; };
   let order = null, busy = false; const buildNow = () => json(path.join(dist, 'build.json')) || { id: '', note: '' };
   const list = () => fs.existsSync(dir) ? fs.readdirSync(dir).map(f => /^(\d+)\.json$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b) : [];
   // (read once, then kept: an open page asks every five seconds, and a verdict holds a whole battle)
@@ -42,7 +46,7 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null })
   const wrongs = l => (Array.isArray(l) ? l : []).slice(0, 8).map(w => String(w).slice(0, 40));
   const answer = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(body)); return true; };
   return function handle(req, res) {
-    const url = new URL(req.url, 'http://x'); if (!url.pathname.startsWith('/try/')) return false;
+    const url = new URL(req.url, 'http://x'); if (live && req.method === 'GET' && url.pathname === '/api/setup') { setupNow().then(setup => answer(res, 200, { setup, host: false })); return true; } if (!url.pathname.startsWith('/try/')) return false;
     { const h = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase(); if (!/^(\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\]|localhost)$/.test(h) && !names.includes(h)) return answer(res, 403, { error: 'this page only' }); }
     // another site's page may not write here, nor drive the game
     const origin = req.headers.origin; if (origin) { let h = ''; try { h = new URL(origin).host; } catch { } if (h !== req.headers.host) return answer(res, 403, { error: 'this page only' }); }
@@ -63,9 +67,9 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null })
     return true;
   };
 }
-export async function serve({ port, host, dir = DIR, dist = DIST, names = [], secure = () => null }) {
+export async function serve({ port, host, dir = DIR, dist = DIST, names = [], secure = () => null, live = '' }) {
   if ([8790, 5174].includes(+port)) throw new Error('that port is the live game\'s');
-  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../src/sandbox/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure });
+  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../beside/testroom/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure, live });
   app.server.removeAllListeners('request'); app.server.on('request', (req, res) => { let done = false; try { done = handle(req, res); } catch { res.writeHead(400); res.end(); return; } if (!done) for (const f of own) f.call(app.server, req, res); });
   const a = await app.listen(port, host); return { app, port: a.port };
 }
@@ -112,7 +116,7 @@ const secureOff = (host, port) => { try { const web = JSON.parse(tail('serve', '
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (cmd === 'up') {
-    let secure = null; const port = +opt('--port', 5175), hours = +opt('--hours', 12), { host, name } = await address(), id = await build(opt('--note')), s = await serve({ port, host, secure: () => secure, names: [name.toLowerCase(), name.split('.')[0].toLowerCase()] }).catch(e => die(e.code === 'EADDRINUSE' ? `port ${port} is in use (another test room?)` : e.message));
+    let secure = null; const port = +opt('--port', 5175), hours = +opt('--hours', 12), { host, name } = await address(), id = await build(opt('--note')), s = await serve({ port, host, live: liveAt(), secure: () => secure, names: [name.toLowerCase(), name.split('.')[0].toLowerCase()] }).catch(e => die(e.code === 'EADDRINUSE' ? `port ${port} is in use (another test room?)` : e.message));
     secure = secureOn(host, port, name); fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, 'server.txt'), `http://${host}:${port}`); console.log(`http://${name}:${port}/   version ${id}, for ${hours} hours or until it is stopped${secure ? `\n${secure}   the same, where the watch can hear` : ''}`);
     const stop = () => { if (secure) secureOff(host, port); fs.rmSync(path.join(DIR, 'server.txt'), { force: true }); s.app.close().then(() => process.exit(0)); setTimeout(() => process.exit(0), 2000).unref(); }; setTimeout(stop, hours * 3600e3); for (const g of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(g, stop);
   } else if (cmd === 'build') console.log(`version ${await build(opt('--note'))}: an open page takes it when it is back at the list`);

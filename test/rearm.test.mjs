@@ -77,7 +77,7 @@ test('once his arms thaw he takes any weapon floating by, a gun with Grab and a 
 test('every weightless room with gates has a crate on each gate wall, inside the room, and a room with gravity has none', () => {
   for (const map of Object.keys(MAPS)) { const w = createWorld({ battle: 'tdm', pilots: 0, map }); assert.ok(hasCrates(w), map);
     for (const side of [0, 1]) { const c = crateAt(w, side); assert.ok(Math.sign(c.z) === Math.sign(GATE_Z[side]) && Math.abs(c.z) < Math.abs(GATE_Z[side]) && Math.abs(GATE_Z[side]) - Math.abs(c.z) < CRATE.reach, `${map} ${side}`); } }
-  assert.equal(crateAt(createWorld({ battle: 'duel', pilots: 0, map: 'forest' }), 0), null);
+  assert.equal(crateAt(createWorld({ battle: 'duel', pilots: 0, map: 'city' }), 0), null);
 });
 
 test('a bot whose frozen arms took its weapons arms itself again within 40 seconds of a duel, at its crate or with what floats loose, unless it is put Out on the way', () => {
@@ -95,7 +95,7 @@ test('a torso hit still locks the suit whole: Out, and a point to the other side
 });
 
 test('under gravity frozen arms are still an Out, as they were', () => {
-  const w = createWorld({ battle: 'duel', seats: [0], seed: 3, map: 'forest' }); bind(w); const a = w.pilots[0].soldier; freezePart(a, 'arms', null);
+  const w = createWorld({ battle: 'duel', seats: [0], seed: 3, map: 'city' }); bind(w); const a = w.pilots[0].soldier; freezePart(a, 'arms', null);
   assert.ok(a.disabled && !isActive(a) && !isBare(a)); assert.deepEqual(w.score, [0, 1]);
 });
 

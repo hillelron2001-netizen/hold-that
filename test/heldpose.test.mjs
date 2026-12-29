@@ -10,8 +10,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SH = i => V((i ? 
 test('he is a man held on his feet between them, not in the car, and only the two at his sides hold his arms', () => {
   const me = {}, a = {}, b = {}, c = {}, C = { phase: 'caught', stage: 'march', holders: [a, b, c] };
   assert.deepEqual([me, a, b, c, {}].map(s => heldRole(C, s, me)), [1, 2, 2, 0, 0]);
-  for (const stage of ['hold', 'march', 'out', 'walk', 'open']) assert.equal(heldRole({ ...C, stage }, me, me), 1, stage);
-  for (const stage of ['load', 'fly', 'thrown']) assert.equal(heldRole({ ...C, stage }, me, me), 0, stage);
+  for (const stage of ['hold', 'haul', 'march', 'beat', 'out', 'walk', 'open']) assert.equal(heldRole({ ...C, stage }, me, me), 1, stage);
+  for (const stage of ['slam', 'pin', 'load', 'fly', 'thrown']) assert.equal(heldRole({ ...C, stage }, me, me), 0, stage);
   assert.equal(heldRole({ ...C, phase: 'run' }, me, me), 0); assert.equal(heldRole({ ...C, phase: 'jail' }, a, me), 0); assert.equal(heldRole(undefined, me, me), 0);
 });
 

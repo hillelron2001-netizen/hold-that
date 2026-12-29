@@ -13,7 +13,7 @@ import { edgeMove } from './ledge.js';
 import { gloveMove } from './gloves.js';
 import { inJump } from './jump.js';
 
-const half = a => a === 0 ? HX : a === 1 ? HY : H; // a box room's half size along an axis: the same on all three everywhere but the forest
+const half = a => a === 0 ? HX : a === 1 ? HY : H; // a box room's half size along an axis: the same on all three everywhere but a room with a ground
 let tickDt = 0; // the tick being stepped, for what a surface takes from a body lying on it
 const _hn = V3(), _hL = V3(), _hm = V3(), _hw = V3(), _hx = V3(), _hv = V3(), _hrs = V3(), _hro = V3(), _hp = V3(), _hq = V3(), _hz = V3();
 let _bx = new Float64Array(0), _by = _bx, _bz = _bx; // the bodies' places for one pass of body against body
@@ -64,7 +64,7 @@ function liveSpin(s, dt) {
 const levelOut = (tq, dt) => { if (tq.w < 0) tq.set(-tq.x, -tq.y, -tq.z, -tq.w); qSlerp(tq, _dq.identity(), Math.min(1, SPIN.right * dt)); }; // (a turn past half way round is the same turn the other way: upright is w = 1)
 const stopSpin = s => { s.spin.set(0, 0, 0); };
 
-// half the side of a box room's gate opening: none at all in a room without gates (the wilds: its walls are the edge of the map), so nothing is ever over one
+// half the side of a box room's gate opening: none at all in a room without gates (the City: its walls are the edge of the map), so nothing is ever over one
 const gateHalf = () => W.noGates ? -Infinity : GATE_HALF;
 // is a point over the gate opening (in x, y)? Square in the steel room, round in the sphere
 export const overGate = (x, y, margin = 0) => W.round ? x * x + y * y < sq(GATE_R - margin) : Math.abs(x) < gateHalf() - margin && Math.abs(y) < gateHalf() - margin;
@@ -459,7 +459,6 @@ export function physicsStep(dt) {
   for (let i = 0; i < n; i++) {
     const s = list[i];
     if (s.dormant) continue;
-    if (s.inHand) { s.contact = null; s.run = null; continue; } // in a giant's hand (giants.js): the hand moves it
     _from.copy(s.pos);
     if (W.gravity) settleImpacts(s);
     if (s.full) { if (!s.heldBy) tumble(s, dt); } else liveSpin(s, dt);
@@ -534,7 +533,7 @@ export function physicsStep(dt) {
     const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dy * dy + dz * dz;
     // two just out of a grip are closer than the bump's round size (a hand's reach, the drawn suits clear of each other): they are not thrown apart for it, only once clear of it do they bump again
     if (a.clearOf === b || b.clearOf === a) { if (d2 >= 4 * BODY_R * BODY_R) { if (a.clearOf === b) a.clearOf = null; if (b.clearOf === a) b.clearOf = null; } else if (W.crouch) { clinchApart(a, b); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z; } continue; }
-    if (d2 >= 4 * BODY_R * BODY_R || d2 < 1e-6) continue;
+    if (d2 >= 4 * BODY_R * BODY_R || d2 < 1e-6) continue; if (W.chase && (a.cop && a.cop.downT || b.cop && b.cop.downT)) continue; // (a policeman thrown on the ground is run over, not run into: chase.js breakFree)
     const d = Math.sqrt(d2), pen = 2 * BODY_R - d; tmpN.set(dx / d, dy / d, dz / d);
     const ia = contactInvMass(a, tmpN, invMass(a)), ib = contactInvMass(b, tmpN, invMass(b)), it = ia + ib; if (!it) continue;
     a.pos.addScaledVector(tmpN, -pen * ia / it); b.pos.addScaledVector(tmpN, pen * ib / it); keepInRoom(a.pos); keepInRoom(b.pos); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z;
@@ -601,7 +600,7 @@ function catchLoad(s, o, r, mu, L0) {
 }
 export function grabBody(s, o) {
   if (!o || o.mount != null || s.mount != null) return false; // (a gunner is the gun's: nobody takes hold of him at it, and he takes hold of nobody)
-  if (s.hold || !o || o.dormant || o.heldBy || o.hold === s || s.heldBy || o.inHand || s.inHand) return false; // (one in a giant's fist is the giant's: nobody else holds them, and they hold nobody)
+  if (s.hold || !o || o.dormant || o.heldBy || o.hold === s || s.heldBy) return false;
   // a hand cannot close on a live body leaving faster than it reaches; a frozen one in reach in a weightless room it always closes on, however it drifts (bodies are things to take hold of)
   _t.subVectors(o.vel, s.vel); if (!(o.full && !W.gravity) && _t.dot(_r.subVectors(o.pos, s.pos)) > 0 && _t.lengthSq() > HOLD.chase * HOLD.chase) return false;
   const live = !o.full && !o.orb, M = s.mass + o.mass, mu = s.mass * o.mass / M;
@@ -919,9 +918,6 @@ export function raySphere(o, d, c, r) { _v.subVectors(o, c); const b = _v.dot(d)
 
 // line of sight between two points through the star field (bodies do not block sight)
 export function los(a, b) { _v2.subVectors(b, a); const len = _v2.length(); if (len < 1e-6) return true; _v2.divideScalar(len); return rayEnv(a, _v2) > len - 0.5; }
-// the same line with the standing giants' boxes left out of it (one cut down is a body on the ground, and hides a pilot as a log does) (an ambush: giants.js giantSees, where giants crowd one pilot and stand in each other's sight, and a stooping giant's own box in its own). a and b are inside the room
-export function losPastGiants(a, b) { _v2.subVectors(b, a); const len = _v2.length(); if (len < 1e-6) return true; _v2.divideScalar(len); _ro = a; _rd = _v2; return alongRay(gridOf(W), a, _v2, len, PAD, stillHit) > len - 0.5; }
-const stillHit = (k, t) => { const st = W.stars[k]; return st.part === 'giant' && !W.giants[st.giant].down ? t : envHit(k, t); };
 // first star hit along a ray within maxT, or null
 // (of two at the same distance, the first in the list, as a loop over every star in order finds it)
 export function blockingStar(o, dir, maxT) { _ro = o; _rd = dir; _bb = null; _bk = -1; const bt = alongRay(gridOf(W), o, dir, maxT, PAD, blockHit); return _bb ? { star: _bb, t: bt } : null; }

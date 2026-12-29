@@ -7,13 +7,13 @@ import { WORDS } from '../src/client/words.js';
 test('every experiment has a short name, every key behaviour is one, and the hologram is not', () => {
   for (const { id } of EXPERIMENTS) { const w = WORDS.exp.names[id]; assert.ok(w && w.length <= 14, id); }
   for (const id of ['grabuse', 'hands', 'wheel', 'mines', 'brace', 'prone', 'capstalk']) assert.ok(EXP_IDS.includes(id), id);
-  assert.ok(!EXP_IDS.includes('holo')); assert.ok(EXP_IDS.includes('gravity') && EXP_IDS.includes('firstMinute') && EXP_IDS.includes('brace'));
+  assert.ok(!EXP_IDS.includes('holo')); assert.ok(EXP_IDS.includes('firstMinute') && EXP_IDS.includes('brace'));
 });
 
 test('an experiment is off until set, set and unset in one place, and an unknown id is never on', () => {
   const S = {}; for (const id of EXP_IDS) assert.equal(expOn(S, id), false, id);
-  assert.equal(expSet(S, 'gravity', true), true); assert.equal(expOn(S, 'gravity'), true); assert.deepEqual(S.exp, { gravity: true });
-  expSet(S, 'gravity', false); assert.deepEqual(S.exp, {}); assert.equal(expSet(S, 'holo', true), false); assert.equal(expOn(S, 'holo'), false);
+  assert.equal(expSet(S, 'prone', true), true); assert.equal(expOn(S, 'prone'), true); assert.deepEqual(S.exp, { prone: true });
+  expSet(S, 'prone', false); assert.deepEqual(S.exp, {}); assert.equal(expSet(S, 'holo', true), false); assert.equal(expOn(S, 'holo'), false);
 });
 
 test('a returning player\'s old Brace and First minute switches move in once, and the old keys and unknown ids are dropped', () => {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, bind, stateHash, freezePart, MOVES, GRAV, R, V3 } from '../src/sim/index.js';
 import { worldConfig, worldOptions } from '../src/net/config.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { PLAY } from '../src/sim/playground.js';
 import { measure } from '../tools/run-report.mjs';
 

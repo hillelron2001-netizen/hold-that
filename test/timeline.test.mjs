@@ -1,10 +1,10 @@
-// Jump in: a player put into any soldier of a battle of bots, and the timeline that makes (src/lab/timeline.js)
+// Jump in: a player put into any soldier of a battle of bots, and the timeline that makes (src/client/timeline.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as sim from '../src/sim/index.js';
-import { newLine, branch, touch, handsAt, keepLine, playLine, shorten, spans } from '../src/lab/timeline.js';
-import { newRecording, recordBattle, I } from '../src/lab/record.js';
-import { shortOf } from '../src/lab/reasons.js';
+import { newLine, branch, touch, handsAt, keepLine, playLine, shorten, spans } from '../src/client/timeline.js';
+import { newRecording, recordBattle, I } from '../beside/lab/record.js';
+import { shortOf } from '../beside/lab/reasons.js';
 const { createWorld, step, stateHash, jumpIn, jumpOut, GHOST, emptyCommand, setCommand, isActive } = sim;
 const L = { level: 1, preset: 'gate', doctrine: 'line' }, cfg = { battle: 0, pilots: 0, seed: 514, minds: [{ ...L, mind: 'new' }, { ...L, mind: 'old' }] };
 // somebody plays a line on from its last act for some seconds, as the page does: it builds the battle up to there, gives commands, and leaves

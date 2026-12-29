@@ -22,11 +22,11 @@ test('beside the crate the chip offers nothing to a suit that has everything, an
   const { w, a } = duel(); toCrate(w, a); assert.equal(armsState(w, a), null); a.blade = false; assert.deepEqual(armsState(w, a), { kind: 'crate' });
   const m = createWorld({ battle: 'duel', seats: [0], seed: 3, map: 'steel', ammo: 2 }); bind(m); const c = m.pilots[0].soldier; m.soldiers.find(s => s.army.side === 1).ai.think = 1e9; toCrate(m, c); assert.equal(armsState(m, c), null);
   c.am.gun.in = 3; assert.deepEqual(armsState(m, c), { kind: 'rounds' }, 'every weapon there and rounds gone: it offers rounds, not weapons'); c.blade = false; assert.deepEqual(armsState(m, c), { kind: 'crate' });
-  const g = duel('forest'); g.a.blade = false; assert.equal(armsState(g.w, g.a), null);
+  const g = duel('city'); g.a.blade = false; assert.equal(armsState(g.w, g.a), null);
 });
 
 test('an agent is told its arms are frozen, then that both hands are free, where its crate is, and its use rearms it there', async () => {
-  const { AgentView, observe } = await import('../src/agent/agent.js');
+  const { AgentView, observe } = await import('../beside/agents/agent.js');
   const { w, a, b } = duel(), v = new AgentView(); v.faceRoom(0); freezePart(a, 'arms', b);
   assert.equal(observe(w, 0, v).you.state, 'arms frozen'); hold(w, ARMS.thaw + 0.1); toCrate(w, a);
   const you = observe(w, 0, v).you; assert.equal(you.state, 'active'); assert.equal(you.in_hand, 'nothing: both hands free'); assert.equal(you.crate.in_reach, true);

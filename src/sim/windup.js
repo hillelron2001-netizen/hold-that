@@ -59,7 +59,7 @@ export function flagStrike(w, s, aim) { bind(w); return strike(s, aim); }
 const legsFree = s => !s.full && !s.fr.legs && !s.dormant && !s.block && s.mount == null && W.time >= (s.staggerT ?? -1);
 function planKick(s, aim, n) {
   let o = null, bs = Infinity;
-  for (const b of W.soldiers) { if (b === s || b.dormant || b.inHand) continue; _d.subVectors(b.pos, s.pos); const len = _d.length(); if (len > KICK.reach[n]) continue;
+  for (const b of W.soldiers) { if (b === s || b.dormant) continue; _d.subVectors(b.pos, s.pos); const len = _d.length(); if (len > KICK.reach[n]) continue;
     const cos = len > 1e-6 ? _d.dot(aim) / len : 1; if (cos < KICK.cone && b !== s.hold) continue; const sc = len * (2 - cos); if (sc < bs) { bs = sc; o = b; } }
   const P = { n, o, aim: [aim.x, aim.y, aim.z], at: null, wall: 0 };
   if (o) { eyeOf(s, _e); _p.copy(_e).addScaledVector(aim, Math.max(0, _d.subVectors(o.pos, _e).dot(aim))).sub(o.pos); if (_p.length() > 0.45) _p.setLength(0.45); P.at = _p.toArray(); }

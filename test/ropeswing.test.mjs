@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, bind, stateHash, LINE, MOVES, R } from '../src/sim/index.js';
 import { pickAnchor, ropeOn } from '../src/sim/line.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { PLAY } from '../src/sim/playground.js';
 
 const F = PLAY.floor, X = (PLAY.street.x[0] + PLAY.street.x[1]) / 2, AHEAD = [0, 0, -1], UP = [0, 0.75, -0.6614];

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, emptyCommand, drainEvents, freezePart, bind, crateAt, LOADOUTS, GATE_Z, STEP, R } from '../src/sim/index.js';
 import { createMirror, worldConfig } from '../src/net/protocol.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { run } from './helpers.mjs';
 
 const N = LOADOUTS.grenadier.grenades;

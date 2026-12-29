@@ -1,29 +1,49 @@
 name: Release
-# Started by hand on a tag like v0.4.0: builds the desktop installers on each OS, publishes the server image to GitHub's
-# container registry, and creates a GitHub release with the installers attached, and beside them the files an update
-# feed is made of (latest.yml, latest-linux.yml, the blockmaps): "Updates" in the wiki's Developer guide.
+# A merge of the branch `release` into main is a release, and this is all of it: the Windows installer is built, installed and launched on a real Windows, the GitHub release
+# is made with it (that makes the tag), and then the game at omershachar.com/hold-that, the one place people are sent to play, is replaced. In that order: the page offers the download.
+# A push to main whose version is released already does nothing. Started by hand on main it puts the website up again, and builds nothing that is out already.
+# The website needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, secrets of the environment `production`, which only main can use ("Releases" in the wiki's Developer guide).
 on:
-  workflow_dispatch: # by hand, on a tag: gh workflow run release.yml --ref v1.2.3. Not on the tag itself: while the repository is private the installers are built here, `mise run installers`
+  push: { branches: [main] }
+  workflow_dispatch:
 permissions: { contents: read }
+concurrency: { group: release, cancel-in-progress: false }
 
 jobs:
+  version:
+    name: Is this a new version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { v: "${{ steps.v.outputs.v }}", new: "${{ steps.v.outputs.new }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          v=$(node -p "require('./package.json').version"); new=true
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$v" <<<"$found"; then new=false; fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"; echo "new=$new" >> "$GITHUB_OUTPUT"; echo "v$v, new: $new" >> "$GITHUB_STEP_SUMMARY"
+        env: { GH_TOKEN: "${{ github.token }}" }
+
   desktop:
-    name: Installers (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix: { os: [ubuntu-24.04, windows-2025] } # no Mac: no player has one (the owner, 2026-12-23)
-    runs-on: ${{ matrix.os }}
+    name: The Windows installer
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\ndesktop/package-lock.json" }
-      - run: npm ci && npm test && npm run build
-      - run: npm ci && npm run dist
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
         working-directory: desktop
-      # what a player's machine does: install (Windows silently, as a user), then launch the installed game
-      - name: Install and launch (Windows)
-        if: runner.os == 'Windows'
+      - run: npm run dist
+        working-directory: desktop
+      # what a player's machine does: install (silently, as a user), then launch the installed game
+      - name: Install and launch
         shell: pwsh
         run: |
           $exe = Get-ChildItem desktop/release/*.exe | Select-Object -First 1
@@ -33,52 +53,55 @@ jobs:
           $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Hold That.lnk'
           if (-not (Test-Path $lnk)) { throw "no desktop shortcut at $lnk" }
           $env:APP_EXE = $app; node tools/desktop-check.cjs
-      - name: Launch the packaged app (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb && APP_EXE=desktop/release/linux-unpacked/hold-that xvfb-run -a node tools/desktop-check.cjs
       - uses: actions/upload-artifact@v7
         with:
-          name: installers-${{ matrix.os }}
+          name: installer
           path: |
-            desktop/release/*.AppImage
-            desktop/release/*.deb
             desktop/release/*.exe
             desktop/release/latest*.yml
             desktop/release/*.blockmap
           if-no-files-found: error
 
-  image:
-    name: Server image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions: { contents: read, packages: write }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/login-action@v4
-        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: docker/metadata-action@v6
-        id: meta
-        with: { images: "ghcr.io/${{ github.repository }}-server", tags: "type=semver,pattern={{version}}\ntype=raw,value=latest" }
-      - uses: docker/build-push-action@v6
-        with: { context: ., push: true, tags: "${{ steps.meta.outputs.tags }}", labels: "${{ steps.meta.outputs.labels }}" }
-
   release:
     name: GitHub release
-    needs: desktop # (not the server image: the game's files go out whether or not GitHub takes it)
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [version, desktop]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v8
-        with: { path: dist, pattern: "installers-*", merge-multiple: true } # the installers and the update feed's files (latest*.yml, blockmaps), not the image job's build record
-      # "What's new" is this version's entry of src/client/news.js, put above GitHub's generated list. A version with no
-      # entry still gets its release, with the generated list alone
-      - name: Release notes from src/client/news.js
-        id: notes
+        with: { path: files, name: installer }
+      # the notes are this version's entry of beside/services/news/news.js, what the game itself shows. The tag is made here, on the commit that was built
+      - run: |
+          node tools/release-notes.mjs "$V" > notes.md
+          gh release create "v$V" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hold That v$V" --notes-file notes.md
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.version.outputs.v }}" }
+
+  site:
+    name: The website
+    needs: [version, release]
+    # after a release; or by hand, of a version that is out already
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.version.outputs.new == 'false')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: { name: production, url: "https://omershachar.com/hold-that/" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: node tools/web-pack.mjs dist "$PWD/dist-web"
+      - name: Put it on omershachar.com/hold-that
         run: |
-          if node tools/release-notes.mjs "${GITHUB_REF_NAME#v}" > notes.md; then echo "file=--notes-file notes.md" >> "$GITHUB_OUTPUT"; else echo "No entry for $GITHUB_REF_NAME: generated notes only"; fi
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Hold That $GITHUB_REF_NAME" --generate-notes ${{ steps.notes.outputs.file }} $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
-        env: { GH_TOKEN: "${{ github.token }}" }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::The environment production lacks CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          npx --yes wrangler@4.131.1 deploy -c beside/shops/web/wrangler.jsonc
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+      - name: What people get is what was built
+        run: |
+          js=$(grep -oE 'assets/main-[A-Za-z0-9_-]+\.js' dist/index.html | head -1); [ -n "$js" ]
+          for i in $(seq 20); do curl -sf "https://omershachar.com/hold-that/?$GITHUB_RUN_ID-$i" | grep -qF "$js" && { echo "the site serves $js"; exit 0; }; sleep 6; done
+          echo "::error::omershachar.com/hold-that does not serve $js"; exit 1

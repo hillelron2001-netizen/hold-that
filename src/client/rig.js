@@ -56,16 +56,16 @@ const ease = t => t * t * (3 - 2 * t);
 // a knee bends forward of the leg, wherever the leg points: turn the hip-to-foot line a quarter turn in the body's side-on plane
 function kneeForward(out, side, foot) { const dy = foot.y - HIP[side].y, dz = foot.z - HIP[side].z; return out.set(side ? 0.12 : -0.12, dz, -dy); }
 
-// limp: a suit that is down in a room with gravity (the forest). Its legs do not stay as they were: they ease into SLUMP, knees bent
+// limp: a suit that is down in a room with gravity. Its legs do not stay as they were: they ease into SLUMP, knees bent
 export const SLUMP = [V3(-0.17, -0.58, -0.12), V3(0.17, -0.6, -0.06)];
 // acc: what the body feels (m/s2, world), or null. step: how high the feet are lifted to come round after a turn (m)
-// stand: how far under him the ground is when he stands pushing against a wall (atWall, groundpose.js), or 0: his legs are on the ground, not on the wall
+// stand: how far under him the ground is when he stands pushing against a wall (atWall, groundpose.js), or 0: his legs are on the ground, not on the wall. A policeman the chase walks (ledOnFoot) stands the same way, with nothing he touches
 // climb: the climb's state (climbpose.js) while he is on a wall where there is gravity, or null: the hips come in to the wall and the feet take its places on it
 export function poseLegs(s, q, now, dt, limp = false, acc = null, step = 0, prone = 0, climb = null, stand = 0) {
   const r = s.legs || (s.legs = { feet: [RELAX[0].clone(), RELAX[1].clone()], vel: [V3(), V3()], set: 0, stride: 0, lunge: 0, gait: 0, went: false, step: [V3(), V3()], stepWas: [V3(), V3()], poles: [V3(0, 0, 1), V3(0, 0, 1)], init: false, phase: 0, low: 0, prone: 0, crouch: 0, sk: 0, sink: 0, n: V3(0, 1, 0), hasN: false, d: 0, vn: 0, landT: -1e9, landDepth: 0, landDur: LEG.land, arrT: -1e9, arrN: V3(), probeT: 0, handTo: null, kickAt: 0, kickDir: V3() });
   const k = r.init ? 1 - Math.exp(-dt * 14) : 1;
   // the surface in hand's reach (the arms read this too: one query a soldier a frame)
-  r.hasN = !!s.contact; if (r.hasN) { r.d = nearestSurface(s.pos, r.n, R).d; if (stand) { r.n.set(0, 1, 0); r.d = stand; } }
+  r.hasN = !!s.contact || stand > 0; if (r.hasN) { if (stand) { r.n.set(0, 1, 0); r.d = stand; } else r.d = nearestSurface(s.pos, r.n, R).d; }
   _qi.copy(q).invert(); r.handTo = null;
   // a stop against a surface: from here the torso folds on down toward legs that have already arrived
   const vn = r.hasN ? -s.vel.dot(r.n) : 0; if (r.hasN && r.vn > 1.5 && r.vn - vn > 1.5) { r.landT = now; r.landDepth = landDepth(r.vn); r.landDur = landTime(r.vn); } // the harder it lands, the deeper the knees fold and the longer they take to come back
@@ -137,8 +137,8 @@ export function poseLegs(s, q, now, dt, limp = false, acc = null, step = 0, pron
   if (prone > 0.01) { // lying flat: both legs trail; moving, one knee comes up and out as the other leg pushes
     _t2.copy(_vb).addScaledVector(_nb, -_vb.dot(_nb)); const ws = sp * _t2.length(), mv = ws > PRONE_LEGS.still ? 1 : 0; r.low += (mv - r.low) * (1 - Math.exp(-dt * 6));
     r.phase = mv ? strideStep(r.phase, Math.max(ws, 0.3) * 2.2, dt) : r.phase;
-    for (let i = 0; i < 2; i++) { const b = Math.max(s.noHands ? 0.9 : 0, r.low * (0.5 + 0.5 * Math.sin(r.phase + i * Math.PI))), sd = i ? 1 : -1; /* (a man beaten in his cell, chase.js: his knees drawn up) */
-      _a.set(sd * (PRONE_LEGS.side + PRONE_LEGS.out * b), PRONE_LEGS.y + PRONE_LEGS.bend * b, PRONE_LEGS.z - 0.05 * b); _f[i].lerp(_a, prone); outright[i] = prone > 0.9; r.poles[i].set(sd * 1, 0, -0.7 * b - 0.05).multiplyScalar(prone); }
+    for (let i = 0; i < 2; i++) { const b = Math.max(s.noHands ? (i ? 0 : 0.7) * (1 - r.low) : 0, r.low * (0.5 + 0.5 * Math.sin(r.phase + i * Math.PI))), sd = i ? 1 : -1; /* (a man beaten in his cell, chase.js: one knee drawn up, the other leg trailing. Both at once was a frog) */
+      _a.set(sd * (PRONE_LEGS.side + PRONE_LEGS.out * b), (s.noHands ? HIP[i].y - LENGTH * 0.98 : PRONE_LEGS.y) + PRONE_LEGS.bend * b, PRONE_LEGS.z - 0.05 * b); /* (his foot as far as the leg is long: any nearer and both knees go out to the sides, and from behind that is the frog again) */ _f[i].lerp(_a, prone); outright[i] = prone > 0.9; r.poles[i].set(sd * 1, 0, s.noHands ? 0.12 - 0.8 * b * r.low : -0.7 * b - 0.05).multiplyScalar(prone); /* (his knee lies on the floor beside him) */ }
   }
   // a push: straight out behind the new line, from however coiled they were, faster than easing
   if (pushed < LEG.pushHold && sp > 0.5 && !s.tucked) { const u = clamp(pushed / LEG.push, 0, 1), L = LENGTH * (0.55 + 0.45 * ease(u)); for (let i = 0; i < 2; i++) { _f[i].copy(HIP[i]).addScaledVector(_vb, -L * (i ? 0.97 : 1)); outright[i] = true; } }

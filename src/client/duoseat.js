@@ -1,0 +1,8 @@
+// One half of a game for two on one machine (duo.js, duo.html): this page is in a frame, its address ends in #seat0 or #seat1, and the page round it holds both. Alone, DUO is null and there is none of this.
+// Both halves step the same battle: the page round them asks each for its command and gives both commands to both, a tick at a time, so nothing crosses a network and nobody waits for anybody.
+// The right one may be a window of its own on another screen: the page that opened it is then the one that holds both (duo.js openSecond).
+// Imported first of all by main.js: the keyboard is one for both, and the keys of a player with no mouse must be taken out before the game hears them
+const asked = () => { try { const m = /^#seat([01])$/.exec(location.hash), hub = window.parent !== window ? window.parent.__duo : window.opener && window.opener.__duo; return m && hub ? { seat: +m[1], hub } : null; } catch { return null; } };
+const A = asked();
+export const DUO = A && { seat: A.seat, pads: () => A.hub.pads(A.seat), hands: () => A.hub.hands(A.seat), join: api => A.hub.join(A.seat, api), again: () => A.hub.again(), leave: () => A.hub.leave() };
+if (A) for (const t of ['keydown', 'keyup']) window.addEventListener(t, e => { if (A.hub.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); } else if (A.seat && window.parent === window && e.isTrusted && !A.hub.state.stopped) { e.preventDefault(); e.stopImmediatePropagation(); A.hub.pass(e); } }, true);

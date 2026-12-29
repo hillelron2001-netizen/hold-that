@@ -5,7 +5,7 @@ import { W } from './ctx.js';
 import { collide, nearestSurface, rayEnv } from './physics.js';
 
 const _n = V3(), _v = V3(), _t = V3(), _p = V3(), _m = V3(), _down = V3(0, -1, 0);
-const free = s => !s.full && !s.orb && !s.fr.arms && !s.hold && !s.heldBy && !s.block && !s.inHand && !s.line && !s.ledge && s.mount == null && s.pushCd <= 0 && W.tick >= s.stunT;
+const free = s => !s.full && !s.orb && !s.fr.arms && !s.hold && !s.heldBy && !s.block && !s.line && !s.ledge && s.mount == null && s.pushCd <= 0 && W.tick >= s.stunT;
 const drop = s => { if (s.glove) { s.glove = null; s.grab = false; s.crawl = null; } return false; };
 // what they hold: the nearest surface, but the one they are on for as long as it is in reach and he is not going into the nearest, so a corner is no flicker. n into _n; how far it is, or -1
 function surface(s) {

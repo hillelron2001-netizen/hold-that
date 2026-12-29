@@ -29,15 +29,15 @@ export function makeRecord(K = LASTKILL) {
 const inWindow = (R, t) => !!R.kill && t >= R.kill.tick - R.K.before * R.K.hz - 2 * SNAP_EVERY && t <= R.kill.tick + R.K.after * R.K.hz;
 // a new last freeze: what was kept for the one before is let go, its blocks of numbers kept for the ring to use again
 function keptClear(R) { for (const s of R.kept.snaps) if (s.s instanceof Float64Array && R.spare.length < 8) R.spare.push(s.s); R.kept.snaps.length = 0; R.kept.ev.length = 0; }
-// a battle starts: the ring is emptied, and kept only if the battle can be shown again. A sandbox is the owner's own bench and is left alone; a room with giants in it cannot be
-// redrawn from snapshots, which have no giants in them; the training has no last freeze worth the name
+// a battle starts: the ring is emptied, and kept only if the battle can be shown again. A sandbox is the owner's own bench and is left alone;
+// the training has no last freeze worth the name
 // (staged: a moment of the test room is played as a battle is, so it carries what a battle carries, this record's cost too)
 export function recordBegin(R, world, config, staged = false) {
   R.snaps.fill(null); R.ev.fill(null); R.head = R.count = R.evHead = R.evCount = 0; R.last = -1; R.kill = null; R.struck.clear(); R.end = -1; R.over = false; R.config = config; keptClear(R);
-  R.on = !!world && !!config && (!world.sandbox || staged) && !world.training && !(world.giants && world.giants.length);
+  R.on = !!world && !!config && (!world.sandbox || staged) && !world.training;
 }
-// the config a battle of your own is rebuilt from: what a room online sends in `start`, and the one thing a room cannot be asked for, a field with its giants left out
-export const ownConfig = w => ({ battle: w.battle, diff: w.diffIdx, seed: w.seed, team: w.team, map: w.map, arms: w.arms, lines: w.lines, swing: w.swing, ...(w.crouch ? { crouch: true } : {}), ...(w.freeHands ? { freeHands: true, roll: true } : {}), ...(w.handgun ? { handgun: true } : {}), ...(w.reelRope ? { reelRope: true } : {}), ...(w.wallMoves ? { wallMoves: true } : {}), ...(w.moves ? { moves: w.moves } : {}), ...(w.cfgGiants === false ? { giants: false } : {}) });
+// the config a battle of your own is rebuilt from: what a room online sends in `start`
+export const ownConfig = w => ({ battle: w.battle, diff: w.diffIdx, seed: w.seed, team: w.team, map: w.map, arms: w.arms, lines: w.lines, swing: w.swing, ...(w.crouch ? { crouch: true } : {}), ...(w.freeHands ? { freeHands: true, roll: true } : {}), ...(w.handgun ? { handgun: true } : {}), ...(w.reelRope ? { reelRope: true } : {}), ...(w.wallMoves ? { wallMoves: true } : {}), ...(w.moves ? { moves: w.moves } : {}), ...(w.wind ? { wind: true } : {}) });
 // one snapshot into the ring (a room's, as it arrives; never one twice, nor one from before the last). Its soldiers, most of what it weighs, are copied into the slot's own block of
 // numbers, made once and written over each time round: what the ring holds does not grow, and a snapshot's own array is let go at once
 export function recordSnap(R, snap) {
@@ -137,9 +137,9 @@ export function setAside(soldiers, keep, cam, at, K = ASIDE) {
    replayStep moves it on by `dt` real seconds and leaves the world ready to draw, the events of the ticks passed in world.events for the page to play; true while it runs.
    t: the tick it is at; rate: how fast it ran this step (the page slows its sparks by the same); held: seconds into the hold */
 export function replayWorld(R, soldiers = null) {
-  let w; try { w = createWorld({ ...worldOptions(R.config), pilots: 0, ...(R.config.giants === false ? { giants: false } : {}) }); } catch (e) { return null; }
+  let w; try { w = createWorld({ ...worldOptions(R.config), pilots: 0 }); } catch (e) { return null; }
   w.mirror = true; w.replay = true;
-  if ((w.giants && w.giants.length) || (soldiers && (soldiers.length !== w.soldiers.length || soldiers.some((s, i) => s.army.short !== w.soldiers[i].army.short || s.toon !== w.soldiers[i].toon || s.idx !== w.soldiers[i].idx)))) return null;
+  if (soldiers && (soldiers.length !== w.soldiers.length || soldiers.some((s, i) => s.army.short !== w.soldiers[i].army.short || s.toon !== w.soldiers[i].toon || s.idx !== w.soldiers[i].idx))) return null;
   // the clothes are the page's, not the rules': the copy wears what the battle's own suits wear now, or the film shows the default colours (the owner, 2026-12-22)
   if (soldiers) soldiers.forEach((s, i) => { const o = w.soldiers[i]; o.suit = s.suit; o.army.color = s.army.color; });
   return w;

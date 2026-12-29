@@ -5,7 +5,7 @@ import { createWorld, step, setCommand, emptyCommand, drainEvents, freezePart, b
 import { gainWeapon, loseWeapon } from '../src/sim/weapons.js';
 import { createMirror, applySnapshot, encodeSnapshot, worldConfig } from '../src/net/protocol.js';
 import { worldOptions } from '../src/net/config.js';
-import { configOf } from '../src/sandbox/record.js';
+import { configOf } from '../beside/testroom/record.js';
 import { run } from './helpers.mjs';
 
 const cmd = (w, extra = {}) => setCommand(w, 0, { ...emptyCommand(), ...extra }), hold = (w, seconds, extra) => run(w, seconds, () => cmd(w, extra));

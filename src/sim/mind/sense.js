@@ -1,8 +1,9 @@
-// What a bot knows: who the enemy is, whom it can see and shoot, who was seen lately. And the reason it keeps for what it does (src/lab/ reads it, no rule does)
+// What a bot knows: who the enemy is, whom it can see and shoot, who was seen lately. And the reason it keeps for what it does (beside/lab/ reads it, no rule does)
 import { H, GATE_Z, PRONE, sq } from '../constants.js';
 import { W, rand } from '../ctx.js';
 import { los } from '../physics.js';
 import { isActive } from '../combat.js';
+import { wantedNow } from '../police.js';
 
 // a bot of a toon a player commands (toonGoal): its order comes before what it would do for itself
 export const underOrders = s => s.army.commander === 'human' && !W.arena && W.star !== s.id && !!s.army.orders;
@@ -10,11 +11,13 @@ export const underOrders = s => s.army.commander === 'human' && !W.arena && W.st
 export const orderOf = s => underOrders(s) ? s.army.orders[s.toon] : null;
 // the room against the 120 m one these ranges were tuned in. A gun does not reach further in a bigger room: what scales is how far a commander and its toons look and travel
 export const roomK = () => H / 60;
-// why a soldier does what it does: one short code, kept beside its goal for whoever looks in (src/lab/). No rule reads it, so it changes nothing and is in no hash. what: 'why' (its goal), 'aimWhy' (its target)
+// why a soldier does what it does: one short code, kept beside its goal for whoever looks in (beside/lab/). No rule reads it, so it changes nothing and is in no hash. what: 'why' (its goal), 'aimWhy' (its target)
 export const because = (s, code, what = 'why') => { s.ai[what] = code; return true; };
 // a move made by chance, for want of a better one: counted, and which kind
 export const chance = (s, code) => { s.ai.odd = (s.ai.odd || 0) + 1; s.ai.oddWhy = code; };
 export function enemyList(army) {
+  // the police see the players and nobody else, while one of them is up (police.js); a player changes bodies, so it is not kept
+  if (army.police) { if (W.call) { const c = W.soldiers[W.call.id]; return c && isActive(c) && c.army.side !== army.side ? [c] : []; } const t = wantedNow(W); if (t && t.army.side !== army.side) return [t]; const men = W.pilots.map(p => p.soldier).filter(s => s && s.army.side !== army.side && isActive(s)); if (men.length) return men; }
   let out = W.enemyCache.get(army.id);
   if (!out) { out = []; for (const a of W.armies) if (a.side !== army.side) out.push(...a.soldiers.filter(s => !s.orb)); W.enemyCache.set(army.id, out); }
   return out;

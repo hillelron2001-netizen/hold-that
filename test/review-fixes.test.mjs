@@ -48,12 +48,11 @@ test('a battle in which both sides are swept out in the same tick is a draw', ()
 });
 
 test('a suit that stands again lets go of its ropes, so the body it had one on is no longer hooked by it', () => {
-  const w = createWorld({ battle: 'range', seats: [0] }); bind(w); step(w);
-  const me = w.pilots[0].soldier, o = w.soldiers.find(s => s !== me && s.army.side !== 0 && !s.dormant);
-  freezePart(me, 'legs', null); step(w); assert.ok(me.backAt != null, 'the range will stand the suit again');
-  o.pos.copy(me.pos).add(V3(0, 0, 2)); me.line = { side: -1, at: o.pos.clone(), body: o, r: me.pos.distanceTo(o.pos), u: 0, t: 0, v0: 0 }; o.hookedBy = me;
-  me.wasLine = -1; setCommand(w, 0, { ...emptyCommand(), line: -1 }); // the key held, or the seat lets go of the rope itself
-  me.backAt = w.time + STEP / 2; step(w);
-  assert.equal(me.fr.legs, false, 'it stood again'); assert.equal(me.line, null);
+  const w = createWorld({ battle: 'command', seats: [0] }); bind(w); step(w);
+  const o = w.pilots[0].soldier, it = w.soldiers.find(s => s.army.side !== 0 && !s.dormant);
+  for (const part of ['head', 'torso', 'arms', 'legs']) freezePart(it, part, null); step(w); assert.ok(it.backAt != null, 'the Command Range will stand the target again');
+  o.pos.copy(it.pos).add(V3(0, 0, 2)); it.line = { side: -1, at: o.pos.clone(), body: o, r: it.pos.distanceTo(o.pos), u: 0, t: 0, v0: 0 }; o.hookedBy = it; it.wasLine = -1;
+  it.backAt = w.time + STEP / 2; step(w);
+  assert.equal(it.full, false, 'it stood again'); assert.equal(it.line, null);
   assert.equal(o.hookedBy, null, 'nothing still says it is on a rope');
 });

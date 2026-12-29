@@ -6,3 +6,8 @@ export function viewFov(fov, aspect, capWide = true) {
   if (aspect > WIDE_ASPECT) return capWide ? fromTan(tanHalf(fov) * WIDE_ASPECT / aspect) : fov;
   return Math.max(fov, Math.min(TALLEST, fromTan(tanHalf(PORTRAIT_ACROSS) / aspect)));
 }
+
+/* ---- the start ---- */
+// a staged moment, and a game for two, waits for the player's first press unless he is in play already. locked: the page holds the pointer. going: the moment before this one was being played.
+// free: he plays with no pointer to take (a phone, a pad, a browser that refused the mouse)
+export const startsAtOnce = ({ locked = false, going = false, free = false } = {}) => locked || (going && free);

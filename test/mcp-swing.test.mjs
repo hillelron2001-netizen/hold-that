@@ -3,8 +3,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../mcp/server.mjs';
-import { AgentView } from '../src/agent/agent.js';
+import { buildServer } from '../beside/agents/server.mjs';
+import { AgentView } from '../beside/agents/agent.js';
 import { createGameServer } from '../server/app.mjs';
 import { sleep, wsClient } from './helpers.mjs';
 
@@ -43,6 +43,6 @@ test('in a room on a server the pilot is told a slash sweeps the sword, and slas
   let o; for (let i = 0; i < 40 && !o; i++) { await sleep(50); o = (await call('observe')).now; } // the agent's own start message comes when it comes
   assert.ok(o, 'the agent is in the battle'); assert.match(o.you.blade, /slash sweeps the sword/);
   let heard = (await call('slash')).heard; for (let i = 0; i < 10 && !heard.some(h => /sweeping/.test(h)); i++) heard = heard.concat((await call('wait', { seconds: 0.2 })).heard);
-  assert.ok(heard.some(h => /Your blade is sweeping:/.test(h)), heard.join('|'));
+  assert.ok(heard.some(h => /Your sword is sweeping:/.test(h)), heard.join('|'));
   await call('leave'); await client.close(); host.close();
 });

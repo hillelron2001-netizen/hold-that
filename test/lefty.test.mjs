@@ -80,7 +80,7 @@ test('the other players\' pages are told who is left-handed, and see his swing w
 });
 
 test('the strike cue reaches from a left-hander\'s own shoulder', () => {
-  const cue = (m, left) => { const d = duel({ map: 'forest', at: 1.8, off: 0.6, m }); hold(d, 1, { left }); d.a.pos.set(0, 40, 0); d.b.pos.set(0.6 * m, 40, -1.8); d.a.vel.set(0, 0, 0); d.b.vel.set(0, 0, 0); const c = strikeCue(d.w, d.a); assert.equal(c.kind, 'foe'); return c.d; };
+  const cue = (m, left) => { const d = duel({ map: 'city', at: 1.8, off: 0.6, m }); hold(d, 1, { left }); d.a.pos.set(0, 40, 0); d.b.pos.set(0.6 * m, 40, -1.8); d.a.vel.set(0, 0, 0); d.b.vel.set(0, 0, 0); const c = strikeCue(d.w, d.a); assert.equal(c.kind, 'foe'); return c.d; };
   near(cue(-1, true), cue(1, false), 'the gap'); assert.ok(Math.abs(cue(-1, false) - cue(1, false)) > 0.05);
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The first minute, read from the folder of play moments (server/journey.mjs): for each day and in all, how many visits, and how many got as far as a first input,
+// The first minute, read from the folder of play moments (beside/services/counts/journey.mjs): for each day and in all, how many visits, and how many got as far as a first input,
 // a first move, a first freeze (within 90 s of the first match beginning), a second match; how many installs came on 2+ and 3+ different days; desk against phone.
 //   node tools/journey-report.mjs <folder> [--days N] [--json]
 // A visit counts on the day its first moment was written. "Of all visits" is the denominator everywhere, so a visit that never began a match counts against the freeze.

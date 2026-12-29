@@ -5,9 +5,8 @@
 // Both trade momentum: a cut shoves the body it lands on and shoves the cutter back just as hard; a thrown
 // blade carries 5 kg at 26 m/s away from you, so you drift back the other way.
 import * as THREE from 'three';
-import { bladeOf, R, V3, EYE, FIGURE, BLADE, BRACE, WHIP, LINE, GUARD, GRAV, GIANT, TUNE, ARC, STEP, INERTIA, SPIN, clamp, swordOf, whipOf, dsin, dcos, sq, HEAVY, JETS, STAB, TOUCH } from './constants.js';
+import { bladeOf, R, V3, EYE, FIGURE, BLADE, BRACE, WHIP, LINE, GUARD, TUNE, ARC, STEP, INERTIA, SPIN, clamp, swordOf, whipOf, dsin, dcos, sq, HEAVY, JETS, STAB, TOUCH } from './constants.js';
 import { dacos } from './dmath.js';
-import { dropGiant, cutArm, armOf, hurtGiant, napeNeed, fistSwing, giantBoxAt, stickInGiant, kneeOf, eyeHit, cutKnee, blindEye, heardBlow } from './giants.js';
 import { hitR } from './combat.js';
 import { cutRopes, ropeNear, ropeAt, ropeOn, _share } from './line.js';
 import { afterLosing, carries, gainWeapon, BARE } from './weapons.js';
@@ -369,41 +368,7 @@ function arcLands(h) {
   if (!braced(s, o)) { applyImpulse(o, _vr, _r); if (!anchored(s)) applyImpulse(s, _vr.negate(), null); } // (inside a grip: as slash)
   emit('cut', { id: o.id, by: s.id, part, froze, claw: false, whip, ...(h.stab ? { stab: true, perfect: h.full } : {}), ...(h.heavy ? { heavy: true, perfect: h.perfect } : {}), speed: sp, angle, at: at.toArray() });
 }
-// a blade and a box: the stretch of the ray from o along unit d that lies inside it, in _in, or false
-const _in = [0, 0];
-function inBox(o, d, b) { let t0 = 0, t1 = Infinity; for (let k = 0; k < 3; k++) { const dk = d.getComponent(k), ok = o.getComponent(k), mn = b.min.getComponent(k), mx = b.max.getComponent(k); if (Math.abs(dk) < 1e-9) { if (ok < mn || ok > mx) return false; continue; } let ta = (mn - ok) / dk, tb = (mx - ok) / dk; if (ta > tb) { const q = ta; ta = tb; tb = q; } if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return false; } _in[0] = t0; _in[1] = t1; return t0 <= swordOf(W) && t1 >= handOf(); }
-// a blade and a giant (giants.js), between the last tick and this one. Through the weak spot at the back of its neck it is a cut if the blade is fast enough against it (the fastest part of the blade inside the spot, the suit's own
-// speed and the arc's, no style's weight) and a glance if not, when the hand is behind the middle of its body (GIANT.napeFrom). A blade that meets the head, the torso or the legs is a blow to the body (giantHit, once a swing) and goes on: the swing that clips the head on its way to the nape still reaches it. The weak spot is asked first: a blade that reaches it this tick has reached it
-// A pilot in a giant's fist who swings a sword cuts its fingers and falls free. An arm (the shoulder to the hand) met by the blade at GRAV.giantCut is laid useless for a while; slower, a glance
-const _still = V3(), _s0 = V3(), _s1 = V3(), _bp = V3();
-function arcGiant(s, dt) {
-  const a = s.arc, N = samplesOf(a, swordOf(W));
-  if (s.inHand) { const g = W.giants[s.inHand.giant]; endArc(s); fistSwing(g, s); return; }
-  for (const weak of [true, false]) for (let k = 1; k <= N; k++) {
-    const ph = poseAt(s, thAt(a, k, N, dt), _g, _bd), wr = _rate[0];
-    for (const g of W.giants) { const far = g.h * 0.7 + 4; if (g.down || Math.abs(g.pos.x - _g.x) > far || Math.abs(g.pos.z - _g.z) > far) continue;
-      // the point into an eye, from in front of it, at giantCut: put out, and the blade stops there
-      if (!weak && (_g.x - g.pos.x) * g.face[0] + (_g.z - g.pos.z) * g.face[1] > 0) { const sw = swordOf(W); _s0.copy(_g).addScaledVector(_bd, sw * 0.8); _s1.copy(_g).addScaledVector(_bd, sw); const e = eyeHit(g, _s0, _s1);
-        if (e >= 0) { const sp = bladeVel(s, ph, sw, dt, _still, _vr, wr).length(); if (sp >= GRAV.giantCut) { endArc(s, null, true, true); blindEye(g, e, s, _s1); return; } } }
-      if (!weak) for (let j = 0; j < 2; j++) { if (g.arms[j].off > W.time) continue; const th = armOf(g, j, _s0, _s1), sw = swordOf(W);
-        for (let m = 1; m <= 4; m++) { const r = handOf() + bladeOf(W) * m / 4; _bp.copy(_g).addScaledVector(_bd, r); if (segDist3(_bp, _s0, _s1) > th + 0.15) continue;
-          const sp = bladeVel(s, ph, r, dt, g.arms[j].vel, _vr, wr).length(); endArc(s, null, true, true);
-          if (sp >= GRAV.giantCut) cutArm(g, j, s, sp); else { emit('glance', { id: -1, giant: g.i, arm: j, by: s.id, speed: sp, at: _bp.toArray() }); hurtGiant(g, s, 'arm'); }
-          heardBlow(g, s); return; } }
-      if (weak) { if ((_g.x - g.pos.x) * g.face[0] + (_g.z - g.pos.z) * g.face[1] > -GIANT.napeFrom * g.sc || !inBox(_g, _bd, g.weak)) continue;
-        const far = Math.min(swordOf(W), _in[1]), sp = bladeVel(s, ph, far, dt, _still, _vr, wr).length(), at = _g.clone().addScaledVector(_bd, (_in[0] + far) / 2);
-        endArc(s, null, true, true);
-        if (sp >= napeNeed(g, s)) dropGiant(g, s, sp, at); else { emit('glance', { id: -1, giant: g.i, by: s.id, speed: sp, at: at.toArray() }); hurtGiant(g, s, 'nape'); } // (mad: a glance at the nape is a mad spin)
-        return; }
-      if (a.gh !== g.i) for (const b of g.boxes) if (inBox(_g, _bd, b)) {
-        if (b === g.boxes[0]) { const far = Math.min(swordOf(W), _in[1]); _bp.copy(_g).addScaledVector(_bd, (_in[0] + far) / 2); const kn = kneeOf(g, _bp); // (through a knee at giantCut: lamed, and the blade stops in it)
-          if (kn >= 0) { const sp = bladeVel(s, ph, far, dt, _still, _vr, wr).length(); if (sp >= GRAV.giantCut && cutKnee(g, kn, s, sp, _bp)) { endArc(s, null, true, true); return; } } }
-        a.gh = g.i; emit('giantHit', { giant: g.i, by: s.id, weak: false, at: _g.clone().addScaledVector(_bd, _in[0]).toArray() }); hurtGiant(g, s, 'body'); heardBlow(g, s); break; } // (a.gh: the giant this swing has already struck)
-    }
-  }
-}
-const _sd = V3(), _sq = V3();
-function segDist3(p, a, b) { _sd.subVectors(b, a); const l2 = _sd.lengthSq(); let u = l2 > 1e-9 ? _sq.subVectors(p, a).dot(_sd) / l2 : 0; u = u < 0 ? 0 : u > 1 ? 1 : u; return _sq.copy(a).addScaledVector(_sd, u).distanceTo(p); }
+const _still = V3(); // (a surface: it does not move)
 // every blade in the air moves on a tick. Blades are moved first, then met against each other, then against bodies. Every meeting is found before any is settled, and every hit before any lands: who is stepped first decides nothing
 export function arcsStep(dt) {
   _sw.length = 0; _next.length = 0;
@@ -416,9 +381,8 @@ export function arcsStep(dt) {
   if (!_sw.length) return;
   _hits.length = 0; for (let i = 0; i < _sw.length; i++) for (let j = i + 1; j < _sw.length; j++) { const m = arcsMeet(_sw[i], _sw[j], dt); if (m) _hits.push(m); }
   for (const m of _hits) arcsClash(m);
-  _hits.length = 0; for (const s of _sw) { if (!s.arc) continue; if (W.crouch) { if (!s.inHand) arcTouch(s, dt); continue; } const h = arcHit(s, dt); if (h) _hits.push(h); }
+  _hits.length = 0; for (const s of _sw) { if (!s.arc) continue; if (W.crouch) { arcTouch(s, dt); continue; } const h = arcHit(s, dt); if (h) _hits.push(h); }
   for (const h of _hits) arcLands(h);
-  if (W.giants) for (const s of _sw) if (s.arc) arcGiant(s, dt);
   for (const s of _sw) if (s.arc && s.arc.th >= s.arc.ang) endArc(s, null, true);
   // the chained swings start last, off the look and the keys of now: one that cannot start (its arms froze this tick) leaves the wait a swing leaves
   for (let i = 0; i < _next.length; i += 2) { const s = _next[i], a = _next[i + 1]; if (!startArc(s, s.aim, cmdOf(s).move, a, !!a.nt)) s.slashCd = Math.max(s.slashCd, ARC.cd + ARC.chainRec * a.n); }
@@ -441,8 +405,11 @@ export function throwBlade(s, aim) {
 }
 
 // a blow knocks the sword out of his hand (a chase's electric rod, chase.js): it flies off along dir and lies where it lands, his to take again by touching it
+// the way of `dir` over the ground, or the nearest to it with KNOCK.room metres free: he stands with his back to a wall, and it would come straight back to him. None has that much: the one with the most
+const KNOCK = { room: 7 }, TURNS = [[1, 0], [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2], [0, 1], [0, -1], [-Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2], [-1, 0]], _k = V3(), _kb = V3();
+function roomFor(s, dir) { let best = -1; for (const [c, n] of TURNS) { _k.set(dir.x * c - dir.z * n, dir.y, dir.x * n + dir.z * c); const l = rayEnv(s.pos, _k); if (l > best) { best = l; _kb.copy(_k); } if (l >= KNOCK.room) break; } return _kb; }
 export function knockBlade(s, dir) {
-  if (!s.blade || s.zombie) return null; s.blade = false; s.arc = null; s.slashCd = 0.4; afterLosing(s); eyeOf(s, _e);
+  if (!s.blade || s.zombie) return null; if (W.rough) dir = roomFor(s, dir); s.blade = false; s.arc = null; s.slashCd = 0.4; afterLosing(s); eyeOf(s, _e);
   const b = { id: W.bladeSeq++, owner: s.id, army: s.army.id, state: 'loose', t: W.time, pos: _e.clone().addScaledVector(s.up, -0.25), vel: s.vel.clone().addScaledVector(dir, 9).setY(5), dir: dir.clone() };
   W.blades.push(b); emit('throw', { id: s.id, b: b.id }); return b;
 }
@@ -539,7 +506,6 @@ export function bladesStep(dt) {
   for (const s of W.soldiers) s.spiked = false;
   for (let i = W.blades.length - 1; i >= 0; i--) {
     const b = W.blades[i];
-    if (b.giant != null) continue; // (in a giant: it goes with it, giants.js seatInGiant, and is nobody's)
     if (b.state === 'in') { inBody(b, i); continue; }
     if (b.state === 'rope') { onRope(b, i, dt); continue; }
     if (W.still && b.state === 'fly' && hangs(b.owner)) { b.t += dt; continue; }
@@ -572,20 +538,11 @@ export function bladesStep(dt) {
       // where it bit, or in a suit already frozen through, it stays in. Off a plate, a frozen limb or a moment's grace it glances and drifts, for anyone to take
       if (froze || hit.full) stickIn(b, hit, part);
       else { _d.copy(b.vel).multiplyScalar(-0.08).add(hit.vel); b.vel.copy(_d); b.state = 'loose'; b.t = W.time; }
-    } else if (W.giants && W.giants.length && (_gb = giantBoxAt(b.pos))) biteGiant(b, _gb.g, _gb.j, sp, t);
-    else {
+    } else {
       b.state = 'stuck'; b.vel.set(0, 0, 0); nearestSurface(b.pos, _n, 0); b.pos.addScaledVector(_d, 0.25); // driven in
       emit('stick', { b: b.id, at: b.pos.toArray(), dir: _d.toArray() });
     }
   }
-  // the oldest blades stuck in the walls melt away so the room does not fill with ice (the ones in giants stay)
-  let stuck = 0; for (let i = W.blades.length - 1; i >= 0; i--) if (W.blades[i].state === 'stuck' && W.blades[i].giant == null && ++stuck > MAX_STUCK) W.blades.splice(i, 1);
-}
-// a thrown blade bites a giant (b.pos is where it met box j, having come t m this tick at sp m/s): into an eye it puts it out; through a knee at giantCut it lames it; anywhere else it is a blow.
-// Whatever it did, it stays in the giant (giants.js stickInGiant), alive or dead
-let _gb = null;
-function biteGiant(b, g, j, sp, t) {
-  const by = W.soldiers[b.owner]; _p.copy(b.pos).addScaledVector(b.dir, -Math.max(t, 0.5)); const e = eyeHit(g, _p, b.pos), kn = j === 0 && sp >= GRAV.giantCut ? kneeOf(g, b.pos) : -1;
-  if (!g.down && !(e >= 0 && blindEye(g, e, by, b.pos)) && !(kn >= 0 && cutKnee(g, kn, by, sp, b.pos))) { emit('giantHit', { giant: g.i, by: by.id, weak: false, thrown: true, at: b.pos.toArray() }); hurtGiant(g, by, 'body'); heardBlow(g, by); }
-  emit('stick', { b: b.id, at: b.pos.toArray(), dir: b.dir.toArray(), giant: g.i }); stickInGiant(b, g, j);
+  // the oldest blades stuck in the walls melt away so the room does not fill with ice
+  let stuck = 0; for (let i = W.blades.length - 1; i >= 0; i--) if (W.blades[i].state === 'stuck' && ++stuck > MAX_STUCK) W.blades.splice(i, 1);
 }

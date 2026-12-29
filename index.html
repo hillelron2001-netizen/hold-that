@@ -97,8 +97,8 @@
       <div><span id="contactK">Speed</span><b id="contactV">0.0 m/s</b></div>
       <div><span>Ropes</span><b id="linesV">2</b></div>
       <div><span>Legs</span><b id="legsV">Free</b></div>
-      <div><span>Knife</span><b id="bladeV">In hand</b></div>
-      <div id="kitRow" hidden><span id="kitK">Arms</span><b id="kitV">Gun and knife</b></div>
+      <div><span>Sword</span><b id="bladeV">In hand</b></div>
+      <div id="kitRow" hidden><span id="kitK">Arms</span><b id="kitV">Gun and sword</b></div>
       <div id="armRow" hidden><span id="armK">Rifle</span><b id="armV">M24</b></div>
       <div id="mineRow" hidden><span data-w="arm.mines.label">Mines</span><b id="mineV">2 left</b></div>
     </div>
@@ -135,7 +135,7 @@
   <button id="tFire" class="big">Fire</button>
   <button id="tPush">Push</button>
   <button id="tGrab">Grab</button>
-  <button id="tBlade">Knife<small>tap: cut</small></button>
+  <button id="tBlade">Sword<small>tap: cut</small></button>
   <button id="tTuck">Tuck</button>
   <button id="tKick">Kick<small>hold: both</small></button>
   <button id="tThrow" hidden>Throw</button>
@@ -187,26 +187,25 @@
       <button class="menu-item big" id="mpBtn" data-w="title.multiplayer">Multiplayer</button>
       <!-- the street, where the body has weight and Shift is a sprint: out of Training, because a player who never opened it never met it (the owner, 2026-12-27) -->
       <button class="menu-item" id="chaseBtn" data-w="title.chase">Run from the police</button>
+      <!-- two on one machine against the police: the screen in two halves (duo.html) -->
+      <button class="menu-item" id="pairBtn" data-w="title.pair">Two players</button>
       <button class="menu-item" id="playgroundBtn" data-w="title.playground">Playground</button>
       <button class="menu-item" id="trainMenu" aria-expanded="false" aria-controls="trainSub" data-w="title.training">Training</button>
       <div class="menu-sub" id="trainSub" hidden>
         <button class="menu-item sub" id="firstBtn"><span data-w="title.first">First flight</span><span class="sub-line" data-w="title.firstLine">Your first minute: look, push off, catch a star</span></button>
         <button class="menu-item sub" id="trainBtn"><span data-w="title.tutorial">Full training</span><span class="sub-line" data-w="title.tutorialLine">Every move, one lesson at a time</span></button>
         <button class="menu-item sub" id="practiceBtn"><span data-w="title.practice">Practice</span><span class="sub-line" data-w="title.practiceLine">The drills again, at your own pace</span></button>
-        <button class="menu-item sub" id="swordBtn"><span data-w="title.sword">Knife duel</span><span class="sub-line" data-w="title.swordLine">One against one in the Dojo, knives only</span></button>
+        <button class="menu-item sub" id="swordBtn"><span data-w="title.sword">Sword duel</span><span class="sub-line" data-w="title.swordLine">One against one in the Dojo, swords only</span></button>
         <button class="menu-item sub" id="sandboxBtn"><span data-w="title.sandbox">Sandbox</span><span class="sub-line" data-w="title.sandboxLine">Alone in a small cube with every weapon, to try the keys</span></button>
         <button class="menu-item sub" id="cityBtn"><span data-w="title.city">City</span><span class="sub-line" data-w="title.cityLine">Swing between towers and climb them</span></button>
       </div>
       <!-- the board everybody shares (board.js): there only where the server keeps one -->
       <button class="menu-item" id="boardBtn" data-w="title.board" hidden>Board</button>
-      <!-- Extras: About us (the giants' game as it first was, alone in the forest with every giant round you: the owner, 2026-12-15; its name is on purpose), the Bot Lab -->
+      <!-- Extras: the Bot Lab -->
       <button class="menu-item" id="extrasMenu" aria-expanded="false" aria-controls="extrasSub" data-w="title.extras">Extras</button>
       <div class="menu-sub" id="extrasSub" hidden>
-        <button class="menu-item sub" id="aboutBtn" data-w="title.about">About us</button>
         <button class="menu-item sub" id="labBtn"><span data-w="title.lab">Bot Lab</span><span class="sub-line" data-w="title.labLine">Watch the bots think, and jump into one</span></button>
       </div>
-      <!-- the giants' game is off the menu (the owner, 2026-12-10): its button stays, hidden, for the tools that start it -->
-      <button class="menu-item apart" id="giantsBtn" data-w="giants.button" hidden>Giants</button>
     </nav>
   </div>
   <!-- the strip: who made it on the left; on the right one icon each for Credits, Help, Tell us and Settings, then the version (What's new), their words a label that shows on hover or focus -->
@@ -218,7 +217,7 @@
     <button class="ico" id="helpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.1.6-1.8 1.5-1.8 2.8v.6"/><path class="dotf" d="M12 19.2v.1"/></svg><span class="lbl" data-w="title.help">Help</span></button>
     <button class="ico" id="tellBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="lbl" data-w="tell.open">Tell us</span></button>
     <button class="ico gear" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.6 2.6 3-.6.6 3 2.6 1.6-1.3 2.9 1.3 2.9-2.6 1.6-.6 3-3-.6L12 21.5l-1.6-2.6-3 .6-.6-3L4.2 14.9 5.5 12 4.2 9.1l2.6-1.6.6-3 3 .6z"/></svg><span class="lbl" data-w="title.settings">Settings</span></button>
-    <button class="version" id="newsBtn"><span id="gameVersion"></span><span class="dot"> · </span><b class="lbl" data-w="news.open">What's new</b></button>
+    <button class="version" id="newsBtn"><span id="gameVersion"></span><span class="dot" data-beside> · </span><b class="lbl" data-w="news.open" data-beside>What's new</b></button>
     </span>
     <span class="update" id="updateBox" hidden><span id="updateNote" aria-live="polite" hidden></span><button id="updateBtn" hidden></button></span>
   </div>
@@ -230,19 +229,6 @@
 
 <!-- the teaser's film: black, the film, one line -->
 <div id="teaser" hidden><video id="teaserFilm" playsinline preload="none"></video><p class="teaser-line" data-w="teaser.line">It has been spotted.</p><button class="iconbtn" id="teaserClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="vh" data-w="teaser.close">Close</span></button></div>
-
-<!-- the dressing room (dressroom.js): a squad in 3D, and what it wears -->
-<div id="dress" class="overlay" hidden>
-  <canvas id="dressView" aria-label="Your squad"></canvas>
-  <div class="dress-side">
-    <h2 data-w="dress.heading">Dressing room</h2>
-    <div class="seg" id="dressSide"></div>
-    <div class="seg" id="dressScope"></div>
-    <div class="who" id="dressWho"></div>
-    <div id="dressForm"></div>
-    <div class="dress-do"><button id="dressMix" data-w="dress.mix">Mix</button><button id="dressReset" data-w="dress.reset">Reset</button><button class="primary" id="dressDone" data-w="dress.done">Done</button></div>
-  </div>
-</div>
 
 <div id="modes" class="overlay open" hidden>
   <div class="plate wide">
@@ -334,18 +320,6 @@
   </div>
 </div>
 
-<div id="giants" class="overlay" hidden>
-  <div class="plate wide">
-    <h2 data-w="giants.heading">Giants</h2>
-    <div class="field-maps" id="giantsMaps" role="radiogroup" aria-label="Where"></div>
-    <div class="field-row"><label data-w="giants.what">Fight</label><div class="seg wrap" id="giantsMode"></div><p class="field-line" id="giantsModeLine"></p></div>
-    <div class="field-row"><label data-w="giants.fury">The giants</label><div class="seg wrap" id="giantsFury"></div><p class="field-line" id="giantsFuryLine"></p></div>
-    <div class="field-row" id="giantsBotsRow"><label data-w="giants.bots">The bots</label><div class="seg wrap" id="giantsBots"></div></div>
-    <p class="small-note" id="giantsBest" hidden></p>
-    <div class="actions"><button class="btn giants" id="giantsLaunch" data-main data-w="giants.start">Start</button><button class="btn ghost" id="giantsKeep" data-w="giants.keep" hidden>Keep fighting</button><button class="btn ghost" id="giantsBack" data-w="giants.back">Back</button></div>
-  </div>
-</div>
-
 <div id="settings" class="overlay open" hidden>
   <div class="plate wide">
     <div class="set-top"><h2 data-w="set.heading">Settings</h2></div>
@@ -359,7 +333,6 @@
       <button role="tab" id="setTab-sound" data-tab="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span data-w="set.tabs.sound">Sound</span></button>
       <button role="tab" id="setTab-extra" data-tab="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg><span data-w="set.tabs.extra">Extras</span></button>
       <!-- the Dressing room: not a pane but its own room, opened from here and back to here. Only from the title -->
-      <button id="setTab-suit" class="tab-go" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 1.7-2 3-4 3s-3.5-1.3-4-3z"/></svg><span data-w="title.suit">Suit</span></button>
     </div>
     <!-- the room a multiplayer lobby makes: this pane and its tab are shown only when the lobby's pointer opened Settings. A single-player battle is set up on the Modes screen and nowhere else -->
     <section class="set-pane" data-tab="play">
@@ -368,13 +341,20 @@
     </section>
     <!-- Keys: everything pressed, turned or said, by what is in the player's hands (data-for: which of them a row is for) -->
     <section class="set-pane" data-tab="keys">
-      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice">Voice</button></div>
+      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button class="touch-only" data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice" data-beside>Voice</button></div>
       <!-- the buttons as they are now, a tap from the editor, beside every layout there is to choose -->
       <div data-for="touch" class="touch-only" id="tkeysRow"><button id="tkeysOpen"><span id="tkeysPic"></span><b data-w="set.keys.open">Change</b></button><div class="tlooks" id="sTouchLook" role="radiogroup" aria-label="Your buttons"></div></div>
-      <div data-for="pad" id="padDraw"><p class="say" id="padSay" role="status"></p><div id="padPic"></div></div>
-      <div data-for="key" id="keyDraw"><p class="say" id="keySay" role="status"></p><div id="keyboard"></div></div>
+      <div data-for="pad" id="padDraw"><div id="padPic"></div></div>
+      <!-- the layout of the battle screen: the ready ones, the panels moved on the game itself, and how the map is drawn and how far it reaches -->
+      <div data-for="key" class="desk-only" id="layRow">
+        <div class="srow"><label><i class="si layout"></i><span data-w="set.hud.label">Layout</span></label><div class="seg" id="sHud"></div><button class="chip" id="hudArrange" data-w="set.hud.arrange">Arrange</button></div>
+        <div class="srow" tabindex="0"><label><i class="si map"></i><span data-w="set.map">Map</span></label><div class="seg pics" id="sMapTurn"><button data-v="1" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 9-4-2-4 2z" class="f"/><path d="M19.5 5.5l1.5-2M19.5 5.5l-2.4-.3"/></svg><span class="vh" data-w="set.mapTurns">Turns</span></button><button data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><path d="M12 9l2 3h-4z" class="f"/></svg><span class="vh" data-w="set.mapFixed">Fixed</span></button></div><span class="tip" data-w="set.mapTip">Turns: ahead is up. Fixed: the far gate is up.</span></div>
+        <div class="srow"><label><i class="si map"></i><span data-w="set.mapReach">Map shows</span></label><div class="seg" id="sMapRange"><button data-v="near" data-w="set.mapNear">Near</button><button data-v="mid" aria-pressed="true" data-w="set.mapMid">Middle</button><button data-v="room" data-w="set.mapRoom">Whole room</button></div></div>
+      </div>
+      <div data-for="key" id="keyDraw"><div class="keybar"><p class="say" id="keySay" role="status"></p><button class="chip" id="keyList" aria-pressed="false" data-w="set.moreKeys">More keys</button><button class="chip" id="keysReset" data-w="set.defaultKeys">Default keys</button></div><div id="keyboard"></div></div>
       <!-- the hand he plays with, and, for a left-hander with a keyboard, the one on the mouse: Left puts every key under the right hand (keys.js LEFT_MOUSE) -->
       <div data-for="touch key pad" class="srow"><label><i class="si lefty"></i><span data-w="set.lefty">Left-handed</span></label><div class="seg sw" id="sLefty"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.leftyTip">Gun and sword in your left hand.</span></div>
+      <div data-for="pad" class="srow"><label><i class="si pad"></i><span data-w="set.stickSwap">Swap sticks</span></label><div class="seg sw" id="sStickSwap"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       <div data-for="key" data-with="mouse" class="srow desk-only" id="mouseIn" hidden><label><i class="si mouse"></i><span data-w="set.mouseIn">Mouse in</span></label><div class="seg" id="sMouseLeft"><button data-v="0" aria-pressed="true" data-w="set.mouseRight">Right hand</button><button data-v="1" aria-pressed="false" data-w="set.mouseLeft">Left hand</button></div><span class="tip" data-w="set.mouseTip">Left hand: the same keys, turned over for your right. I J K L to move.</span></div>
       <!-- the mouse, or a ready keyboard that does without one (keys.js KEYBOARDS). data-with: a row that only means something with a mouse, or only without -->
       <div data-for="key" class="srow desk-only" id="keyFrom"><label><i class="si keys"></i><span data-w="set.noMouse.label">Play without a mouse</span></label><div class="chips"><button class="chip" data-v="" data-w="set.noMouse.mouse">Off</button><button class="chip" data-v="arrows" data-w="set.keyboards.arrows">WASD and arrows</button><button class="chip back" id="keyBack" data-w="set.noMouse.back" hidden>Changed · put back</button></div></div>
@@ -383,11 +363,13 @@
       <div data-for="touch key" data-with="mouse" class="srow"><label for="sSens"><i class="si mouse"></i><span data-w="set.mouse">Aim</span></label><input type="range" id="sSens" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sSensV">1.0</span></div>
       <div data-for="touch" class="srow touch-only"><label for="sTouchSens"><i class="si drag"></i><span data-w="set.thumb">Look</span></label><input type="range" id="sTouchSens" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sTouchSensV">1.0</span><span class="tip" data-w="set.thumbTip">Two thumbs and Gestures: how fast a drag turns you.</span></div>
       <div data-for="pad" class="srow"><label for="sPadLook"><i class="si pad"></i><span data-w="set.stick">Stick</span></label><input type="range" id="sPadLook" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sPadLookV">1.0</span></div>
-      <div data-for="pad" class="srow" id="padFrom"><label><i class="si pad"></i><span data-w="set.padKeys.start">Start from</span></label><div class="chips"><button class="chip" data-v="standard" data-w="set.padKeys.standard">standard</button><button class="chip" data-v="shooter" data-w="set.padKeys.shooter">shooter</button></div></div>
+      <div data-for="pad" class="srow" id="padFrom"><label><i class="si pad"></i><span data-w="set.padKeys.start">Start from</span></label><div class="chips"><button class="chip" data-v="standard" data-w="set.padKeys.standard">standard</button><button class="chip" data-v="classic" data-w="set.padKeys.classic">classic</button></div></div>
       <div data-for="touch key pad" data-with="mouse" class="srow"><label><i class="si invert"></i><span data-w="set.invert">Invert Y</span></label><div class="seg sw" id="sInvert"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       <div data-for="touch key pad" class="srow"><label><i class="si autograb"></i><span data-w="set.autoGrab">Auto grab</span></label><div class="seg sw" id="sAutoGrab"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.autoGrabTip">On: every surface stops you. Off: only while you hold Grab.</span></div>
-      <div data-for="pad" id="padmap"></div>
-      <details data-for="key" class="keys" open><summary>Keys</summary><p class="note-plain" id="keyNote" role="status" hidden></p><div id="keymap"></div><div class="actions"><button class="btn ghost" id="keysReset" data-w="set.defaultKeys">Default keys</button></div></details>
+      <!-- every key, button and combo as a code, to carry to another device or a friend (combopage.js makeSetup) -->
+      <div data-for="key pad combo" class="srow" id="setupBox"></div>
+      <!-- every action and its key, in the place of the drawing: with More keys, or while a free key waits for what it is to do -->
+      <div data-for="key" class="keys"><div id="keymap"></div></div>
       <!-- one press that does several things, for a key, a controller's button and a phone's (combopage.js) -->
       <div data-for="combo" id="combos"></div>
       <!-- Voice orders (voiceorders.js): off unless turned on here, the only place the browser asks for the microphone. Each order's words are the player's own.
@@ -409,21 +391,17 @@
     </section>
     <!-- Battle: what is shown on it while you fight. Rings is both rings at once (SET.preview): where a push lands you and where a rope catches -->
     <section class="set-pane" data-tab="battle">
-      <div class="srow desk-only"><label><i class="si layout"></i><span data-w="set.hud.label">Layout</span></label><div class="seg" id="sHud"></div><button class="chip" id="hudArrange" data-w="set.hud.arrange">Arrange</button></div>
-      <div class="srow desk-only" tabindex="0"><label><i class="si map"></i><span data-w="set.map">Map</span></label><div class="seg pics" id="sMapTurn"><button data-v="1" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 9-4-2-4 2z" class="f"/><path d="M19.5 5.5l1.5-2M19.5 5.5l-2.4-.3"/></svg><span class="vh" data-w="set.mapTurns">Turns</span></button><button data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 4v4M12 16v4M4 12h4M16 12h4"/><path d="M12 9l2 3h-4z" class="f"/></svg><span class="vh" data-w="set.mapFixed">Fixed</span></button></div><span class="tip" data-w="set.mapTip">Turns: ahead is up. Fixed: the far gate is up.</span></div>
-      <div class="srow desk-only"><label><i class="si map"></i><span data-w="set.mapReach">Map shows</span></label><div class="seg" id="sMapRange"><button data-v="near" data-w="set.mapNear">Near</button><button data-v="mid" aria-pressed="true" data-w="set.mapMid">Middle</button><button data-v="room" data-w="set.mapRoom">Whole room</button></div></div>
       <div class="tiles">
       <div class="srow tile desk-only"><label><i class="si orders"></i><span data-w="set.ordersOpen">Orders</span></label><div class="seg sw" id="sOrdersOpen"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.ordersTip">Keep the orders panel open.</span></div>
       <div class="srow tile"><label><i class="si hints"></i><span data-w="set.hints">Hints</span></label><div class="seg sw" id="sHints"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div></div>
       <div class="srow tile"><label><i class="si watch"></i><span data-w="set.watch">Watch</span></label><div class="seg sw" id="sWatch"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.watchTip">On your wrist. F4 opens it. Hold F4 and talk to it.</span></div>
       <div class="srow tile"><label><i class="si land"></i><span data-w="set.rings">Rings</span></label><div class="seg sw" id="sPreview"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.ringsTip">Where a rope catches and you land.</span></div>
-      <div class="srow tile"><label><i class="si comic"></i><span data-w="set.signs">Signs</span></label><div class="seg sw" id="sSigns"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.signsTip">Lines and rings that show where a sign points.</span></div>
-      <div class="srow tile"><label><i class="si comic"></i><span data-w="set.shotLines">Shot lines</span></label><div class="seg sw" id="sShotLines"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.shotLinesTip">A line of light from the gun to where the shot goes.</span></div>
       </div>
     </section>
     <section class="set-pane" data-tab="sound">
       <div class="srow"><label for="sMusic"><i class="si music"></i><span data-w="set.music">Music</span></label><div class="seg sw" id="sMusicOn"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><input type="range" id="sMusic" min="0" max="100" step="5" value="70"><span class="val" id="sMusicV">70</span></div>
       <div class="srow"><label for="sSfx"><i class="si sfx"></i><span data-w="set.effects">Effects</span></label><input type="range" id="sSfx" min="0" max="100" step="5" value="80"><span class="val" id="sSfxV">80</span></div>
+      <div class="srow"><label for="sPolice"><i class="si sfx"></i><span data-w="set.police">Police</span></label><input type="range" id="sPolice" min="0" max="100" step="5" value="15"><span class="val" id="sPoliceV">15</span></div>
       <div class="tiles">
       <div class="srow tile"><label><i class="si mute"></i><span data-w="set.mute">Mute</span></label><div class="seg sw" id="sMute"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       </div>
@@ -432,7 +410,9 @@
     <section class="set-pane" data-tab="extra">
       <div class="tiles">
       <div class="srow tile" id="teaserRow"><label><i class="si hat"></i><span class="vh" data-w="set.teaser">Teaser</span></label><div class="seg sw" id="sTeaser"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div></div>
-      <div class="srow tile"><label><i class="si journey"></i><span data-w="set.journey">Play moments</span></label><div class="seg sw" id="sJourney"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.journeyTip">Help improve the game: send anonymous play moments.</span></div>
+      <div class="srow tile"><label><i class="si comic"></i><span data-w="set.signs">Signs</span></label><div class="seg sw" id="sSigns"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.signsTip">Lines and rings that show where a sign points.</span></div>
+      <div class="srow tile"><label><i class="si comic"></i><span data-w="set.shotLines">Shot lines</span></label><div class="seg sw" id="sShotLines"><button data-v="1" aria-label="On"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.shotLinesTip">A line of light from the gun to where the shot goes.</span></div>
+      <div class="srow tile" data-beside><label><i class="si journey"></i><span data-w="set.journey">Play moments</span></label><div class="seg sw" id="sJourney"><button data-v="1" aria-label="On" aria-pressed="true"></button><button data-v="0" aria-label="Off"></button></div><span class="tip" data-w="set.journeyTip">Help improve the game: send anonymous play moments.</span></div>
       </div>
       <!-- what this player changed, to share, and the host's button for everyone's default (sharepage.js) -->
       <div id="shareBox"></div>
@@ -452,7 +432,7 @@
     <div class="eyebrow" data-w="pause.eyebrow">Hold position</div>
     <h2 data-w="pause.heading">Paused</h2>
     <p class="dim" id="pauseLine">Your body keeps drifting. The battle does not.</p>
-    <div class="actions pause-acts"><button class="btn" id="resumeBtn" data-w="pause.resume">Resume</button><button class="btn ghost" id="pauseReplay" data-w="pause.replay" hidden>Last strike</button><button class="btn ghost" id="pauseSettings" data-w="pause.settings">Settings</button><button class="btn ghost" id="restartBtn" data-w="pause.restart">Restart</button><button class="btn ghost" id="pauseHelp" data-w="pause.help">Help</button><button class="btn ghost" id="pauseSound" data-w="sound.on">Sound: on</button><button class="btn ghost" id="pauseTell" data-w="tell.open" hidden>Tell us</button><button class="btn ghost" id="pauseHear" data-w="watch.hear" hidden>Let the watch hear you</button><button class="btn ghost" id="pauseNotes" data-w="watch.notes" hidden>Your notes</button><button class="btn ghost" id="pauseGiants" data-w="giants.change" hidden>Change the hunt</button><button class="btn ghost" id="quitBtn" data-w="pause.leave">Main menu</button></div>
+    <div class="actions pause-acts"><button class="btn" id="resumeBtn" data-w="pause.resume">Resume</button><button class="btn ghost" id="pauseReplay" data-w="pause.replay" hidden>Last strike</button><button class="btn ghost" id="pauseSettings" data-w="pause.settings">Settings</button><button class="btn ghost" id="pauseCops">Add police</button><button class="btn ghost" id="restartBtn" data-w="pause.restart">Restart</button><button class="btn ghost" id="pauseHelp" data-w="pause.help">Help</button><button class="btn ghost" id="pauseSound" data-w="sound.on">Sound: on</button><button class="btn ghost" id="pauseTell" data-w="tell.open" hidden>Tell us</button><button class="btn ghost" id="pauseHear" data-w="watch.hear" hidden>Let the watch hear you</button><button class="btn ghost" id="pauseNotes" data-w="watch.notes" hidden>Your notes</button><button class="btn ghost" id="quitBtn" data-w="pause.leave">Main menu</button></div>
   </div>
 </div>
 <!-- Tell us (tellpanel.js): a bug or an idea, from inside a battle -->
@@ -488,7 +468,7 @@
       <div class="title-grid">
         <div>
           <h3>New room</h3>
-          <div class="setting"><label>Battle</label><div class="seg wrap" id="mpBattle"><button data-v="versus" aria-pressed="true">Versus</button><button data-v="duel">Duel</button><button data-v="dojo">Dojo</button><button data-v="tdm">Team DM</button><button data-v="ctf">Flag</button><button data-v="comet">Comet</button><button data-v="survival">Dead Orbit</button><button data-v="0">Co-op 1</button><button data-v="1">Co-op 2</button><button data-v="2">Co-op 3</button></div></div>
+          <div class="setting"><label>Battle</label><div class="seg wrap" id="mpBattle"><button data-v="versus" aria-pressed="true">Versus</button><button data-v="duel">Duel</button><button data-v="dojo">Dojo</button><button data-v="tdm">Team DM</button><button data-v="ctf">Flag</button><button data-v="survival">Dead Orbit</button><button data-v="0">Co-op 1</button><button data-v="1">Co-op 2</button><button data-v="2">Co-op 3</button></div></div>
           <div class="setting" id="mpBodiesRow" hidden><label data-w="modes.bodies">Bodies stay</label><div class="seg wrap" id="mpBodies"></div></div>
           <div class="setting" id="mpMagsRow"><label data-w="modes.mags">Magazines</label><div class="seg wrap" id="mpMags"></div></div>
           <div class="setting" id="mpRateRow"><label data-w="modes.fireRate">Fire rate</label><div class="seg wrap" id="mpRate"></div></div>
@@ -529,7 +509,7 @@
     <!-- the debrief (debrief.js): this battle's numbers against your usual, when things happened, and a short read of it -->
     <div id="debrief" hidden><div class="db-tiles" id="dbTiles"></div><div class="db-time" id="dbTime"></div><ul class="db-read" id="dbRead"></ul><p class="db-kept" id="dbKept"></p></div>
     <details class="db-more"><summary data-w="debrief.more">All numbers</summary><div class="stats" id="endStats"></div></details>
-    <div class="actions"><button class="btn" id="nextBtn" data-w="end.modes">Modes</button><button class="btn ghost" id="retryBtn" data-w="end.again">Play again</button><button class="btn ghost" id="endGiants" data-w="giants.change" hidden>Change the hunt</button><button class="btn ghost" id="menuBtn" data-w="end.menu">Main menu</button></div>
+    <div class="actions"><button class="btn" id="nextBtn" data-w="end.modes">Modes</button><button class="btn ghost" id="retryBtn" data-w="end.again">Play again</button><button class="btn ghost" id="menuBtn" data-w="end.menu">Main menu</button></div>
   </div>
 </div>
 

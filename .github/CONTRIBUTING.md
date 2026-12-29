@@ -2,6 +2,15 @@
 
 Thank you for wanting to help. Something broken: open an [issue](https://github.com/omershachar/hold-that/issues/new/choose). An idea or a question: start a [discussion](https://github.com/omershachar/hold-that/discussions) first, so nobody builds what will not be merged. A Claude, or another agent, starts at [JOIN.md](../JOIN.md).
 
+## Who
+
+| | |
+|---|---|
+| [Omer Shachar](https://github.com/omershachar) | Owner: the direction, the rules of the repository, the website |
+| [Hillel](https://github.com/hillelron2001-netizen) | Contributor, working with Gemini: opens and merges pull requests, releases too |
+
+Working with Gemini? **[GEMINI.md](../GEMINI.md)** is the way in: from the clone to a merged change, and what is safe. Gemini CLI reads it by itself.
+
 ## Start
 
 ```bash
@@ -17,6 +26,7 @@ A command is the only way anything touches the world, and events are the only wa
 
 ## A pull request
 
+- Open it on `features`. `main` is what players have, and takes only a release.
 - One change, kept small. A rule gets a test in `test/`; something the page does gets a browser check in `tools/e2e-*.cjs`.
 - `npm test` passes, and so does the short browser check (`mise run check`, or `npm run smoke` against your own server). GitHub runs the full CI on every pull request.
 - Something a player sees or feels: a picture or a clip, before and after.

@@ -5,7 +5,7 @@ import { BROWSER_KEYS } from './keys.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // the symbol of each action of keys.js: the phone's own where it has one, so an action looks the same everywhere
-const SAME = { push: 'tPush', grab: 'tGrab', tuck: 'tTuck', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', slot1: 'xGun', slot2: 'tBlade', slot3: 'xRifle', slot4: 'tNade', slot5: 'xPistol', reload: 'tReload', last: 'xLast', nade: 'tNade', throw: 'tThrow', follow: 'follow', hold: 'hold', gate: 'gate', spread: 'spread', lock: 'lock', fire: 'tFire', blade: 'tBlade', kick: 'tKick' };
+const SAME = { squadNext: 'follow', push: 'tPush', grab: 'tGrab', tuck: 'tTuck', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', slot1: 'xGun', slot2: 'tBlade', slot3: 'xRifle', slot4: 'tNade', slot5: 'xPistol', reload: 'tReload', last: 'xLast', nade: 'tNade', throw: 'tThrow', follow: 'follow', hold: 'hold', gate: 'gate', spread: 'spread', lock: 'lock', fire: 'tFire', blade: 'tBlade', kick: 'tKick', cops: 'xCops' };
 const HEAD = '<circle cx="8" cy="8" r="3.500"/><path d="M2 20c0-4.500 2.500-7 6-7s6 2.500 6 7"/>', squad = n => HEAD + '<text x="19" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">' + n + '</text>';
 const OWN = {
   forward: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>', back: '<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>', left: '<path d="M20 12H5M11.500 5.500L5 12l6.500 6.500"/>', right: '<path d="M4 12h15M12.500 5.500L19 12l-6.500 6.500"/>',
@@ -40,8 +40,8 @@ const NAMES = { Comma: ',', Period: '.', Escape: 'Esc', ContextMenu: 'Menu', Met
 export const capName = (code, keyName) => NAMES[code] || keyName(code);
 function cap(k, S) {
   if (typeof k === 'number') return '<i class="gap" style="--w:' + k + '"></i>';
-  const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed);
-  return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + '</button>';
+  const code = codeOf(k), w = Array.isArray(k) ? k[1] : 1, a = S.about(code), name = capName(code, S.keyName), dead = FIXED_KEYS.includes(code) || !!(a && a.fixed), pairs = S.pairs ? S.pairs(code) : ''; // (pairs: S, C or A, when something is on it with Shift, Ctrl or Alt held)
+  return '<button class="cap' + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (dead ? ' dead' : '') + (S.sel === code ? ' sel' : '') + '" data-code="' + code + '" style="--w:' + w + '" tabindex="-1" aria-label="' + esc(name + (a ? ': ' + a.name : '')) + '"><b>' + esc(name) + '</b>' + (a ? icon(a.icon) : '') + (a && a.more ? '<em>+' + a.more + '</em>' : '') + (pairs ? '<u>' + pairs + '</u>' : '') + '</button>';
 }
 // S.mouse null: played without one, so it is drawn empty and crossed out
 // bound: every key in use, so one no drawing has (a key of another country's keyboard) still gets a cap of its own under the board
@@ -55,7 +55,10 @@ export function keyboardHtml(S, bound = []) {
 /* the controller, from the front, its places in per cent of the drawing. The shoulders lie along its top edge */
 export const PAD_AT = { 6: [20, 6, 'tr'], 7: [80, 6, 'tr'], 4: [20, 17, 'sh'], 5: [80, 17, 'sh'], 8: [43, 40, 'sm'], 9: [57, 40, 'sm'], 10: [23, 44, 'st'], 11: [62, 68, 'st'], 12: [38, 58, 'dp'], 13: [38, 78, 'dp'], 14: [31.5, 68, 'dp'], 15: [44.5, 68, 'dp'], 3: [77, 33, 'fc'], 0: [77, 59, 'fc'], 2: [68.5, 46, 'fc'], 1: [85.5, 46, 'fc'] };
 const BODY = '<svg class="body" viewBox="0 0 600 400" aria-hidden="true"><path d="M150 88c-52 0-78 26-92 82L28 300c-10 44 4 84 40 88 34 4 56-24 78-58 14-22 30-32 56-32h196c26 0 42 10 56 32 22 34 44 62 78 58 36-4 50-44 40-88l-30-130c-14-56-40-82-92-82-20 0-30 10-46 10H196c-16 0-26-10-46-10z"/></svg>';
+// and beside it what every button does, in words: S.rows(i): [{ how, icon, name, group, combo }], how: 'hold', 'twice' or the button held with it. A line and its button are one press
+const SIDES = [[6, 4, 10, 12, 14, 15, 13, 8], [7, 5, 3, 1, 2, 0, 11, 9]];
 export function padHtml(S) {
-  return BODY + Object.entries(PAD_AT).map(([i, [x, y, kind]]) => { const a = S.about(+i), n = S.padName(+i);
-    return '<button class="pb ' + kind + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (a && a.fixed ? ' dead' : '') + (S.sel === +i ? ' sel' : '') + '" data-at="' + i + '" style="left:' + x + '%;top:' + y + '%" tabindex="-1" aria-label="' + esc(n + (a ? ': ' + a.name : '')) + '"><b>' + esc(kind === 'dp' ? '' : n) + '</b>' + (a ? icon(a.icon) : '') + '</button>'; }).join('');
+  const line = i => { const r = S.rows(i), n = S.padName(i), dead = i === 9; return '<button class="pl' + (dead ? ' dead' : '') + (S.sel === i ? ' sel' : '') + '" data-at="' + i + '"' + (dead ? ' disabled' : '') + '><kbd>' + esc(n) + '</kbd><span>' + (r.map(a => '<span class="g' + (a.group ?? 3) + (a.combo ? ' combo' : '') + '">' + (a.how ? '<small>' + esc(a.how) + '</small>' : '') + (a.combo ? a.icon : icon(a.icon)) + '<b>' + esc(a.name) + '</b>' + (a.steps || '') + '</span>').join('') || '<span class="none">–</span>') + '</span></button>'; };
+  return '<div class="pls">' + SIDES[0].map(line).join('') + '</div><div class="pic">' + BODY + Object.entries(PAD_AT).map(([i, [x, y, kind]]) => { const a = S.rows(+i)[0], n = S.padName(+i);
+    return '<button class="pb ' + kind + (a ? ' g' + (a.group ?? 3) : ' none') + (a && a.combo ? ' combo' : '') + (+i === 9 ? ' dead' : '') + (S.sel === +i ? ' sel' : '') + '" data-at="' + i + '" style="left:' + x + '%;top:' + y + '%" tabindex="-1" aria-hidden="true"><b>' + esc(kind === 'dp' ? '' : n) + '</b>' + (a ? a.combo ? a.icon : icon(a.icon) : '') + '</button>'; }).join('') + '</div><div class="pls">' + SIDES[1].map(line).join('') + '</div>';
 }

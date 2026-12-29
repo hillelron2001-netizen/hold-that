@@ -5,11 +5,11 @@ import { makeWrist, WRIST } from '../src/client/wrist.js';
 
 const settle = () => new Promise(r => setImmediate(r));
 const QUICK = [{ id: 'broken', label: 'Broken', kind: 'bug' }, { id: 'idea', label: 'Idea', kind: 'idea' }];
-function rig({ mic, ok = () => true, menu, kept, keep } = {}) {
+function rig({ mic, ok = () => true, menu, kept, keep, talk } = {}) {
   let t = 0, timers = []; const sent = [], ears = [];
   const ear = () => { const e = { dropped: false, stopped: false, stop: async () => { e.stopped = true; return { voice: 'data:audio/webm;base64,AAAA' }; }, drop() { e.dropped = true; } }; ears.push(e); return e; };
   const w = makeWrist({ snap: () => ({ text: '', voice: null, at: t }), mic: mic || (async () => ear()), send: async r => { const good = ok(sent.length); sent.push({ ...r, good, t }); return good; },
-    quick: QUICK, kept, keep, menu: () => menu || null, now: () => t, later: (ms, fn) => { const x = { at: t + ms, fn }; timers.push(x); return () => { timers = timers.filter(y => y !== x); }; } });
+    talk, quick: QUICK, kept, keep, menu: () => menu || null, now: () => t, later: (ms, fn) => { const x = { at: t + ms, fn }; timers.push(x); return () => { timers = timers.filter(y => y !== x); }; } });
   const go = async ms => { await settle(); const end = t + ms; for (;;) { const n = timers.filter(x => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!n) break; t = n.at; timers = timers.filter(x => x !== n); n.fn(); await settle(); } t = end; await settle(); };
   return { w, sent, ears, ear, go };
 }
@@ -34,6 +34,10 @@ test('the menu is put away by another short press, by itself after a while, and 
 test('somebody else\'s menu takes the place of the four answers, and one asked for while a note can be taken back waits until it is gone', async () => {
   const got = [], menu = { title: 'Machine gun', items: [{ id: 'good', label: 'Good' }, { id: 'bad', label: 'Bad' }], sel: 1, pick: id => got.push(id) }, { w, sent, go } = rig({ menu }); w.press(); await go(50); w.release(); assert.equal(w.menu.title, 'Machine gun'); w.pick(); assert.deepEqual(got, ['bad']); assert.equal(w.face, 'rest');
   w.press(); await go(1000); w.release(); await go(10); w.open(menu); assert.equal(w.face, 'sent'); await go(WRIST.undo); assert.equal(sent.length, 1, 'the note went'); assert.equal(w.face, 'menu');
+});
+test('with nothing there to hear him the key is the phone\'s alone: it is up at the press however long that is, and the next press puts it away', async () => {
+  const menu = { items: [{ id: 'map', label: 'Map' }], pick() { } }, { w, sent, ears, go } = rig({ menu, talk: { ready: () => false, open: async () => { throw new Error('asked to listen'); }, why: () => null } });
+  for (const ms of [40, 900]) { w.press(true); assert.equal(w.face, 'menu'); await go(ms); w.release(); assert.equal(w.face, 'menu', ms + ' ms'); w.press(true); await go(ms); w.release(); assert.equal(w.face, 'rest'); } assert.equal(sent.length + ears.length, 0);
 });
 test('let go before the microphone has opened: it is shut the moment it opens, and nothing is kept', async () => {
   let open; const { w, sent, ear, ears, go } = rig({ mic: () => new Promise(r => { open = r; }) }); w.press(); await go(600); assert.equal(w.face, 'open'); w.release(); open(ear()); await go(9000); assert.ok(ears[0].dropped); assert.equal(sent.length, 0); assert.equal(w.face, 'rest');

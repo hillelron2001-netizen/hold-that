@@ -2,7 +2,7 @@
 // from a paused battle he is you, in a copy of it, so the battle itself is not touched. No page and no picture in here: main.js shows it.
 import { createWorld, jumpIn, jumpOut, applyOps, drainEvents, isMixed, bind, nearestSurface } from '../sim/index.js'; import { Vector3 } from 'three';
 
-const fit = s => !s.gone && !s.dormant && !s.orb && !s.full && !s.disabled && !s.zombie && !s.puppet && s.pilot == null && s.mount == null && !s.carry && !s.inHand && !(s.army && s.army.inert), sound = s => !s.fr.arms && !s.fr.legs && !s.fr.torso && !s.fr.head;
+const fit = s => !s.gone && !s.dormant && !s.orb && !s.full && !s.disabled && !s.zombie && !s.puppet && s.pilot == null && s.mount == null && !s.carry && !(s.army && s.army.inert), sound = s => !s.fr.arms && !s.fr.legs && !s.fr.torso && !s.fr.head;
 // room round him (m), so he is seen from behind and not the wall at his back
 const ROOM = 5, _n = new Vector3(), open = (w, s) => { bind(w); return !s.contact && nearestSurface(s.pos, _n, ROOM).d > ROOM; };
 // one of them, whole and in the open if there is one: rnd is 0 to 1. Null: nobody in there can be taken
@@ -10,7 +10,7 @@ export function pickModel(w, rnd) { const all = w.soldiers.filter(fit), whole = 
 
 // the same battle again with everybody where he is now, for you to press keys in. options: what builds the battle (net/config.js worldOptions of its config). Null: it cannot be built
 export function copyBattle(real, options) {
-  let w; try { w = createWorld({ ...options, ...(real.swing ? { swing: true } : {}), ...(real.freeHands ? { freeHands: true, roll: true } : {}), ...(real.handgun ? { handgun: true } : {}), own: true, pilots: 0, seats: [], giants: false }); } catch (e) { return null; }
+  let w; try { w = createWorld({ ...options, ...(real.swing ? { swing: true } : {}), ...(real.freeHands ? { freeHands: true, roll: true } : {}), ...(real.handgun ? { handgun: true } : {}), own: true, pilots: 0, seats: [] }); } catch (e) { return null; }
   for (const s of w.soldiers) { const o = real.soldiers[s.id]; if (!o) continue; s.pos.copy(o.pos); s.q.copy(o.q); s.up.copy(o.up); s.fwd.copy(o.fwd); s.aim.copy(o.aim); s.vel.set(0, 0, 0); s.dormant = o.dormant; s.gone = o.gone; s.suit = o.suit; s.army.color = o.army.color; }
   drainEvents(w); return w;
 }

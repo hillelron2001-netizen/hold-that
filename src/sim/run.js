@@ -1,6 +1,6 @@
 // Running in a room whose row has it (moves.js, run): a soldier on footing goes from the speed he has toward the one he asks for along a curve, and stopping and turning take time and ground.
 // Nothing is kept here: every tick reads the speed he has, so a man who lands at 8 m/s goes on from 8.
-import { GRAV, V3 } from './constants.js';
+import { GRAV, STEP, V3 } from './constants.js';
 import { W } from './ctx.js';
 
 const _n = V3(), _d = V3(), _u = V3(), _s = V3(), EPS = 1e-6, STANDS = 0.3;
@@ -10,7 +10,14 @@ export const onLegs = s => W.gravity > 0 && !!W.mv.run && !!s.contact && s.conta
 export function sprintKey(s, c) {
   const G = W.mv.run, [x, y] = c.move, l = Math.hypot(x, y);
   s.sprints = !!c.sprint && l >= 0.05 && y >= G.ahead * l && !s.fr.legs && !s.crouched && !s.prone && !s.guard && !c.guard && !s.hold && !s.heldBy && !s.block && s.mount == null;
-  if (s.sprints && onLegs(s)) c.grab = c.both = false;
+  const asks = s.sprints; if (W.wind && asks && s.winded && !s.cop) s.sprints = false; // (out of breath: the key is still the sprint's, and does nothing)
+  if (asks && onLegs(s)) c.grab = c.both = false;
+}
+/* a world made with `wind`: a sprint on the ground takes his breath (s.wind, 1 to 0), and anything else gives it back: a run, a rope, a wall, the air. With none left he is winded (s.winded) and only runs, until he has `again` of it.
+   The police do not tire: they are slower instead (chase.js, copPace) */
+export function breathe(s) {
+  const B = W.mv.run.wind; if (s.sprints && !s.cop && onLegs(s) && s.crawl && s.crawl.length() > W.mv.walk) { s.windT = B.wait; s.wind = Math.max(0, s.wind - STEP / B.last); if (!s.wind) s.winded = true; return; }
+  if (s.windT > 0) { s.windT -= STEP; return; } if (s.wind < 1) s.wind = Math.min(1, s.wind + STEP / B.back); if (s.winded && s.wind >= B.again) s.winded = false;
 }
 // the pace asked for, a whole stick's
 export const legPace = (s, c) => { const [x, y] = c.move; return s.sprints ? W.mv.run.sprint : y < -W.mv.run.behind * Math.hypot(x, y) ? Math.min(W.mv.run.back, W.mv.walk) : W.mv.walk; };
@@ -42,4 +49,4 @@ export function legsGo(s, dir, dt) {
   v.multiplyScalar(sp); return true;
 }
 // what the page may read: s.pace, 0 standing or off his feet, 1 running, 2 sprinting, and s.paceK, the speed he has as a share of the sprint
-export function notePace(s) { const sp = onLegs(s) && s.crawl ? s.crawl.length() : 0; s.paceK = sp / W.mv.run.sprint; s.pace = sp < STANDS ? 0 : s.sprints ? 2 : 1; }
+export function notePace(s) { if (W.wind) breathe(s); const sp = onLegs(s) && s.crawl ? s.crawl.length() : 0; s.paceK = sp / W.mv.run.sprint; s.pace = sp < STANDS ? 0 : s.sprints ? 2 : 1; }

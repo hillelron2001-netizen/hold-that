@@ -115,7 +115,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   for (const [id, v] of [['sSens', '2'], ['sPadLook', '2'], ['sFov', '100'], ['sMusic', '30'], ['sSfx', '0']]) { await shown(page, '#' + id); await page.fill('#' + id, v); await page.dispatchEvent('#' + id, 'input'); }
   for (const [id, v] of [['sInvert', 1], ['sMotion', 0], ['sHints', 0], ['sPreview', 1], ['sMusicOn', 0]]) await turn(page, '#' + id, v);
   await B(page, () => { const S = __holdthat.SET; S.autoCatch = 0; S.trim = 0; }); // (trim is no longer a row in Settings, still stored: Reset puts it back too)
-  await B(page, () => { __holdthat.showTab('keys', 'key'); document.querySelector('#settings #moreKeys').open = true; }); await page.click('#keymap [data-act="follow"]'); await page.keyboard.press('KeyN'); await page.click('#keymap [data-act="push"]'); await page.keyboard.press('KeyJ');
+  await B(page, () => { __holdthat.showTab('keys', 'key'); document.getElementById('keyList').click(); }); await page.click('#keymap [data-act="follow"]'); await page.keyboard.press('KeyN'); await page.click('#keymap [data-act="push"]'); await page.keyboard.press('KeyJ');
   await wait(300);
   const changed = await B(page, () => ({ fov: __holdthat.SET.fov, q: __holdthat.GFX.level, auto: __holdthat.GFX.auto, music: __holdthat.Music.level(), sfx: __holdthat.Audio.sfxLevel(), follow: document.querySelector('#keymap [data-act="follow"]').textContent, order: document.querySelector('#orders button[data-order="follow"] kbd').textContent }));
   const changedOk = changed.fov === 100 && changed.music === 0 && changed.sfx === 0 && changed.q === 0 && !changed.auto && changed.follow === 'N' && changed.order === 'N';
@@ -349,12 +349,12 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   check('R throws the blade in the hand: it flies, you recoil, and the suit shows it gone', !thrown.blade && thrown.inFlight === 1 && thrown.recoil > 0.3, thrown);
   // with none left, a frozen body's blade: the hint points at it on the way in, touching it moves the blade and says so.
   // The HUD does not run under the freecam, so it is read first and the camera only goes behind the body for the picture
-  const near = await B(page, async () => { const b = __holdthat, w = b.world, me = b.player, foe = w.soldiers.find(s => s !== me), hint = document.getElementById('hint'); w.blades.length = 0; me.pos.set(0, 20, 10); me.vel.set(0, 0, 0); foe.full = true; foe.vel.set(0, 0, 0); foe.spin.set(0, 0, 0); foe.pos.set(0, 20, me.pos.z - 4.5); b.step(1); for (let i = 0; i < 150 && !/Take a knife/.test(hint.textContent); i++) await new Promise(r => setTimeout(r, 100)); return { hint: hint.textContent, blade: me.blade, body: foe.blade }; });
-  check('with no blade, a frozen body nearby that has one raises the hint', /Take a knife/.test(near.hint) && !near.blade && near.body, near);
+  const near = await B(page, async () => { const b = __holdthat, w = b.world, me = b.player, foe = w.soldiers.find(s => s !== me), hint = document.getElementById('hint'); w.blades.length = 0; me.pos.set(0, 20, 10); me.vel.set(0, 0, 0); foe.full = true; foe.vel.set(0, 0, 0); foe.spin.set(0, 0, 0); foe.pos.set(0, 20, me.pos.z - 4.5); b.step(1); for (let i = 0; i < 150 && !/Take a sword/.test(hint.textContent); i++) await new Promise(r => setTimeout(r, 100)); return { hint: hint.textContent, blade: me.blade, body: foe.blade }; });
+  check('with no blade, a frozen body nearby that has one raises the hint', /Take a sword/.test(near.hint) && !near.blade && near.body, near);
   const behind = () => { const b = __holdthat, foe = b.world.soldiers.find(s => s !== b.player), c = new b.THREE.Vector3(0.6, 0.5, -2.6).applyQuaternion(foe.q).add(foe.pos); b.freecam(c.toArray(), foe.pos.toArray()); };
   await B(page, behind); await wait(800); await shot(page, '09-loot-before'); await B(page, () => __holdthat.freecam(null));
-  const took = await B(page, async () => { const b = __holdthat, w = b.world, me = b.player, foe = w.soldiers.find(s => s !== me), hint = document.getElementById('hint'), lab = document.getElementById('bladeV'); foe.pos.set(0, 20, me.pos.z - 1.5); b.step(1); const feed = document.getElementById('feed').textContent; for (let i = 0; i < 150 && (/Take a knife/.test(hint.textContent) || lab.textContent === 'None'); i++) await new Promise(r => setTimeout(r, 100)); return { blade: me.blade, body: foe.blade, feed, hint: hint.textContent, label: lab.textContent, stat: b.pilot.stats.pickups }; });
-  check('touching it moves the blade off the body, with a message and the stat', took.blade && !took.body && /You took a knife/.test(took.feed) && !/Take a knife/.test(took.hint) && took.label !== 'None' && took.stat === 1, took);
+  const took = await B(page, async () => { const b = __holdthat, w = b.world, me = b.player, foe = w.soldiers.find(s => s !== me), hint = document.getElementById('hint'), lab = document.getElementById('bladeV'); foe.pos.set(0, 20, me.pos.z - 1.5); b.step(1); const feed = document.getElementById('feed').textContent; for (let i = 0; i < 150 && (/Take a sword/.test(hint.textContent) || lab.textContent === 'None'); i++) await new Promise(r => setTimeout(r, 100)); return { blade: me.blade, body: foe.blade, feed, hint: hint.textContent, label: lab.textContent, stat: b.pilot.stats.pickups }; });
+  check('touching it moves the blade off the body, with a message and the stat', took.blade && !took.body && /You took a sword/.test(took.feed) && !/Take a sword/.test(took.hint) && took.label !== 'None' && took.stat === 1, took);
   await B(page, behind); await wait(800); await shot(page, '09-loot-after');
   await B(page, () => __holdthat.freecam(null));
   await B(page, () => __holdthat.setManual(false));
@@ -425,7 +425,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   // keys, help and the match setup
   await B(page, () => { const b = __holdthat; b.toTitle(); b.openSettings('title'); }); await wait(200);
   await page.evaluate(() => __holdthat.showTab('keys'));
-  await page.click('.keybtn[data-act="tuck"]'); await page.keyboard.press('KeyJ'); await B(page, () => { document.querySelector('#settings #moreKeys').open = true; }); await page.click('#settings #keymap .keybtn[data-act="help"]'); await page.keyboard.press('KeyH'); // (the key card comes with no key: he gives it one)
+  await page.click('#keyList'); await page.click('.keybtn[data-act="tuck"]'); await page.keyboard.press('KeyJ'); await page.click('#settings #keymap .keybtn[data-act="help"]'); await page.keyboard.press('KeyH'); // (the key card comes with no key: he gives it one)
   const bound = await B(page, () => { const txt = document.querySelector('.keybtn[data-act="tuck"]').textContent; __holdthat.closeSettings(); __holdthat.startBattle(0); __holdthat.skipIntro(); return txt; });
   await wait(300); const tk0 = await B(page, () => __holdthat.P.tucked); await page.keyboard.press('KeyJ'); const tk1 = await B(page, () => __holdthat.P.tucked); await page.keyboard.press('KeyC'); const tk2 = await B(page, () => __holdthat.P.tucked);
   check('a rebound key works, and the old key no longer does', bound === 'J' && tk1 !== tk0 && tk2 === tk1, { bound, tk0, tk1, tk2 });
@@ -609,6 +609,8 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   if (on('flow')) await require('./e2e-flow.cjs').flowChecks({ browser, check, watch });
   if (on('watch')) await require('./e2e-watch.cjs').watchChecks({ browser, url: URL_, check, watch });
   if (on('render')) await require('./e2e-render.cjs').renderChecks({ browser, url: URL_, check, watch });
+  if (on('dock')) await require('./e2e-dock.cjs').dockChecks({ browser, url: URL_, check, watch });
+  if (on('duo')) await require('./e2e-duo.cjs').duoChecks({ browser, url: URL_, check, watch });
   if (on('view')) await require('./e2e-view.cjs').viewChecks({ browser, url: URL_, check, watch });
 
   check('no console errors, page errors or failed requests across all of it', errors.length === 0, errors.slice(0, 5));

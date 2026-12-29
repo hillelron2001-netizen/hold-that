@@ -41,7 +41,7 @@ test('the weapons are on 1 to 5 in the order of the rules, Tab is the last one, 
   assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5']); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol']);
   assert.equal(DEFAULTS.last, 'Tab'); assert.equal(DEFAULTS.use, 'KeyF'); assert.equal(DEFAULTS.orders, 'KeyZ'); for (const id of [...SQUAD_ACTIONS, 'map', 'mapRange', 'mute', 'help', 'gate']) assert.equal(DEFAULTS[id], null, id);
   assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 6); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
-  assert.equal(padName('use'), 'B'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'L3', 'a tap of L3 is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
+  assert.equal(padName('use'), 'X'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'Y', 'Y is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
 });
 // every key as it came in version 4, about forty-eight of them
 const V4 = { ...DEFAULTS, stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0', replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' }; delete V4.orders; delete V4.slot5;
@@ -73,19 +73,17 @@ test('a key map saved with the grenade on V and Rush the gate on G, as they came
   const since = settleKeys(was, KEYS_V); assert.equal(since.nade, 'KeyV', 'put back since: it stays');
 });
 
-test('Ctrl, Alt and the system key cannot be an action\'s key, bound or saved: with a move key they are the browser\'s shortcuts (Ctrl+W closes the tab)', () => {
-  const was = KEY.tuck;
-  for (const code of ['ControlLeft', 'ControlRight', 'AltLeft', 'MetaLeft']) { assert.equal(rebind('tuck', code), false, code); assert.equal(KEY.tuck, was, code + ' left Tuck where it was'); }
-  assert.equal(settleKeys({ tuck: 'ControlLeft' }).tuck, 'KeyC', 'a saved map with Tuck on Ctrl gets C back');
-  assert.equal(settleKeys({ grab: 'AltLeft', push: 'MetaLeft' }).grab, 'ShiftLeft');
+test('the system key cannot be an action\'s key, bound or saved, and Ctrl and Alt can', () => {
+  const was = KEY.tuck; assert.equal(rebind('tuck', 'MetaLeft'), false); assert.equal(KEY.tuck, was);
+  const k = settleKeys({ tuck: 'ControlLeft', grab: 'AltLeft', push: 'MetaLeft' }); assert.equal(k.tuck, 'ControlLeft'); assert.equal(k.grab, 'AltLeft'); assert.equal(k.push, settleKeys({}).push, 'the system key gives way to the default');
 });
 
 // the key card (Help): one list of what a player can do, its keys read from the live key map
 const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-// a room with gravity (the forest) is not space: a hit hurts there and a suit is down, so no word of ice may reach its page
+// a room with gravity (the City) is not space: a hit hurts there and a suit is down, so no word of ice may reach its page
 const ICY = /froz|freez|thaw|\bice\b/i;
-const room = map => createWorld({ battle: 'duel', seats: [0], ...(map ? { map } : {}) }), FOREST = room('forest'), SPACE = room(), DOJO = room('dojo');
-// what the page prints, as main.js writes it, and what each room shows: [line, weightless, forest]
+const room = map => createWorld({ battle: 'duel', seats: [0], ...(map ? { map } : {}) }), CITY = room('city'), SPACE = room(), DOJO = room('dojo');
+// what the page prints, as main.js writes it, and what each room shows: [line, weightless, with gravity]
 const LINES = [
   ['FROZEN', 'FROZEN', 'DOWN'], ['ARMS FROZEN', 'ARMS FROZEN', 'ARMS HURT'], ['Frozen shield', 'Frozen shield', 'Hurt, a shield'],
   ['Condor 1-2 froze your legs', 'Condor 1-2 froze your legs', 'Condor 1-2 hurt your legs'], ['Your legs froze', 'Your legs froze', 'Your legs took a hit'], ['Frozen', 'Frozen', 'Down'], ['Friendly frozen', 'Friendly frozen', 'Friendly down'],

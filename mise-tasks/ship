@@ -1,33 +1,27 @@
 #!/usr/bin/env bash
-#MISE description="Bump the version, land it on main and put it live (mise run up). With --release, first run CI here (mise run ci: the release minimum, about four minutes), then tag, build the installers here, try them and publish the release (mise run installers --publish)"
+#MISE description="A release: bump the version on features, bring the branch release up to it and open its pull request to main. The merge is the release: GitHub then builds the installer, makes the release and updates omershachar.com/hold-that. --merge merges it by itself once its checks pass"
 #USAGE arg "[level]" help="Which part to bump" default="patch" {
 #USAGE   choices "patch" "minor" "major"
 #USAGE }
-#USAGE flag "--release" help="Run CI here (the release minimum), then tag this version"
-#USAGE flag "--check" help="Run mise run check first"
+#USAGE flag "--merge" help="Let it merge once every check passed: it goes out to players"
 set -euo pipefail
-[ "$(git branch --show-current)" = main ] || { echo "ship runs from main" >&2; exit 1; }
-[ -z "$(git status --porcelain)" ] || { echo "main has uncommitted changes" >&2; exit 1; }
-git fetch -q origin; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main is not origin/main" >&2; exit 1; }
-[ "${usage_check:-false}" = true ] && mise run check
-# a release: CI is this machine's, and it runs before anything is bumped
-[ "${usage_release:-false}" = true ] && mise run ci
-v=$(mise run --quiet bump "${usage_level?}" | tail -1); branch="release/v$v"
-# main takes a commit only once GitHub's checks passed on its PR (the ruleset "Checks before main"), so the branch runs them and this waits, about six minutes.
-# The squash skips the second run on main when this is no release: a tagged commit must not carry the skip, or GitHub would skip the release workflow when it is started by hand
-skip=" [skip ci]"; [ "${usage_release:-false}" = true ] && skip=""
-git checkout -q -b "$branch"; git add package.json package-lock.json desktop/package.json desktop/package-lock.json
-git commit -q -m "v$v"; git push -q -u origin "$branch"
-gh pr create --base main --title "v$v" --body "Version bump." >/dev/null
-gh pr merge "$branch" --auto --squash --delete-branch --subject "v$v$skip" --body ""
-state=; for _ in $(seq 120); do
-  state=$(gh pr view "$branch" --json state --jq .state || true); [ "$state" = MERGED ] && break
-  if gh pr checks "$branch" --required 2>/dev/null | cut -f2 | grep -qx fail; then gh pr merge "$branch" --disable-auto >/dev/null || true; echo "a check failed on $branch: nothing was merged, tagged or put live. gh pr checks $branch" >&2; exit 1; fi
-  sleep 15
-done
-[ "$state" = MERGED ] || { gh pr merge "$branch" --disable-auto >/dev/null || true; echo "$branch was not merged in 30 minutes: nothing was tagged or put live" >&2; exit 1; }
-git checkout -q main; git pull -q --ff-only origin main; git branch -qD "$branch" 2>/dev/null || true
-if [ "${usage_release:-false}" = true ]; then git tag "v$v"; git push -q origin "v$v"; echo "tagged v$v"; fi
-mise run up
-# after the live game: a build that fails leaves a release with no installers, not a live game that is behind
-if [ "${usage_release:-false}" = true ]; then mise run installers --publish; fi
+[ "$(git branch --show-current)" = features ] || { echo "ship runs from features" >&2; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "features has uncommitted changes" >&2; exit 1; }
+git fetch -q origin
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/features)" ] || { echo "features is not origin/features" >&2; exit 1; }
+[ -z "$(gh pr list --base main --head release --state open --json number --jq '.[].number')" ] || { echo "a release is open already: push what it lacks with  git push origin features:release" >&2; exit 1; }
+# what the last release left on main (its merge) comes back first, so release can only go forward
+git merge -q --no-edit origin/main
+v=$(mise run --quiet bump "${usage_level?}" | tail -1)
+node tools/installers-list.mjs "$v" >/dev/null
+git add package.json package-lock.json desktop/package.json desktop/package-lock.json beside/services/news/installers.js
+git commit -q -m "v$v"
+git push -q origin features
+git push -q origin features:release # (never forced: the rules of release refuse it)
+notes=$(mktemp); trap 'rm -f "$notes"' EXIT; node tools/release-notes.mjs "$v" >"$notes"
+gh pr create --base main --head release --title "v$v" --body-file "$notes"
+# (the owner merges after the checks as himself: a release that changes the machinery asks for the owner's approval, and nobody can approve his own)
+if [ "${usage_merge:-false}" = true ]; then
+  if [ "$(gh repo view --json viewerPermission --jq .viewerPermission)" = ADMIN ]; then sleep 30; gh pr checks release --watch --fail-fast >/dev/null || { echo "a check failed: nothing went out. gh pr checks release" >&2; exit 1; }; gh pr merge release --merge --admin; else gh pr merge release --auto --merge; fi
+  echo "v$v goes out: gh run list --workflow release.yml -L 1"
+else echo "v$v waits for its merge: gh pr merge release --auto --merge"; fi

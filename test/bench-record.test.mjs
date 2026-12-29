@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, step, setCommand, stateHash, emptyCommand } from '../src/sim/index.js';
-import { makeRecorder, flat, diff } from '../src/sandbox/record.js';
+import { makeRecorder, flat, diff } from '../beside/testroom/record.js';
 import { replay, report } from '../tools/bench-replay.mjs';
 
 // A duel in the dojo recorded the way the page does it: the recorder's before and after around every tick, the pilot's

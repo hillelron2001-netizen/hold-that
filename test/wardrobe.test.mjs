@@ -1,15 +1,15 @@
-// Who wears what (src/client/wardrobe.js): the one body every soldier has now, and the outfits of pieces a player may pick over it
+// Who wears what (src/client/wardrobe.js): one suit, in the colours of its army
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanWardrobe, coloursOnly, suitFor, resetAt } from '../src/client/wardrobe.js';
+import { cleanWardrobe, suitFor } from '../src/client/wardrobe.js';
+import { SUITS } from '../src/client/bodies.js';
 
-test('everyone wears the new suit, a colour dyes it, a piece picked in the dressing room is worn in its place, and Reset gives it back', () => {
-  const W = cleanWardrobe(null), fig = (t, i) => suitFor(W, 'base', 'ours', t, i).fig; assert.equal(fig(0, 0), 'suit');
-  W.ours.all.accent = 0xff0000; assert.equal(fig(0, 0), 'suit'); assert.equal(suitFor(W, 'base', 'ours', 0, 0).accent, 0xff0000);
-  W.ours.men['0-3'] = { head: 1 }; assert.equal(fig(0, 3), undefined); assert.equal(fig(0, 4), 'suit'); W.ours.all.torso = 0; assert.equal(fig(0, 4), undefined);
-  resetAt(W, 'ours', 'army', 0, 0); assert.equal(fig(0, 3), 'suit');
+test('everyone wears the one suit, a colour dyes it, and nothing saved can take the body the run is made for away', () => {
+  const W = cleanWardrobe(null); assert.equal(suitFor(W, 'ours').fig, 'suit'); W.ours.accent = 0xff0000; assert.equal(suitFor(W, 'ours').accent, 0xff0000); assert.notEqual(suitFor(W, 'theirs').accent, 0xff0000);
+  for (const old of ['cadet', 'trooper', 'kit', 'nothing', undefined]) assert.equal(suitFor(W, 'ours', old).fig, 'suit', String(old));
+  assert.ok(Object.values(SUITS).every(s => s.fig), 'a suit with no figure has no legs to run with (render.js)');
 });
-test('a wardrobe saved before the new suit keeps its colours and loses its pieces, and nothing saved stays nothing', () => {
-  assert.equal(coloursOnly(null), null); const w = coloursOnly({ ours: { color: 0x112233, all: { head: 2, second: 5 }, squads: { 1: { limbs: 1, accent: 7 } }, men: { '0-3': { bulk: 1.2 } } }, me: { pack: 1, accent: 9 } });
-  assert.equal(w.ours.color, 0x112233); assert.deepEqual(w.ours.all, { second: 5 }); assert.deepEqual(w.ours.squads[1], { accent: 7 }); assert.deepEqual(w.ours.men['0-3'], {}); assert.deepEqual(w.me, { accent: 9 });
+test('colours saved when there were suits to pick are kept, and the pieces are not', () => {
+  const W = cleanWardrobe({ ours: { color: 0x112233, all: { head: 2, second: 5 }, squads: { 1: { accent: 7 } } }, theirs: { all: { limbs: 1 } }, me: { pack: 1 } });
+  assert.deepEqual(W, { ours: { color: 0x112233, second: 5 }, theirs: {} }); assert.deepEqual(cleanWardrobe(W), W);
 });

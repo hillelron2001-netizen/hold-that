@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 # Voice orders' speech model (41 MB, never in git: tools/voice-model.mjs): fetched and checked in a layer of its own, before the source, so a
 # change to the code does not fetch it again. --strict: an image without it fails here rather than shipping a game whose voice cannot start
-COPY src/client/voicemodel.js src/client/voicemodel.js
+COPY beside/services/voice/voicemodel.js beside/services/voice/voicemodel.js
 COPY tools/voice-model.mjs tools/voice-model.mjs
 RUN node tools/voice-model.mjs --strict
 COPY . .
@@ -25,6 +25,8 @@ COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY src/sim ./src/sim
 COPY src/net ./src/net
+# what stands beside the game: the Board, Tell us, play moments, the status page, extras (server/beside.mjs)
+COPY beside/services ./beside/services
 RUN mkdir -p /app/logs && chown node:node /app/logs
 USER node
 EXPOSE 8790

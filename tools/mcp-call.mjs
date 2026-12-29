@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Call one tool on a running Hold That MCP server over Streamable HTTP, keeping the MCP session between
 // calls, so a person (or an agent with only a shell) can play turn by turn:
-//   node mcp/server.mjs --http 8791 &
+//   node beside/agents/server.mjs --http 8791 &
 //   node tools/mcp-call.mjs battle_start '{"battle":"training"}'
 //   node tools/mcp-call.mjs push '{"power":1}'
 //   node tools/mcp-call.mjs --list

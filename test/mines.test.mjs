@@ -115,7 +115,7 @@ test('a mirror gets the mines laid and how many each soldier has left from the s
 });
 
 test('an agent in a battle with mines lays one with lay_mine, sees it in observe, and sets it off with detonate once it is armed', async () => {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js'), { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js'), { buildServer } = await import('../mcp/server.mjs');
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js'), { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js'), { buildServer } = await import('../beside/agents/server.mjs');
   const [x, y] = InMemoryTransport.createLinkedPair(); const server = buildServer(); await server.connect(x); const client = new Client({ name: 'test', version: '1' }); await client.connect(y);
   const call = async (name, args = {}) => JSON.parse((await client.callTool({ name, arguments: args })).content[0].text);
   await call('battle_start', { battle: 'tdm', seed: 7, mines: true });

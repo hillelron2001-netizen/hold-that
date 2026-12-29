@@ -1,12 +1,12 @@
 // What the rooms with a street are drawn with (src/client/citylook.js): which rooms they are, and in the Playground a bare warm wall for every place to run, kick or climb and windows on nothing but the towers.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createWorld, PLAY, CITY, mulberry } from '../src/sim/index.js'; import { cityRoom } from '../src/client/citylook.js'; import { soldierLook } from '../src/client/kitlook.js'; import { CASES } from '../src/sandbox/cases.js';
+import { createWorld, PLAY, CITY, mulberry } from '../src/sim/index.js'; import { cityRoom } from '../src/client/citylook.js'; import { soldierLook } from '../src/client/kitlook.js'; import { CASES } from '../beside/testroom/cases.js';
 
 const drawn = map => { const w = createWorld({ battle: 'duel', map, seed: 11 }), skin = cityRoom(map).skins(mulberry(5)); return w.stars.map(s => ({ s, k: skin(s) })); };
 const F = PLAY.floor, up = s => s.max.y - F;
 
 test('the City and the Playground are the rooms drawn with a street, each at its own size', () => {
-  assert.deepEqual(['city', 'playground'].map(m => [cityRoom(m).size, cityRoom(m).floor]), [[CITY.size, CITY.floor], [PLAY.size, PLAY.floor]]); for (const m of ['steel', 'forest', 'lab', 'toString', undefined]) assert.equal(cityRoom(m), null, m);
+  assert.deepEqual(['city', 'playground'].map(m => [cityRoom(m).size, cityRoom(m).floor]), [[CITY.size, CITY.floor], [PLAY.size, PLAY.floor]]); for (const m of ['steel', 'dojo', 'toString', undefined]) assert.equal(cityRoom(m), null, m);
 });
 test('in the Playground the long wall, the two walls of the alley and the house with the ledges are bare, each its own colour, and only towers have windows', () => {
   const l = drawn('playground'), bare = l.filter(({ k }) => k.look === 'bare'); assert.equal(bare.length, 4); assert.equal(new Set(bare.map(({ k }) => k.col.join())).size, 3);
@@ -21,6 +21,6 @@ test('the two parts of a tower have one skin, and the towers beside each other o
   left.forEach(({ s, k }, i) => { assert.ok(!i || left[i - 1].k !== k); assert.ok(t.filter(q => q.s.c.z === s.c.z && q.s.min.x === s.min.x).every(q => q.k === k)); });
 });
 test('the Playground draws the regular soldier, with gravity and without, and its two moments follow the chase in the list with nobody else in them', () => {
-  for (const g of [14, 0]) assert.equal(soldierLook('playground', g, false, 'kit'), 'body'); assert.deepEqual(CASES.slice(0, 3).map(c => c.id), ['chase', 'play-ground', 'play-space']);
+  for (const g of [14, 0]) assert.equal(soldierLook('playground', g, false), 'body'); assert.deepEqual(CASES.slice(0, 3).map(c => c.id), ['chase', 'play-ground', 'play-space']);
   for (const c of CASES.slice(1, 3)) { const w = c.scene.world; assert.deepEqual([w.map, w.arms, w.lines, w.crouch, w.freeHands, w.roll, w.reelRope, w.wallMoves], ['playground', 'all', 'endless', true, true, true, undefined, undefined]); assert.equal(w.gravity, c.id === 'play-space' ? 0 : undefined); }
 });

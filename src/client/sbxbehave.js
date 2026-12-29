@@ -14,10 +14,7 @@ export function ringStep(has, current, dir, handsOn) {
   const i = ring.indexOf(current), to = ring[((i < 0 ? 0 : i) + dir + ring.length) % ring.length]; return to === current ? null : to;
 }
 
-// 3. One rope held on the wheel press: the right hand's, shot where he looks while the wheel is down, let go with it. The watch and the hologram go to a key under the left hand that nothing else has
-// (the first of these that has no action in the keys in force; where every one has, B: its order, Spread out, is one a fight does not need)
-export const WATCH_KEYS = ['KeyB', 'KeyV', 'KeyG', 'KeyC', 'KeyT', 'KeyZ', 'KeyX', 'KeyR'];
-export const watchKeyIn = map => WATCH_KEYS.find(c => !Object.values(map).includes(c)) || 'KeyB';
+// 3. One rope held on the wheel press: the right hand's, shot where he looks while the wheel is down, let go with it (main.js; the phone has its own key, KEY.watch)
 
 // 4. Mines on one key: a tap lays (on its release), a hold of MINE_HOLD seconds sets them off (at that moment, once), a tap with the bag empty sets them off too. Times are the caller's, in seconds
 export const MINE_HOLD = 0.4;

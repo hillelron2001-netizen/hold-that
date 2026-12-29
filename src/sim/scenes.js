@@ -34,29 +34,17 @@ export const SCENES = [
     ops: { 59: [{ op: 'bot', at: [4, -2, -3], side: 1, level: null }], 60: [{ op: 'set', id: 1, at: [0, 0, -6], face: [0, 0, 1], frozen: true }, { op: 'set', id: 2, at: [4, -2, -3], face: unit([-0.5, 0.3, 0.8]), frozen: true }, endless] }, // (every op by tick 60, the last the world is played to before a page takes it: a page's own command on a later tick would replace them)
     setup: 'The keys on the screen, the setups and the hologram, from the page.' },
   // --- a battle the title starts, as it starts it, with the clock lifted where the situation lifted it ---
-  { id: 'duel-swing', title: 'You against one bot, with blades, in the dojo', group: 'dojo', world: duelIn('dojo', { arms: 'blades' }), tick: 60,
+  { id: 'duel-swing', title: 'You against one bot, with swords, in the dojo', group: 'dojo', world: duelIn('dojo', { arms: 'blades' }), tick: 60,
     ops: { 60: [{ op: 'set', id: 0, at: [0, 0, 6], hand: 'blade' }, { op: 'set', id: 1, at: [0, 0, -6], face: [0, 0, 1], hand: 'blade' }, endless] }, setup: 'The styles and the bot\'s level, from the page.' },
   { id: 'duel-swing-big', title: 'The same duel in the big room', group: 'dojo', world: duelIn(undefined, { arms: 'blades' }), tick: 60, ops: { 60: [endless] }, setup: 'Where the two start: the clearest spot near the middle, found by the page.' },
-  { id: 'forest', title: 'The forest: just fly', group: 'forest', world: duelIn('forest'), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [2, -43.93, 2] }, { op: 'clear', keep: [] }, endless] } },
   { id: 'city', title: 'The city: just swing', group: 'city', world: duelIn('city'), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [22, -78.93, 26], face: [0, 0, -1] }, { op: 'clear', keep: [] }, endless] } },
   { id: 'city2', title: 'The city: just swing', group: 'city', world: duelIn('city', { crouch: true, freeHands: true, roll: true, reelRope: true, wallMoves: true }), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [22, -78.93, 26], face: [0, 0, -1] }, { op: 'clear', keep: [] }, endless] } },
-  { id: 'city3', title: 'The city: just swing', group: 'city', world: duelIn('city', { crouch: true, freeHands: true, roll: true, arms: 'all', handgun: true, seed: 11, diff: 1, lines: 'endless', moves: 'weight', gloves: true }), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [22, -78.93, 26], face: [0, 0, -1] }, { op: 'clear', keep: [] }, endless] } }, // (the city as it is played now, in the body with weight the Playground has, and grip gloves to climb with; 'city' and 'city2' stay as recordings of them need them)
-  { id: 'chase', title: 'Run from the police', group: 'city', world: duelIn('playground', { arms: 'blades', handgun: true, seed: 11, diff: 1, crouch: true, freeHands: true, roll: true, lines: 'endless', moves: 'weight', chase: true }), tick: 60, ops: { 60: [{ op: 'clear', keep: [0] }, endless, { op: 'set', id: 0, at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }] } },
-  { id: 'playground', title: 'The Playground: a place for every move', group: 'city', world: duelIn('playground', { arms: 'all', handgun: true, seed: 11, diff: 1, crouch: true, freeHands: true, roll: true, lines: 'endless', moves: 'weight' }), tick: 60, ops: { 60: [{ op: 'clear', keep: [0] }, endless, { op: 'set', id: 0, at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }] } },
-  { id: 'forest-duel', title: 'The forest: you against one bot', group: 'forest', world: duelIn('forest'), tick: 60,
-    ops: { 60: [{ op: 'set', id: 0, at: [2, -43.93, 2] }, { op: 'set', id: 1, at: [2, -43.93, -18], face: [0, 0, 1] }, endless] } },
-  { id: 'forest-watch', title: 'The forest: watch four bots against four', group: 'forest', world: { battle: 'tdm', map: 'forest', seats: [0], sandbox: true }, tick: 60,
-    ops: { 60: [park(), { op: 'clear', keep: [1, 2, 3, 4, 6, 7, 8, 9] }, endless] }, setup: 'Watched with the game\'s own camera.' },
+  { id: 'city3', title: 'The city: just swing', group: 'city', world: duelIn('city', { crouch: true, freeHands: true, roll: true, arms: 'all', handgun: true, seed: 11, diff: 1, lines: 'endless', moves: 'weight', wind: true, gloves: true }), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [22, -78.93, 26], face: [0, 0, -1] }, { op: 'clear', keep: [] }, endless] } }, // (the city as it is played now, in the body with weight the Playground has, and grip gloves to climb with; 'city' and 'city2' stay as recordings of them need them)
+  { id: 'chase', title: 'Run from the police', group: 'city', world: duelIn('playground', { arms: 'blades', handgun: true, seed: 11, diff: 1, crouch: true, freeHands: true, roll: true, lines: 'endless', moves: 'weight', wind: true, rough: true, chase: true }), tick: 60, ops: { 60: [{ op: 'clear', keep: [0] }, endless, { op: 'set', id: 0, at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }] } },
+  { id: 'pair', title: 'Two players run from the police', group: 'city', world: duelIn('playground', { arms: 'blades', handgun: true, seed: 11, diff: 1, crouch: true, freeHands: true, roll: true, lines: 'endless', moves: 'weight', wind: true, rough: true, chase: true, seats: [0, 0] }), tick: 60, ops: { 60: [{ op: 'clear', keep: [0, 1] }, endless, ...[-1.5, 1.5].map((x, id) => ({ op: 'set', id, at: [PLAY.stops[0].at[0] + x, ...PLAY.stops[0].at.slice(1)], vel: [0, 0, 0], face: PLAY.stops[0].face }))] } }, // (src/client/duo.js: one screen, two halves)
+  { id: 'playground', title: 'The Playground: a place for every move', group: 'city', world: duelIn('playground', { arms: 'all', handgun: true, seed: 11, diff: 1, crouch: true, freeHands: true, roll: true, lines: 'endless', moves: 'weight', wind: true }), tick: 60, ops: { 60: [{ op: 'clear', keep: [0] }, endless, { op: 'set', id: 0, at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }] } },
   { id: 'steel-watch', title: 'The Steel Cube: watch four bots against four', group: 'battles', world: { battle: 'tdm', map: 'steel', seats: [0], sandbox: true }, tick: 60,
     ops: { 60: [park(), { op: 'clear', keep: [1, 2, 3, 4, 6, 7, 8, 9] }, endless] }, setup: 'Watched with the game\'s own camera.' },
-  { id: 'wilds', title: 'The wilds: Hollowgate and the forests, just fly', group: 'wilds', world: duelIn('wilds'), tick: 60, ops: { 60: [{ op: 'clear', keep: [] }, endless] } },
-  { id: 'wilds-battle', title: 'The wilds: four against four, bots', group: 'wilds', world: { battle: 'tdm', map: 'wilds', team: 4, arms: 'blades', seats: [0], sandbox: true }, tick: 60, ops: { 60: [endless] } },
-  { id: 'deepwood', title: 'The deepwood: the old forest and its giants, just fly', group: 'deepwood', world: duelIn('deepwood'), tick: 60, ops: { 60: [{ op: 'clear', keep: [] }, endless] } },
-  // the fights the Giants screen offers, as it builds them: no ops at all
-  ...[['forest-tdm', 'forest', 'tdm', 4, 'The forest: team fight, you and three bots against four'], ['forest-hunt', 'forest', 'hunt', 4, 'The forest: the hunt'],
-    ['wilds-duel', 'wilds', 'duel', 1, 'The wilds: you against one bot'], ['wilds-hunt', 'wilds', 'hunt', 4, 'The wilds: the hunt'],
-    ['deepwood-duel', 'deepwood', 'duel', 1, 'The deepwood: you against one bot'], ['deepwood-tdm', 'deepwood', 'tdm', 4, 'The deepwood: team fight, you and three bots against four'],
-    ['deepwood-hunt', 'deepwood', 'hunt', 4, 'The deepwood: the hunt']].map(([id, map, battle, team, title]) => ({ id, title, group: map, world: { battle, map, team, arms: 'blades', lines: true, seats: [0], sandbox: true }, tick: 60, ops: {} })),
   // --- staged between two puppets: A (6, the other side) and B (1) in the tdm room, your own seat held out of the way ---
   { id: 'guard-shot', title: 'A guard against a shot', group: 'guards', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-3, 14, 0], [1, 0, 0], { hand: 'blade' }), puppet(6, [3, 14, 0], [-1, 0, 0])],
@@ -64,13 +52,13 @@ export const SCENES = [
   { id: 'guard-shot-eyes', title: 'The same guard, through your own eyes', group: 'guards', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [0, 6] }, { op: 'set', id: 0, at: [0, 14, 0] }, puppet(6, [0.6, 14.1, -7], [0, 0, 1]), keys(6, { at: [0, 14.3, 0] })], 168: [keys(6, { fire: true })] },
     log: [{ t: 88, p: 0, c: { swap: true } }, { t: 89, p: 0, c: {} }, { t: 164, p: 0, c: { guard: true } }, { t: 260, p: 0, c: {} }] },
-  { id: 'parry', title: 'A guard against a cut, then a thrown blade', group: 'guards', world: staged, tick: 60,
+  { id: 'parry', title: 'A guard against a cut, then a thrown sword', group: 'guards', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-1.1, 14, 0], [1, 0, 0], { hand: 'blade' }), puppet(6, [1.1, 14, 0], [-1, 0, 0], { hand: 'blade' })],
       108: [keys(1, { guard: true })], 112: [keys(6, { slash: true })], 118: [keys(1, { at: [1.1, 14, 0] })], 132: [keys(1, { guard: false })], 152: [keys(1, { throw: true })] } },
-  { id: 'clash', title: 'Two blades clashing', group: 'clashes', world: staged, tick: 60,
+  { id: 'clash', title: 'Two swords clashing', group: 'clashes', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-2, 14, 0], [1, 0, 0], { hand: 'blade', vel: [0.8, 0, 0] }), puppet(6, [2, 14, 0], [-1, 0, 0], { hand: 'blade', vel: [-0.8, 0, 0] })],
       124: [keys(1, { slash: true }), keys(6, { slash: true })] } },
-  { id: 'clash-late', title: 'Two blades, one a moment late', group: 'clashes', world: staged, tick: 60,
+  { id: 'clash-late', title: 'Two swords, one a moment late', group: 'clashes', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-2, 14, 0], [1, 0, 0], { hand: 'blade', vel: [0.8, 0, 0] }), puppet(6, [2, 14, 0], [-1, 0, 0], { hand: 'blade', vel: [-0.8, 0, 0] })],
       124: [keys(6, { slash: true })], 130: [keys(1, { slash: true })] } },
   { id: 'rope-swing', title: 'A rope swing', group: 'ropes', world: staged, tick: 60,
@@ -84,7 +72,7 @@ export const SCENES = [
       108: [keys(6, { fire: true })], 110: [keys(6, { at: [-2.5, 14, 0] })], 156: [keys(6, { fire: true })], 204: [keys(6, { fire: true })], 252: [keys(6, { fire: true })], 300: [keys(6, { fire: true })], 348: [keys(6, { fire: true })] } },
   // --- a bot battle as it happens, at a fixed moment of it: no ops, only how far it is played first ---
   { id: 'battle-opening', title: 'A battle opens', group: 'battles', world: staged, tick: 186, ops: {}, setup: 'The camera follows soldier 2.' },
-  { id: 'battle-blades', title: 'Bots fighting with blades', group: 'battles', world: staged, tick: 1060, ops: {}, setup: 'The camera circles soldier 1.' },
+  { id: 'battle-blades', title: 'Bots fighting with swords', group: 'battles', world: staged, tick: 1060, ops: {}, setup: 'The camera circles soldier 1.' },
   { id: 'battle-gun', title: 'A bot is shot in a real battle', group: 'battles', world: staged, tick: 3640, ops: {}, setup: 'The camera follows soldier 1.' },
 ].map(s => ({ log: [], setup: null, ...s, world: { crouch: true, freeHands: true, handgun: true, roll: true, ...s.world } })); // (today's sword, as every battle the game makes)
 export const SCENE = Object.fromEntries(SCENES.map(s => [s.id, s]));
@@ -111,7 +99,7 @@ export function playScene(scene, log = [], { tick, old, seed, each } = {}) {
   while (w.tick < end) { feed(w); step(w); if (each) each(w); }
   return w;
 }
-// what a scene and a log give the world just before each step: feed(w) before step(w). The page's replay (src/sandbox/replay.js) uses it too
+// what a scene and a log give the world just before each step: feed(w) before step(w). The page's replay (beside/testroom/replay.js) uses it too
 export function sceneFeeder(scene, log = []) {
   const at = byTick(sceneOf(scene), log);
   return w => { for (const e of at.get(w.tick) || []) { const p = w.pilots[e.p]; if (!p) continue; if (e.sbx) setCommand(w, e.p, { ...p.cmd, sbx: e.sbx }); else setCommand(w, e.p, e.c); } };

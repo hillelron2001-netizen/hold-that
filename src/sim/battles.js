@@ -47,47 +47,27 @@ export const VERSUS = { name: 'Mirror Room', eyebrow: 'Versus · army against ar
 export const HORDE_ARMY = { name: 'The Drift', short: 'Drift', color: 0x8fd14f };
 export const MODES = {
   duel: { name: 'Duel', eyebrow: 'Arena · one against one', intro: 'Two suits. One room. First to five.', arena: 'duel', team: 1, scoreTo: 5, respawn: 3, timeLimit: 300, stars: 'duel', seed: 61,
-    text: 'One soldier against one. A suit frozen whole, by a hit to the body or the head, scores, and thaws back at its own gate three seconds later. The blade is worth carrying in: one cut ends a duel the gun has been dragging out.',
-    tip: 'Throw the blade only when they cannot dodge: right after they push off, when their path is a straight line. You will not get it back until you respawn.' },
+    text: 'One soldier against one. A suit frozen whole, by a hit to the body or the head, scores, and thaws back at its own gate three seconds later. The sword is worth carrying in: one cut ends a duel the gun has been dragging out.',
+    tip: 'Throw the sword only when they cannot dodge: right after they push off, when their path is a straight line. You will not get it back until you respawn.' },
   tdm: { name: 'Team Deathmatch', eyebrow: 'Arena · four against four', intro: 'Thirty freezes wins it', arena: 'tdm', team: 4, scoreTo: 30, respawn: 4, timeLimit: 420, stars: 'arena', seed: 67,
     text: 'Two squads, endless thaws. Every enemy suit you lock is a point, every one of yours is a point for them. Thirty wins; when the clock runs out, the lead does.',
     tip: 'A frozen body is cover you can carry: drift into one, hold Shift, and it drifts with you. Push off it to send it one way and yourself the other.' },
   ctf: { name: 'Capture the Flag', eyebrow: 'Arena · four against four', intro: 'Take theirs. Keep yours.', arena: 'ctf', team: 4, scoreTo: 3, respawn: 5, timeLimit: 600, stars: 'arena', seed: 73,
     text: 'Each flag floats in the mouth of its gate. Touch theirs to take it, bring it to yours while yours is home. Frozen carriers drop it where they drift. A flag can be thrown: eight kilos, so you go backward when it goes forward.',
-    tip: 'Throw the flag to a teammate further down the room (the blade key while carrying). Touch your own dropped flag to send it home.' },
-  comet: { name: 'Comet', eyebrow: 'Arena · four against four', intro: 'Through their rings. Catch the firefly.', arena: 'comet', team: 4, scoreTo: 100, respawn: 4, timeLimit: 420, stars: 'arena', seed: 89,
-    text: 'One comet floats in the room. Touch it to carry it, throw it, pass it. Through one of their three rings from the front: ten points. Now and then a firefly flits through the middle: whoever touches it takes thirty. A frozen carrier lets the comet go.',
-    tip: 'Fire or cut while carrying to throw. Throw from in front of a ring, close: a comet that grazes the hoop does not count.' },
+    tip: 'Throw the flag to a teammate further down the room (the sword key while carrying). Touch your own dropped flag to send it home.' },
   survival: { name: 'Dead Orbit', eyebrow: 'Survival · waves of the Drift', intro: 'They come out of the vents', arena: 'survival', team: 4, waves: 10, stars: 'hive', seed: 79,
     text: 'Something has been living in the room\'s ventilation. It wears old suits, it has no gun, and it does not stop. Every wave more crawl out of the walls. Hold the middle, keep each other thawed, and last ten waves. Or join the Drift and pull them apart.',
     tip: 'A head or torso hit shatters a Drifter. Brutes take two. Hold Shift next to a frozen teammate for a second and a half to thaw them; everyone thaws between waves.' },
 };
-export const ARENA_SIDES = { survival: ['Survivors', 'The Drift'], hunt: ['Hunters', 'The Giants'] };
-// giants: true on a battle's data (the hunt, the range's one still target) is what puts giants in a room with gravity; every other battle (a duel, a team fight, a flag) is played there with none,
-// so nothing but the fighters decides it. createWorld's giants: true asks for them anyway (tools, tests), giants: false takes them away (never from a hunt)
-// modes only a room with gravity holds (the forest, the wilds), kept out of MODES so no weightless menu, room server or agent offers them. hunt: one side's pilots and their bots
-// against the giants (giants.js). A giant dropped is a point (score[0]); a pilot a giant puts Down is out for `respawn` seconds and a point to the giants (score[1]). scoreTo giants wins it; the clock running out loses it
-export const GRAVITY_MODES = {
-  hunt: { name: 'Hunt', eyebrow: 'Gravity · the pilots against the giants', intro: 'Something is walking in the trees', arena: 'hunt', team: 4, scoreTo: 6, respawn: 5, timeLimit: 480, stars: 'arena', seed: 83, giants: true,
-    text: 'The giants are awake. They see you from far off, they walk to you, they swat you out of the air and close their hands on you. Get behind one and cut the back of its neck, fast: it falls, and stays down half a minute. Six down wins it.',
-    tip: 'A giant turns to keep its neck from you, and its head turns faster than its body: come in from behind and above, on a rope, at speed. Caught in a hand? Swing your sword.' },
-};
-
-/* The big rooms (the wilds, the deepwood), where a fight laid out over the whole map never happens: it is brought to the players (bigmaps.js, giants.js).
-   ring: metres from the hunters' start, least to most, that a hunt's first giants stand at; first: how many of the room's giants stand there; the rest wait out at `from` m and come in waves,
-   one every `every` s (least, most), `count` of them a wave (least, most), walking in at `pace` times a hunting walk. quiet: seconds a giant hears nothing before it goes to where the hunters
-   were last heard (a loud pilot: giants.js loud). near: metres apart at most that the two sides of a duel or a team fight start; clear: metres round a spot with nothing standing in it, and step: no step of the ground in it higher (m).
-   edge: metres off the room's walls inside which a bot's goal never lies */
-export const BIG = { maps: ['wilds', 'deepwood'], ring: [150, 300], first: { wilds: 6, deepwood: 8 }, from: [420, 560], every: [60, 90], count: [2, 3], pace: 2, quiet: 20, near: 200, clear: 8, step: 4.5, edge: 80 };
-
-export const battleDef = b => b === 'train' ? TRAINING : b === 'range' ? RANGE : b === 'command' ? COMMAND_RANGE : b === 'versus' ? VERSUS : MODES[b] || (Object.hasOwn(GRAVITY_MODES, b) ? GRAVITY_MODES[b] : null) || BATTLES[b] || BATTLES[0];
+export const ARENA_SIDES = { survival: ['Survivors', 'The Drift'] };
+export const battleDef = b => b === 'train' ? TRAINING : b === 'command' ? COMMAND_RANGE : b === 'versus' ? VERSUS : MODES[b] || BATTLES[b] || BATTLES[0];
 // botRespawn (a battle's setting): seconds a frozen bot's suit stays out, floating in the room, before it thaws at its gate. Seconds in [min, max]; anything else is unset (the mode's respawn).
 // Only the weightless rooms' fights that respawn (MODES: duel, tdm, ctf) take it (under gravity a body drops to the floor, no shield); a pilot always comes back after the mode's own respawn.
 // out: seconds a frozen bot stays out there when the battle does not say: long enough to fly to his body, take hold of it and use it, short enough that a side keeps its fighters
 // (at 60, in the Sphere's four a side one side was down to one man or none two thirds of the time; at 20 about a fifth: tools/pace-probe.mjs)
 export const BOT_RESPAWN = { min: 1, max: 120, out: 20 };
 export const cleanBotRespawn = x => (typeof x === 'number' && Number.isFinite(x) && x >= BOT_RESPAWN.min && x <= BOT_RESPAWN.max ? x : null);
-export const isArena = b => !!MODES[b] || Object.hasOwn(GRAVITY_MODES, b) || b === 'range';
+export const isArena = b => !!MODES[b];
 
 // The sphere's star field: octahedra of every size set in rings around the gate-to-gate axis, mirrored through the
 // centre, and often in touching clusters. Each entry is [x, y, z, half-diagonal]. Half-diagonals under MINOR_STAR are
@@ -182,79 +162,20 @@ export function deepLayout(kind, seed) {
 // the gates left open. One to each side at the waist, and one over and one under each duellist's start (constants.DUEL_START). Each entry is
 // [x, y, z, size]; the same field whatever the battle
 export const DOJO_STARS = [[9, 0, 0, 3], [-9, 0, 0, 3], [0, 9, 6, 3], [0, -9, 6, 3], [0, 9, -6, 3], [0, -9, -6, 3]];
-export const DOJO_BATTLES = ['duel', 'tdm']; // what the dojo holds, and the forest; anything else asked for there is played in the default room
+export const DOJO_BATTLES = ['duel', 'tdm']; // what the dojo holds; anything else asked for there is played in the default room
 export const dojoLayout = () => DOJO_STARS.map(([x, y, z, s]) => [x, y, z, s, s, s]);
 // The cube (the sandbox's room): the Steel Cube's look at 28 m, six small handholds, point symmetric like every room, the line between the gates clear. Each entry is [x, y, z, size]
 export const CUBE_STARS = [[8, 6, 6, 2], [-8, -6, -6, 2], [8, -6, -6, 2], [-8, 6, 6, 2], [0, 9, -8, 1.6], [0, -9, 8, 1.6]];
 export const cubeLayout = () => CUBE_STARS.map(([x, y, z, s]) => [x, y, z, s, s, s]);
 
-/* The lab (constants: ROOM_SIZE.lab, GROUND_START.lab): a bare white room with gravity, for trying swords. No boxes at all: its floor, walls and ceiling are the room's own, footing and anchors as the forest's are.
-   battles: what it holds; anything else asked for there is played in the default room. giant: the one giant [x, z, facing (quarter turns from +x), size], standing on the floor in the middle and looking at side 0's end.
-   color: the room's surfaces, for the page to draw (the rules see no colour) */
-export const LAB = { battles: ['duel', 'range'], giant: [0, 0, 1, 1], color: 0xf2f2ee };
-
-/* The range: the lab's other battle (asked for anywhere, it is played in the lab), where weapons are tried. No score and no end: it runs until it is left. Any loadout in LOADOUTS, changed while it runs by the command's `arm` (world.js).
-   at: z of the pilots' line, standing on the floor and looking down the room toward -z. rows: metres from that line to each row of standing targets; per: targets a row; gap: metres between two of a row, row by row.
-   movers: targets on a fixed path across the room (x), back and forth at a steady speed, each [z, height of its feet over the floor (0 walks), half the path's width, m/s, where on the path it starts (0..1)].
-   back: seconds after a suit has a part frozen (a target, a mover or a pilot) that it stands again whole where it stood (a mover on its path, a pilot on its start); giantBack: seconds a giant cut down lies before it stands again.
-   giant: [x, z, facing (quarter turns from +x), size], standing still at the far end facing the pilots (giants.js still: it senses nothing and does nothing, and can be cut).
-   color: the targets' suits, for the page */
-export const RANGE = { name: 'The Range', eyebrow: 'Lab · every weapon, targets that stand again', intro: 'Try a weapon', arena: 'range', team: 1, stars: 'arena', seed: 89,
-  text: 'A white room full of targets that never fight back. Rows of suits stand at five, ten, twenty and forty metres, four more walk and fly across the room, and a giant waits at the far end. Anything frozen stands again a moment later.',
-  tip: 'Pick a weapon from the rack: a sword or a gun.',
-  at: 26, rows: [5, 10, 20, 40], per: 4, gap: [2.5, 3, 4, 6], movers: [[12, 0, 22, 3, 0], [2, 0, 24, 4, 0.5], [-6, 4, 20, 5, 0.25], [-11, 9, 26, 6, 0.75]],
-  back: 1.5, giantBack: 5, giant: [0, -22, 1, 1], color: 0xa8865a, giants: true };
-export const TARGETS_ARMY = { name: 'Targets', short: 'Targets', color: RANGE.color };
-
 /* The Command Range (battle 'command'): the drill's own army, the player and forty under his orders, and no enemy but still target suits to send squads against. No win, no end, no clock.
    targets: how many when the world does not say (createWorld's targets), most: the most it takes. near: metres from our gate a target's star is at least, so none stands among our opening stars.
    back: seconds a target shot Out floats there before it stands again on its star, arms and legs frozen as before (modes.js targetsStep). The targets' legs and arms are frozen from the start and never thaw: they never move or shoot */
 export const COMMAND_RANGE = { name: 'The Command Range', eyebrow: 'Practice · your army, targets that never fight', intro: 'Practise your orders', stars: 'balanced', seed: 97, endless: true,
-  enemies: [{ name: 'Targets', color: RANGE.color, accuracy: 0, reaction: 9, preset: 'targets', doctrine: 'cover' }],
+  enemies: [{ name: 'Targets', color: 0xa8865a, accuracy: 0, reaction: 9, preset: 'targets', doctrine: 'cover' }],
   text: 'Your army and nobody else. Target suits stand frozen on stars across the room, near and far. Send a squad to one and watch them go.',
   tip: 'Point at a star and give the order: the squad goes there and takes it.',
   targets: 6, most: 20, near: 30, back: 5 };
-
-/* The forest: trunks on a grid with every one moved a little by the seed, the same from either end (mirrored through the room's middle), and a few boughs.
-   n: trunks a row, and rows. pitch: metres between grid points. jitter: the most a trunk is moved, each way. thick, tall: a trunk's side and its height, least to most.
-   boughs: how many on each half. bough: [length out from its trunk's middle, thickness]. boughAt: its height over the ground, least to most (under the shortest trunk's top). floor: the ground's y.
-   With 21 m and 3 m the trunks of a row stand 15 to 27 m apart, 12 to 24 m of air between them, and the lines x = 0 and z = 0 have at least 6 m clear each side. Boughs run along z, so x = 0 is open to the sky */
-export const FOREST = { n: 6, pitch: 21, jitter: 3, thick: 3, tall: [50, 80], boughs: 3, bough: [10, 2], boughAt: [35, 45], floor: -45, giants: 5 };
-// each entry is [x, y, z, size x, size y, size z, 'trunk' | 'bough']
-export function forestLayout(seed) {
-  const F = FOREST, r = mulberry(seed), half = [], out = [], at = i => (i - (F.n - 1) / 2) * F.pitch, jit = () => (r() * 2 - 1) * F.jitter;
-  for (let j = 0; j < F.n / 2; j++) for (let i = 0; i < F.n; i++) half.push([at(i) + jit(), at(j) + jit(), F.tall[0] + r() * (F.tall[1] - F.tall[0])]);
-  const trunk = (x, z, t) => out.push([x, F.floor + t / 2, z, F.thick, t, F.thick, 'trunk']);
-  for (const [x, z, t] of half) { trunk(x, z, t); trunk(-x, -z, t); }
-  for (let k = 0; k < F.boughs; k++) {
-    const [x, z] = half[Math.floor(r() * half.length)], sg = r() < 0.5 ? -1 : 1, y = F.floor + F.boughAt[0] + r() * (F.boughAt[1] - F.boughAt[0]), [len, th] = F.bough;
-    out.push([x, y, z + sg * len / 2, th, th, len, 'bough']); out.push([-x, y, -z - sg * len / 2, th, th, len, 'bough']);
-  }
-  return out;
-}
-
-/* The hunt's forest (the forest's `hunt` battle only; the duel and the team fight keep forestLayout): open meadows the giants cross in plain sight, with cover round them to strike from.
-   The room is the forest's (160 m square), the hunters start in its clear strip at z = +GROUND_START, and the giants keep to the middle (giants.js free). Every place is a spot moved up to `jitter` m by the seed.
-   groves: tight rings of `grove[0]` trunks `grove[1]` m round a hollow middle (gaps a pilot slips through and a giant does not), each trunk moved `grove[2]` m, `tall` m high: to hide in and perch on, over a giant's reach.
-   lone: big trees standing alone in the meadows, `lone[0]` thick and `lone[1]` tall, each with `lone[2]` boughs (0 to 2) `bough` [long, thick] at `boughAt` m over the ground (least, most), the first along z and the second along x: perches over the giants' paths, over a giant's reach (giants.js giantTop).
-   logs: deadfall lying on the ground, each two logs in an L [long along x, long along z], `logTh` m thick, low enough for a giant to step over (under a quarter of its height) and high enough to hide a pilot on the ground.
-   meadows: where the giants first stand, in pairs through the room's middle as the forest's do (giants.js makeGiants), moved up to `jitter` m; middle: where the odd one stands.
-   Spots are half the room: each is used as given and turned through the middle, so neither end has more.
-   The anchors are kept in a rope's reach (they were laid out for 45 m, LINE.range; GRAV.rope is 60 m now): nearly every point of the giants' ground is under 30 m from a trunk or bough 6 m over it (the far corners of the hunters' strip are the most, about 45).
-   The same number of boxes as the forest's 36 trunks and 6 boughs: 34 trunks (30 in groves, 4 alone), 4 boughs, 4 logs */
-export const HUNT_WOOD = { jitter: 3, grove: [5, 6.5, 1], tall: [64, 80], groves: [[-46, 26], [46, 30], [0, 36]], lone: [5, 80, 1], lones: [[-20, 4], [-60, -12]], bough: [10, 2], boughAt: [30, 36],
-  logTh: 3, logs: [[-34, -6, 14, 9]], meadows: [[-26, 18], [-64, 4], [28, -40]], middle: [0, 0] };
-export function huntWoodLayout(seed) {
-  const T = HUNT_WOOD, r = mulberry(Math.imul((seed >>> 0) ^ 0x4a7e5, 0x9E3779B1)), out = [], jit = (k = T.jitter) => (r() * 2 - 1) * k, both = b => { out.push(b); out.push([-b[0], b[1], -b[2], b[3], b[4], b[5], b[6]]); }, F = FOREST;
-  const mirror = list => list.map(([x, z]) => [x + jit(), z + jit()]);
-  for (const [cx, cz] of mirror(T.groves)) { const [n, rad, j] = T.grove, a0 = r() * 2 * Math.PI;
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * 2 * Math.PI, t = T.tall[0] + r() * (T.tall[1] - T.tall[0]); both([cx + dcos(a) * rad + jit(j), F.floor + t / 2, cz + dsin(a) * rad + jit(j), F.thick, t, F.thick, 'trunk']); } }
-  for (const [x, z] of mirror(T.lones)) { const [th, t] = T.lone, [len, bt] = T.bough, sg = r() < 0.5 ? -1 : 1, ys = [0, 1].map(() => F.floor + T.boughAt[0] + r() * (T.boughAt[1] - T.boughAt[0]));
-    both([x, F.floor + t / 2, z, th, t, th, 'trunk']); if (T.lone[2] > 0) both([x, ys[0], z + sg * (th + len) / 2, bt, bt, len, 'bough']); if (T.lone[2] > 1) both([x - sg * (th + len) / 2, ys[1], z, len, bt, bt, 'bough']); }
-  for (const [x0, z0, lx, lz] of T.logs) { const x = x0 + jit(), z = z0 + jit(), y = F.floor + T.logTh / 2, sx = r() < 0.5 ? -1 : 1, sz = r() < 0.5 ? -1 : 1;
-    both([x + sx * lx / 2, y, z, lx, T.logTh, T.logTh, 'log']); both([x, y, z + sz * (lz / 2 + T.logTh / 2), T.logTh, T.logTh, lz, 'log']); }
-  return out;
-}
 
 export function starLayout(kind, seed) {
   const r = mulberry(seed); const out = []; const add = (x, y, z, s, sy, sz) => out.push([x, y, z, s, sy || s, sz || s]);
