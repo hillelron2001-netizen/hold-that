@@ -27,12 +27,12 @@ const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground'
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
   // the chase (2026-12-27): the police are after you
-  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, arms: 'blades', chase: true }), room: 'The chase' },
+  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, flung: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
   // the cell (2026-12-27): the guard has had enough, and he does not come alone
-  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
+  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, flung: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
   // the city (2026-12-25): nobody in it but you, ropes without end
   city('city-swing', 'The city: swing', 'Hold E to swing, Q is the other hand. W winds the rope in, S lets it out.', { at: [22, -44, 138], vel: [0, 4, -20] }),
   city('city-kick', 'The city: wall kick', 'Jump at a wall, look across and up, Space again as you touch it.', { at: [44, -78.93, -8], vel: [0, 0, 0], face: [1, 0, 0] }),

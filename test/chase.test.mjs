@@ -29,6 +29,12 @@ test('nobody is held with his sword on him: a rod knocks it away, and it lies in
   until(w, 60, w => { if (me.blade) assert.equal(w.chase.grip, 0); else lost = lost || w.time; return !!lost && w.time > lost + 0.2; });
   assert.ok(lost, 'he lost it'); assert.ok(w.blades.some(b => b.owner === me.id), 'it is in the room'); assert.ok(w.chase.grip < 1);
 });
+test('with his back to a wall they get him too: the sword a rod knocks away flies where there is room, not off the wall back into his hand', () => {
+  // he runs down the street until a wall stops him, and stands there
+  for (const seed of [3, 6, 11]) { const w = playScene(at(PLAY.stops[0].at, seed)), me = w.pilots[0].soldier, f = PLAY.stops[0].face, l = Math.hypot(f[0], f[2]), cos = -f[2] / l, y = Math.sqrt((1 - cos) / 2); let took = 0;
+    while (w.time < 80 && w.chase.phase === 'run') { const c = emptyCommand(); c.aim = f.slice(); c.q = [0, f[0] > 0 ? -y : y, 0, Math.sqrt((1 + cos) / 2)]; if (w.time < 25) { c.move = [0, 1]; c.sprint = true; } setCommand(w, 0, c); step(w); for (const e of drainEvents(w)) if (e.type === 'pickup' && e.id === me.id) took++; }
+    assert.equal(w.chase.phase, 'caught', 'seed ' + seed); assert.ok(took < 5, took + ' times it came back'); }
+});
 test('they take him down hard: tackled, on the floor with one of them before his face who threatens him, cuffed, hit on the way and against the car', () => {
   const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier, C = w.chase, hits = {}, told = []; let eye = 0, n = 0, moved = 0, from = null;
   while (w.time < 150 && C.phase !== 'jail') { step(w); if (C.stage === 'slam') { from = from || me.pos.clone(); moved = me.pos.distanceTo(from); } if (C.stage === 'pin' && w.time - C.stT > 0.6) { n++; assert.ok(me.prone, 'on the floor'); const e = C.holders.at(-1), x = e.pos.x - me.pos.x, z = e.pos.z - me.pos.z, a = e.ai.cmd.aim; if (Math.hypot(x, z) < 1.8 && (a[0] * -x + a[2] * -z) / Math.hypot(x, z) > 0.8) eye++; } for (const e of drainEvents(w)) if (e.type === 'chase') { if (e.what === 'blow') hits[C.stage] = (hits[C.stage] || 0) + 1; if (e.what === 'say') told.push(e.k); } if (C.stage === 'march') assert.ok(C.cuffed && me.noHands && !me.prone); }
