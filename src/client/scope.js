@@ -15,7 +15,7 @@ export const canScope = s => !!s && s.hand === 'm24' && !s.zombie && !s.carry &&
 //   'timed': a flag carrier or the Drift's claws: a tap or a hold, told apart when it is let go
 // scopeOk false: a control whose blade button never scopes (a phone: its Blade button is its only way to the blade, and the scope has a button of its own)
 const works = s => !s.zombie && !s.carry && !s.full && !s.dormant && !(s.fr && s.fr.arms);
-export const canAim = s => !!s && (s.hand === 'gun' || s.hand === 'pistol') && works(s) && !s.hold && !s.crawl && !s.rlK && s.mount == null;
+export const canAim = s => !!s && (s.hand === 'gun' || s.hand === 'pistol' || s.hand === 'shotgun') && works(s) && !s.hold && !s.crawl && !s.rlK && s.mount == null;
 export function bladePress(s, scopeOk = true) {
   if (!s) return null;
   if (s.zombie || s.carry) return 'timed';
