@@ -62,7 +62,7 @@ export const WEAPONS = {
     gun: true,
     has: () => true,
     // a pilot's trigger: returns true when a shot left the barrel
-    trigger(s, aim) { if (!gunReady(W, s) || !spend(s, 'gun')) return false; s.fireCd = gunWait(W, s, 'gun'); fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(aim), pilotSpread(s), _d)); return true; },
+    trigger(s, aim) { if (!gunReady(W, s) || !spend(s, 'gun')) return false; s.fireCd = gunWait(W, s, 'gun'); fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(aim), pilotSpread(s) * (s.sight ? 0.5 : 1), _d)); return true; },
   },
   blade: {
     has: s => s.blade,
@@ -100,8 +100,8 @@ export const WEAPONS = {
     has: () => true,
     trigger(s, aim) {
       if (!gunReady(W, s) || !spend(s, 'shotgun')) return false;
-      s.fireCd = SHOTGUN.cd; eyeOf(s, _o);
-      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), SHOTGUN.spread, _d), null, false, false, 'shotgun');
+      s.fireCd = SHOTGUN.cd; eyeOf(s, _o); const mv = Math.min(1, s.vel.length() / 4), sp = s.sight ? SHOTGUN.aimSpread + 2.2 * mv : SHOTGUN.spread + 1.5 * mv;
+      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), sp, _d), null, false, false, 'shotgun');
       if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil);
       return true;
     },
