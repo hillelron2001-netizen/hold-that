@@ -679,7 +679,7 @@ function buildCommand() {
     my += -stickDir.y - pad.ly; mx += stickDir.x + pad.lx;
     c.move = [clamp(mx, -1, 1), clamp(my, -1, 1)];
     const gk = (held(keys, 'grab') && !GU.used) || touchGrab || padGrab || comboOn.has('tGrab') || P.pendingGrab; c.grab = gk || !!(P.charge && !P.charge.air && s && s.contact); if (runsHere()) c.sprint = gk; /* (one key: the rules say which of the two counts, run.js) */ P.pendingGrab = false; if (WL.S.on) { if (!s || !isActive(s)) Object.assign(WL.S, newWall()); else { wallStep(WL.S, { steep: wallHeld(s), hand: wallHeld(s) && !!s.grab, away: wallAway(c), dt: STEP }); if (WL.S.on) c.grab = true; } } c.both = gk && !!s && swordOut(s); // (with the sword out Grab is the other hand on it too: twohand.js) (GU.used: the sandbox's Shift went to Use for this press)
-    behaveTick();
+   c.sight = (P.aimK || 0) > 0.25; if ((P.aimK || 0) > 0.1 || (P.scopeK || 0) > 0.1) { c.move = [c.move[0] * 0.35, c.move[1] * 0.35]; c.sprint = false; }  behaveTick();
     if (state.online && s) s.wantGrab = c.grab; // the fold on the mirror runs down as the key says (protocol.js)
     // (where Tuck is the roll a tap counts as held for a little over a quarter of a second, ROLLPOSE.press: let go just before the ground, it is still a roll)
     c.tuck = P.tucked || (!!world.gravity && !!world.roll && pressCounts(performance.now(), P.rollAt)); c.charge = chargeLevel(); if (P.charge && world.mv.jump && world.gravity) c.charge = Math.max(c.charge, 0.01); /* (a jump goes on the press: the key is down from its first tick) */
@@ -2155,7 +2155,7 @@ function updateAim(dt = 0) {
   } else { tg.hidden = true; cross.classList.remove('enemy', 'friend'); }
   cross.classList.toggle('braced', !out && braceK(world, s) >= 1); cross.classList.toggle('bracing', !out && braceK(world, s) > 0 && braceK(world, s) < 1); // the brace draft: a steady ring once both hands are on it
   { const bl = out ? 0 : boltOf(s), be = $('bolt'); be.classList.toggle('on', bl > 0); if (bl > 0) be.style.setProperty('--c', bl.toFixed(3)); }
-  if (!out) { const px = Math.tan((s.hand === 'shotgun' ? 4.2 : s.hand === 'm24' ? m24Spread(world, s) : pilotSpread(s)) * 2 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; cross.style.setProperty('--spread', `${Math.round(px * 2)}px`); $('strikecue').style.setProperty('--spread', `${Math.round(px * 2)}px`); }
+  if (!out) { const px = Math.tan((s.hand === 'shotgun' ? (4.2 - 2.0 * (P.aimK || 0) + 0.8 * Math.min(1, s.vel.length() / 4)) : s.hand === 'm24' ? m24Spread(world, s) : pilotSpread(s) * (s.hand === 'gun' ? 1 - 0.45 * (P.aimK || 0) : 1)) * 2 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; cross.style.setProperty('--spread', `${Math.round(px * 2)}px`); $('strikecue').style.setProperty('--spread', `${Math.round(px * 2)}px`); }
   // push / drift preview
   const ch = $('charge'), eta = $('eta'), coil = coils(s); const lvl = coil ? chargeLevel() : 0;
   ch.classList.toggle('on', coil); ch.classList.toggle('full', lvl >= 1); ch.style.setProperty('--c', lvl.toFixed(3));
