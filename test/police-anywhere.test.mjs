@@ -52,3 +52,16 @@ test('a tag with no police there brings one, a tag on nobody is refused, and of 
   const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); const him = w.soldiers.find(s => s.army.side === 1); ask(w, 1, { op: 'cop', after: him.id }); run(w, 1); assert.equal(copsNow(w), 1); assert.ok(w.police[0].pos.distanceTo(him.pos) < 25); ask(w, 1, { op: 'cop', after: w.police[0].id }); assert.equal(answer(run(w, 1))[0].ok, false);
   const c = createWorld({ ...SCENES.find(s => s.id === 'pair').world }); run(c, 300); ask(c, 1, { op: 'cop', after: c.pilots[1].soldier.id }); run(c, 30); assert.ok(c.chase.cops.length && c.chase.cops.every(s => s.cop.who === 1));
 });
+
+test('called on somebody, the police come, hold them, take them away and are gone themselves, and nobody taken to jail ever comes back', () => {
+  for (const [battle, map, mate] of [['tdm', 'steel', false], ['tdm', 'sphere', false], ['tdm', 'steel', true], ['ctf', 'steel', false], ['duel', 'dojo', false], ['duel', 'city', false]]) for (let seed = 1; seed < 4; seed++) {
+    const w = own({ battle, map, seats: [0], seed }), at = battle + ' ' + map + ' ' + seed; run(w, 100); const me = w.pilots[0].soldier, him = w.soldiers.find(s => s !== me && (s.army.side === me.army.side) === mate); ask(w, 1, { op: 'cop', call: him.id }); const said = []; let hurt = false;
+    for (let i = 0; i < 120 && !said.includes('jail'); i++) for (const e of run(w, 60)) { if (e.type === 'police' && e.what !== 'blow') said.push(e.what); if (e.type === 'freeze' && e.id === me.id && (w.police || []).some(s => s.id === e.by)) hurt = true; }
+    assert.deepEqual(said, ['ring', 'come', 'hunt', 'held', 'in', 'jail'], at); assert.ok(!hurt, at + ': they went for the one who called'); assert.equal(copsNow(w), 0, at);
+    run(w, 60 * 30); assert.ok(him.gone && him.dormant && him.jailed, at + ': back again'); if (battle === 'duel') assert.equal(w.result && w.result.how + w.result.winner, 'jail0', at);
+  }
+});
+test('a second call waits for the first, a call is not taken for you or for a policeman, and the same one makes the same battle', () => {
+  const play = () => { const w = own({ battle: 'tdm', map: 'steel', seats: [0], seed: 3 }); run(w, 100); const L = w.soldiers.filter(s => s.army.side === 1); ask(w, 1, { op: 'cop', call: L[0].id }); let n = 0; while (!(w.call && w.call.stage === 'held') && n++ < 90 * 60) run(w, 1); ask(w, 1, { op: 'cop', call: L[1].id }); run(w, 60 * 120); assert.ok(L[0].jailed && L[1].jailed); return stateHash(w); }; assert.equal(play(), play());
+  const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w, 1, { op: 'cop', call: w.pilots[0].soldier.id }); assert.equal(answer(run(w, 1))[0].ok, false); ask(w); run(w, 1); ask(w, 1, { op: 'cop', call: w.police[0].id }); assert.equal(answer(run(w, 1))[0].ok, false);
+});

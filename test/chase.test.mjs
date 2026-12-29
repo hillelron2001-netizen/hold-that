@@ -9,9 +9,9 @@ const scene = caseById('chase').scene, at = (p, seed = 1) => ({ ...scene, world:
 const until = (w, secs, done) => { const said = []; while (w.time < secs && !done(w)) { step(w); for (const e of drainEvents(w)) if (e.type === 'chase') said.push(e.what); } return said; };
 
 test('somebody who stands still in the street is caught, and wakes up in the cell with nothing in his hands', () => {
-  const w = playScene(at(PLAY.stops[0].at)), said = until(w, 150, w => w.chase.phase === 'jail'), me = w.pilots[0].soldier, J = PLAY.jail, story = said.filter(x => !['cop', 'car', 'stage', 'shock'].includes(x));
+  const w = playScene(at(PLAY.stops[0].at)), said = until(w, 150, w => w.chase.phase === 'jail'), me = w.pilots[0].soldier, J = PLAY.jail, story = said.filter(x => !['cop', 'car', 'stage', 'shock', 'say', 'blow'].includes(x));
   // a rod takes his sword first; only then do hands hold him; then the car, the station's gate, and in
-  assert.equal(said.find(x => x !== 'cop' && x !== 'car'), 'shock'); assert.deepEqual(story, ['caught', 'board', 'gate', 'thrown', 'gate', 'jail']); assert.equal(w.chase.gate, false); assert.equal(me.hand, null); assert.equal(me.blade, false);
+  assert.equal(said.find(x => x !== 'cop' && x !== 'car'), 'shock'); assert.deepEqual(story, ['caught', 'tackle', 'cuffs', 'board', 'gate', 'thrown', 'gate', 'jail']); assert.equal(w.chase.gate, false); assert.equal(me.hand, null); assert.equal(me.blade, false);
   // and he stays there, whatever he runs at
   for (let i = 0; i < 600; i++) { const c = emptyCommand(), a = i / 95; c.aim = [Math.cos(a), 0, Math.sin(a)]; c.move = [0, 1]; c.sprint = true; c.charge = i % 40 < 10 ? 1 : 0; c.line = i % 60 < 30 ? 1 : 0; setCommand(w, 0, c); step(w); }
   assert.ok(me.pos.x > J.x[0] && me.pos.x < J.x[1] && me.pos.z > J.z[0] && me.pos.z < J.z[1], 'in the cell: ' + me.pos.toArray());
@@ -29,9 +29,19 @@ test('nobody is held with his sword on him: a rod knocks it away, and it lies in
   until(w, 60, w => { if (me.blade) assert.equal(w.chase.grip, 0); else lost = lost || w.time; return !!lost && w.time > lost + 0.2; });
   assert.ok(lost, 'he lost it'); assert.ok(w.blades.some(b => b.owner === me.id), 'it is in the room'); assert.ok(w.chase.grip < 1);
 });
-test('pulling against them all the way changes nothing but how long it takes, and fewer than three never have him', () => {
+test('they take him down hard: tackled, on the floor with one of them before his face who threatens him, cuffed, hit on the way and against the car', () => {
+  const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier, C = w.chase, hits = {}, told = []; let eye = 0, n = 0, moved = 0, from = null;
+  while (w.time < 150 && C.phase !== 'jail') { step(w); if (C.stage === 'slam') { from = from || me.pos.clone(); moved = me.pos.distanceTo(from); } if (C.stage === 'pin' && w.time - C.stT > 0.6) { n++; assert.ok(me.prone, 'on the floor'); const e = C.holders.at(-1), x = e.pos.x - me.pos.x, z = e.pos.z - me.pos.z, a = e.ai.cmd.aim; if (Math.hypot(x, z) < 1.8 && (a[0] * -x + a[2] * -z) / Math.hypot(x, z) > 0.8) eye++; } for (const e of drainEvents(w)) if (e.type === 'chase') { if (e.what === 'blow') hits[C.stage] = (hits[C.stage] || 0) + 1; if (e.what === 'say') told.push(e.k); } if (C.stage === 'march') assert.ok(C.cuffed && me.noHands && !me.prone); }
+  assert.equal(C.phase, 'jail'); assert.ok(moved > 0.6, 'thrown ' + moved.toFixed(2) + ' m'); assert.ok(eye > n * 0.9, 'eye to eye ' + eye + ' of ' + n); assert.deepEqual(told, ['look', 'threat', 'up', 'car']); assert.ok(hits.pin >= 2 && hits.march >= 1 && hits.beat >= 3, JSON.stringify(hits)); assert.ok(!me.noHands && !C.cuffed, 'the cuffs are off in the cell');
+});
+test('torn loose on the way to the car he runs in cuffs, with no rope and no weapon, one pair of hands brings him down again, and each time it is harder', () => {
+  const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier, C = w.chase, held = []; let ran = 0, ropes = 0, top = 0, m0 = 0;
+  while (w.time < 240 && C.phase !== 'jail') { const c = emptyCommand(); if (C.phase === 'caught' || C.cuffed) { c.move = [0, 1]; c.sprint = true; c.aim = [1, 0, 0]; c.line = w.tick % 40 < 20 ? 1 : 0; } setCommand(w, 0, c); step(w); if (C.phase === 'run' && C.cuffed) { ran++; top = Math.max(top, Math.hypot(me.vel.x, me.vel.z)); if (me.line || me.line2) ropes++; assert.ok(!me.blade && me.noHands); } for (const e of drainEvents(w)) if (e.type === 'chase') { if (e.what === 'stage' && e.stage === 'march') m0 = w.time; if (e.what === 'broke') held.push(w.time - m0); } }
+  assert.equal(C.phase, 'jail'); assert.ok(held.length >= 2, 'loose ' + held.length + ' times'); assert.ok(held.at(-1) > held[0], held.map(v => v.toFixed(1)).join(' ')); assert.ok(ran > 60 && top > 8, ran + ' ticks, ' + top.toFixed(1) + ' m/s'); assert.equal(ropes, 0);
+});
+test('pulling against them all the way ends in the cell too, and fewer than three never have him the first time', () => {
   const w = playScene(at(PLAY.stops[0].at)), me = w.pilots[0].soldier; let zaps = 0, few = 0;
-  while (w.time < 200 && w.chase.phase !== 'jail') { if (w.chase.phase === 'caught') { const c = emptyCommand(); c.aim = [0, 0, 1]; c.move = [1, -1]; c.slash = w.tick % 20 < 2; setCommand(w, 0, c); } else if (w.chase.on < CHASE.need && w.chase.grip > CHASE.short + 1e-9) few++; step(w); for (const e of drainEvents(w)) if (e.type === 'chase' && e.what === 'zap') zaps++; }
+  while (w.time < 200 && w.chase.phase !== 'jail') { if (w.chase.phase === 'caught') { const c = emptyCommand(); c.aim = [0, 0, 1]; c.move = [1, -1]; c.slash = w.tick % 20 < 2; setCommand(w, 0, c); } else if (!w.chase.cuffed && w.chase.on < CHASE.need && w.chase.grip > CHASE.short + 1e-9) few++; step(w); for (const e of drainEvents(w)) if (e.type === 'chase' && e.what === 'zap') zaps++; }
   assert.equal(w.chase.phase, 'jail'); assert.ok(zaps > 2, 'the rod answered'); assert.equal(few, 0); assert.equal(me.blade, false);
 });
 test('the three who walk him face the way they walk, all the way to the car and to the cell', () => {

@@ -23,7 +23,7 @@ export const ACTIONS = [
     ['watch', 'The phone: a tap opens it, held you talk to it', 'KeyB'],
     ['ghost', 'Ghost: out of your body once you are out of the fight, and out of any body you entered; on the title, into the battle behind it', 'KeyF'],
     ['inspect', 'Inspect, as a ghost: see yourself from outside. 1 to 5 change the shot, the mouse turns round you, the wheel comes nearer', 'KeyX'], ['film', 'Inspect: film what you see, to a video on this computer. Again to stop', 'KeyG'], ['help', 'The key card: every key at a glance, over the battle. Again, or held and let go, puts it away', null], ['map', 'Tactical map', null], ['mapRange', 'Tactical map: near, middle, the whole room', null], ['mute', 'Sound on or off', null], ['restart', 'Restart on the spot (a battle of your own)', null],
-    ['cops', 'Police: a tap is one more, at any moment of a battle of your own. Held while you look at somebody, they all go after that one; held at nobody, after you again', 'Digit6']]],
+    ['cops', 'Call the police on whoever you look at: they take that player to jail, out of the battle for good. Held, they come after you. In a battle of your own', 'Digit6']]],
 ];
 // what the real swing adds (an experiment): listed and bindable only where the swing is on
 // the weapons by number, in the order of the rules' SLOTS (the command's `slot` is the place, from 1), and the squads your orders go to, the last of them every squad

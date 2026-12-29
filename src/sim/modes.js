@@ -119,7 +119,7 @@ function wakeAtVent(s, brute = false) {
 // a player who joins the Drift gets a body of their own out of the pool
 export function wakeForPilot(army) {
   if (!army.horde) return null;
-  const s = army.soldiers.find(m => m.dormant && m.pilot == null); if (!s) return null;
+  const s = army.soldiers.find(m => m.dormant && !m.gone && m.pilot == null); if (!s) return null;
   wakeAtVent(s); s.ai.pushSpeed = 9; s.clawCd = 0.8; return s;
 }
 
@@ -241,7 +241,7 @@ function survivalStep(dt) {
   }
   sv.spawnT -= dt;
   if (sv.queue > 0 && sv.spawnT <= 0) {
-    const s = horde.soldiers.find(m => m.dormant && m.pilot == null);
+    const s = horde.soldiers.find(m => m.dormant && !m.gone && m.pilot == null);
     if (s) { wakeAtVent(s, sv.brutes > 0 && sv.queue <= sv.brutes * 3 && sv.queue % 3 === 0); sv.queue--; }
     sv.spawnT = Math.max(0.25, 0.9 - sv.wave * 0.05);
   }

@@ -17,7 +17,7 @@ export const because = (s, code, what = 'why') => { s.ai[what] = code; return tr
 export const chance = (s, code) => { s.ai.odd = (s.ai.odd || 0) + 1; s.ai.oddWhy = code; };
 export function enemyList(army) {
   // the police see the players and nobody else, while one of them is up (police.js); a player changes bodies, so it is not kept
-  if (army.police) { const t = wantedNow(W); if (t && t.army.side !== army.side) return [t]; const men = W.pilots.map(p => p.soldier).filter(s => s && s.army.side !== army.side && isActive(s)); if (men.length) return men; }
+  if (army.police) { if (W.call) { const c = W.soldiers[W.call.id]; return c && isActive(c) && c.army.side !== army.side ? [c] : []; } const t = wantedNow(W); if (t && t.army.side !== army.side) return [t]; const men = W.pilots.map(p => p.soldier).filter(s => s && s.army.side !== army.side && isActive(s)); if (men.length) return men; }
   let out = W.enemyCache.get(army.id);
   if (!out) { out = []; for (const a of W.armies) if (a.side !== army.side) out.push(...a.soldiers.filter(s => !s.orb)); W.enemyCache.set(army.id, out); }
   return out;

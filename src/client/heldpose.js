@@ -7,7 +7,7 @@ import * as THREE from 'three';
 // stages: where he is on his feet between them (not in the car: load, fly; not thrown). bend: how far the trunk is folded forward (rad), rear: the share of it his pulling takes back. head: the head's nod (rad).
 // sag: how far he hangs (m). hand, pole: where a held arm's hand is and where its elbow points, for arm 1 (arm 0 is its mirror): the upper arm out to the side, the forearm hanging from it.
 // grip: how far from the shoulder to the elbow a holder's hand is. skin: the hand's middle from the arm's (m). reach: how far from his own shoulder a holder's hand goes (m). ease: how fast it comes and goes (1/s)
-export const HELD = { stages: ['hold', 'march', 'out', 'walk', 'open'], bend: 0.46, rear: 0.8, head: 0.5, sag: 0.05, hand: [0.56, 0.1, 0.12], pole: [0.75, 0.35, -0.55], grip: 0.62, skin: 0.07, reach: 0.72, ease: 8, shoulder: [0.33, 0.47, 0.02] };
+export const HELD = { stages: ['hold', 'haul', 'march', 'beat', 'out', 'walk', 'open'], bend: 0.46, rear: 0.8, head: 0.5, sag: 0.05, hand: [0.56, 0.1, 0.12], pole: [0.75, 0.35, -0.55], grip: 0.62, skin: 0.07, reach: 0.72, ease: 8, shoulder: [0.33, 0.47, 0.02] };
 const _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // what this soldier is in it: 1 the man held, 2 one of the two at his arms (the third walks behind and holds nothing), 0 neither
 export const heldRole = (C, s, me) => !C || C.phase !== 'caught' || !HELD.stages.includes(C.stage) || !s ? 0 : s === me ? 1 : C.holders[0] === s || C.holders[1] === s ? 2 : 0;
