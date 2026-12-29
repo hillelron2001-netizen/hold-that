@@ -5,6 +5,7 @@
 //   { op: 'bot', at, side: 0 | 1, level: 0..2 }                         a bot that fights for that side (level: its own, the world's difficulty when left out)
 //   { op: 'cop' } | { op: 'cop', off: true }                             a policeman more, near the player who asks, in any room and at any moment (police.js); off: every one put in this way goes
 //   { op: 'cop', call: id }                                             the police are called on that suit: they come for him, take him to jail, and he is out of the battle for good
+//     cuff: true                                                       (what the game sends) he is cuffed and held by both arms on the way; without it they are as they were in 0.84.0, for its recordings
 //   { op: 'cop', after: id | null }                                     they all go after that suit from now on; null: after the player who asks
 //   { op: 'weapon', at, kind: 'blade' }                                 a sword lying loose, for anyone with a free hand to pick up
 //   { op: 'remove', id }                                                a suit (not a pilot's) taken out of the room
@@ -64,7 +65,7 @@ const keys = c => { if (!c || typeof c !== 'object') return null; const out = {}
   for (const k of ['guard', 'grab']) if (typeof c[k] === 'boolean') out[k] = c[k]; if (c.line === 0 || c.line === 1 || c.line === -1 || c.line === 2) out.line = c.line;
   for (const k of ['fire', 'slash', 'throw']) if (c[k] === true) out[k] = true; const at = place(c.at); if (at) out.at = at; return Object.keys(out).length ? out : null; };
 const OPS = {
-  cop: o => o.off === true ? { op: 'cop', off: true } : int(o.call, 0, 1e6) != null ? { op: 'cop', call: o.call } : o.after === null || int(o.after, 0, 1e6) != null ? { op: 'cop', after: o.after } : { op: 'cop' },
+  cop: o => o.off === true ? { op: 'cop', off: true } : int(o.call, 0, 1e6) != null ? { op: 'cop', call: o.call, ...(o.cuff === true ? { cuff: true } : {}) } : o.after === null || int(o.after, 0, 1e6) != null ? { op: 'cop', after: o.after } : { op: 'cop' },
   bot: o => { const at = place(o.at); if (!at) return null; return { op: 'bot', at, side: o.side === 0 ? 0 : 1, level: int(o.level, 0, 2) }; },
   weapon: o => { const at = place(o.at); return at && SBX.lying.includes(o.kind) ? { op: 'weapon', at, kind: o.kind } : null; },
   remove: o => { const id = int(o.id, 0, 1e6); return id != null ? { op: 'remove', id } : null; },
@@ -234,7 +235,7 @@ function apply(p, o) {
   const op = o.op;
   if (op === 'bot') { const s = addBot(o); return say(p, op, { id: s.id, side: o.side, level: o.level, at: s.pos.toArray() }); }
   if (op === 'cop') {
-    if (o.call !== undefined) { const why = callOn(p, o.call); return why ? no(p, op, why) : say(p, op, { n: copsNow(W), call: o.call }); }
+    if (o.call !== undefined) { const why = callOn(p, o.call, o.cuff); return why ? no(p, op, why) : say(p, op, { n: copsNow(W), call: o.call }); }
     if (o.off) { if (!W.chase) callOff(); if (W.chase) return no(p, op, 'They go when they lose you'); for (const s of W.police || []) if (!s.gone) takeOut(s); W.police = []; delete W.wanted; W.enemyCache.clear(); return say(p, op, { n: 0 }); }
     if (o.after !== undefined) { const why = tagFor(p, o.after); return why ? no(p, op, why) : say(p, op, { n: copsNow(W), after: o.after }); }
     if (W.police && copsNow(W) >= COPS.most) { const s = W.police.find(x => !x.gone && x.full); if (s) takeOut(s); } // (one who is out makes room)

@@ -170,7 +170,7 @@ function waysFrame(world, live, now, seat) {
 // their car, in any room: its nose the way it goes, its lamps by turns
 function callCar(Q, dt, now) {
   const A = Q && Q.car, on = !!A && Q.stage !== 'ring'; car.g.visible = on; if (!on) return; const beat = Math.floor(now / 170) % 2; car.beam.visible = car.man.visible = false; car.glass.visible = true; car.g.position.copy(A.pos); car.g.position.y += Math.sin(now / 400) * 0.12;
-  const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 6); } car.g.rotation.set(0, yaw, 0); lamps(beat, now);
+  const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 6); } if (Q.down && Q.stage !== 'off' && A.pos.distanceTo(A.to) < 12) { const w = Math.atan2(-A.dir.z, A.dir.x); let dy = w - yaw; dy -= Math.round(dy / Math.PI) * Math.PI; yaw += dy * Math.min(1, dt * 7); } /* (its side to the one they came for, whichever is nearer) */ car.g.rotation.set(0, yaw, 0); lamps(beat, now);
 }
 function lamps(beat, now) { car.tell[0].material.color.setRGB(beat ? 3 : 0.3, 0.04, 0.04); car.tell[1].material.color.setRGB(0.04, beat ? 0.08 : 0.4, beat ? 0.4 : 3); car.red.material.color.setRGB(beat ? 4 : 0.5, 0.05, 0.05); car.blue.material.color.setRGB(0.05, beat ? 0.1 : 0.5, beat ? 0.6 : 4); const f = 2 + 0.5 * Math.sin(now / 60); for (const p of car.pads) p.material.color.setRGB(0.4 * f, 0.9 * f, f); }
 // police put into a battle that is no chase (sim/police.js): they and nothing else of the chase

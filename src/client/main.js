@@ -1401,7 +1401,7 @@ function tagSeen() {
   for (const s of world.soldiers) { if (s === mine || s.gone || s.dormant || s.orb || s.police || s.cop || s.inmate || s.full) continue; _tagD.subVectors(s.rpos || s.pos, from); const d = _tagD.length(), c = _tagD.dot(dir) / (d || 1); if (c > bc && los(from, s.pos)) { bc = c; best = s; } } return best;
 }
 function callWho() { const s = tagSeen(); if (s) return s; const w = wantedNow(world), mine = mySoldier(); if (w && w !== mine) return w; if (!mine) return null; let best = null, bd = Infinity; for (const o of world.soldiers) if (o.army.side !== mine.army.side && mayCall(o) && !o.dormant && !o.army.inert) { const d = o.pos.distanceToSquared(mine.pos); if (d < bd) { bd = d; best = o; } } return best; }
-function callCops(s = callWho()) { if (world.chase) { const o = s && s !== mySoldier() && s.pilot != null ? s : null; askCops(o ? { op: 'cop', after: o.id } : { op: 'cop' }); } else if (s && s !== mySoldier()) askCops({ op: 'cop', call: s.id }); else copsOnMe(); }
+function callCops(s = callWho()) { if (world.chase) { const o = s && s !== mySoldier() && s.pilot != null ? s : null; askCops(o ? { op: 'cop', after: o.id } : { op: 'cop' }); } else if (s && s !== mySoldier()) askCops({ op: 'cop', call: s.id, cuff: true }); else copsOnMe(); }
 function copsOnMe() { if (world.wanted != null) askCops({ op: 'cop', after: null }); if (!world.chase || world.wanted == null) askCops(); }
 function copsDown() { if (!copsMay()) return; clearTimeout(TAG.t); TAG.t = setTimeout(() => { TAG.t = 0; if (copsMay()) copsOnMe(); }, TAG.hold); }
 function copsUp(cancelled) { if (!TAG.t) return; clearTimeout(TAG.t); TAG.t = 0; if (!cancelled && copsMay()) callCops(); }

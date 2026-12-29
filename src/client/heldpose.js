@@ -11,6 +11,8 @@ export const HELD = { stages: ['hold', 'haul', 'march', 'beat', 'out', 'walk', '
 const _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 // what this soldier is in it: 1 the man held, 2 one of the two at his arms (the third walks behind and holds nothing), 0 neither
 export const heldRole = (C, s, me) => !C || C.phase !== 'caught' || !HELD.stages.includes(C.stage) || !s ? 0 : s === me ? 1 : C.holders[0] === s || C.holders[1] === s ? 2 : 0;
+// the same for one the police were called on (police.js, a call with `cuff`): he, and the first two of those who have him. On the floor nobody has his arms
+export const calledRole = (Q, s) => !Q || !Q.cuff || Q.stage !== 'held' && Q.stage !== 'put' || !Q.held ? 0 : s.id === Q.id ? (s.prone ? 0 : 1) : Q.held[0] === s || Q.held[1] === s ? 2 : 0;
 // man, cop: how much of each this body is, 0 to 1. reach: the arm a holder has on him this frame (-1: none). strain: how hard the man pulls
 export const newHeld = () => ({ man: 0, cop: 0, reach: -1, strain: 0 });
 // one frame. Returns H, or null when nothing of it is left to draw

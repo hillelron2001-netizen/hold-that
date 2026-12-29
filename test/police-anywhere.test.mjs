@@ -65,3 +65,11 @@ test('a second call waits for the first, a call is not taken for you or for a po
   const play = () => { const w = own({ battle: 'tdm', map: 'steel', seats: [0], seed: 3 }); run(w, 100); const L = w.soldiers.filter(s => s.army.side === 1); ask(w, 1, { op: 'cop', call: L[0].id }); let n = 0; while (!(w.call && w.call.stage === 'held') && n++ < 90 * 60) run(w, 1); ask(w, 1, { op: 'cop', call: L[1].id }); run(w, 60 * 120); assert.ok(L[0].jailed && L[1].jailed); return stateHash(w); }; assert.equal(play(), play());
   const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w, 1, { op: 'cop', call: w.pilots[0].soldier.id }); assert.equal(answer(run(w, 1))[0].ok, false); ask(w); run(w, 1); ask(w, 1, { op: 'cop', call: w.police[0].id }); assert.equal(answer(run(w, 1))[0].ok, false);
 });
+test('a call with cuff: he is cuffed, the policemen stay upright at his arms, where there is a floor he is on it and is walked to the car, and it replays to the same hash', () => {
+  for (const map of ['city', 'sphere']) {
+    const play = () => {
+      const w = own({ battle: map === 'city' ? 'duel' : 'tdm', map, seats: [0], seed: 5 }); run(w, 100); const him = w.soldiers.find(s => s.army.side === 1); ask(w, 1, { op: 'cop', call: him.id, cuff: true }); let down = 0, put = 0, tilt = 1, far = 0;
+      for (let i = 0; i < 9000 && !him.gone; i++) { run(w, 1); const Q = w.call; if (!Q || !him.nabbed) continue; assert.ok(him.noHands, map); if (him.prone) down++; if (Q.stage !== 'put') continue; if (++put < 30) continue; for (const s of Q.held.slice(0, 2)) { tilt = Math.min(tilt, s.up.dot(him.up)); far = Math.max(far, s.pos.distanceTo(him.pos)); } }
+      assert.ok(him.gone, map + ': he was never taken'); assert.ok(put > 30, map); assert.ok(tilt > 0.9, map + ' tilt ' + tilt); assert.ok(far < 1.3, map + ' far ' + far); assert.equal(down > 0, map === 'city', map); return stateHash(w); };
+    assert.equal(play(), play(), map); }
+});
