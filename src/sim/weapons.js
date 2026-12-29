@@ -1,7 +1,7 @@
 // What a soldier can carry and what the hand does with it. A battle's `arms` picks a loadout; `s.hand` is the weapon
 // drawn, and only that weapon works. To add a weapon: an entry in WEAPONS, and name it in the loadouts that carry it.
 import { W, emit, rand } from './ctx.js';
-import { V3, gunReady, gunWait, M24, PISTOL, GRENADE, STAR, LOOSE, MINE, BRACE } from './constants.js';
+import { V3, gunReady, gunWait, M24, PISTOL, SHOTGUN, GRENADE, STAR, LOOSE, MINE, BRACE } from './constants.js';
 import { braceK } from './brace.js';
 import { fireRay, eyeOf, pilotSpread, m24Spread, spreadDir } from './combat.js';
 import { slash } from './blade.js';
@@ -17,7 +17,7 @@ export const LOADOUTS = {
   sniper: { name: 'Sniper', carries: ['m24', 'blade'], hand: 'm24' },
   grenadier: { name: 'Grenadier', carries: ['gun', 'blade', 'grenade'], hand: 'gun', grenades: 2 },
   // every weapon the game has, in the order of SLOTS: the command's `slot` puts one in the hand by its number, and `last` the one held before (a world made without `handgun` issues ALL_BEFORE instead: loadoutOf)
-  all: { name: 'All weapons', carries: ['gun', 'blade', 'm24', 'grenade', 'pistol'], hand: 'gun', grenades: 2 },
+  all: { name: 'All weapons', carries: ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun'], hand: 'gun', grenades: 2 },
   // every soldier a loadout of its own (MIXED): `s.arms` names it, and what this entry carries is only what a reader that asks no soldier is told
   mixed: { name: 'Mixed', mixed: true, carries: ['gun', 'blade'], hand: 'gun' },
   // the handgun: last in the list, so the loadouts before it keep their numbers (world.js ARMS_KEYS)
@@ -26,7 +26,7 @@ export const LOADOUTS = {
 // All weapons as it was before the handgun: what a world made without `handgun` issues (createWorld), so every battle recorded in one replays as it was
 const ALL_BEFORE = { ...LOADOUTS.all, carries: LOADOUTS.all.carries.filter(k => k !== 'pistol') };
 // the weapons by number, the same for every soldier and on every client: the command's `slot` is a place in this list, counted from 1
-export const SLOTS = ['gun', 'blade', 'm24', 'grenade', 'pistol'];
+export const SLOTS = ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun'];
 // a mixed battle: every suit, a pilot's too, is dealt one of `deal` by the world's dice each time it is issued (dealOf; `sidearm` only in a world made with `handgun`). pick: the loadouts by number in a world's hash; a new one goes last.
 // place: what a world made with a star (the showreel's recorded battles, `w.byPlace`) issues instead, by a suit's place in its toon, over and over, as those battles were recorded.
 // unpicked and swapFor are no rule any more (a pilot picked a loadout once): they stay only until the screens that read them are changed
@@ -93,6 +93,17 @@ export const WEAPONS = {
     trigger(s, aim) {
       if (s.burst > 0 || !gunReady(W, s) || !spend(s, 'pistol')) return false; s.fireCd = gunWait(W, s, 'pistol');
       s.burst = PISTOL.burst - 1; s.burstT = PISTOL.gap; (s.burstAim || (s.burstAim = V3())).copy(aim); pistolRound(s, 0); return true;
+    },
+  },
+  shotgun: {
+    gun: true,
+    has: () => true,
+    trigger(s, aim) {
+      if (!gunReady(W, s) || !spend(s, 'shotgun')) return false;
+      s.fireCd = SHOTGUN.cd; eyeOf(s, _o);
+      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), SHOTGUN.spread, _d), null, false, false, 'shotgun');
+      if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil);
+      return true;
     },
   },
 };
