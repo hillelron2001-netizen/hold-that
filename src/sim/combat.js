@@ -2,7 +2,7 @@
 import { shock } from './chase.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
-import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, STAR, BRACE, dcos, dacos } from './constants.js';
+import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
 import { W, emit, gauss } from './ctx.js';
 import { braceK } from './brace.js';
 import { rayEnv, raySphere, applyImpulse, capSpin, anchored } from './physics.js';
@@ -101,8 +101,8 @@ function capsuleAt(origin, d, s) {
 }
 // nearest soldier along a ray before the environment (you shoot past a shield you are carrying; a live enemy in your grip can be hit)
 // `through` (an M24's beam): a list to fill. Suits frozen whole do not stop the ray then: the ones it passed before it ended are put in the list, nearest first
-export function castShot(shooter, origin, d, through = null) {
-  let t = rayEnv(origin, d), hit = null;
+export function castShot(shooter, origin, d, through = null, maxDist = 400) {
+  let t = Math.min(rayEnv(origin, d), maxDist), hit = null;
   for (const s of W.soldiers) { if (s === shooter || s.dormant || (through && s.full) || (shooter && s === shooter.hold && (s.full || s.orb || s.army.side === shooter.army.side))) continue; const ts = shotAt(origin, d, s); if (ts > 0 && ts < t) { t = ts; hit = s; } }
   if (through) { const at = []; for (const s of W.soldiers) { if (!s.full || s === shooter || s.dormant || (shooter && s === shooter.hold)) continue; const ts = rayHits(origin, d, s); if (ts > 0 && ts < t) at.push([ts, s]); }
     at.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id); for (const [, s] of at) through.push(s); }
@@ -119,11 +119,12 @@ export function pilotStats(s) { return s && s.pilot != null ? W.pilots[s.pilot].
 // tag: another weapon's name for the shot's event (a machine gun's 'mg'): a flash shot in every other way
 export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = false, tag = null) {
   const d = _d.copy(dir).normalize();
-  const through = m24 ? [] : null, c = cast || castShot(shooter, origin, d, through);
+  const wkey = m24 ? 'm24' : tag || 'gun', maxDist = RANGE[wkey] ?? 400;
+  const through = m24 ? [] : null, c = cast || castShot(shooter, origin, d, through, maxDist);
   // a mine before anything else along the shot (mine.js): the shot ends on it, and it goes off, whoever's it is
   const mn = W.mines && W.mines.length ? mineAlong(origin, d, c.t) : null;
   if (mn && through) { for (let i = through.length - 1; i >= 0; i--) if (rayHits(origin, d, through[i]) > mn.t) through.splice(i, 1); }
-  const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, 400));
+  const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, maxDist));
   shooter.shots++;
   const ps = pilotStats(shooter); if (ps) ps.shots++;
   if (mn) { emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, mine: mn.m.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null) }); setOff(mn.m, shooter, 'shot'); return { hit: null, part: null, absorbed: false, full: false, end, mine: mn.m.id }; }
