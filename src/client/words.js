@@ -85,7 +85,8 @@ export const WORDS = {
     rows: [
       { who: 'Omer Shachar', what: 'Designed and built the game', pic: 'people/omer.png', href: 'https://github.com/omershachar' },
       { who: 'Claude, by Anthropic', what: 'AI did most of the work: the code, the graphics, the sounds, the music and the words', href: 'https://claude.com/claude-code' },
-      { who: 'Hillel', what: 'Gameplay and feel: how a body moves, pushes and catches in the physics' },
+      { who: 'Hillel', what: 'Gameplay and feel: how a body moves, pushes and catches in the physics', href: 'https://github.com/hillelron2001-netizen' },
+      { who: 'Zohar', what: 'The idea for left-handed play, and for playing with the keyboard alone, on a laptop with no mouse' },
       { who: 'Everyone who played', what: 'Every bug, idea and note sent with Tell us and the Board' },
     ],
     // lic: its text in public/licenses/, which every build carries
