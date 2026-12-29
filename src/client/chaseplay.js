@@ -181,6 +181,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
   // the one who films: his phone's shutter, now and then, for as long as they beat him
   if (C.angry === 'beat' && C.filmer && live) { snap -= dt; if (snap <= 0) { Audio.click(); snap = rnd(0.8, 2.1); } } else snap = 0.6;
   // beaten, he sees worse with every blow, and it clears slowly once they are gone
+  { const me = world.pilots[0] && world.pilots[0].soldier; if (me) me.fxAlone = C.phase === 'jail' && !C.hands && !C.angry; }
   if (broken && !C.angry && live) { broken = false; say('hands'); }
   if (!C.angry && hurt > 0) hurt = Math.max(0, hurt - dt * 0.05); if (C.phase === 'free' || C.phase === 'run' && !C.cuffed) hurt = 0; if (line && !line.hidden && (performance.now() > lineT || !live)) line.hidden = true; document.body.classList.toggle('chase-beat', hurt > 0.002); if (hit) { hit.style.setProperty('--hurt', hurt.toFixed(3)); } document.documentElement.style.setProperty('--hurt', hurt.toFixed(3));
   // the car: its nose the way it goes, its lamps by turns, its light on him while it looks for him
