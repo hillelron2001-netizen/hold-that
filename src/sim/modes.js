@@ -254,7 +254,7 @@ function survivalStep(dt) {
     if (sv.wave >= sv.waves) { finish(0, 'survived'); return; }
     // between waves: everyone thaws and gets a blade back
     for (const s of survivors) { if (s.outT != null) thaw(s); issueLoadout(s); }
-    log(`Wave ${sv.wave} cleared. Everyone thaws. Blades restocked. ${WAVE_BREAK} seconds.`, 'gold');
+    log(`Wave ${sv.wave} cleared. Everyone thaws. Swords restocked. ${WAVE_BREAK} seconds.`, 'gold');
     sv.phase = 'break'; sv.next = W.time + WAVE_BREAK;
   }
 }

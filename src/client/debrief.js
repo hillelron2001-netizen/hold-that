@@ -83,8 +83,8 @@ export function insights(now, st, ctx = {}, most = 3) {
   const landed = now.hits + now.knife;
   if (!ctx.grav && landed >= 5 && now.limbs / landed >= 0.5) add('bad', 3.2, `${pct(now.limbs / landed)} of your hits were arms and legs. Those only slow a man: the head and the body freeze him.`);
   if (now.head >= 3) add('good', 2.6 + now.head / 4, `${now.head} hits to the head.`);
-  if (ctx.blade && now.knife >= 3) add('good', 2.4 + now.knife / 4, `${now.knife} blade hits. The close work is yours.`);
-  else if (ctx.blade && ctx.gun !== false && now.knife === 0 && now.time >= 60 && now.kills < 3) add('note', 1.4, 'The blade never came out. Close in and it ends things faster than the gun.');
+  if (ctx.blade && now.knife >= 3) add('good', 2.4 + now.knife / 4, `${now.knife} sword hits. The close work is yours.`);
+  else if (ctx.blade && ctx.gun !== false && now.knife === 0 && now.time >= 60 && now.kills < 3) add('note', 1.4, 'The sword never came out. Close in and it ends things faster than the gun.');
   if (now.outAt.length && now.time >= 60 && now.outAt[0] < now.time * DEBRIEF.early) add('bad', 2.2, `${ctx.grav ? 'Down' : 'Out'} at ${clock(now.outAt[0])}, early. The opening seconds cost you.`);
   if (now.killAt.length >= 3 && now.time >= 90) { const late = now.killAt.filter(t => t > now.time / 2).length / now.killAt.length; const yours = ctx.grav ? 'Most of your takedowns' : 'Most of your freezes'; if (late >= 0.75) add('note', 1.6, `${yours} came late. You warm up slowly.`); else if (late <= 0.25) add('note', 1.6, `${yours} came early, then it dried up.`); }
   if (now.shots >= 15 && now.acc != null && now.acc < 0.15 && !has) add('bad', 2.4, `${pct(now.acc)} of ${now.shots} shots hit. Get closer before you fire.`);

@@ -97,8 +97,8 @@
       <div><span id="contactK">Speed</span><b id="contactV">0.0 m/s</b></div>
       <div><span>Ropes</span><b id="linesV">2</b></div>
       <div><span>Legs</span><b id="legsV">Free</b></div>
-      <div><span>Knife</span><b id="bladeV">In hand</b></div>
-      <div id="kitRow" hidden><span id="kitK">Arms</span><b id="kitV">Gun and knife</b></div>
+      <div><span>Sword</span><b id="bladeV">In hand</b></div>
+      <div id="kitRow" hidden><span id="kitK">Arms</span><b id="kitV">Gun and sword</b></div>
       <div id="armRow" hidden><span id="armK">Rifle</span><b id="armV">M24</b></div>
       <div id="mineRow" hidden><span data-w="arm.mines.label">Mines</span><b id="mineV">2 left</b></div>
     </div>
@@ -135,7 +135,7 @@
   <button id="tFire" class="big">Fire</button>
   <button id="tPush">Push</button>
   <button id="tGrab">Grab</button>
-  <button id="tBlade">Knife<small>tap: cut</small></button>
+  <button id="tBlade">Sword<small>tap: cut</small></button>
   <button id="tTuck">Tuck</button>
   <button id="tKick">Kick<small>hold: both</small></button>
   <button id="tThrow" hidden>Throw</button>
@@ -188,14 +188,14 @@
       <!-- the street, where the body has weight and Shift is a sprint: out of Training, because a player who never opened it never met it (the owner, 2026-12-27) -->
       <button class="menu-item" id="chaseBtn" data-w="title.chase">Run from the police</button>
       <!-- two on one machine against the police: the screen in two halves (duo.html) -->
-      <button class="menu-item" id="pairBtn" data-w="title.pair">Two players, one screen</button>
+      <button class="menu-item" id="pairBtn" data-w="title.pair">Two players</button>
       <button class="menu-item" id="playgroundBtn" data-w="title.playground">Playground</button>
       <button class="menu-item" id="trainMenu" aria-expanded="false" aria-controls="trainSub" data-w="title.training">Training</button>
       <div class="menu-sub" id="trainSub" hidden>
         <button class="menu-item sub" id="firstBtn"><span data-w="title.first">First flight</span><span class="sub-line" data-w="title.firstLine">Your first minute: look, push off, catch a star</span></button>
         <button class="menu-item sub" id="trainBtn"><span data-w="title.tutorial">Full training</span><span class="sub-line" data-w="title.tutorialLine">Every move, one lesson at a time</span></button>
         <button class="menu-item sub" id="practiceBtn"><span data-w="title.practice">Practice</span><span class="sub-line" data-w="title.practiceLine">The drills again, at your own pace</span></button>
-        <button class="menu-item sub" id="swordBtn"><span data-w="title.sword">Knife duel</span><span class="sub-line" data-w="title.swordLine">One against one in the Dojo, knives only</span></button>
+        <button class="menu-item sub" id="swordBtn"><span data-w="title.sword">Sword duel</span><span class="sub-line" data-w="title.swordLine">One against one in the Dojo, swords only</span></button>
         <button class="menu-item sub" id="sandboxBtn"><span data-w="title.sandbox">Sandbox</span><span class="sub-line" data-w="title.sandboxLine">Alone in a small cube with every weapon, to try the keys</span></button>
         <button class="menu-item sub" id="cityBtn"><span data-w="title.city">City</span><span class="sub-line" data-w="title.cityLine">Swing between towers and climb them</span></button>
       </div>
@@ -341,10 +341,10 @@
     </section>
     <!-- Keys: everything pressed, turned or said, by what is in the player's hands (data-for: which of them a row is for) -->
     <section class="set-pane" data-tab="keys">
-      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice" data-beside>Voice</button></div>
+      <div class="seg" id="setDev" role="group"><button class="touch-only" data-dev="touch" data-w="set.devs.touch">Phone</button><button class="desk-only" data-dev="key" data-w="set.devs.key">Keyboard</button><button data-dev="pad" data-w="set.devs.pad">Controller</button><button class="touch-only" data-dev="combo" data-w="set.devs.combo">Combos</button><button data-dev="voice" data-w="set.devs.voice" data-beside>Voice</button></div>
       <!-- the buttons as they are now, a tap from the editor, beside every layout there is to choose -->
       <div data-for="touch" class="touch-only" id="tkeysRow"><button id="tkeysOpen"><span id="tkeysPic"></span><b data-w="set.keys.open">Change</b></button><div class="tlooks" id="sTouchLook" role="radiogroup" aria-label="Your buttons"></div></div>
-      <div data-for="pad" id="padDraw"><p class="say" id="padSay" role="status"></p><div id="padPic"></div></div>
+      <div data-for="pad" id="padDraw"><div id="padPic"></div></div>
       <!-- the layout of the battle screen: the ready ones, the panels moved on the game itself, and how the map is drawn and how far it reaches -->
       <div data-for="key" class="desk-only" id="layRow">
         <div class="srow"><label><i class="si layout"></i><span data-w="set.hud.label">Layout</span></label><div class="seg" id="sHud"></div><button class="chip" id="hudArrange" data-w="set.hud.arrange">Arrange</button></div>
@@ -354,6 +354,7 @@
       <div data-for="key" id="keyDraw"><div class="keybar"><p class="say" id="keySay" role="status"></p><button class="chip" id="keyList" aria-pressed="false" data-w="set.moreKeys">More keys</button><button class="chip" id="keysReset" data-w="set.defaultKeys">Default keys</button></div><div id="keyboard"></div></div>
       <!-- the hand he plays with, and, for a left-hander with a keyboard, the one on the mouse: Left puts every key under the right hand (keys.js LEFT_MOUSE) -->
       <div data-for="touch key pad" class="srow"><label><i class="si lefty"></i><span data-w="set.lefty">Left-handed</span></label><div class="seg sw" id="sLefty"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.leftyTip">Gun and sword in your left hand.</span></div>
+      <div data-for="pad" class="srow"><label><i class="si pad"></i><span data-w="set.stickSwap">Swap sticks</span></label><div class="seg sw" id="sStickSwap"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       <div data-for="key" data-with="mouse" class="srow desk-only" id="mouseIn" hidden><label><i class="si mouse"></i><span data-w="set.mouseIn">Mouse in</span></label><div class="seg" id="sMouseLeft"><button data-v="0" aria-pressed="true" data-w="set.mouseRight">Right hand</button><button data-v="1" aria-pressed="false" data-w="set.mouseLeft">Left hand</button></div><span class="tip" data-w="set.mouseTip">Left hand: the same keys, turned over for your right. I J K L to move.</span></div>
       <!-- the mouse, or a ready keyboard that does without one (keys.js KEYBOARDS). data-with: a row that only means something with a mouse, or only without -->
       <div data-for="key" class="srow desk-only" id="keyFrom"><label><i class="si keys"></i><span data-w="set.noMouse.label">Play without a mouse</span></label><div class="chips"><button class="chip" data-v="" data-w="set.noMouse.mouse">Off</button><button class="chip" data-v="arrows" data-w="set.keyboards.arrows">WASD and arrows</button><button class="chip back" id="keyBack" data-w="set.noMouse.back" hidden>Changed · put back</button></div></div>
@@ -362,10 +363,11 @@
       <div data-for="touch key" data-with="mouse" class="srow"><label for="sSens"><i class="si mouse"></i><span data-w="set.mouse">Aim</span></label><input type="range" id="sSens" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sSensV">1.0</span></div>
       <div data-for="touch" class="srow touch-only"><label for="sTouchSens"><i class="si drag"></i><span data-w="set.thumb">Look</span></label><input type="range" id="sTouchSens" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sTouchSensV">1.0</span><span class="tip" data-w="set.thumbTip">Two thumbs and Gestures: how fast a drag turns you.</span></div>
       <div data-for="pad" class="srow"><label for="sPadLook"><i class="si pad"></i><span data-w="set.stick">Stick</span></label><input type="range" id="sPadLook" min="0.3" max="2.5" step="0.1" value="1"><span class="val" id="sPadLookV">1.0</span></div>
-      <div data-for="pad" class="srow" id="padFrom"><label><i class="si pad"></i><span data-w="set.padKeys.start">Start from</span></label><div class="chips"><button class="chip" data-v="standard" data-w="set.padKeys.standard">standard</button><button class="chip" data-v="shooter" data-w="set.padKeys.shooter">shooter</button></div></div>
+      <div data-for="pad" class="srow" id="padFrom"><label><i class="si pad"></i><span data-w="set.padKeys.start">Start from</span></label><div class="chips"><button class="chip" data-v="standard" data-w="set.padKeys.standard">standard</button><button class="chip" data-v="classic" data-w="set.padKeys.classic">classic</button></div></div>
       <div data-for="touch key pad" data-with="mouse" class="srow"><label><i class="si invert"></i><span data-w="set.invert">Invert Y</span></label><div class="seg sw" id="sInvert"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div></div>
       <div data-for="touch key pad" class="srow"><label><i class="si autograb"></i><span data-w="set.autoGrab">Auto grab</span></label><div class="seg sw" id="sAutoGrab"><button data-v="1" aria-label="On" aria-pressed="false"></button><button data-v="0" aria-label="Off" aria-pressed="true"></button></div><span class="tip" data-w="set.autoGrabTip">On: every surface stops you. Off: only while you hold Grab.</span></div>
-      <div data-for="pad" id="padmap"></div>
+      <!-- every key, button and combo as a code, to carry to another device or a friend (combopage.js makeSetup) -->
+      <div data-for="key pad combo" class="srow" id="setupBox"></div>
       <!-- every action and its key, in the place of the drawing: with More keys, or while a free key waits for what it is to do -->
       <div data-for="key" class="keys"><div id="keymap"></div></div>
       <!-- one press that does several things, for a key, a controller's button and a phone's (combopage.js) -->

@@ -121,6 +121,12 @@ function lookForUpdate() {
   } catch { }
 }
 
+// two players, a screen each (src/client/duo.js): the second one's window fills a display the first is not on, where there is one
+function secondScreen(win) {
+  const { screen } = require('electron'), here = screen.getDisplayMatching(win.getBounds()), other = screen.getAllDisplays().find(d => d.id !== here.id);
+  return { backgroundColor: '#101316', title: 'Hold That', autoHideMenuBar: true, ...(other ? { ...other.bounds, fullscreen: true } : { width: 1100, height: 700 }) };
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 960, minHeight: 600, backgroundColor: '#101316', title: 'Hold That',
@@ -130,7 +136,7 @@ function createWindow() {
   // the look for an update waits until the title has had the machine to itself: the page's files come through this process
   win.once('ready-to-show', () => { win.show(); setTimeout(lookForUpdate, 8000); });
   // stay on the game: links that point elsewhere open in the system browser, nothing navigates the window away
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (url === `${ORIGIN}/#seat1`) return { action: 'allow', overrideBrowserWindowOptions: secondScreen(win) }; if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN)) e.preventDefault(); });
   win.webContents.on('before-input-event', (e, input) => { if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
   win.loadURL(`${ORIGIN}/index.html`);

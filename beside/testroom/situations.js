@@ -37,7 +37,7 @@ export function makeHelper(b) {
 // Two blades meeting. late: how many thirtieths of a second the second cut comes after the first
 const clashInit = (b, H) => { H.park([1, 6]); const o = H.o = H.v(0, 14, 0); H.place(1, [o.x - 2.0, o.y, o.z], [1, 0, 0], 'blade').vel.set(0.8, 0, 0); H.place(6, [o.x + 2.0, o.y, o.z], [-1, 0, 0], 'blade').vel.set(-0.8, 0, 0); H.done = -1; H.seen = false; };
 const clashTell = (b, H) => { const A = H.S(6), B = H.S(1); if (A.clashT >= 0 || B.clashT >= 0) H.seen = true; if (!H.hurt && (A.full || B.full || Object.values(A.fr).some(Boolean) || Object.values(B.fr).some(Boolean))) H.hurt = `left suit ${H.ice(B)}, right suit ${H.ice(A)}`; const hurt = !!H.hurt; // kept: a frozen suit is thawed and sent back in after a few seconds
-  return { ok: H.done >= 0, clashed: H.seen, hurt, text: H.done < 0 ? 'The two are closing, blades out.' : H.seen ? `The blades met: both were shoved apart${hurt ? `, but one cut had already landed (${H.hurt}).` : ' and nobody froze.'}` : hurt ? `No clash: a cut landed (${H.hurt}).` : 'Both have cut; nothing has landed yet.' }; };
+  return { ok: H.done >= 0, clashed: H.seen, hurt, text: H.done < 0 ? 'The two are closing, swords out.' : H.seen ? `The swords met: both were shoved apart${hurt ? `, but one cut had already landed (${H.hurt}).` : ' and nobody froze.'}` : hurt ? `No clash: a cut landed (${H.hurt}).` : 'Both have cut; nothing has landed yet.' }; };
 
 // The duel you play yourself, with blades only and no score or clock to end it. In the dojo the two start where its rules put a duel,
 // 12 m apart across the middle; in a big room, 6 m apart at the clearest spot near the middle that still has a star within a rope's reach
@@ -63,8 +63,8 @@ const HOW_PANEL = 'The panel on the right edge is yours alone: speed (it turns y
 // step 3 of the sandbox moves the page onto the scenes, and init then sends the scene's ops instead of writing the world
 const STAGED = [
   // --- played by you: the real swing, an experiment ---
-  { id: 'duel-swing', group: 'dojo', rank: 1, play: true, fp: true, map: 'dojo', title: 'You against one bot, with blades, in the dojo',
-    watch: 'You play this one: click the room and fight. The room is the dojo, made for trying a fight: white, 28 m wall to wall, a grey line every 2 m, six grey blocks to rope to. You start 12 m apart. Both of you hold a blade and nothing else, and the bot fights as it does in any duel. Try: a cut while standing still; a cut with a movement key held, which picks the way the blade sweeps; a cut at the end of a rope swing; a rope fired into the bot and a cut as it pulls you together; a cut at the same moment as the bot. Press again late in a swing and the next follows it at once, back the other way. A frozen suit thaws back at its own end; Restart puts you face to face again.',
+  { id: 'duel-swing', group: 'dojo', rank: 1, play: true, fp: true, map: 'dojo', title: 'You against one bot, with swords, in the dojo',
+    watch: 'You play this one: click the room and fight. The room is the dojo, made for trying a fight: white, 28 m wall to wall, a grey line every 2 m, six grey blocks to rope to. You start 12 m apart. Both of you hold a sword and nothing else, and the bot fights as it does in any duel. Try: a cut while standing still; a cut with a movement key held, which picks the way the sword sweeps; a cut at the end of a rope swing; a rope fired into the bot and a cut as it pulls you together; a cut at the same moment as the bot. Press again late in a swing and the next follows it at once, back the other way. A frozen suit thaws back at its own end; Restart puts you face to face again.',
     mode: 'duel', tick: 60, seconds: 3, init: duelInit, tell: duelTell },
   { id: 'duel-swing-big', group: 'dojo', rank: 2, play: true, fp: true, title: 'The same duel in the big room',
     watch: 'The same fight in the room the game is played in, to compare: you start 6 m apart near the middle, with a star within a rope\u2019s reach. A frozen suit thaws back at its own gate, a long way off; Restart puts you face to face again.',
@@ -93,7 +93,7 @@ const STAGED = [
     watch: 'You play this one, alone: a street, a long wall, an alley, ledges and a roof, in a loop. Shift sprints, Q and E are the ropes, W winds one in. Run at a wall and you run along it; a rope up a wall and you run up it. ' + HOW_PANEL,
     mode: 'duel', tick: 60, seconds: 3, init: (b, H) => { const w = b.world; w.def = { ...w.def, scoreTo: Infinity, timeLimit: Infinity }; w.timeLimit = Infinity; H.y0 = b.player.pos.y; }, tell: (b, H) => { const w = b.world, s = b.player; return { ok: b.state.mode === 'play' && !!s && w.map === 'playground' && w.gravity > 0, gravity: w.gravity, text: !s ? 'You are out.' : `${(s.pos.y - H.y0).toFixed(0)} m up, ${s.vel.length().toFixed(1)} m/s.` }; } },
   // --- staged between two bots: A (6, the other army) and B (1) ---
-  { id: 'guard-shot', group: 'guards', rank: 1, advert: 'ret', title: 'A guard against a shot', watch: 'The left suit raises its blade just as the shot arrives, and the shot goes back and freezes the shooter. The second time the guard goes up early, so it only blocks.',
+  { id: 'guard-shot', group: 'guards', rank: 1, advert: 'ret', title: 'A guard against a shot', watch: 'The left suit raises its sword just as the shot arrives, and the shot goes back and freezes the shooter. The second time the guard goes up early, so it only blocks.',
     mode: 'tdm', tick: 60, seconds: 4.7,
     init: (b, H) => { H.park([1, 6]); const o = H.o = H.v(0, 14, 0); H.place(1, [o.x - 3, o.y, o.z], [1, 0, 0], 'blade'); H.place(6, [o.x + 3, o.y, o.z], [-1, 0, 0]); },
     frame: (b, H, i, t) => { const A = H.S(6), B = H.S(1), ca = A.ai.cmd, cb = B.ai.cmd, o = H.o;
@@ -101,7 +101,7 @@ const STAGED = [
       H.cam(H.v(o.x - 1.0 + t * 0.25, o.y + 0.5, o.z + 5.5 - t * 0.1), H.v(o.x, o.y - 0.1, o.z));
       if ([37, 70, 139].includes(i)) return { i, A: Object.keys(A.fr).filter(k => A.fr[k]).join() + (A.full ? ' FULL' : ''), Bg: B.guard }; },
     tell: (b, H) => { const A = H.S(6), B = H.S(1), hit = A.full || Object.values(A.fr).some(Boolean); return { ok: hit && H.ice(B) === 'not frozen', text: `Guard is ${B.guard ? 'up' : 'down'}. The shooter is ${H.ice(A)}; the guarding suit is ${H.ice(B)}.` }; } },
-  { id: 'guard-shot-eyes', group: 'guards', rank: 2, advert: 'fp', title: 'The same guard, through your own eyes', watch: 'You are the one guarding, with the battle screen on. The blade comes out, goes up as the shot comes, and the shot is sent back.',
+  { id: 'guard-shot-eyes', group: 'guards', rank: 2, advert: 'fp', title: 'The same guard, through your own eyes', watch: 'You are the one guarding, with the battle screen on. The sword comes out, goes up as the shot comes, and the shot is sent back.',
     mode: 'tdm', tick: 60, seconds: 4.2, fp: true,
     init: (b, H) => { H.park([0, 6]); const o = H.o = H.v(0, 14, 0), s = b.player; s.pos.copy(o); s.vel.set(0, 0, 0); s.spin.set(0, 0, 0); s.grab = false; s.contact = null; s.crawl = null; s.shieldT = -99; b.P.bodyQ.identity(); b.P.pitch = 0; b.freecam(null);
       H.place(6, [o.x + 0.6, o.y + 0.1, o.z - 7], [0, 0, 1]); },
@@ -109,7 +109,7 @@ const STAGED = [
       if (i === 14) b.swapWeapon(); if (i === 52) { b.P.bladeHold = 1; b.P.pendingGuard = true; } A.ai.cmd.fire = i === 54; if (i === 100) b.P.bladeHold = null;
       if ([13, 30, 53, 56, 60, 110].includes(i)) return { i, hand: s.hand, guard: s.guard, A: Object.keys(A.fr).filter(k => A.fr[k]).join() + (A.full ? ' FULL' : ''), label: (document.getElementById('hitLabel') || {}).textContent }; },
     tell: (b, H) => { const A = H.S(6), s = b.player, hit = A.full || Object.values(A.fr).some(Boolean); return { ok: hit && H.ice(s) === 'not frozen', text: `You hold the ${s.hand || 'nothing'}; guard is ${s.guard ? 'up' : 'down'}. The shooter is ${H.ice(A)}; you are ${H.ice(s)}.` }; } },
-  { id: 'parry', group: 'guards', rank: 3, advert: 'parry', title: 'A guard against a cut, then a thrown blade', watch: 'The right suit cuts. The left one raises its guard in time, the cut is turned and the cutter is left off balance; then the left one throws its blade.',
+  { id: 'parry', group: 'guards', rank: 3, advert: 'parry', title: 'A guard against a cut, then a thrown sword', watch: 'The right suit cuts. The left one raises its guard in time, the cut is turned and the cutter is left off balance; then the left one throws its sword.',
     mode: 'tdm', tick: 60, seconds: 3.9,
     init: (b, H) => { H.park([1, 6]); const o = H.o = H.v(0, 14, 0); H.place(1, [o.x - 1.1, o.y, o.z], [1, 0, 0], 'blade'); H.place(6, [o.x + 1.1, o.y, o.z], [-1, 0, 0], 'blade'); },
     frame: (b, H, i, t) => { const A = H.S(6), B = H.S(1), ca = A.ai.cmd, cb = B.ai.cmd, o = H.o, d = A.pos.distanceTo(B.pos), mid = A.pos.clone().add(B.pos).multiplyScalar(0.5);
@@ -117,14 +117,14 @@ const STAGED = [
       H.ease(H.v(mid.x + 0.6, o.y + 0.6, o.z + 3.5 + d * 0.38), mid, 0.2);
       if ([27, 54, 116].includes(i)) return { i, A: Object.keys(A.fr).filter(k => A.fr[k]).join() + (A.full ? ' FULL' : ''), Bg: B.guard, Bblade: B.blade, d: +d.toFixed(2) }; },
     tell: (b, H) => { const A = H.S(6), B = H.S(1); return { ok: !B.blade && H.ice(B) === 'not frozen', text: `The guarding suit is ${H.ice(B)} and ${B.blade ? 'still holds its blade' : 'has thrown its blade'}. The cutter is ${H.ice(A)}.` }; } },
-  { id: 'clash', group: 'clashes', rank: 1, advert: 'clash', title: 'Two blades clashing', watch: 'Both suits cut at the very same instant. The blades meet, both are shoved apart and nobody freezes. This is the only way a clash happens today.',
+  { id: 'clash', group: 'clashes', rank: 1, advert: 'clash', title: 'Two swords clashing', watch: 'Both suits cut at the very same instant. The swords meet, both are shoved apart and nobody freezes. This is the only way a clash happens today.',
     mode: 'tdm', tick: 60, seconds: 3.7, init: clashInit,
     frame: (b, H, i, t) => { const A = H.S(6), B = H.S(1), ca = A.ai.cmd, cb = B.ai.cmd, o = H.o, d = A.pos.distanceTo(B.pos);
       const go = H.done < 0 && d <= 2.3 && i > 10; if (go) H.done = i; ca.slash = cb.slash = go;
       H.cam(H.v(o.x + 0.4, o.y + 0.5, o.z + 3.9 + t * 0.4), H.v(o.x, o.y + 0.1, o.z));
       if (go || i === 110) return { i, d: +d.toFixed(2), Av: +A.vel.x.toFixed(2), Bv: +B.vel.x.toFixed(2), clashT: A.clashT }; },
     tell: clashTell },
-  { id: 'clash-late', group: 'clashes', rank: 2, title: 'Two blades, one a moment late', watch: 'The left suit cuts a tenth of a second after the right one. Today that is no clash: the blades miss each other, and the cut that arrives in reach lands. Switch the option above to see what each other rule would do with the same moment.',
+  { id: 'clash-late', group: 'clashes', rank: 2, title: 'Two swords, one a moment late', watch: 'The left suit cuts a tenth of a second after the right one. Today that is no clash: the swords miss each other, and the cut that arrives in reach lands. Switch the option above to see what each other rule would do with the same moment.',
     mode: 'tdm', tick: 60, seconds: 3.7, init: clashInit,
     frame: (b, H, i, t) => { const A = H.S(6), B = H.S(1), ca = A.ai.cmd, cb = B.ai.cmd, o = H.o, d = A.pos.distanceTo(B.pos);
       const go = H.done < 0 && d <= 2.3 && i > 10; if (go) H.done = i; ca.slash = go; cb.slash = H.done >= 0 && i === H.done + 3;
@@ -148,7 +148,7 @@ const STAGED = [
       H.ease(base, p.clone().lerp(H.star.c, 0.2), 0.2);
       if (i % 30 === 0) return { i, line: !!B.line, v: +B.vel.length().toFixed(1), dist: +dist.toFixed(1) }; },
     tell: (b, H) => { const B = H.S(1); return { ok: !!H.roped, text: `${B.line ? 'The rope is out and holding.' : H.roped ? 'The rope has been let go.' : 'No rope yet.'} Speed ${B.vel.length().toFixed(1)} m/s, ${H.star.c.distanceTo(B.pos).toFixed(0)} m from the star.` }; } },
-  { id: 'whip-guard', group: 'ropes', rank: 2, title: 'A whip cut into a guard', watch: 'The right suit holds its blade up in guard. The other swings in on a rope, lets go at speed, which arms the whip, and cuts into the guard from the front. Watch whether the guard stops the cut, and what happens to each of them.',
+  { id: 'whip-guard', group: 'ropes', rank: 2, title: 'A whip cut into a guard', watch: 'The right suit holds its sword up in guard. The other swings in on a rope, lets go at speed, which arms the whip, and cuts into the guard from the front. Watch whether the guard stops the cut, and what happens to each of them.',
     mode: 'tdm', tick: 60, seconds: 2.8,
     init: (b, H) => { H.park([1, 6]); const o = H.o = H.v(0, 14, 0), A = H.place(6, [o.x, o.y, o.z], [1, 0, 0], 'blade'), ROPE = 15, HELD = 27; H.ROPE = ROPE; H.HELD = HELD;
       const pick = b.world.stars.filter(st => st.s > 4 && st.c.distanceTo(o) > 22 && st.c.distanceTo(o) < 34).sort((x, y) => Math.abs(x.c.y - o.y) - Math.abs(y.c.y - o.y))[0];
@@ -196,7 +196,7 @@ const STAGED = [
     mode: 'tdm', tick: 186, seconds: 4.4,
     frame: (b, H, i, t) => { const s = H.S(2), p = H.at(s), d = s.vel.length() > 0.5 ? s.vel.clone().normalize() : s.fwd.clone(); H.ease(p.clone().addScaledVector(d, -5).add(H.v(0.8, 1.5, 0)), p.clone().addScaledVector(d, 2), 0.2); },
     tell: (b, H) => ({ ok: b.world.tick >= 186 && b.state.mode === 'play', text: `${b.world.time.toFixed(1)} seconds into the battle.` }) },
-  { id: 'battle-blades', group: 'battles', rank: 3, advert: 'melee', title: 'Bots fighting with blades', watch: 'Eighteen seconds into the same battle: a close fight with blades between bots, circled by the camera. It takes a moment to open, because the battle is played out up to here first.',
+  { id: 'battle-blades', group: 'battles', rank: 3, advert: 'melee', title: 'Bots fighting with swords', watch: 'Eighteen seconds into the same battle: a close fight with swords between bots, circled by the camera. It takes a moment to open, because the battle is played out up to here first.',
     mode: 'tdm', tick: 1060, seconds: 4.4,
     frame: (b, H, i, t) => { const s = H.S(1), p = H.at(s), a = 2.3 + t * 0.35; H.ease(p.clone().add(H.v(Math.cos(a) * 4.2, 1.1, Math.sin(a) * 4.2)), p, 0.3); },
     tell: (b, H) => ({ ok: b.world.tick >= 1060 && b.state.mode === 'play', text: `${b.world.time.toFixed(1)} seconds into the battle. The followed soldier is ${H.ice(H.S(1))}.` }) },

@@ -573,7 +573,7 @@ function applyCommand(s, c, dt, p) {
   else followCut(s); // a cut that met nobody is still sweeping
   if (c.throw) { c.throw = false;
     if (s.carry) throwFlag(s, s.aim);
-    else if (!throwBlade(s, s.aim) && (s.zombie || s.fr.arms || carries(W, 'blade', s))) deny(p, s.zombie ? 'The Drift does not throw' : s.fr.arms ? 'Arms frozen' : 'No blade left to throw'); }
+    else if (!throwBlade(s, s.aim) && (s.zombie || s.fr.arms || carries(W, 'blade', s))) deny(p, s.zombie ? 'The Drift does not throw' : s.fr.arms ? 'Arms frozen' : 'No sword left to throw'); }
 }
 
 // a sandbox op's weapon: the world's loadout becomes `arms` and the suit is issued it whole, the blades it threw back in its hands. What it was doing with the old weapons stops

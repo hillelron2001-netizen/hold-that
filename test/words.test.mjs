@@ -41,7 +41,7 @@ test('the weapons are on 1 to 5 in the order of the rules, Tab is the last one, 
   assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5']); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol']);
   assert.equal(DEFAULTS.last, 'Tab'); assert.equal(DEFAULTS.use, 'KeyF'); assert.equal(DEFAULTS.orders, 'KeyZ'); for (const id of [...SQUAD_ACTIONS, 'map', 'mapRange', 'mute', 'help', 'gate']) assert.equal(DEFAULTS[id], null, id);
   assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 6); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
-  assert.equal(padName('use'), 'B'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'L3', 'a tap of L3 is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
+  assert.equal(padName('use'), 'X'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'Y', 'Y is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
 });
 // every key as it came in version 4, about forty-eight of them
 const V4 = { ...DEFAULTS, stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0', replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' }; delete V4.orders; delete V4.slot5;

@@ -11,9 +11,9 @@ import { issueAmmo, spend, dryOf } from './ammo.js';
 
 const _o = V3(), _d = V3(), _a = V3();
 export const LOADOUTS = {
-  standard: { name: 'Gun and blade', carries: ['gun', 'blade'], hand: 'gun' },
+  standard: { name: 'Gun and sword', carries: ['gun', 'blade'], hand: 'gun' },
   guns: { name: 'Guns only', carries: ['gun'], hand: 'gun' },
-  blades: { name: 'Blades only', carries: ['blade'], hand: 'blade' },
+  blades: { name: 'Swords only', carries: ['blade'], hand: 'blade' },
   sniper: { name: 'Sniper', carries: ['m24', 'blade'], hand: 'm24' },
   grenadier: { name: 'Grenadier', carries: ['gun', 'blade', 'grenade'], hand: 'gun', grenades: 2 },
   // every weapon the game has, in the order of SLOTS: the command's `slot` puts one in the hand by its number, and `last` the one held before (a world made without `handgun` issues ALL_BEFORE instead: loadoutOf)
@@ -21,7 +21,7 @@ export const LOADOUTS = {
   // every soldier a loadout of its own (MIXED): `s.arms` names it, and what this entry carries is only what a reader that asks no soldier is told
   mixed: { name: 'Mixed', mixed: true, carries: ['gun', 'blade'], hand: 'gun' },
   // the handgun: last in the list, so the loadouts before it keep their numbers (world.js ARMS_KEYS)
-  sidearm: { name: 'Handgun and blade', carries: ['pistol', 'blade'], hand: 'pistol' },
+  sidearm: { name: 'Handgun and sword', carries: ['pistol', 'blade'], hand: 'pistol' },
 };
 // All weapons as it was before the handgun: what a world made without `handgun` issues (createWorld), so every battle recorded in one replays as it was
 const ALL_BEFORE = { ...LOADOUTS.all, carries: LOADOUTS.all.carries.filter(k => k !== 'pistol') };

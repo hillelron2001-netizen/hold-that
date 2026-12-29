@@ -53,7 +53,7 @@ export const CASES = [
   // space is the main game (2026-12-22): its fights come first. The sword is tried in small rooms, where you are at each other at once
   white('sword-floor', 'Sword, standing', 'Hold the right button to block, then W and click: a stab. Your block is open until the sword is back.', { map: 'cube', secs: 5, first: [you([0, -12.95, 3], { hand: 'blade', vel: [0, 0, 0] })],
     men: () => [{ at: [0, -12.95, 0], hand: 'blade', cmd: { grab: true } }, { at: [-3, -12.95, -1], hand: 'blade', cmd: { grab: true } }, { at: [3, -11.5, -1], hand: 'blade' }] }),
-  duel('sword-small', 'Sword duel, small room', 'Right button blocks, the mouse turns the blade. Both hands across the cut hold; anything less is knocked aside.', 'cube'),
+  duel('sword-small', 'Sword duel, small room', 'Right button blocks, the mouse turns the sword. Both hands across the cut hold; anything less is knocked aside.', 'cube'),
   duel('duel', 'Sword duel in space', 'Your sword and arm look right as you fly, turn and cut, and a cut lands when you are close enough.', 'steel'),
   duel('duel-sphere', 'Sword duel in the glass ball', 'The same sword, with stars to push off and nothing square around you.', 'sphere'),
   fight('army-steel', '40 against 40, Steel Cube', 'It runs smoothly. Grab someone and look around: your own body stays out of the way.', { battle: 0, map: 'steel', diff: 1 }, 10 * S),
@@ -65,7 +65,7 @@ export const CASES = [
   white('mg', 'Machine gun', 'A short burst throws a man across the room. The one holding the floor goes too, once he is frozen.', { guns: [{ pos: [5, -14, 11], up: [0, 1, 0] }], secs: 5, first: [you([5, -13, 11.7], { gun: 0 })],
     men: () => [{ at: [1, -8, 0] }, { at: [7, -6, -3] }, { at: [4, -13.45, -3], cmd: { grab: true } }] }),
   white('arms', 'Every weapon', 'Gun, sword, rifle and grenades, on men who only float there. They are back every 8 seconds.', { secs: 8, first: [you([0, 0, 9], { vel: [0, 0, 0] })], men: () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] }] }),
-  white('stuck', 'Blade in a body', 'Throw your blade with T. It goes in deep, swings him round when it hits things, and floats on when he is gone.', { arms: 'blades', secs: 16, first: [you([0, 0, 4], { hand: 'blade', vel: [0, 0, 0] })], again: [{ op: 'set', id: 0, hand: 'blade' }],
+  white('stuck', 'Sword in a body', 'Throw your sword with T. It goes in deep, swings him round when it hits things, and floats on when he is gone.', { arms: 'blades', secs: 16, first: [you([0, 0, 4], { hand: 'blade', vel: [0, 0, 0] })], again: [{ op: 'set', id: 0, hand: 'blade' }],
     men: () => [{ at: [0, 0, -6], spin: [0, 0.8, 0] }, { at: [-5, 2, -9], spin: [0.8, 0, 0] }, { at: [5, -2, -9], spin: [0, -0.8, 0] }] }),
   white('box', 'Get your weapons back', 'Your arms freeze and your weapons float off. After 4 seconds grab one, or go to your box and press F.', { arms: 'grenadier', n: 1, secs: 25, first: [you([0, 0, 6], { vel: [0, 0, 0], ice: 'arms' })], again: [{ op: 'set', id: 0, whole: true, ice: 'arms' }], men: () => [{ at: [0, 0, -9] }] }),
   white('spin', 'Spinning enemies', 'Each one steadies within about 3 seconds. A shot counts for the part you see, even upside down.', { arms: 'guns', n: 4, first: [you([0, 0, 10], { vel: [0, 0, 0] })],

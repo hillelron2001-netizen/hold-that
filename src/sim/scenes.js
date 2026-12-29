@@ -34,7 +34,7 @@ export const SCENES = [
     ops: { 59: [{ op: 'bot', at: [4, -2, -3], side: 1, level: null }], 60: [{ op: 'set', id: 1, at: [0, 0, -6], face: [0, 0, 1], frozen: true }, { op: 'set', id: 2, at: [4, -2, -3], face: unit([-0.5, 0.3, 0.8]), frozen: true }, endless] }, // (every op by tick 60, the last the world is played to before a page takes it: a page's own command on a later tick would replace them)
     setup: 'The keys on the screen, the setups and the hologram, from the page.' },
   // --- a battle the title starts, as it starts it, with the clock lifted where the situation lifted it ---
-  { id: 'duel-swing', title: 'You against one bot, with blades, in the dojo', group: 'dojo', world: duelIn('dojo', { arms: 'blades' }), tick: 60,
+  { id: 'duel-swing', title: 'You against one bot, with swords, in the dojo', group: 'dojo', world: duelIn('dojo', { arms: 'blades' }), tick: 60,
     ops: { 60: [{ op: 'set', id: 0, at: [0, 0, 6], hand: 'blade' }, { op: 'set', id: 1, at: [0, 0, -6], face: [0, 0, 1], hand: 'blade' }, endless] }, setup: 'The styles and the bot\'s level, from the page.' },
   { id: 'duel-swing-big', title: 'The same duel in the big room', group: 'dojo', world: duelIn(undefined, { arms: 'blades' }), tick: 60, ops: { 60: [endless] }, setup: 'Where the two start: the clearest spot near the middle, found by the page.' },
   { id: 'city', title: 'The city: just swing', group: 'city', world: duelIn('city'), tick: 60, ops: { 60: [{ op: 'set', id: 0, at: [22, -78.93, 26], face: [0, 0, -1] }, { op: 'clear', keep: [] }, endless] } },
@@ -52,13 +52,13 @@ export const SCENES = [
   { id: 'guard-shot-eyes', title: 'The same guard, through your own eyes', group: 'guards', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [0, 6] }, { op: 'set', id: 0, at: [0, 14, 0] }, puppet(6, [0.6, 14.1, -7], [0, 0, 1]), keys(6, { at: [0, 14.3, 0] })], 168: [keys(6, { fire: true })] },
     log: [{ t: 88, p: 0, c: { swap: true } }, { t: 89, p: 0, c: {} }, { t: 164, p: 0, c: { guard: true } }, { t: 260, p: 0, c: {} }] },
-  { id: 'parry', title: 'A guard against a cut, then a thrown blade', group: 'guards', world: staged, tick: 60,
+  { id: 'parry', title: 'A guard against a cut, then a thrown sword', group: 'guards', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-1.1, 14, 0], [1, 0, 0], { hand: 'blade' }), puppet(6, [1.1, 14, 0], [-1, 0, 0], { hand: 'blade' })],
       108: [keys(1, { guard: true })], 112: [keys(6, { slash: true })], 118: [keys(1, { at: [1.1, 14, 0] })], 132: [keys(1, { guard: false })], 152: [keys(1, { throw: true })] } },
-  { id: 'clash', title: 'Two blades clashing', group: 'clashes', world: staged, tick: 60,
+  { id: 'clash', title: 'Two swords clashing', group: 'clashes', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-2, 14, 0], [1, 0, 0], { hand: 'blade', vel: [0.8, 0, 0] }), puppet(6, [2, 14, 0], [-1, 0, 0], { hand: 'blade', vel: [-0.8, 0, 0] })],
       124: [keys(1, { slash: true }), keys(6, { slash: true })] } },
-  { id: 'clash-late', title: 'Two blades, one a moment late', group: 'clashes', world: staged, tick: 60,
+  { id: 'clash-late', title: 'Two swords, one a moment late', group: 'clashes', world: staged, tick: 60,
     ops: { 60: [{ op: 'clear', keep: [1, 6] }, park(), puppet(1, [-2, 14, 0], [1, 0, 0], { hand: 'blade', vel: [0.8, 0, 0] }), puppet(6, [2, 14, 0], [-1, 0, 0], { hand: 'blade', vel: [-0.8, 0, 0] })],
       124: [keys(6, { slash: true })], 130: [keys(1, { slash: true })] } },
   { id: 'rope-swing', title: 'A rope swing', group: 'ropes', world: staged, tick: 60,
@@ -72,7 +72,7 @@ export const SCENES = [
       108: [keys(6, { fire: true })], 110: [keys(6, { at: [-2.5, 14, 0] })], 156: [keys(6, { fire: true })], 204: [keys(6, { fire: true })], 252: [keys(6, { fire: true })], 300: [keys(6, { fire: true })], 348: [keys(6, { fire: true })] } },
   // --- a bot battle as it happens, at a fixed moment of it: no ops, only how far it is played first ---
   { id: 'battle-opening', title: 'A battle opens', group: 'battles', world: staged, tick: 186, ops: {}, setup: 'The camera follows soldier 2.' },
-  { id: 'battle-blades', title: 'Bots fighting with blades', group: 'battles', world: staged, tick: 1060, ops: {}, setup: 'The camera circles soldier 1.' },
+  { id: 'battle-blades', title: 'Bots fighting with swords', group: 'battles', world: staged, tick: 1060, ops: {}, setup: 'The camera circles soldier 1.' },
   { id: 'battle-gun', title: 'A bot is shot in a real battle', group: 'battles', world: staged, tick: 3640, ops: {}, setup: 'The camera follows soldier 1.' },
 ].map(s => ({ log: [], setup: null, ...s, world: { crouch: true, freeHands: true, handgun: true, roll: true, ...s.world } })); // (today's sword, as every battle the game makes)
 export const SCENE = Object.fromEntries(SCENES.map(s => [s.id, s]));

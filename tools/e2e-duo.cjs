@@ -41,6 +41,17 @@ async function padChecks({ browser, url, check, watch, shots }) {
   await p.evaluate(() => localStorage.removeItem('hold-that.duoHands')); await p.reload(); await ready(p); await K.press('Digit2'); await p.click('#go'); await p.waitForFunction(() => __duo.state.tick > 30, null, { timeout: 60000 }); await tap(0, XBOX); const c0 = await at(L.isDetached() ? half(p, 0) : L); await set(0, ...XBOX, [0, -1, 0, 0]); await ticks(p, 40); const c1 = await at(half(p, 0)); check('duo pads: one that comes late is the right one\'s', far(c0, c1, 1) > 1 && far(c0, c1, 0) < 0.5, [far(c0, c1, 1), far(c0, c1, 0)]);
   await c.close();
 }
+// a screen each: the right half is a window of its own
+async function screenChecks({ browser, url, check, watch, shots }) {
+  const c = await browser.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage(); watch(p); await p.addInitScript(() => { delete Window.prototype.getScreenDetails; delete window.getScreenDetails; }); /* (it asks the person, and nobody is here to answer) */ await p.goto(new URL('duo.html', url).href); await ready(p);
+  const [q] = await Promise.all([c.waitForEvent('page', { timeout: 20000 }), p.keyboard.press('Digit7')]); watch(q); await ready(p); check('duo screens: Two screens opens the second player\'s window, and this page has one half', /#seat1$/.test(q.url()) && await p.evaluate(() => document.querySelectorAll('iframe').length) === 1); if (shots) await p.screenshot({ path: shots + '/s1-card.png' });
+  await p.click('#go'); await p.waitForFunction(() => __duo.state.tick > 30, null, { timeout: 60000 }); const L = half(p, 0), R = q.mainFrame(), a0 = await at(R); await p.keyboard.down('KeyP'); await ticks(p, 50); await p.keyboard.up('KeyP'); await ticks(p, 20); const a1 = await at(R);
+  check('duo screens: the second player\'s keys move them, in both windows', far(a0, a1, 1) > 1 && far(a0, a1, 0) < 0.5 && far(await at(L), a1, 1) < 0.3, [far(a0, a1, 1), far(a0, a1, 0)]); if (shots) { await p.screenshot({ path: shots + '/s2-left.png' }); await q.screenshot({ path: shots + '/s3-right.png' }); }
+  await q.keyboard.down('KeyW'); await ticks(p, 50); await q.keyboard.up('KeyW'); await ticks(p, 20); const a2 = await at(R); check('duo screens: a key heard by the second window reaches the first player', far(a1, a2, 0) > 1 && far(a1, a2, 1) < 0.5, [far(a1, a2, 0), far(a1, a2, 1)]);
+  const s = await p.evaluate(() => ({ h: __duo.state.seats.map(s => s.hash()), apart: __duo.state.apart })); check('duo screens: both windows are one battle', s.h[0] === s.h[1] && !s.apart, s);
+  await q.close(); await p.waitForFunction(() => !document.getElementById('card').hidden, null, { timeout: 5000 }).catch(() => { }); check('duo screens: the window closed is the card again, which opens it again', await p.evaluate(() => !document.getElementById('card').hidden && !document.getElementById('go').disabled)); await Promise.all([c.waitForEvent('page', { timeout: 20000 }), p.click('#go')]); await ready(p); await p.click('#go'); check('duo screens: and the battle begins again in both', await p.waitForFunction(t => __duo.state.tick > t + 30, await tick(p), { timeout: 30000 }).then(() => true, () => false)); await c.pages()[1].close(); await p.waitForFunction(() => !document.getElementById('card').hidden); await p.keyboard.press('Digit6'); await ready(p); check('duo screens: One screen has both halves on this page', await p.evaluate(() => document.querySelectorAll('iframe').length) === 2 && c.pages().length === 1, c.pages().length);
+  await c.close();
+}
 async function duoChecks({ browser, url, check, watch, shots }) {
   const c = await browser.newContext({ viewport: { width: 1440, height: 810 } }), p = await c.newPage(); watch(p); const shot = n => shots ? p.screenshot({ path: shots + '/' + n + '.png' }) : null;
   await p.goto(url); await p.waitForFunction(() => window.__holdthat && __holdthat.state.mode === 'title', null, { timeout: 90000 }); await p.waitForSelector('#pairBtn', { state: 'visible' }); await p.click('#pairBtn');
@@ -62,7 +73,7 @@ async function duoChecks({ browser, url, check, watch, shots }) {
   const s = await p.evaluate(() => ({ h: __duo.state.seats.map(s => s.hash()), apart: __duo.state.apart, tick: __duo.state.tick })); check('duo: both halves are still the same battle', s.h[0] === s.h[1] && s.apart === 0, s);
   const again = await L.waitForFunction(() => __holdthat.world.chase.phase === 'run' && __holdthat.world.tick < 900, null, { timeout: 20000 }).then(() => true, () => false); check('duo: the next one begins by itself', again);
   check('duo: frames a second in each half', true, await Promise.all([L, R].map(f => f.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), k = () => { n++; if (performance.now() - t > 2000) r(+(n / 2).toFixed(0)); else requestAnimationFrame(k); }; requestAnimationFrame(k); })))));
-  await c.close(); await keysChecks({ browser, url, check, watch, shots }); await padChecks({ browser, url, check, watch, shots });
+  await c.close(); await keysChecks({ browser, url, check, watch, shots }); await screenChecks({ browser, url, check, watch, shots }); await padChecks({ browser, url, check, watch, shots });
 }
 module.exports = { duoChecks };
 if (require.main === module) run('duo', o => duoChecks({ ...o, shots: process.argv[3] }));
