@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clash, pick, DOES } from '../src/client/keyshare.js';
-import { ACTIONS, KEY, rebind, resetKeys, actionsOn, SHORT, held, means, quiet } from '../src/client/keys.js';
+import { takeEveryone } from '../src/client/settings.js';
+import { plainMap, ACTIONS, KEY, rebind, resetKeys, actionsOn, SHORT, held, means, quiet } from '../src/client/keys.js';
 const now = (...m) => w => m.includes(w), ALL = ACTIONS.flatMap(([, l]) => l.map(([id]) => id));
 
 test('commands of different parts share a key and go together; opposite ones and two always-so ones of one part never do', () => {
@@ -23,4 +24,8 @@ test('a key given to a second command keeps the first when they can share, and m
 });
 test('a shared key held does not do what its press did not mean', () => {
   resetKeys(); rebind('use', 'KeyR'); const keys = new Set(['KeyR']); assert.ok(held(keys, 'reload')); quiet.set('KeyR', new Set(['reload'])); assert.ok(!held(keys, 'reload') && !means('KeyR', 'reload') && means('KeyR', 'use')); quiet.clear(); resetKeys();
+});
+
+test('an action whose key everyone\'s default gave to another gets a free one, and is never left on it unheard', () => {
+  assert.equal(plainMap().cops, 'Digit6'); takeEveryone({ holdThat: 'settings', name: 'host', game: '0.83.0', settings: { fov: 70 }, keys: { restart: 'Digit6' } }); const m = plainMap(); assert.equal(m.restart, 'Digit6'); assert.ok(m.cops && m.cops !== 'Digit6', m.cops); assert.ok(!Object.keys(m).some(id => id !== 'cops' && m[id] === m.cops)); takeEveryone(null);
 });
