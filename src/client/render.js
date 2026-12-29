@@ -566,8 +566,8 @@ const NADE_LAMP = new THREE.Color(0.75, 1.9, 2.6), vmNadeLamp = new THREE.Mesh(n
   vmMags.shotgun = makeMag('shotgun'); vmMags.shotgun.name = 'vmSeatShotgun'; vmShotgun.add(vmMags.shotgun); vmMags.gun = makeMag('gun'); vmMags.m24 = makeMag('m24'); vmMags.gun.name = 'vmSeatGun'; vmMags.m24.name = 'vmSeatM24'; vmFlash.add(vmMags.gun); vmRifle.add(vmMags.m24); vmMags.pistol = makeMag('pistol'); vmMags.pistol.name = 'vmSeatPistol'; vmPistol.add(vmMags.pistol); for (const k of MAG_KINDS) seatMag(vmMags[k], k);
   // the counter: a small lit screen on the back of the receiver, facing your eye; on the M24 on a bracket beside the scope
     for (const [k, parent, w, h, x, y, z, rx] of [['gun', vmFlash, 0.066, 0.05, 0, 0.094, 0.03, -0.25], ['m24', vmRifle, 0.066, 0.05, -0.058, 0.045, 0.02, -0.15]]) {
-    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.012), dark); back.position.set(x, y, z - 0.0065); back.rotation.x = rx; back.name = 'count'; parent.add(back);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vmCountMat); face.position.set(x, y, z + 0.001); face.rotation.x = rx; face.name = 'count'; parent.add(face); vmFaces.push(face); if (k === 'gun') vmCounter.push([back, back.position.clone()], [face, face.position.clone()]); }
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.012), dark); back.position.set(x, y, z - 0.0065); back.rotation.x = rx; back.name = 'count'; back.visible = false; parent.add(back);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), vmCountMat); face.position.set(x, y, z + 0.001); face.rotation.x = rx; face.name = 'count'; face.visible = false; parent.add(face); vmFaces.push(face); if (k === 'gun') vmCounter.push([back, back.position.clone()], [face, face.position.clone()]); }
   { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.3), dark); b.position.set(0, -0.01, -0.06); vmPistol.add(b); const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.07), dark); g.position.set(0, -0.11, 0.09); g.rotation.x = 0.25; vmPistol.add(g); } // the handgun, of boxes until its model is here
   vmRifle.visible = vmNade.visible = vmPistol.visible = false; vmGun.add(vmFlash, vmRifle, vmNade, vmPistol);
   vmGun.position.set(0.3, -0.27, -0.55); vmGun.rotation.set(0.05, -0.08, 0); vmGun.scale.setScalar(0.75); vmTurn.add(vmGun); vmMove.add(vmTurn); vmRig.add(vmMove);
@@ -1036,7 +1036,7 @@ export function updateViewModel(o, dt) {
   // o.scoped: the eye is at the scope, and the hands are out of the picture
   const hand = mover.shown || o.hand, mv = mover.out; if (!o.move || dr || o.frozen || o.zombie || o.out) mv.fill(0);
   // the sights at your eye (o.aim): the weapon's own lean is taken out and its sight line put on the middle of the view
-  const aim = (hand === 'gun' || hand === 'pistol' || hand === 'shotgun') && !mover.phase ? (o.aim || 0) : 0, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
+  const aim = (hand === 'gun' || hand === 'pistol' || hand === 'shotgun' || hand === 'm24') && !mover.phase ? (o.aim || 0) : 0, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
   if (hand === 'pistol' && bk > 0) { mv[0] -= 0.1 * bk * (1 - am); mv[1] += 0.12 * bk * (1 - am); } // (a handgun braced comes up and in, so the hand on its magazine is in the picture)
   { const g = vmGun.position; _me.set(mv[3] * (1 - 0.5 * am), mv[4], mv[5]); vmMove.quaternion.setFromEuler(_me); if (am > 0) { vmMove.quaternion.multiply(_mq2.identity().slerp(_mgq.copy(vmGun.quaternion).invert(), am)); mv[0] += (SG.x - g.x) * am; mv[1] += (SG.y - g.y) * am; mv[2] += (SG.z - g.z) * am; }
     mv[1] += VM_HAUL.lift * vmHaul * (1 - am);
