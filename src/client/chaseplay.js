@@ -1,7 +1,7 @@
 // The chase (src/sim/chase.js) as it is seen and heard: the lamps on the policemen's helmets, their siren, the line at the top that says how near you are to being held or free, and how it ends.
 // It reads the world and changes nothing in it. main.js calls chaseEvent for each 'chase' event and chaseFrame before a frame is drawn.
 import * as THREE from 'three';
-import { CHASE, COPS, PLAY } from '../sim/index.js';
+import { CHASE, COPS, PLAY, wantedNow } from '../sim/index.js';
 import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
@@ -94,6 +94,13 @@ function mateFrame(world, C, seat, live) {
   _p.copy(s.rpos || s.pos); _p.y += 1.35; const d = camera.getWorldPosition(_r).distanceTo(_p); _p.project(camera); let x = _p.x, y = _p.y; if (_p.z > 1) { x = -x; y = -0.8; } const k = Math.max(1, Math.abs(x) / 0.68, y / 0.72, -y / 0.2); x /= k; y /= k; /* (not under the name's own width at the sides, nor over the map below) */
   const held = C.men[1 - seat].cuffed, t = (held ? WORDS.chase.mateCuffed : WORDS.chase.mate) + ' ' + Math.round(d) + ' m'; if (mate.textContent !== t) mate.textContent = t; mate.classList.toggle('held', held); mate.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
+// the one the police were set on (sim/police.js, W.wanted): a mark over his head, held at the edge of the picture when he is not in it. None over you
+let tag = null;
+function tagFrame(world, live, seat) {
+  const s = world && live ? wantedNow(world) : null, me = s && world.pilots[seat], on = !!s && !(me && me.soldier === s); if (!tag) { if (!on) return; tag = document.createElement('div'); tag.id = 'copTag'; document.body.append(tag); } tag.hidden = !on; if (!on) return;
+  _p.copy(s.rpos || s.pos); _p.y += 1.35; const d = camera.getWorldPosition(_r).distanceTo(_p); _p.project(camera); let x = _p.x, y = _p.y; if (_p.z > 1) { x = -x; y = -0.8; } const k = Math.max(1, Math.abs(x) / 0.68, y / 0.72, -y / 0.2); x /= k; y /= k;
+  const t = WORDS.chase.wanted + ' ' + Math.round(d) + ' m'; if (tag.textContent !== t) tag.textContent = t; tag.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+}
 // the policemen of any battle: the lamps on their helmets, the rod where the sword would be, and the siren of the nearest
 function drawCops(L, dt, now, wails) {
   let near = null, nd = Infinity; const beat = Math.floor(now / 170) % 2;
@@ -113,7 +120,7 @@ function policeFrame(world, dt, now, live) {
 }
 const free = { world: null, n: 0 };
 export function chaseFrame(world, dt, now, live, seat = 0) {
-  const C = world && world.chase; if (!C && world && world.police && world.police.length) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; document.body.classList.remove('chase-gray', 'chase-held', 'chase-taken'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
+  tagFrame(world, live, seat); const C = world && world.chase; if (!C && world && world.police && world.police.length) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; document.body.classList.remove('chase-gray', 'chase-held', 'chase-taken'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
   if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
   drawCops(C.cops, dt, now, live && C.phase === 'run'); const beat = Math.floor(now / 170) % 2;
   // the one who films: no rod in his hand but a phone held up before his face, its back to the beaten man, a red light that blinks and a lamp that glares

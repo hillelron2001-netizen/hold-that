@@ -1310,7 +1310,7 @@ const watchApps = (() => {
   const magRow = on => { const L = [...MAGS.filter(Boolean), 0], n = on ? (world.ammo == null ? 0 : world.ammo + 1) : magsOf(SET.mags), at = Math.max(0, L.indexOf(n)); return steps('mags', WORDS.modes.mags, L.length, at, n ? String(n) : W.endlessMags, i => { SET.mags = L[i]; saveSettings(); if (on) change({ op: 'kit', mags: L[i] - 1 }); }); };
   const bodyRow = on => { const mode = on ? world.battle : MSEL.mode, L = bodyStays(mode), s = L.includes(SET.bodies) ? SET.bodies : null; return steps('bodies', WORDS.modes.bodies, L.length, L.indexOf(s), WORDS.modes.bodiesOpts({ s, normal: bodiesNormal(mode) }), i => { SET.bodies = L[i]; saveSettings(); if (on) change({ op: 'bodies', s: L[i] }); }); };
   const lists = {
-    cops: () => [{ id: 'cops-on', label: W['cops-on'], mark: String(copsNow(world)), stay: true, run: () => { askCops(); if (!DUO) while (OPS.length) simStep(); } }, ...(world.police && copsNow(world) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); if (!DUO) while (OPS.length) simStep(); } }] : [])],
+    cops: () => [{ id: 'cops-on', label: W['cops-on'], mark: String(copsNow(world)), stay: true, run: () => { askCops(); if (!DUO) while (OPS.length) simStep(); } }, (() => { const L = tagList(), at = Math.max(0, L.findIndex(s => s && s.id === world.wanted)); return steps('cops-after', W['cops-after'], L.length, at, tagName(L[at]), i => { askCops({ op: 'cop', after: L[i] ? L[i].id : null }); if (!DUO) while (OPS.length) simStep(); }); })(), ...(world.police && copsNow(world) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); if (!DUO) while (OPS.length) simStep(); } }] : [])],
     freeze: () => world && world.still ? [{ id: 'thaw', label: W.thaw, now: true, run: () => stand(false) }] : [{ id: 'freeze', label: W.freeze, now: false, run: () => stand(true) }],
     // a room is its own picture from above; the ones with weather are places to fly in, yours alone until you put men in them
     room: () => [...ROOM_IDS.map(id => ({ id: 'room-' + id, label: MAPS[id], plan: planOf(id), now: fighting() ? world.map === id : chosenMap() === id, run: () => { const F = modeFacts(MSEL.mode); if ((F.room && F.room !== id) || (F.rooms && !F.rooms.includes(id))) { MSEL.mode = 'tdm'; store.set('modesPick', MSEL); } SET.map = id; saveSettings(); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })),
@@ -1381,6 +1381,17 @@ function stopDraw(dt) { const to = world && world.still && !LK.play ? 1 : 0; if 
 /* Police, anywhere and at any moment of a battle of your own (sim/police.js): the key, a button of the player's, the pause and the phone all come here. Under the pause it is done at once, as the phone's hands on a battle are; not in a game for two, whose clock is the page round it */
 const copsMay = () => !!world && !state.online && !state.attract && !!(world.own || world.sandbox) && !!me();
 function askCops(op = { op: 'cop' }) { if (!copsMay()) return; OPS.push(op); if (state.paused && !DUO) while (OPS.length) simStep(); }
+/* The key: a tap is one more, held (TAG.hold ms) while you look at somebody they all go after that one, and held at nobody they are after you again. Whoever is nearest the middle of the picture within TAG.cone counts, or a body has to be hit on the pixel */
+const TAG = { hold: 350, cone: 0.985, t: 0 }, _tagD = V3();
+function tagSeen() {
+  const from = camera.getWorldPosition(V3()), dir = camera.getWorldDirection(V3()), mine = mySoldier(); let best = null, bc = TAG.cone; bind(world);
+  for (const s of world.soldiers) { if (s === mine || s.gone || s.dormant || s.orb || s.police || s.cop || s.inmate || s.full) continue; _tagD.subVectors(s.rpos || s.pos, from); const d = _tagD.length(), c = _tagD.dot(dir) / (d || 1); if (c > bc && los(from, s.pos)) { bc = c; best = s; } } return best;
+}
+function copsDown() { if (!copsMay()) return; clearTimeout(TAG.t); TAG.t = setTimeout(() => { TAG.t = 0; if (!copsMay()) return; const s = tagSeen(); askCops({ op: 'cop', after: s ? s.id : null }); }, TAG.hold); }
+function copsUp(cancelled) { if (!TAG.t) return; clearTimeout(TAG.t); TAG.t = 0; if (!cancelled) askCops(); }
+// everybody they can be sent after, you first and then the nearest, for the phone's row
+const tagList = () => { const me0 = mySoldier(); return [null, ...world.soldiers.filter(s => s !== me0 && !s.gone && !s.dormant && !s.orb && !s.police && !s.cop && !s.inmate).sort((a, b) => a.pos.distanceToSquared(me0.pos) - b.pos.distanceToSquared(me0.pos)).slice(0, 20)]; };
+const tagName = s => !s || s === mySoldier() ? WORDS.chase.you : label(s);
 const copsLabel = () => { $('pauseCops').hidden = !copsMay() || state.watching; $('pauseCops').textContent = WORDS.pause.cops(copsMay() ? copsNow(world) : 0); };
 $('pauseCops').addEventListener('click', () => { Audio.click(); askCops(); copsLabel(); });
 // what came of something asked of your own battle. A battle changed this much cannot be shown again from its snapshots (lastkill.js)
@@ -1388,7 +1399,7 @@ function sandboxed(e) {
   if (e.op === 'still') { if (e.on) { Audio.iceBurst(1); Audio.whoosh(0.8); } else Audio.whoosh(0.6); }
   if (e.op === 'bot' || e.op === 'remove' || e.op === 'clear' || e.op === 'kit' || e.op === 'cop') LK.rec.on = false;
   if (e.op === 'bot' && !SBX.scene || e.op === 'cop' && !world.chase) dressAll();
-  if (e.op === 'cop') { if (e.n) Audio.whistle(0.6); flashStatus(WORDS.watch.apps.cops + ': ' + e.n); }
+  if (e.op === 'cop') { if (e.n) Audio.whistle(0.6); flashStatus(e.after === undefined ? WORDS.watch.apps.cops + ': ' + e.n : WORDS.chase.after + ' ' + tagName(world.soldiers[e.after])); }
 }
 const ORDER_ACTIONS = ['follow', 'hold', 'gate', 'spread', 'lock'];
 const hourNow = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -1492,7 +1503,7 @@ function keyDoes(act, e) {
   if (act === 'last') drawLast();
   if (act === 'lay') layMine();
   if (act === 'detonate') setOffMines();
-  if (act === 'cops' && !e.repeat) askCops();
+  if (act === 'cops' && !e.repeat) copsDown();
   if (SLOT_ACTIONS.includes(act)) drawSlot(SLOT_ACTIONS.indexOf(act) + 1);
   if (SQUAD_ACTIONS.includes(act)) { const n = SQUAD_ACTIONS.indexOf(act); P.selected = n === 5 ? 'all' : n; renderToons(); updateOrdersUI(); Audio.click(); }
   if (ORDER_ACTIONS.includes(act)) orderFromPlayer(act);
@@ -1503,11 +1514,11 @@ function keyDoes(act, e) {
 // the moments a shared key asks about
 function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; bind(world);
   return when === 'near' ? s.mount != null || usableHere(s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
-window.addEventListener('keyup', e => { if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch) wrist.release(); if (e.code === KEY.talk) talkUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
+window.addEventListener('keyup', e => { if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch) wrist.release(); if (e.code === KEY.talk) talkUp(); if (means(e.code, 'cops')) copsUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
   if (KL.on) for (const id of MOUSE_ACTIONS) if (means(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
   if (means(e.code, 'lineL')) lineUp(-1); if (means(e.code, 'lineR')) lineUp(1); if (means(e.code, 'tuck')) tuckUp(); if (means(e.code, 'push')) { pushUp(); if (state.mode === 'play') e.preventDefault(); } });
 // (the button's let-go is missed too while the window is away: drag-look and a watcher's press stop here, or the view goes on turning)
-window.addEventListener('blur', () => { comboKeys.clear(); P.kickAt = null; behaveLetGo(); wrist.release(true); talkUp(); keys.clear(); tuckUp(); P.charge = null; P.bladeHold = null; P.scope = false; P.aimAt = null; mouseDown = false; V.press = null; releaseTouch(); });
+window.addEventListener('blur', () => { comboKeys.clear(); P.kickAt = null; behaveLetGo(); wrist.release(true); talkUp(); copsUp(true); keys.clear(); tuckUp(); P.charge = null; P.bladeHold = null; P.scope = false; P.aimAt = null; mouseDown = false; V.press = null; releaseTouch(); });
 function focusGame() { try { if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur(); canvas.focus({ preventScroll: true }); } catch (err) { } }
 
 // pointer lock, with graceful fallback to drag-look
@@ -1619,7 +1630,7 @@ const comboFor = (dev, code, isHeld) => SET.touchKeys && SET.touchKeys.groups &&
 // the first of two buttons, held: what letting it go would have done (a push, a throw, the next squad) is not done
 const spareHeld = act => { if (act === 'push') P.charge = null; else if (act === 'blade') { P.bladeHold = null; P.aimAt = null; if (P.scope === 'hold') P.scope = false; } };
 // More, and the player's combos: a panel that shows nothing until it is opened
-HOLD.xScope = HOLD.tScope; HOLD.xWall = { down: () => wallPress(), up: () => { } }; HOLD.xView = { down: () => viewPress(), up: () => { } }; HOLD.xLay = { down: () => layMine() }; HOLD.xBoom = { down: () => setOffMines() }; HOLD.xThird = { down: () => thirdSwitch() }; HOLD.xCops = { down: () => askCops() }; HOLD.xMap = { down: () => { $('mapbox').hidden = !$('mapbox').hidden; } };
+HOLD.xScope = HOLD.tScope; HOLD.xWall = { down: () => wallPress(), up: () => { } }; HOLD.xView = { down: () => viewPress(), up: () => { } }; HOLD.xLay = { down: () => layMine() }; HOLD.xBoom = { down: () => setOffMines() }; HOLD.xThird = { down: () => thirdSwitch() }; HOLD.xCops = { down: () => copsDown(), up: () => copsUp() }; HOLD.xMap = { down: () => { $('mapbox').hidden = !$('mapbox').hidden; } };
 const MORE = makeMore({ box: $('tkPanel'), canvas, get: () => SET.touchKeys, words: () => WORDS.set.keys, down: (id, e) => HOLD[id].down(e), up: (id, e) => { const u = HOLD[id].up; if (u) u(e); },
   canOrder: () => !!me() && !world.arena, order: comboOrder, run: g => { haptic(6); CB.start(g); }, release: (k, taken) => { if (taken) CB.stop(k); else CB.release(k); }, onOpen: () => document.body.classList.remove('orders-open') });
 holdBtn('tAll', () => MORE.toggle('tAll')); for (const id of KEY_SLOTS) holdBtn(id, () => { const g = cleanKeys(SET.touchKeys).groups.find(q => q.k === slotOf(id)); if (g && g.all) { MORE.close(); haptic(6); CB.start(g); } else MORE.toggle(id); }, e => { if (e.type === 'touchcancel') CB.stop(slotOf(id)); else CB.release(slotOf(id)); }); touchResets.push(() => { MORE.close(); CB.stop(); });
@@ -1879,7 +1890,7 @@ function padUndoes(id, ms, cancelled) {
   if (isCombo(id)) { CB[cancelled ? 'stop' : 'release'](comboSlot(id)); return; }
   if (id === 'fire') { freeRopeUp('RT'); pad.fire = false; } else if (id === 'blade') { if (freeRopeUp('LT')) return; if (cancelled) { P.bladeHold = P.aimAt = null; if (P.scope === 'hold') P.scope = false; } else bladeUp(ms); }
   else if (id === 'push') { if (cancelled) P.charge = null; else pushUp(); } else if (id === 'grab') padGrabOn = false; else if (id === 'reload') padReload = false; else if (id === 'kick') P.kickAt = null; else if (id === 'tuck') tuckUp();
-  else if (id === 'lineL') lineUp(-1); else if (id === 'lineR') lineUp(1); else if (id === 'talk') talkUp(); else if (id === 'watch') wrist.release();
+  else if (id === 'lineL') lineUp(-1); else if (id === 'lineR') lineUp(1); else if (id === 'talk') talkUp(); else if (id === 'watch') wrist.release(); else if (id === 'cops') copsUp(cancelled);
 }
 // Grab stays down through a throw or a kick: it asks for nothing more until it is pressed again, or what you just threw is back in your hands
 function padSettle() { if (P.pendingPush) padGrabSpent = true; if (!padGrabOn) padGrabSpent = false; padGrab = padGrabOn && !padGrabSpent; }

@@ -147,7 +147,7 @@ export function chaseStep(dt) {
 // the run with more than one player: every policeman after the nearest who is not in cuffs, every man with his own circle
 function pairStep(dt) {
   const C = W.chase, men = C.men, loose = []; men.forEach((m, i) => { const s = manOf(i); if (s && !m.cuffed && isActive(s)) loose.push(i); });
-  const after = loose.length ? loose : [0]; waysStep(after.map(i => manOf(i).pos)); if (W.ways.ready) carStep(dt, manOf(after[0]));
+  const tag = W.wanted == null ? -1 : W.soldiers[W.wanted].pilot, after = loose.includes(tag) ? [tag] : loose.length ? loose : [0]; /* (tagged: they are all after that one, police.js) */ waysStep(after.map(i => manOf(i).pos)); if (W.ways.ready) carStep(dt, manOf(after[0]));
   if (C.cops.length - (C.extra || 0) < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
   let seen = false; for (const m of men) m.on = 0;
   for (const s of C.cops) {

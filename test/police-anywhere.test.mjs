@@ -19,7 +19,7 @@ test('a policeman can be added in every mode and every room, and he is near you,
 test('he comes for the player, takes the sword out of a hand first, and only the next blow freezes', () => {
   for (const map of ['steel', 'dojo', 'city']) { let hit = 0, took = 0;
     for (let seed = 1; seed < 7; seed++) { const w = own({ battle: 'duel', map, seats: [0], arms: 'blades', seed }); run(w, 70); const me = w.pilots[0].soldier; for (const s of w.soldiers) if (s !== me) { s.held = true; s.gone = true; s.dormant = true; } ask(w, 3); let ev = run(w, 60 * 25);
-      const shock = ev.findIndex(e => e.type === 'chase' && e.what === 'shock' && e.id === me.id), froze = ev.findIndex(e => e.type === 'hit' && e.id === me.id && e.froze); if (shock >= 0) took++; if (shock >= 0 || froze >= 0) hit++; }
+      const shock = ev.findIndex(e => e.type === 'chase' && e.what === 'shock' && e.id === me.id), froze = ev.findIndex(e => e.type === 'freeze' && e.id === me.id); if (shock >= 0) took++; if (shock >= 0 || froze >= 0) hit++; }
     assert.ok(hit >= 3, map + ' ' + hit); assert.ok(took >= 1, map); }
 });
 test('they can be added while you are frozen, and as a ghost', () => {
@@ -40,4 +40,15 @@ test('free of them, one more and they are after you again', () => {
 test('the same commands make the same battle, police and all, and a room on a server adds none', () => {
   const play = () => { const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w, 3); run(w, 600); return stateHash(w); }; assert.equal(play(), play());
   const w = createWorld({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w); run(w, 2); assert.equal(w.police, undefined);
+});
+test('tagged, every policeman goes after that one, on either side, and back to the player when the tag is taken off', () => {
+  for (const [battle, map, mate] of [['tdm', 'steel', false], ['tdm', 'steel', true], ['duel', 'dojo', false], ['duel', 'city', false]]) { let got = 0;
+    for (let seed = 1; seed < 7; seed++) { const w = own({ battle, map, seats: [0], arms: 'blades', seed }); run(w, 70); const me = w.pilots[0].soldier, him = w.soldiers.find(s => s !== me && (s.army.side === me.army.side) === mate); ask(w, 3); run(w, 1); ask(w, 1, { op: 'cop', after: him.id }); assert.ok(answer(run(w, 1))[0].ok); assert.ok(w.police.every(s => s.army.side !== him.army.side), map);
+      if (run(w, 60 * 20).some(e => e.type === 'freeze' && e.id === him.id && w.police.some(s => s.id === e.by))) got++;
+      ask(w, 1, { op: 'cop', after: null }); run(w, 30); assert.equal(w.wanted, undefined); assert.ok(w.police.every(s => s.army.side !== me.army.side), map); }
+    assert.ok(got >= (mate ? 2 : 3), battle + ' ' + map + (mate ? ' a friend' : '') + ': reached in ' + got + ' of 6'); }
+});
+test('a tag with no police there brings one, a tag on nobody is refused, and of two who run the tagged one is chased', () => {
+  const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); const him = w.soldiers.find(s => s.army.side === 1); ask(w, 1, { op: 'cop', after: him.id }); run(w, 1); assert.equal(copsNow(w), 1); assert.ok(w.police[0].pos.distanceTo(him.pos) < 25); ask(w, 1, { op: 'cop', after: w.police[0].id }); assert.equal(answer(run(w, 1))[0].ok, false);
+  const c = createWorld({ ...SCENES.find(s => s.id === 'pair').world }); run(c, 300); ask(c, 1, { op: 'cop', after: c.pilots[1].soldier.id }); run(c, 30); assert.ok(c.chase.cops.length && c.chase.cops.every(s => s.cop.who === 1));
 });

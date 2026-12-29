@@ -1954,8 +1954,9 @@ body.chase-beat #c{filter:blur(calc(var(--hurt,0)*1.8px)) saturate(calc(1 - var(
 #c{transition:filter .25s}
 body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 /* two on one screen (duo.js): where the other one is, and red when they need you */
-#chaseMate{position:fixed;left:0;top:0;z-index:10;pointer-events:none;text-align:center;font-family:var(--display);font-weight:800;font-size:var(--fs-d5);letter-spacing:var(--ls-3);text-transform:uppercase;color:#ffc24a;text-shadow:0 2px 0 var(--hull);white-space:nowrap}
-#chaseMate::after{content:'';display:block;width:0;height:0;margin:4px auto 0;border:7px solid transparent;border-top-color:currentColor;border-bottom:0}
+#chaseMate,#copTag{position:fixed;left:0;top:0;z-index:10;pointer-events:none;text-align:center;font-family:var(--display);font-weight:800;font-size:var(--fs-d5);letter-spacing:var(--ls-3);text-transform:uppercase;color:#ffc24a;text-shadow:0 2px 0 var(--hull);white-space:nowrap}
+#copTag{color:#ff5a45}
+#chaseMate::after,#copTag::after{content:'';display:block;width:0;height:0;margin:4px auto 0;border:7px solid transparent;border-top-color:currentColor;border-bottom:0}
 #chaseMate.held{color:#ff5a45;animation:chasemate .7s ease-in-out infinite alternate}
 @keyframes chasemate{to{opacity:.45}}
 #chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
