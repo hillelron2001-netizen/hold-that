@@ -56,7 +56,9 @@ function struck(e) {
   if (SET.motion && c) { c.style.setProperty('--jx', rnd(-34, 34) * big + 'px'); c.style.setProperty('--jy', (boot ? rnd(-46, -22) : rnd(10, 30)) * big + 'px'); c.style.setProperty('--jr', rnd(-4, 4) * big + 'deg'); c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); }
 }
 /* What a policeman says: written at the foot of the picture, and said aloud by the browser's own voice where it has an English one, low and close; as loud as Settings has the police, and not at all with the sound off */
-let line = null, lineT = 0, saidT = -9e9, shoutT = 0; const SAID = {}, DESK = { said: false };
+let line = null, lineT = 0, saidT = -9e9, shoutT = 0; // where the man a policeman is beating lies, or null when he is still on his feet (render.js arcPose: the rod comes down on him)
+const DOWN = V(), lying = (world, s) => { if (!s.cop || !s.cop.beat) return null; let at = null, least = 6; for (const p of world.pilots) { const m = p.soldier; if (m && m.prone && m.pos.distanceToSquared(s.pos) < least) { least = m.pos.distanceToSquared(s.pos); at = m; } } return at ? DOWN.set(at.pos.x, PLAY.floor + 0.3, at.pos.z).clone() : null; };
+const SAID = {}, DESK = { said: false };
 try { window.speechSynthesis?.getVoices(); } catch { /* (asked for once now: a browser has none ready the first time, and his first line was silent) */ }
 function speak(k) {
   const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
@@ -104,7 +106,7 @@ function drawCops(L, dt, now, wails) {
   for (let i = 0; i < MOST; i++) { const s = L[i], on = s && !s.dormant && !s.gone && s.headAt; if (s) RODS.add(s.id); const K = on && !s.full ? knifeDrawn(s.id) : null;
     if (K && K.on) { const l = _d.subVectors(K.tip, K.from).length(); _m.compose(K.from, _q.setFromUnitVectors(UP, _d.divideScalar(l || 1)), _r.set(1, l, 1)); kit.rod[0].setMatrixAt(i, _m); kit.rod[1].setMatrixAt(i, _m); const f = 0.75 + 0.25 * Math.sin(now / 37 + i * 2); kit.rod[1].setColorAt(i, _c.setRGB(0.9 * f, 2.2 * f, 3.4 * f)); } else for (const m of kit.rod) m.setMatrixAt(i, HIDE);
     if (!on) { for (const m of [...kit.parts, ...kit.lamps, ...kit.words]) m.setMatrixAt(i, HIDE); continue; }
-    _m.compose(s.headAt, s.headQ, _s); for (const m of kit.parts) m.setMatrixAt(i, _m); s.flare = talks(s, now); /* (his eyes, figuredraw.js) */ kit.lamps.forEach((m, k) => { const lit = !s.full && (beat + i + k) % 2; m.setMatrixAt(i, _m); m.setColorAt(i, k ? _c.setRGB(lit ? 0.2 : 0.02, lit ? 0.5 : 0.05, lit ? 4 : 0.35) : _c.setRGB(lit ? 1.5 : 0.35, 0.02, 0.02)); });
+    _m.compose(s.headAt, s.headQ, _s); for (const m of kit.parts) m.setMatrixAt(i, _m); s.flare = talks(s, now); s.rodDown = lying(was, s); /* (his eyes, figuredraw.js) */ kit.lamps.forEach((m, k) => { const lit = !s.full && (beat + i + k) % 2; m.setMatrixAt(i, _m); m.setColorAt(i, k ? _c.setRGB(lit ? 0.2 : 0.02, lit ? 0.5 : 0.05, lit ? 4 : 0.35) : _c.setRGB(lit ? 1.5 : 0.35, 0.02, 0.02)); });
     if (s.chestAt) { _m.compose(s.chestAt, s.chestQ, _s); for (const m of kit.words) m.setMatrixAt(i, _m); } else for (const m of kit.words) m.setMatrixAt(i, HIDE);
     if (!s.full) { const d = s.pos.distanceToSquared(camera.getWorldPosition(_p)); if (d < nd) { nd = d; near = s; } } }
   for (let i = L.length; i < MOST; i++) for (const m of kit.rod) m.setMatrixAt(i, HIDE);

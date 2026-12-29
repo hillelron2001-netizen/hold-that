@@ -9,7 +9,7 @@ const { launch, flownPlayers, frames, wait } = createRequire(import.meta.url)('.
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const br = await launch(); flownPlayers(br); const says = [];
 for (const v of views) {
-  const c = await br.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => console.log('ERR', v, e.message.slice(0, 300)));
+  const c = await br.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => console.log('ERR', v, e.message.slice(0, 300))); let threw = false; p.on('console', m => { if (!threw && m.type() === 'error' && m.text().startsWith('frame:')) { threw = true; console.log('ERR', v, m.text().slice(0, 400)); } }); /* (a frame that throws is caught by the page and only said) */
   await p.goto(url); await p.waitForFunction(() => window.__holdthat, null, { timeout: 60000 }); await wait(2000);
   await p.evaluate(t => { const h = __holdthat; h.SET.third = t; h.SET.fov = 68; h.SET.comic = 0; window.__said = []; document.getElementById('chaseBtn').click(); }, v === 'third' ? 1 : 0); await wait(1200); await p.mouse.click(W / 2, H / 2); await wait(300);
   await p.evaluate(() => { const h = __holdthat; h.setManual(true); h.tap && h.tap((w, k) => { if (k) for (const e of w.events) if (e.type === 'chase' && e.what !== 'stage') window.__said.push(w.tick + ' ' + (w.chase.stage || w.chase.phase) + ' ' + e.what + (e.k ? ' ' + e.k : '')); }); }); if (fight) await p.keyboard.down('KeyW');
