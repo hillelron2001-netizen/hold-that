@@ -9,10 +9,10 @@
 import { W, emit, gauss } from './ctx.js';
 import { AMMO, MAGS, EYE, V3 } from './constants.js';
 
-export const AMMO_KINDS = ['gun', 'm24', 'pistol'];
+export const AMMO_KINDS = ['gun', 'm24', 'pistol', 'shotgun'];
 export const ammoOn = w => w.ammo != null;
 // the spares a suit is issued for a weapon, and the most magazines of it he ever carries (the one in the weapon too)
-export const sparesOf = (w, kind) => Math.min(w.ammo, AMMO[kind].spares ?? w.ammo);
+export const sparesOf = (w, kind) => kind === 'shotgun' ? AMMO.shotgun.spares : Math.min(w.ammo, AMMO[kind].spares ?? w.ammo);
 export const capOf = (w, kind) => 1 + sparesOf(w, kind);
 // full magazines for every firearm in `carries`, and nothing for a weapon he does not carry
 export function issueAmmo(s, carries, w = W) {
