@@ -20,4 +20,8 @@ git push -q origin features
 git push -q origin features:release # (never forced: the rules of release refuse it)
 notes=$(mktemp); trap 'rm -f "$notes"' EXIT; node tools/release-notes.mjs "$v" >"$notes"
 gh pr create --base main --head release --title "v$v" --body-file "$notes"
-if [ "${usage_merge:-false}" = true ]; then gh pr merge release --auto --merge; echo "v$v goes out by itself once its checks pass: gh run watch"; else echo "v$v waits for its merge: gh pr merge release --auto --merge"; fi
+# (the owner merges after the checks as himself: a release that changes the machinery asks for the owner's approval, and nobody can approve his own)
+if [ "${usage_merge:-false}" = true ]; then
+  if [ "$(gh repo view --json viewerPermission --jq .viewerPermission)" = ADMIN ]; then sleep 30; gh pr checks release --watch --fail-fast >/dev/null || { echo "a check failed: nothing went out. gh pr checks release" >&2; exit 1; }; gh pr merge release --merge --admin; else gh pr merge release --auto --merge; fi
+  echo "v$v goes out: gh run list --workflow release.yml -L 1"
+else echo "v$v waits for its merge: gh pr merge release --auto --merge"; fi

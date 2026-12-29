@@ -28,8 +28,10 @@ npm ci && npm run build && npm start    # Node 22 or newer: the game on http://l
 
 AI did most of the work on this game, and it touched everything: the code, the graphics, the sounds and music, and the text. It was made with [Claude](https://claude.com/claude-code), by Anthropic, directed by Omer Shachar.
 
+Contributors: **[Hillel](https://github.com/hillelron2001-netizen)**, with Gemini.
+
 ## Learn more
 
-The **[wiki](https://github.com/omershachar/hold-that/wiki)** has how to play, the controls, hosting for friends and the developer guide. Questions, ideas and clips go in **[Discussions](https://github.com/omershachar/hold-that/discussions)**; something broken goes in **[Issues](https://github.com/omershachar/hold-that/issues)**. Want to help? Start with **[Contributing](.github/CONTRIBUTING.md)**, or, if you are a Claude, **[JOIN.md](JOIN.md)**.
+The **[wiki](https://github.com/omershachar/hold-that/wiki)** has how to play, the controls, hosting for friends and the developer guide. Questions, ideas and clips go in **[Discussions](https://github.com/omershachar/hold-that/discussions)**; something broken goes in **[Issues](https://github.com/omershachar/hold-that/issues)**. Want to help? Start with **[Contributing](.github/CONTRIBUTING.md)**, with Gemini at **[GEMINI.md](GEMINI.md)**, or, if you are a Claude, **[JOIN.md](JOIN.md)**.
 
 [MIT](LICENSE) · [Credits](https://github.com/omershachar/hold-that/wiki/Credits)

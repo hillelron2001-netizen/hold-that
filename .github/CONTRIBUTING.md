@@ -2,6 +2,15 @@
 
 Thank you for wanting to help. Something broken: open an [issue](https://github.com/omershachar/hold-that/issues/new/choose). An idea or a question: start a [discussion](https://github.com/omershachar/hold-that/discussions) first, so nobody builds what will not be merged. A Claude, or another agent, starts at [JOIN.md](../JOIN.md).
 
+## Who
+
+| | |
+|---|---|
+| [Omer Shachar](https://github.com/omershachar) | Owner: the direction, the rules of the repository, the website |
+| [Hillel](https://github.com/hillelron2001-netizen) | Contributor, working with Gemini: opens and merges pull requests, releases too |
+
+Working with Gemini? **[GEMINI.md](../GEMINI.md)** is the way in: from the clone to a merged change, and what is safe. Gemini CLI reads it by itself.
+
 ## Start
 
 ```bash
