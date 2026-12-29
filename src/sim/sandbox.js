@@ -3,6 +3,7 @@
 // config that has no such field (server/rooms.mjs), so online the field is refused with `deny`.
 //
 //   { op: 'bot', at, side: 0 | 1, level: 0..2 }                         a bot that fights for that side (level: its own, the world's difficulty when left out)
+//   { op: 'cop' } | { op: 'cop', off: true }                             a policeman more, near the player who asks, in any room and at any moment (police.js); off: every one put in this way goes
 //   { op: 'weapon', at, kind: 'blade' }                                 a sword lying loose, for anyone with a free hand to pick up
 //   { op: 'remove', id }                                                a suit (not a pilot's) taken out of the room
 //   { op: 'set', id, frozen, level, weapon, at,                         frozen: held still where it is, its brain off;
@@ -43,6 +44,7 @@ import { releaseLine } from './line.js';
 import { lowerGuard, freezePart } from './combat.js';
 import { setStill } from './stop.js';
 import { ghostOp, handOp } from './ghost.js';
+import { addCop, copsNow, COPS } from './police.js';
 
 // the tables a rule op may write, by name
 const TABLES = { LINE, GRAV, TRIM, BOT_GRAVITY, TUCK, SHOT };
@@ -60,6 +62,7 @@ const keys = c => { if (!c || typeof c !== 'object') return null; const out = {}
   for (const k of ['guard', 'grab']) if (typeof c[k] === 'boolean') out[k] = c[k]; if (c.line === 0 || c.line === 1 || c.line === -1 || c.line === 2) out.line = c.line;
   for (const k of ['fire', 'slash', 'throw']) if (c[k] === true) out[k] = true; const at = place(c.at); if (at) out.at = at; return Object.keys(out).length ? out : null; };
 const OPS = {
+  cop: o => o.off === true ? { op: 'cop', off: true } : { op: 'cop' },
   bot: o => { const at = place(o.at); if (!at) return null; return { op: 'bot', at, side: o.side === 0 ? 0 : 1, level: int(o.level, 0, 2) }; },
   weapon: o => { const at = place(o.at); return at && SBX.lying.includes(o.kind) ? { op: 'weapon', at, kind: o.kind } : null; },
   remove: o => { const id = int(o.id, 0, 1e6); return id != null ? { op: 'remove', id } : null; },
@@ -228,6 +231,10 @@ function takeOut(s) {
 function apply(p, o) {
   const op = o.op;
   if (op === 'bot') { const s = addBot(o); return say(p, op, { id: s.id, side: o.side, level: o.level, at: s.pos.toArray() }); }
+  if (op === 'cop') {
+    if (o.off) { if (W.chase) return no(p, op, 'They go when they lose you'); for (const s of W.police || []) if (!s.gone) takeOut(s); W.police = []; W.enemyCache.clear(); return say(p, op, { n: 0 }); }
+    if (W.police && copsNow(W) >= COPS.most) { const s = W.police.find(x => !x.gone && x.full); if (s) takeOut(s); } // (one who is out makes room)
+    const why = addCop(p); return why ? no(p, op, why) : say(p, op, { n: copsNow(W) + (W.chase ? W.chase.owed | 0 : 0) }); }
   if (op === 'weapon') { const b = { id: W.bladeSeq++, owner: -1, army: -1, state: 'loose', t: W.time, pos: V3(...inRoom(o.at, SBX.clear.weapon)), vel: V3(), dir: V3(0, -1, 0) }; W.blades.push(b); return say(p, op, { kind: o.kind, b: b.id, at: b.pos.toArray() }); }
   if (op === 'remove') {
     const s = suit(o.id); if (!s || s.gone) return no(p, op, 'No such suit'); if (s.pilot != null) return no(p, op, 'A pilot\'s suit stays');

@@ -1,13 +1,13 @@
 // The chase (src/sim/chase.js) as it is seen and heard: the lamps on the policemen's helmets, their siren, the line at the top that says how near you are to being held or free, and how it ends.
 // It reads the world and changes nothing in it. main.js calls chaseEvent for each 'chase' event and chaseFrame before a frame is drawn.
 import * as THREE from 'three';
-import { CHASE, PLAY } from '../sim/index.js';
+import { CHASE, COPS, PLAY } from '../sim/index.js';
 import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
 
-const MOST = CHASE.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
+const MOST = COPS.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dark = null, cam = null, car = null, cell = null, wail = 0, was = null, shown = '', yaw = 0, slid = 0, hurt = 0, shots = 0, snap = 0;
 // somebody caught stays caught: this browser keeps it ('1' in the cell, '2' with his hands broken) until he takes it out of its storage himself
 const KEPT = 'hold-that.caught', kept = () => { try { return localStorage.getItem(KEPT); } catch { return null; } }, keep = v => { try { if ((kept() || '0') < v) localStorage.setItem(KEPT, v); } catch { /* (no storage: he is free next time) */ } };
@@ -83,6 +83,7 @@ export function chaseEvent(e, mine = null) {
     if (e.what === 'shock' && e.id !== mine) return; if (e.what === 'free') { Audio.chime(3); say('pair'); return; }
     if (e.what === 'lost') { Audio.slam(0.9, 0); say('lost'); return; } if (e.what === 'cuffed') { Audio.slam(0.8, 0); if (e.id === mine) flash(); say(e.id === mine ? 'cuffed' : 'mate'); return; } if (e.what === 'loose') { Audio.chime(2); if (e.id === mine) say('loose'); else end.hidden = true; shown = e.id === mine ? shown : ''; return; }
   }
+  if (e.what === 'again') { shown = ''; if (end) end.hidden = true; return; }
   if (e.what === 'blow') struck(e); else if (e.what === 'left') Audio.whistle(0.3); else if (e.what === 'cop') Audio.whistle(0.5); else if (e.what === 'shock') { Audio.zap(1, 0, 0.7); if (e.disarmed) Audio.slam(0.5, 0); flash(); } else if (e.what === 'zap') { Audio.zap(0.8, 0, 0.9); flash(); } else if (e.what === 'gate') Audio.cellDoor(0.8); else if (e.what === 'thrown') Audio.slam(0.8, 0); else if (e.what === 'warn') Audio.whistle(0.4); else if (e.what === 'angry') { Audio.whistle(0.9); if (e.gang) Audio.siren(0.5, 0); } else if (e.what === 'hands') { Audio.slam(1, 0); Audio.hurt(1, 0, true); flash(); keep('2'); say('hands'); } else if (e.what === 'stage' && e.stage === 'fly') Audio.whoosh(0.9); else if (e.what === 'car') Audio.whoosh(0.8); else if (e.what === 'board') Audio.slam(0.6, 0); else if (e.what === 'caught') { Audio.slam(0.9, 0); say('caught'); } else if (e.what === 'jail') { if (!e.put) Audio.cellDoor(1); keep('1'); say(e.put ? 'still' : 'jail'); } else if (e.what === 'free') { Audio.chime(3); say('free'); }
 }
 function say(k) { if (!end) boxes(); shown = k; const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
@@ -93,18 +94,28 @@ function mateFrame(world, C, seat, live) {
   _p.copy(s.rpos || s.pos); _p.y += 1.35; const d = camera.getWorldPosition(_r).distanceTo(_p); _p.project(camera); let x = _p.x, y = _p.y; if (_p.z > 1) { x = -x; y = -0.8; } const k = Math.max(1, Math.abs(x) / 0.68, y / 0.72, -y / 0.2); x /= k; y /= k; /* (not under the name's own width at the sides, nor over the map below) */
   const held = C.men[1 - seat].cuffed, t = (held ? WORDS.chase.mateCuffed : WORDS.chase.mate) + ' ' + Math.round(d) + ' m'; if (mate.textContent !== t) mate.textContent = t; mate.classList.toggle('held', held); mate.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
 }
-export function chaseFrame(world, dt, now, live, seat = 0) {
-  const C = world && world.chase; if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; document.body.classList.remove('chase-gray', 'chase-held', 'chase-taken'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
-  if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
+// the policemen of any battle: the lamps on their helmets, the rod where the sword would be, and the siren of the nearest
+function drawCops(L, dt, now, wails) {
   let near = null, nd = Infinity; const beat = Math.floor(now / 170) % 2;
-  for (let i = 0; i < MOST; i++) { const s = C.cops[i], on = s && !s.dormant && !s.gone && s.headAt; if (s) RODS.add(s.id); const K = on && !s.full ? knifeDrawn(s.id) : null;
+  for (let i = 0; i < MOST; i++) { const s = L[i], on = s && !s.dormant && !s.gone && s.headAt; if (s) RODS.add(s.id); const K = on && !s.full ? knifeDrawn(s.id) : null;
     if (K && K.on) { const l = _d.subVectors(K.tip, K.from).length(); _m.compose(K.from, _q.setFromUnitVectors(UP, _d.divideScalar(l || 1)), _r.set(1, l, 1)); kit.rod[0].setMatrixAt(i, _m); kit.rod[1].setMatrixAt(i, _m); const f = 0.75 + 0.25 * Math.sin(now / 37 + i * 2); kit.rod[1].setColorAt(i, _c.setRGB(0.9 * f, 2.2 * f, 3.4 * f)); } else for (const m of kit.rod) m.setMatrixAt(i, HIDE);
     if (!on) { for (const m of [...kit.parts, ...kit.lamps]) m.setMatrixAt(i, HIDE); continue; }
     _m.compose(s.headAt, s.headQ, _s); for (const m of kit.parts) m.setMatrixAt(i, _m); kit.lamps.forEach((m, k) => { const lit = !s.full && (beat + i + k) % 2; m.setMatrixAt(i, _m); m.setColorAt(i, k ? _c.setRGB(lit ? 0.2 : 0.02, lit ? 0.5 : 0.05, lit ? 4 : 0.35) : _c.setRGB(lit ? 1.5 : 0.35, 0.02, 0.02)); });
     if (!s.full) { const d = s.pos.distanceToSquared(camera.getWorldPosition(_p)); if (d < nd) { nd = d; near = s; } } }
-  for (let i = C.cops.length; i < MOST; i++) for (const m of kit.rod) m.setMatrixAt(i, HIDE);
+  for (let i = L.length; i < MOST; i++) for (const m of kit.rod) m.setMatrixAt(i, HIDE);
   for (const m of [...kit.parts, ...kit.lamps, ...kit.rod]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-  if (live && near && C.phase === 'run' && (wail -= dt) <= 0) { wail = 1.05; const d = Math.sqrt(nd); camera.getWorldPosition(_p); _r.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(_q)); Audio.siren(Math.max(0.05, 0.55 * Math.max(0, 1 - d / 110) ** 1.5), Math.max(-0.9, Math.min(0.9, _r.dot(_p.subVectors(near.pos, _p).normalize())))); }
+  if (wails && near && (wail -= dt) <= 0) { wail = 1.05; const d = Math.sqrt(nd); camera.getWorldPosition(_p); _r.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(_q)); Audio.siren(Math.max(0.05, 0.55 * Math.max(0, 1 - d / 110) ** 1.5), Math.max(-0.9, Math.min(0.9, _r.dot(_p.subVectors(near.pos, _p).normalize())))); }
+}
+// police put into a battle that is no chase (sim/police.js): they and nothing else of the chase
+function policeFrame(world, dt, now, live) {
+  if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; wail = 0; RODS.clear(); } kit.g.visible = true; car.g.visible = cell.g.visible = cam.g.visible = false; bar.hidden = ring.hidden = end.hidden = true; if (mate) mate.hidden = true; FILMS.id = -1;
+  if (free.world !== world || free.n !== world.police.length) { free.world = world; free.n = world.police.length; RODS.clear(); } drawCops(world.police.filter(s => !s.gone).slice(0, MOST), dt, now, live);
+}
+const free = { world: null, n: 0 };
+export function chaseFrame(world, dt, now, live, seat = 0) {
+  const C = world && world.chase; if (!C && world && world.police && world.police.length) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; document.body.classList.remove('chase-gray', 'chase-held', 'chase-taken'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
+  if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
+  drawCops(C.cops, dt, now, live && C.phase === 'run'); const beat = Math.floor(now / 170) % 2;
   // the one who films: no rod in his hand but a phone held up before his face, its back to the beaten man, a red light that blinks and a lamp that glares
   const F = C.filmer && C.filmer.cop.film && !C.filmer.dormant && C.filmer.headAt ? C.filmer : null; cam.g.visible = !!F; FILMS.id = F ? F.id : -1; /* (render.js lifts his hand before his face for it) */
   if (cam.g.visible) { const i = C.cops.indexOf(F); if (i >= 0 && i < MOST) { for (const m of kit.rod) { m.setMatrixAt(i, HIDE); m.instanceMatrix.needsUpdate = true; } } const me = world.pilots[0] && world.pilots[0].soldier, H = F.anim && F.anim.hand, h = H ? (H[0].y > H[1].y ? H[0] : H[1]) : null; if (me) _p.copy(me.pos); else camera.getWorldPosition(_p); _d.subVectors(_p, F.headAt).setY(0).normalize(); if (h && h.distanceToSquared(F.headAt) < 0.6) { cam.g.position.copy(h).addScaledVector(_d, 0.03); cam.g.position.y += 0.085; } else { cam.g.position.copy(F.headAt).addScaledVector(_d, 0.36); cam.g.position.y -= 0.03; } cam.g.lookAt(_p.x, cam.g.position.y - 0.25 * (cam.g.position.y - _p.y), _p.z); /* (in the hand he holds up before his visor, its back to the one he films) */ cam.rec.visible = Math.floor(now / 420) % 2 === 0; const f = 2.6 + 0.5 * Math.sin(now / 45); cam.lamp.material.color.setRGB(f, f, f * 0.95); const k = 0.55 + 0.06 * Math.sin(now / 45); cam.glare.scale.set(k, k, 1); }

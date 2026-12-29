@@ -1,0 +1,43 @@
+// Police put into any battle of your own, at any moment (src/sim/police.js)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorld, step, setCommand, emptyCommand, drainEvents, stateHash, copsNow, COPS, SCENES, GAME_MIND } from '../src/sim/index.js';
+
+const own = o => createWorld({ own: true, crouch: true, freeHands: true, handgun: true, roll: true, mind: GAME_MIND, seed: 5, ...o });
+const ask = (w, n = 1, op = { op: 'cop' }, p = 0) => setCommand(w, p, { ...emptyCommand(), sbx: Array.from({ length: n }, () => op) });
+const run = (w, n) => { const out = []; for (let i = 0; i < n; i++) { step(w); out.push(...drainEvents(w)); } return out; };
+const answer = ev => ev.filter(e => e.type === 'sbx' && e.op === 'cop');
+const ROOMS = [['duel', 'dojo'], ['duel', 'city'], ['duel', 'playground'], ['duel', 'steel'], ['duel', 'sphere'], ...['steel', 'sphere', 'deep', 'cube'].map(m => ['tdm', m]), ['ctf', 'steel'], ['survival', 'steel'], [0, 'steel'], [2, 'sphere'], ['train', 'steel']];
+
+test('a policeman can be added in every mode and every room, and he is near you, inside, with his rod in his hand', () => {
+  for (const [battle, map] of ROOMS) {
+    const w = own({ battle, map, ...(battle === 'survival' || battle === 'train' || typeof battle === 'number' ? {} : { seats: [0] }) }), at = battle + ' in ' + map; run(w, 70); const me = w.pilots[0].soldier; ask(w, 2); const said = answer(run(w, 1));
+    assert.ok(said.length === 2 && said.every(e => e.ok), at + ' ' + JSON.stringify(said)); assert.equal(copsNow(w), 2, at);
+    for (const s of w.police) { assert.ok(s.army.side !== me.army.side && s.blade && s.hand === 'blade', at); const d = s.pos.distanceTo(me.pos); assert.ok(d < 45, at + ' ' + d.toFixed(1)); assert.ok(!w.stars.some(b => s.pos.x > b.min.x && s.pos.x < b.max.x && s.pos.y > b.min.y && s.pos.y < b.max.y && s.pos.z > b.min.z && s.pos.z < b.max.z && !b.s), at + ' in a wall'); }
+    run(w, 240); assert.ok(w.police.every(s => Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y)), at); }
+});
+test('he comes for the player, takes the sword out of a hand first, and only the next blow freezes', () => {
+  for (const map of ['steel', 'dojo', 'city']) { let hit = 0, took = 0;
+    for (let seed = 1; seed < 7; seed++) { const w = own({ battle: 'duel', map, seats: [0], arms: 'blades', seed }); run(w, 70); const me = w.pilots[0].soldier; for (const s of w.soldiers) if (s !== me) { s.held = true; s.gone = true; s.dormant = true; } ask(w, 3); let ev = run(w, 60 * 25);
+      const shock = ev.findIndex(e => e.type === 'chase' && e.what === 'shock' && e.id === me.id), froze = ev.findIndex(e => e.type === 'hit' && e.id === me.id && e.froze); if (shock >= 0) took++; if (shock >= 0 || froze >= 0) hit++; }
+    assert.ok(hit >= 3, map + ' ' + hit); assert.ok(took >= 1, map); }
+});
+test('they can be added while you are frozen, and as a ghost', () => {
+  const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); const me = w.pilots[0].soldier; setCommand(w, 0, { ...emptyCommand(), sbx: [{ op: 'set', id: me.id, ice: 'torso' }] }); run(w, 2); assert.ok(me.full); ask(w); assert.ok(answer(run(w, 1))[0].ok);
+  setCommand(w, 0, { ...emptyCommand(), sbx: [{ op: 'ghost', into: null }] }); run(w, 2); assert.ok(w.pilots[0].ghost); ask(w); assert.ok(answer(run(w, 1))[0].ok); assert.equal(copsNow(w), 2);
+});
+test('there is a most, one who is out makes room, and they can all be sent away', () => {
+  const w = own({ battle: 'duel', map: 'steel', seats: [0] }); run(w, 70); for (let i = 0; i < COPS.most / 8; i++) { ask(w, 8); run(w, 1); } assert.equal(copsNow(w), COPS.most); ask(w); assert.equal(answer(run(w, 1))[0].ok, false);
+  w.police[3].full = true; ask(w); assert.ok(answer(run(w, 1))[0].ok); assert.equal(copsNow(w), COPS.most); ask(w, 1, { op: 'cop', off: true }); run(w, 1); assert.equal(copsNow(w), 0);
+});
+test('in the chase one more comes at once, beside the ones it sends, and in the cell he stands at the gate', () => {
+  for (const id of ['chase', 'pair']) { const w = createWorld({ ...SCENES.find(s => s.id === id).world }); run(w, 200); const was = w.chase.cops.length; ask(w, 4); run(w, 200); assert.ok(w.chase.extra >= 4, id + ' ' + w.chase.extra + ' of 4, owed ' + w.chase.owed); assert.ok(w.chase.cops.length >= was + 4, id); }
+  const w = createWorld({ ...SCENES.find(s => s.id === 'chase').world, chase: 'jail' }); run(w, 120); assert.equal(w.chase.phase, 'jail'); const was = w.chase.cops.length; ask(w, 2); run(w, 60); assert.equal(w.chase.cops.length, was + 2);
+});
+test('free of them, one more and they are after you again', () => {
+  const w = createWorld({ ...SCENES.find(s => s.id === 'chase').world }); run(w, 300); w.chase.phase = 'free'; ask(w); run(w, 60); assert.equal(w.chase.phase, 'run');
+});
+test('the same commands make the same battle, police and all, and a room on a server adds none', () => {
+  const play = () => { const w = own({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w, 3); run(w, 600); return stateHash(w); }; assert.equal(play(), play());
+  const w = createWorld({ battle: 'tdm', map: 'steel', seats: [0] }); run(w, 70); ask(w); run(w, 2); assert.equal(w.police, undefined);
+});

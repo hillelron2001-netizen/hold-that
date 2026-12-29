@@ -22,7 +22,8 @@ export const ACTIONS = [
   ['View', [['replay', 'Replay: your last strike, or the last one on you. Again, or any key, goes back to the fight', 'KeyR'], ['view', 'Third person: see yourself from behind. Again for your own eyes', null],
     ['watch', 'The phone: a tap opens it, held you talk to it', 'KeyB'],
     ['ghost', 'Ghost: out of your body once you are out of the fight, and out of any body you entered; on the title, into the battle behind it', 'KeyF'],
-    ['inspect', 'Inspect, as a ghost: see yourself from outside. 1 to 5 change the shot, the mouse turns round you, the wheel comes nearer', 'KeyX'], ['film', 'Inspect: film what you see, to a video on this computer. Again to stop', 'KeyG'], ['help', 'The key card: every key at a glance, over the battle. Again, or held and let go, puts it away', null], ['map', 'Tactical map', null], ['mapRange', 'Tactical map: near, middle, the whole room', null], ['mute', 'Sound on or off', null], ['restart', 'Restart on the spot (a battle of your own)', null]]],
+    ['inspect', 'Inspect, as a ghost: see yourself from outside. 1 to 5 change the shot, the mouse turns round you, the wheel comes nearer', 'KeyX'], ['film', 'Inspect: film what you see, to a video on this computer. Again to stop', 'KeyG'], ['help', 'The key card: every key at a glance, over the battle. Again, or held and let go, puts it away', null], ['map', 'Tactical map', null], ['mapRange', 'Tactical map: near, middle, the whole room', null], ['mute', 'Sound on or off', null], ['restart', 'Restart on the spot (a battle of your own)', null],
+    ['cops', 'One more policeman after you, in any battle of your own, at any moment', 'Backquote']]],
 ];
 // what the real swing adds (an experiment): listed and bindable only where the swing is on
 // the weapons by number, in the order of the rules' SLOTS (the command's `slot` is the place, from 1), and the squads your orders go to, the last of them every squad
@@ -117,7 +118,7 @@ export function settleKeyboard(S, v = store.get('keysV', 1)) { if (!GONE.include
 /* The mouse in the left hand (Settings, Left-handed): the same keys for the right hand, mirrored about the middle of the keyboard, T G B, as left-handed players of the big shooters turn theirs over. W is I, E and Q are U and O, R is Y, Shift the right Shift.
    Two pairs do not change sides, for left is left in either hand: aside, and the ropes */
 export const LEFT_MOUSE = 'mouseLeft';
-const ROWS = ['Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9', 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO', 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL', 'KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period'].map(r => r.split(' ')), PAIRS = [['Tab', 'KeyP'], ['ShiftLeft', 'ShiftRight'], ['ControlLeft', 'ControlRight']];
+const ROWS = ['Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9', 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO', 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL', 'KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period'].map(r => r.split(' ')), PAIRS = [['Tab', 'KeyP'], ['Backquote', 'Digit0'], ['ShiftLeft', 'ShiftRight'], ['ControlLeft', 'ControlRight']];
 export function mirrorKey(code) { for (const r of ROWS) { const i = r.indexOf(code); if (i >= 0) return r[r.length - 1 - i]; } for (const [a, b] of PAIRS) if (code === a) return b; else if (code === b) return a; return code; }
 const SIDES = { left: 'right', right: 'left', lineL: 'lineR', lineR: 'lineL' }, MAPS_BY = { ...KEYBOARDS, [LEFT_MOUSE]: Object.fromEntries(Object.keys(DEFAULTS).map(id => [id, DEFAULTS[id] && mirrorKey(DEFAULTS[SIDES[id] || id])])) };
 // the ready keyboard a player's settings ask for: the one without a mouse, else the mirrored one of a left-hander with the mouse in his left hand, else null: his own keys

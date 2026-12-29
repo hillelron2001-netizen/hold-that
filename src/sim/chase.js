@@ -24,11 +24,11 @@ import { waysStep, cellPos, topAround, N } from './ways.js';
 /* first, most, every: how many come at once, how many there are at most, and seconds between one more. begin: seconds before the first are there. near, far: metres over the ground from him that one comes in at, out of his sight.
    pace: the share of a sprint they run at, at the start and after `hot` seconds. see: metres one sees him from. lose: seconds unseen until he is free.
    reach: metres, middle to middle, inside which a hand is on him. need: how many it takes to hold him fast; fewer fill the circle to `short` and no further. hold: seconds they must hold him, slip: how fast that runs out again with no hand on him;
-   held: what a hand on him leaves of his speed, a tick. reel: seconds a rod's blow takes his hands, slow: seconds it slows him, by `numb` a tick. stuck: seconds with no way made after which one comes in again elsewhere.
+   held: what a hand on him leaves of his speed, a tick. reel: seconds a rod's blow takes his hands, slow: seconds it slows him, by `numb` a tick. stuck: seconds with no way made after which one comes in again elsewhere. asked: [near, far] for one a player asked for (chaseMore).
    The fight, while he has his sword in his hand (as a crowd fights in the games that do it well: a few go in, the rest wait round him, and every blow is shown before it comes).
    turns: how many go at him with the rod at one time, at the start and after `hot` seconds. turn: seconds one has for his blow at most; it also ends when his swing is over, when he reels or is cut. rest: seconds before he may have another.
    call: metres from him inside which one can be given the turn. wind: ticks a rod is drawn back before it leaves, every swing of it (a sword's is ARC.wind): what he reads and answers */
-export const CHASE = { first: 3, most: 8, every: 8, begin: 1.5, near: 40, far: 85, pace: [0.86, 1], hot: 60, see: 80, lose: 12, reach: 2.7, need: 3, short: 0.6, hold: 3, slip: 0.5, held: 0.95, reel: 0.7, slow: 0.5, numb: 0.93, stuck: 7, turns: [2, 3], turn: 4, rest: 1.2, call: 8, wind: 24 };
+export const CHASE = { first: 3, most: 8, every: 8, begin: 1.5, near: 40, far: 85, pace: [0.86, 1], hot: 60, see: 80, lose: 12, reach: 2.7, need: 3, short: 0.6, hold: 3, slip: 0.5, held: 0.95, reel: 0.7, slow: 0.5, numb: 0.93, stuck: 7, asked: [14, 32], turns: [2, 3], turn: 4, rest: 1.2, call: 8, wind: 24 };
 /* The way to the cell. limp: seconds held where he was caught. walk, inside: m/s they take him at, outside and in the station. side, in: metres from him to the one at each arm, outside and in; back: to the one behind.
    strain: how fast his pulling builds and fades, a second; pull: metres it drags him off their line; drag: the share of their pace it costs them; zap: seconds after the rod's answer in which he cannot pull.
    load: seconds from the car's door until it lifts; out: seconds getting out of it; open: seconds the gate takes; throw: [up, in] m/s he is thrown at; thrown: seconds until the gate shuts behind him. most: seconds from caught to the cell at most */
@@ -64,20 +64,21 @@ const gate = on => { const C = W.chase; if (C.gate !== on) { C.gate = on; emit('
 // the rules move him: to a place at so many m/s, his speed what he was moved by (so he is drawn walking). True when he is there
 function walkTo(s, to, v, dt) { _a.subVectors(to, s.pos); _a.y = 0; const d = _a.length(), st = Math.min(d, v * dt); still(s); if (d > 1e-6) s.pos.addScaledVector(_a, st / d); if (st < d) s.vel.copy(_a).multiplyScalar(v / d); else s.vel.set(0, 0, 0); /* (there, he stands: a speed left on him is where the next tick puts him, past it, and he is drawn shaking and turned about) */ s.pos.y = to.y; return d <= 0.05; }
 
-function comeIn(s) {
+// near: one asked for (chaseMore) comes in close, and may be seen to
+function comeIn(s, near = false) {
   // somewhere on the ground, so far from him, that he cannot see: ahead of him, when he runs
   const K = W.ways, me = quarry(s); if (!K || !K.ready) return false; let best = null;
-  for (let i = 0; i < 90 && best == null; i++) { const c = Math.floor(rand() * N * N); cellPos(c, _a); const ax = _a.x - me.pos.x, az = _a.z - me.pos.z, d = Math.sqrt(ax * ax + az * az); if (!(d >= CHASE.near && d <= CHASE.far && K.cost[c] < 1e6) || K.h[c] > PLAY.floor + 0.1) continue;
+  for (let i = 0; i < 90 && best == null; i++) { const c = Math.floor(rand() * N * N); cellPos(c, _a); const ax = _a.x - me.pos.x, az = _a.z - me.pos.z, d = Math.sqrt(ax * ax + az * az); if (!(d >= (near ? CHASE.asked[0] : CHASE.near) && d <= (near ? CHASE.asked[1] : CHASE.far) && K.cost[c] < 1e6) || K.h[c] > PLAY.floor + 0.1) continue;
     if (i < 40 && me.vel.x * me.vel.x + me.vel.z * me.vel.z > 64 && (_a.x - me.pos.x) * me.vel.x + (_a.z - me.pos.z) * me.vel.z < 0) continue;
-    if (W.chase.men && W.pilots.some(p => { if (!p.soldier) return false; const x = p.soldier.pos.x - _a.x, z = p.soldier.pos.z - _a.z; return x * x + z * z < CHASE.near * CHASE.near; })) continue; _a.y = K.h[c] + R + 0.02; _b.copy(me.pos); _b.y += EYE; if (i < 70 && los(_b, _a)) continue; best = c; }
+    if (!near && W.chase.men && W.pilots.some(p => { if (!p.soldier) return false; const x = p.soldier.pos.x - _a.x, z = p.soldier.pos.z - _a.z; return x * x + z * z < CHASE.near * CHASE.near; })) continue; _a.y = K.h[c] + R + 0.02; _b.copy(me.pos); _b.y += EYE; if (!near && i < 70 && los(_b, _a)) continue; best = c; }
   if (best == null) return false;
   still(s); s.pos.copy(_a); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); faceBody(s); return true;
 }
 const newMind = s => ({ rope: 0, side: 1, since: 0, to: V3(), top: 0, best: 1e9, bestT: W.time, wait: 0, back: s.cop ? s.cop.back : 0, who: s.cop ? s.cop.who : 0, walk: null, go: false, goT: 0, restT: 0, swung: false });
 const army = def => { let a = W.armies.find(x => x.name === def.name); if (!a) { a = makeArmy(W, def, W.armies.length, 1, 'sandbox'); initOrders(a); } return a; };
 const enlist = (a, s) => { s.home = s.pos.clone(); a.soldiers.push(s); a.toons[0].push(s); W.soldiers.push(s); };
-function recruit() {
-  const C = W.chase, a = army(POLICE), s = makeSoldier(W, a, 0, a.soldiers.length); s.cop = null; if (C.men) { const l = C.men.map((m, i) => i).filter(i => !C.men[i].cuffed); s.cop = { who: l.length ? l[C.n % l.length] : 0, back: 0 }; } if (!comeIn(s)) return false;
+function recruit(who = null) {
+  const C = W.chase, a = army(POLICE), s = makeSoldier(W, a, 0, a.soldiers.length); s.cop = null; if (C.men) { const l = C.men.map((m, i) => i).filter(i => !C.men[i].cuffed); s.cop = { who: who ?? (l.length ? l[C.n % l.length] : 0), back: 0 }; } if (!comeIn(s, who != null)) return false;
   // (the sword he is made with is his rod)
   enlist(a, s); C.cops.push(s); C.n++; emit('chase', { what: 'cop', id: s.id }); return true;
 }
@@ -106,14 +107,27 @@ export function shock(o, by) {
   o.staggerT = Math.max(o.staggerT, W.time + CHASE.reel); o.slashCd = Math.max(o.slashCd, CHASE.reel); o.vel.addScaledVector(_a, 3); (man || C).shockT = W.time + CHASE.slow;
   emit('chase', { what: 'shock', id: o.id, by: by.id, disarmed: had, at: o.pos.toArray() }); return false;
 }
+/* One more, asked for by a player (police.js, the sandbox's op 'cop'): beside however many the chase sends by itself (C.extra), near him, at once, or as soon as the ways are known (C.owed). Free of them, he is after them again;
+   in the cell the one more stands at his gate. Returns why not, or null */
+export function chaseMore(who = 0) {
+  const C = W.chase; C.owed = (C.owed || 0) + 1; C.asker = who;
+  if (C.phase === 'free') { C.phase = 'run'; C.hidden = 0; C.met = false; C.grip = 0; emit('chase', { what: 'again' }); }
+  return null;
+}
+function owed() {
+  const C = W.chase; if (!C.owed || C.t0 == null) return;
+  if (C.phase === 'jail') { const n = C.extra || 0, s = post(GX - 2.4 + (n % 5) * 1.2, HZ - 0.5 + (Math.floor(n / 5) % 3) * 0.7); s.cop.walk = null; emit('chase', { what: 'cop', id: s.id }); }
+  else if (!W.ways || !W.ways.ready || !recruit(C.asker)) return;
+  C.owed--; C.extra = (C.extra || 0) + 1;
+}
 // (before the soldiers think)
 export function chaseStep(dt) {
   const C = W.chase, me = runner(W); if (!me) return;
   if (C.t0 == null) { if (W.tick < 62) return; C.t0 = W.time; C.next = W.time + CHASE.begin; populate(); if (C.mode !== true) { jail(me, true); if (C.mode === 'hurt') { C.hands = false; me.noHands = true; me.fr.legs = true; me.hitT = W.time; me.prone = true; } /* (as the beating left him: on the floor, his hands gone, his legs for a while yet) */ if (C.mode === 'beat') enrage(C.guard); } }
-  inmatesStep(dt); if (C.phase === 'jail') { jailStep(dt, me); return; } if (C.phase === 'free' || C.phase === 'lost') return;
+  inmatesStep(dt); owed(); if (C.phase === 'jail') { jailStep(dt, me); return; } if (C.phase === 'free' || C.phase === 'lost') return;
   if (C.men) { pairStep(dt); return; }
   waysStep(me.pos); if (W.ways.ready) carStep(dt, me); if (C.phase === 'caught') { taken(dt, me); return; }
-  if (C.cops.length < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
+  if (C.cops.length - (C.extra || 0) < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
   let seen = false, on = 0; const free = isActive(me), bare = !me.blade;
   for (const s of C.cops) {
     if (s.respawns && s.respawns !== s.cop.back) { const n = s.respawns; if (comeIn(s)) s.cop.back = n; } // (up again after a cut: he comes in from somewhere else)
@@ -134,7 +148,7 @@ export function chaseStep(dt) {
 function pairStep(dt) {
   const C = W.chase, men = C.men, loose = []; men.forEach((m, i) => { const s = manOf(i); if (s && !m.cuffed && isActive(s)) loose.push(i); });
   const after = loose.length ? loose : [0]; waysStep(after.map(i => manOf(i).pos)); if (W.ways.ready) carStep(dt, manOf(after[0]));
-  if (C.cops.length < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
+  if (C.cops.length - (C.extra || 0) < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
   let seen = false; for (const m of men) m.on = 0;
   for (const s of C.cops) {
     if (s.respawns && s.respawns !== s.cop.back) { const n = s.respawns; if (comeIn(s)) s.cop.back = n; }

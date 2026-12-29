@@ -532,6 +532,11 @@ async function flowChecks({ browser, check, watch }) {
     await host.context().close(); await guest.context().close(); await app.close();
   }
   await replayChecks();
+  // police, anywhere: the key and the pause's button put one more after you in every kind of battle of your own
+  { const { app, url } = await serve(), ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(); watch(pg); await pg.goto(url); await pg.waitForFunction(() => window.__holdthat && __holdthat.state.mode === 'title', null, { timeout: 90000 }); const got = {}, count = () => pg.evaluate(() => { const w = __holdthat.world; return (w.chase ? w.chase.cops : w.police || []).filter(s => !s.gone && !s.dormant).length; });
+    for (const m of ['tdm', 'ctf', 'duel', 'survival', 'train', 1, ':sandbox', ':city3', ':playground', ':chase']) { await pg.evaluate(m => { const b = __holdthat; if (typeof m === 'string' && m[0] === ':') b.sandbox.load(m.slice(1)); else b.startBattle(m, { side: 0 }); b.skipIntro(); b.setManual(true); b.step(100); }, m); const n = await count(); await pg.keyboard.press('Backquote'); await pg.evaluate(() => __holdthat.step(20)); got[m] = await count() - n; }
+    check('flow: one key puts a policeman after you in every mode and room', Object.values(got).every(n => n >= 1), got);
+    await pg.evaluate(() => { const b = __holdthat; b.startBattle('tdm', { side: 0 }); b.skipIntro(); b.setManual(true); b.step(100); }); await pg.keyboard.press('Backquote'); await pg.evaluate(() => __holdthat.step(2)); await pg.waitForFunction(() => __holdthat.world.police[0].headAt, null, { timeout: 20000 }).catch(() => { }); check('flow: he has his lamps on', await pg.evaluate(() => !!__holdthat.world.police[0].headAt)); await pg.evaluate(() => { document.getElementById('pauseCops').click(); }); await pg.evaluate(() => __holdthat.step(2)); check('flow: and the pause\'s button puts in another', await count() === 2, await count()); await ctx.close(); await app.close(); }
 }
 
 module.exports = { flowChecks };

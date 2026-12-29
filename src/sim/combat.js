@@ -1,5 +1,6 @@
 // Flash guns: hit zones, per-part freezing, shots for pilots and the AI.
 import { shock } from './chase.js';
+import { rod } from './police.js';
 import * as THREE from 'three';
 import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, STAR, BRACE, dcos, dacos } from './constants.js';
 import { W, emit, gauss } from './ctx.js';
@@ -187,6 +188,7 @@ export function spreadDir(dir, deg, out) {
 // returns true if a new part froze
 export function freezePart(s, part, shooter) {
   if (W.chase && shooter && shooter.cop) return shock(s, shooter); // a policeman's rod freezes nobody (chase.js)
+  if (shooter && shooter.police && rod(s, shooter)) return false; // (and one put into any other battle takes the sword out of a hand first: police.js)
   if (W.chase && W.chase.men && shooter && shooter !== s && shooter.pilot != null && s.pilot != null) return false; // (two who run together do not cut each other)
   if (s.orb) part = 'torso'; // a target orb has no parts: any hit lights it
   if (s.hp > 0) { s.hp--; emit('absorb', { id: s.id, part, at: s.pos.toArray() }); if (s.hp > 0) return false; s.hp = undefined; } // a pool of its own (extras.js): each hit takes one, and the hit that empties it lands as any

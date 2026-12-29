@@ -30,6 +30,7 @@ export { SCENES, SCENE, sceneOf, playScene, recordScene, replayScene, isSceneRec
 export { CITY, cityLayout } from './city.js';
 export { PLAY, playgroundLayout } from './playground.js';
 export { CHASE, PAIR, POLICE, CAR, ARREST, WARDEN } from './chase.js';
+export { COPS, copsNow } from './police.js';
 export { gridOf } from './grid.js';
 export { SHOWREEL, REEL, reelRun, reelScore, reelStars, reelClips } from './showreel.js';
 export { setExtra, extraOf, resupply, LOOK_ID, EXTRA_SCALE } from './extras.js';

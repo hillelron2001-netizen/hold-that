@@ -18,6 +18,7 @@ import { LOADOUTS, STAR_LOADOUTS, GRAVITY_ARMS, DEFAULT_ARMS, WEAPONS, SLOTS, bu
 import { cityLayout } from './city.js';
 import { playgroundLayout } from './playground.js';
 import { startChase, chaseStep, chaseMix } from './chase.js';
+import { policeStep } from './police.js';
 import { launch, leaveBlock } from './formation.js';
 import { W, bind, rand, emit, log } from './ctx.js';
 import { physicsStep, leavesFeet, lifted, loose, nearestSurface, isKick, wallKick, runsWalls, handsBrake, push, jumpUp, letGo, pushOffBody, kickTarget, kickOff, kickThrough, surfaceInReach, bodyInReach, nearestStar, grabBody, releaseBody, pushShare, overGate, crawlAxes, FACE_ON } from './physics.js';
@@ -123,7 +124,7 @@ export function makeSoldier(w, army, toon, idx) {
     windup: null,
     // every field a battle may give a suit or its brain is here from the start, undefined till it is set: fields added one by one in play made dozens of kinds of the same object,
     // and the engine read all of them slowly (80 suits: 0.75 ms a step, 0.40 with them here). A new field goes in these lists too
-    askedT: undefined, signT: undefined, armsT0: undefined, armsWas: undefined, arms: undefined, lootT: undefined, peel: undefined,
+    police: undefined, farT: undefined, askedT: undefined, signT: undefined, armsT0: undefined, armsWas: undefined, arms: undefined, lootT: undefined, peel: undefined,
     wasGrab: false, wasLine: 0, crawlHeld: null, // what the last command held: an edge is a change from it
     lastSeen: -99, kills: 0, shots: 0, pushes: 0,
     // a bot's brain writes cmd, the same command a pilot sends, and has its own dice, so a person in the next seat changes nobody's luck
@@ -731,7 +732,7 @@ export function step(w, dt = STEP) {
   if (!w.gravity) looseStep(dt); // (weapons loose in the room, and taken: loose.js)
   arcsStep(dt);
   if (w.guns) gunsStep(dt);
-  if (w.chase && !w.still) chaseStep(dt);
+  if (w.chase && !w.still) chaseStep(dt); if (w.police && !w.still) policeStep();
   for (const s of w.soldiers) if (!s.held) soldierThink(s, dt);
   if (!w.still) for (const a of w.armies) if (a.commander === 'ai' && !a.inert) commanderStep(a, dt);
   if (!w.still) signStep(); // (what the bots show each other: signs.js. It emits and changes nothing)
