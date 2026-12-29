@@ -55,7 +55,7 @@ import { probeServer } from './net.js';
 import { pressLine, letGoLine, ownMove, SAY } from '../net/protocol.js';
 import { Audio, Music, MUSIC_HERE } from './audio.js';
 import {
-  canvas, renderer, camera, composer, QUALITY, GFX, applyQuality, setRoom, setStars, setGateColor, setCornerLit, addBeam, addRifleBeam, RIFLE_BEAM, warmScene, addBurst, fx, vmFlare, renderGrenades, beams, emit, ICE, frostBurst, addImpact, setHurtLook,
+  canvas, renderer, camera, composer, QUALITY, GFX, applyQuality, setRoom, setStars, setGateColor, setCornerLit, addBeam, addRifleBeam, RIFLE_BEAM, SHOTGUN_BEAM, warmScene, addBurst, fx, vmFlare, renderGrenades, beams, emit, ICE, frostBurst, addImpact, setHurtLook,
   updateFx, vmGun, vmLamp, kneeMat, knees, kneeShins, FROZEN_COLOR, renderSoldiers, showPreview, resize, render, clearFx,
   setBlade, drawnBlade, UNSEEN, scene, renderEdits, renderBlades, renderFlags, setFlags, setVents, pulseVents, updateViewModel, mover, wristWatch, watchUp, vmLeftShown, dialOnGlass, swayViewModel, vmSleeveMat, viewModel, renderLines, renderAimMark, addSign, setArcAlpha, slashFlash, throwBack, speedFx,
 } from './render.js';
@@ -933,22 +933,22 @@ function handleEvents() {
       case 'shot': {
         const shooter = world.soldiers[e.id], from = V3().fromArray(e.from), to = V3().fromArray(e.to), col = colorOfArmy(e.army);
         const own = shooter === mine && state.mode === 'play';
-        const mg = e.weapon === 'mg';
-        const rifle = e.weapon === 'm24', beam = mg ? (a, b) => addMgBeam(addBeam, a, b) : rifle ? (REEL.on && state.attract ? reelRifleBeam : addRifleBeam) : addBeam; // the M24's beam is its own: thin, slow to fade, one colour whoever fired, and it goes on through every frozen suit in its way
+        const mg = e.weapon === 'mg'; const sg = e.weapon === 'shotgun'; const sgLead = !sg || (performance.now() - (P.sgT || 0) > 80); if (sg && sgLead) P.sgT = performance.now();
+        const rifle = e.weapon === 'm24', beam = mg ? (a, b) => addMgBeam(addBeam, a, b) : sg ? (a, b) => addBeam(a, b, SHOTGUN_BEAM, 0.12, 0.35) : rifle ? (REEL.on && state.attract ? reelRifleBeam : addRifleBeam) : addBeam; // the M24's beam is its own: thin, slow to fade, one colour whoever fired, and it goes on through every frozen suit in its way
         const lines = SET.shotLines || (REEL.on && state.attract); // Shot lines off (the default): no line of light from gun to target, for anyone's shot; the flash and the impact stay. The title's showreel keeps its own
-        if (!lines) {}
+        if (!lines && !sg) {}
         else if (mg) beam(from, to);
         else if (own && !e.back) { if (vmGun.visible && !TP.on) { vmLamp.updateWorldMatrix(true, false); vmLamp.getWorldPosition(muzzle); } else if (TP.on) muzzle.copy(gunPlace(shooter) || from); else muzzle.set(P.scopeK > SCOPE.ring ? 0 : 0.25 * mainHand(shooter), -0.18, -0.5).applyQuaternion(camera.quaternion).add(camera.position); beam(muzzle, to, col); if (vmGun.visible && beams.length) beams[beams.length - 1].own = true; } // (one sent back leaves the blade, not the gun)
         else beam(from, to, col);
-        _v.subVectors(to, from).normalize(); if (!e.back && !mg && shooter) shooter.fxAim = { t: performance.now(), d: _v.clone() }; { const own2 = own && !e.back && !mg; if (own2 && vmGun.visible && !TP.on) vmFlare(rifle ? RIFLE_BEAM : col, rifle ? 1.5 : 1); else if (!e.back) fx.muzzle(own2 && !TP.on ? muzzle : _gv.copy(!mg && gunPlace(shooter) || from).addScaledVector(_v, mg ? 3.5 : 0.55), _v, mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, rifle ? 1.6 : mg ? 1.2 : 1, own2); }
+        _v.subVectors(to, from).normalize(); if (!e.back && !mg && shooter) shooter.fxAim = { t: performance.now(), d: _v.clone() }; { if (sgLead) { const own2 = own && !e.back && !mg; if (own2 && vmGun.visible && !TP.on) vmFlare(sg ? SHOTGUN_BEAM : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.5 : 1); else if (!e.back) fx.muzzle(own2 && !TP.on ? muzzle : _gv.copy(!mg && gunPlace(shooter) || from).addScaledVector(_v, mg ? 3.5 : 0.55), _v, sg ? SHOTGUN_BEAM : mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.6 : mg ? 1.2 : 1, own2); } }
         // where it lands on the room: the face it met, found from the rules' own geometry
         if (e.hit < 0 && !e.back && _cp.distanceTo(to) < 130) { const near = nearestSurface(to, _gd, 1.5); if (near && near.d < 0.6) fx.wall(to, _gd, mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, rifle ? 1.7 : mg ? 0.7 : 1); }
         if (rifle && e.through) for (const id of e.through) { const f = world.soldiers[id]; if (f) { emit(f.pos, _v.clone().multiplyScalar(5), ICE, 0.3, 0.45, 14, 2.2); frostBurst(f.pos, 8); } }
-        sfx(mg ? Audio.mg : rifle ? Audio.rifle : e.weapon === 'pistol' ? Audio.pop : Audio.zap, from, own ? 1 : 0.8);
+        if (sgLead) sfx(sg ? Audio.shotgun : mg ? Audio.mg : rifle ? Audio.rifle : e.weapon === 'pistol' ? Audio.pop : Audio.zap, from, own ? 1 : 0.8);
         if (e.hit >= 0) { addImpact(to); if (mg) sfx(Audio.mgHit, to, own ? 1 : 0.7); }
         if (own) {
           lastShot = e; if (mg) mgKick();
-          if (!e.back && !mg) { mover.shot(rifle ? 'm24' : e.weapon === 'pistol' ? 'pistol' : 'gun'); if (!SET.motion) vmGun.position.z = rifle ? -0.36 : -0.47; vmLamp.material.color.set(3, 4, 5); setTimeout(() => vmLamp.material.color.set(0.6, 1.4, 2.0), 60); } FX.shake = Math.max(FX.shake, rifle ? 0.55 : mg ? 0.07 : 0.15);
+          if (!e.back && !mg && sgLead) { mover.shot(sg ? 'shotgun' : rifle ? 'm24' : e.weapon === 'pistol' ? 'pistol' : 'gun'); if (!SET.motion) vmGun.position.z = rifle ? -0.36 : -0.47; vmLamp.material.color.set(3, 4, 5); setTimeout(() => vmLamp.material.color.set(0.6, 1.4, 2.0), 60); } if (sgLead) FX.shake = Math.max(FX.shake, sg ? 0.65 : rifle ? 0.55 : mg ? 0.07 : 0.15);
           if (rifle) { P.boltT = performance.now(); Audio.bolt(0.8, 0, gunGap(world, 'm24') / gunGap(null, 'm24')); if (e.through && e.through.length && e.hit >= 0) log(say(WORDS.arm.through, { n: e.through.length }), 'ours'); }
           if (isTouch) { try { navigator.vibrate && navigator.vibrate(8); } catch (err) { } }
           if (e.hit >= 0) { $('cross').classList.add('hit'); setTimeout(() => $('cross').classList.remove('hit'), 120); const tgt = world.soldiers[e.hit];
@@ -2127,7 +2127,7 @@ function updateMap() {
 let mapShown = true; new ResizeObserver(l => { mapShown = l[0].contentRect.width > 0; }).observe(mapC);
 /* the rounds you have left (roundsview.js): the count large, a magazine drawn for each spare, filled to what is in it, and a change as it goes. The weapon in your hand's, or the firearm's you carry, dimmed */
 function updateRounds(s) {
-  const el = $('rounds'), am = !s.zombie && world.ammo != null && !gunOf(world, s) ? s.am : null, k = am && (am[s.hand] ? s.hand : am.gun ? 'gun' : am.m24 ? 'm24' : am.pistol ? 'pistol' : null), A = k && carries(world, k, s) ? am[k] : null; el.hidden = !A;
+  const el = $('rounds'), am = !s.zombie && world.ammo != null && !gunOf(world, s) ? s.am : null, k = am && (am[s.hand] ? s.hand : am.gun ? 'gun' : am.m24 ? 'm24' : am.pistol ? 'pistol' : am.shotgun ? 'shotgun' : null), A = k && carries(world, k, s) ? am[k] : null; el.hidden = !A;
   if (A) { const inHand = s.hand === k, at = inHand && s.rlK === k ? changeAt(s) : null, v = roundsView(k, A, { at, plan: at != null ? changePlan(k, s.rlD) : null, drop: !!s.rlD, topping: inHand && !!s.topping }), W = WORDS.arm.ammo;
     const word = v.word ? say(W.stage[v.word]) : '', sig = `${k}${v.n}|${v.f}|${v.mags.map(m => m.n)}|${word}|${inHand}`;
     if (el.dataset.t !== sig) { el.dataset.t = sig; cls(el, `hud-box ${k} ${v.tone}${inHand ? '' : ' away'}${at != null ? ' change' : ''}`); txt($('rdN'), v.n ?? 0); $('rdGun').innerHTML = weaponIcon(k); $('rdWord').innerHTML = word;
@@ -2155,7 +2155,7 @@ function updateAim(dt = 0) {
   } else { tg.hidden = true; cross.classList.remove('enemy', 'friend'); }
   cross.classList.toggle('braced', !out && braceK(world, s) >= 1); cross.classList.toggle('bracing', !out && braceK(world, s) > 0 && braceK(world, s) < 1); // the brace draft: a steady ring once both hands are on it
   { const bl = out ? 0 : boltOf(s), be = $('bolt'); be.classList.toggle('on', bl > 0); if (bl > 0) be.style.setProperty('--c', bl.toFixed(3)); }
-  if (!out) { const px = Math.tan((s.hand === 'm24' ? m24Spread(world, s) : pilotSpread(s)) * 2 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; cross.style.setProperty('--spread', `${Math.round(px * 2)}px`); $('strikecue').style.setProperty('--spread', `${Math.round(px * 2)}px`); }
+  if (!out) { const px = Math.tan((s.hand === 'shotgun' ? 14 : s.hand === 'm24' ? m24Spread(world, s) : pilotSpread(s)) * 2 * Math.PI / 180) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; cross.style.setProperty('--spread', `${Math.round(px * 2)}px`); $('strikecue').style.setProperty('--spread', `${Math.round(px * 2)}px`); }
   // push / drift preview
   const ch = $('charge'), eta = $('eta'), coil = coils(s); const lvl = coil ? chargeLevel() : 0;
   ch.classList.toggle('on', coil); ch.classList.toggle('full', lvl >= 1); ch.style.setProperty('--c', lvl.toFixed(3));
@@ -2447,7 +2447,7 @@ function thirdView(dt) {
 }
 // a shot that something nearer than the crosshair would stop (a wall's edge, a body beside you) says so: a small cross on the place it would really end
 function thirdCross(s, c) {
-  const el = $('blocked'); let on = TP.on && (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol') && !s.fr.arms && !s.full && c.t < 90;
+  const el = $('blocked'); let on = TP.on && (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol' || s.hand === 'shotgun') && !s.fr.arms && !s.full && c.t < 90;
   if (on) { camera.updateMatrixWorld(); _tp.copy(_aim).multiplyScalar(c.t).add(_eye).sub(s.pos).add(s.rpos || s.pos).applyMatrix4(_m4.copy(camera.matrixWorld).invert()); on = strays(_tp); }
   if (el.hidden === on) el.hidden = !on; if (on) { const k = innerHeight / 2 * camera.projectionMatrix.elements[5] / -_tp.z; el.style.translate = `${(_tp.x * k).toFixed(1)}px ${(-_tp.y * k).toFixed(1)}px`; }
 }
