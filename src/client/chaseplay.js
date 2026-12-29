@@ -6,13 +6,14 @@ import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
+import { makeCar, SEAT } from './copcar.js';
 
 const MOST = COPS.most, V = () => new THREE.Vector3(), _m = new THREE.Matrix4(), _p = V(), _s = V().set(1, 1, 1), _c = new THREE.Color(), _r = V(), _q = new THREE.Quaternion(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 let kit = null, bar = null, end = null, ring = null, zap = null, hit = null, dark = null, cam = null, car = null, cell = null, wail = 0, was = null, shown = '', yaw = 0, slid = 0, hurt = 0, shots = 0, snap = 0;
 // somebody caught stays caught: this browser keeps it ('1' in the cell, '2' with his hands broken) until he takes it out of its storage himself
 const KEPT = 'hold-that.caught', kept = () => { try { return localStorage.getItem(KEPT); } catch { return null; } }, keep = v => { try { if ((kept() || '0') < v) localStorage.setItem(KEPT, v); } catch { /* (no storage: he is free next time) */ } };
 export const caughtAs = () => { const k = kept(); return k === '2' ? 'hurt' : k === '1' ? 'jail' : null; };
-const UP = V().set(0, 1, 0), _d = V(), INS_E = 1.1; /* INS_E: how high over the car's middle its inside is built for an eye to be */
+const UP = V().set(0, 1, 0), _d = V();
 // two lamps on the helmet, red and blue by turns
 function make() {
   const g = new THREE.Group(), of = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; g.add(m); return m; }, lit = () => new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -26,22 +27,7 @@ function make() {
     /* its lamp glares in the face of the one it films: a soft white round it, drawn over the dark */
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,250,235,.75)'); gr.addColorStop(0.5, 'rgba(255,240,210,.18)'); gr.addColorStop(1, 'rgba(255,240,210,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const glare = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glare.position.copy(lampM.position); glare.position.z += 0.02; p.add(glare); cam = { g: p, lamp: lampM, rec, glare }; }
-  // the car: a wedge of a body, a glass cabin, the lamps on its roof, four lit pads under it and its searchlight
-  const c = new THREE.Group(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); c.add(m); return m; }, paint = col => new THREE.MeshLambertMaterial({ color: col }), glow = col => new THREE.MeshBasicMaterial({ color: col });
-  add(new THREE.BoxGeometry(2.3, 0.55, 5), paint(0xe9eef5), 0, 0, 0); add(new THREE.BoxGeometry(2.34, 0.2, 5.04), paint(0x1d49c8), 0, -0.05, 0); add(new THREE.BoxGeometry(2.1, 0.3, 1.5), paint(0x10141c), 0, -0.05, -2.2);
-  add(new THREE.BoxGeometry(1.9, 0.6, 2.3), new THREE.MeshLambertMaterial({ color: 0x0b1626 }), 0, 0.55, 0.2); add(new THREE.BoxGeometry(1.5, 0.08, 0.3), paint(0x10141c), 0, 0.9, 0.2);
-  const red = add(new THREE.BoxGeometry(0.6, 0.16, 0.3), glow(0xff2a1a), 0.42, 1, 0.2), blue = add(new THREE.BoxGeometry(0.6, 0.16, 0.3), glow(0x2a6bff), -0.42, 1, 0.2), pads = [];
-  for (const [x, z] of [[1, 1.7], [-1, 1.7], [1, -1.7], [-1, -1.7]]) { add(new THREE.CylinderGeometry(0.62, 0.5, 0.3, 14), paint(0x10141c), x, -0.35, z); pads.push(add(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 14), glow(0x6fe8ff), x, -0.52, z)); }
-  const beam = add(new THREE.ConeGeometry(4.5, 1, 20, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, -0.5, 0);
-  const top = c.children.filter(m => m !== beam && m.position.y > 0.4);
-  /* its inside, seen only by the one who rides in the back (his eye is E over its middle): the roof and the doors round him, a cage between him and the two in front, their seats and helmets, the dash under the glass and the frame of the glass */
-  const ins = new THREE.Group(), E = INS_E, inn = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); ins.add(m); return m; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), dark = paint(0x2a3442), trim = paint(0x46546a), bars = paint(0x9aa6b5), shell = paint(0xe9eef5);
-  inn(box(2.08, 0.08, 3), dark, 0, E + 0.44, 0.15); inn(box(2.08, 0.8, 0.08), dark, 0, E - 0.72, -1.2); inn(box(2.08, 0.08, 0.08), dark, 0, E + 0.38, -1.2); inn(box(2, 0.3, 0.45), trim, 0, E - 0.52, 1.5); inn(box(0.7, 0.025, 0.02), glow(0x6fe8ff), 0.45, E - 0.4, 1.27);
-  for (const s of [-1, 1]) { inn(box(0.08, 0.8, 2.7), dark, s * 1.02, E - 0.72, 0.15); inn(box(0.08, 0.08, 2.7), dark, s * 1.02, E + 0.38, 0.15); inn(box(0.1, 0.95, 0.1), trim, s * 1, E + 0.03, 1.4).rotation.x = 0.42;
-    inn(box(0.52, 0.72, 0.12), trim, s * 0.45, E - 0.6, 0.98); inn(new THREE.SphereGeometry(0.17, 14, 10), shell, s * 0.45, E - 0.1, 1.1); inn(box(0.26, 0.04, 0.12), paint(0x0a0d14), s * 0.45, E + 0.08, 1.1); for (const z of [-1.2, 0.55]) inn(box(0.09, 0.78, 0.1), trim, s * 1.02, E + 0.02, z); }
-  for (const y of [E + 0.38, E - 0.46]) inn(box(1.96, 0.035, 0.035), bars, 0, y, 0.55); for (let x = -0.9; x < 0.95; x += 0.15) inn(new THREE.CylinderGeometry(0.011, 0.011, 0.84, 6), bars, x, E - 0.04, 0.55);
-  const tell = [inn(box(0.5, 0.03, 0.06), glow(0xff2a1a), 0.42, E + 0.39, 1.05), inn(box(0.5, 0.03, 0.06), glow(0x2a6bff), -0.42, E + 0.39, 1.05)]; ins.visible = false; c.add(ins);
-  c.visible = false; scene.add(c); car = { g: c, red, blue, pads, beam, top, ins, tell };
+  car = makeCar(); scene.add(car.g); const paint = col => new THREE.MeshLambertMaterial({ color: col });
   // the station's inside: his cell's gate, the beds, and the books of those who read
   const J = PLAY.jail, y0 = PLAY.floor, s = new THREE.Group(), steel = paint(0x1b2a33), cloth = paint(0xb9c4c9), put = (geo, mat, x, y, z, to = s) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; };
   const gateG = new THREE.Group(), gw = J.gate[1] - J.gate[0]; for (let x = 0.15; x < gw; x += 0.42) put(new THREE.BoxGeometry(0.1, J.head, 0.1), steel, x, J.head / 2, 0, gateG); put(new THREE.BoxGeometry(gw, 0.14, 0.14), steel, gw / 2, 0.07, 0, gateG); put(new THREE.BoxGeometry(gw, 0.14, 0.14), steel, gw / 2, J.head - 0.07, 0, gateG); put(new THREE.BoxGeometry(gw, 0.14, 0.14), steel, gw / 2, 1.3, 0, gateG);
@@ -88,7 +74,7 @@ export function chaseEvent(e, mine = null) {
   if (e.what === 'again') { shown = ''; if (end) end.hidden = true; return; }
   if (e.what === 'say') { if (e.k === 'up' && performance.now() - saidT < 1500) return; /* (he has just been told he is under arrest) */ speak(e.k === 'threat' && e.n ? 'again' : e.k); return; } if (e.what === 'tackle') { Audio.slam(1, 0); Audio.hurt(1, 0, true); Audio.thud(1, 0); flash(); struck({ how: 'boot', legs: true, n: 1 }); speak('down'); return; }
   if (e.what === 'cuffs') { Audio.magIn ? Audio.clink(0.9, 0) : 0; Audio.slam(0.4, 0); speak('cuffs'); return; } if (e.what === 'broke') { Audio.whistle(0.9); Audio.whoosh(0.8); say('broke'); speak('broke'); return; }
-  if (e.what === 'stage' && e.stage === 'walk') speak('walk'); else if (e.what === 'stage' && e.stage === 'fly') speak('ride'); else if (e.what === 'thrown') speak('cell');
+  if (e.what === 'stage' && e.stage === 'walk') speak('walk'); else if (e.what === 'stage' && e.stage === 'fly') { RIDE.talk = 2.4; speak('ride'); } else if (e.what === 'thrown') speak('cell');
   if (e.what === 'blow') struck(e); else if (e.what === 'left') Audio.whistle(0.3); else if (e.what === 'cop') Audio.whistle(0.5); else if (e.what === 'shock') { Audio.zap(1, 0, 0.7); if (e.disarmed) Audio.slam(0.5, 0); flash(); } else if (e.what === 'zap') { Audio.zap(0.8, 0, 0.9); flash(); } else if (e.what === 'gate') Audio.cellDoor(0.8); else if (e.what === 'thrown') Audio.slam(0.8, 0); else if (e.what === 'warn') Audio.whistle(0.4); else if (e.what === 'angry') { Audio.whistle(0.9); if (e.gang) Audio.siren(0.5, 0); } else if (e.what === 'hands') { Audio.slam(1, 0); Audio.hurt(1, 0, true); flash(); keep('2'); say('hands'); } else if (e.what === 'stage' && e.stage === 'fly') Audio.whoosh(0.9); else if (e.what === 'car') Audio.whoosh(0.8); else if (e.what === 'board') Audio.slam(0.6, 0); else if (e.what === 'caught') Audio.slam(0.9, 0); else if (e.what === 'jail') { if (!e.put) Audio.cellDoor(1); keep('1'); say(e.put ? 'still' : 'jail'); } else if (e.what === 'free') { Audio.chime(3); say('free'); }
 }
 function say(k) { if (!end) boxes(); shown = k; const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
@@ -141,7 +127,7 @@ function waysFrame(world, live, now, seat) {
 }
 // their car, in any room: its nose the way it goes, its lamps by turns
 function callCar(Q, dt, now) {
-  const A = Q && Q.car, on = !!A && Q.stage !== 'ring'; car.g.visible = on; if (!on) return; const beat = Math.floor(now / 170) % 2; for (const m of car.top) m.visible = true; car.ins.visible = car.beam.visible = false; car.g.position.copy(A.pos); car.g.position.y += Math.sin(now / 400) * 0.12;
+  const A = Q && Q.car, on = !!A && Q.stage !== 'ring'; car.g.visible = on; if (!on) return; const beat = Math.floor(now / 170) % 2; car.beam.visible = car.man.visible = false; car.glass.visible = true; car.g.position.copy(A.pos); car.g.position.y += Math.sin(now / 400) * 0.12;
   const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 6); } car.g.rotation.set(0, yaw, 0); lamps(beat, now);
 }
 function lamps(beat, now) { car.tell[0].material.color.setRGB(beat ? 3 : 0.3, 0.04, 0.04); car.tell[1].material.color.setRGB(0.04, beat ? 0.08 : 0.4, beat ? 0.4 : 3); car.red.material.color.setRGB(beat ? 4 : 0.5, 0.05, 0.05); car.blue.material.color.setRGB(0.05, beat ? 0.1 : 0.5, beat ? 0.6 : 4); const f = 2 + 0.5 * Math.sin(now / 60); for (const p of car.pads) p.material.color.setRGB(0.4 * f, 0.9 * f, f); }
@@ -164,8 +150,8 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
   if (!C.angry && hurt > 0) hurt = Math.max(0, hurt - dt * 0.05); if (C.phase === 'free' || C.phase === 'run' && !C.cuffed) hurt = 0; if (line && !line.hidden && (performance.now() > lineT || !live)) line.hidden = true; document.body.classList.toggle('chase-beat', hurt > 0.002); if (hit) { hit.style.setProperty('--hurt', hurt.toFixed(3)); } document.documentElement.style.setProperty('--hurt', hurt.toFixed(3));
   // the car: its nose the way it goes, its lamps by turns, its light on him while it looks for him
   const A = C.car, cv = !!A && A.mode !== 'gone'; car.g.visible = cv;
-  if (cv) { const riding = C.stage === 'load' || C.stage === 'fly'; for (const m of car.top) m.visible = !riding; car.ins.visible = riding; if (riding) car.ins.position.y = camera.getWorldPosition(_p).y - A.pos.y - INS_E; /* (built round his eye, wherever the rules seat him) */ /* (in it, he sees its inside, and out over its nose) */ car.g.position.copy(A.pos); if (A.mode !== 'wait' && A.mode !== 'lift') car.g.position.y += Math.sin(now / 400) * 0.12; const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 3); } car.g.rotation.set(0, yaw, 0);
-    lamps(beat, now);
+  if (cv) { const riding = !!RIDE.on; car.man.visible = riding && !RIDE.eyes; car.glass.visible = !(riding && RIDE.eyes); if (riding) car.g.position.copy(RIDE.at); else car.g.position.copy(A.pos); if (!riding && A.mode !== 'wait' && A.mode !== 'lift') car.g.position.y += Math.sin(now / 400) * 0.12; if (!riding) nose(A, dt); { const k = riding && RIDE.eyes ? 0.22 : 1; car.g.rotation.set(RIDE.tip * k, yaw, RIDE.roll * k); } /* (round his own head it leans a little and no more) */
+    lamps(beat, now); if (riding) rideTalk(C, dt, live); else RIDE.next = 4.8; RIDE.talk = Math.max(0, RIDE.talk - dt); { const k = Math.min(1, dt * 7), H = car.other.head, on = riding && RIDE.talk > 0; H.rotation.y += ((on ? 2.35 : 0) - H.rotation.y) * k; H.rotation.x = on ? Math.sin(now / 90) * 0.07 : 0; car.drives.head.rotation.y = Math.sin(now / 1900) * 0.25; }
     const me = world.pilots[C.men ? Math.max(0, C.men.findIndex(m => !m.cuffed)) : 0]?.soldier, B = car.beam; B.visible = A.mode === 'follow' && !!me; if (B.visible) { _d.subVectors(me.pos, A.pos); _d.y -= 1; const l = _d.length(); B.quaternion.setFromUnitVectors(_r.set(0, -1, 0), _d.divideScalar(l)).premultiply(_q.copy(car.g.quaternion).invert()); B.scale.set(1, l, 1); } }
   // the station: the gate slides, a book for each who reads
   cell.g.visible = true; slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
@@ -181,4 +167,20 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
 }
 
 // how fast time runs: slow in the moment he is caught, and still slowed while they drag him
+/* The ride, as the camera needs it before the car is drawn (main.js, updateCamera): where the car is between two ticks of the rules (by the body in it, which the page already draws so), and how far its nose has turned since the last frame: his view turns
+   with the car he sits in. eyes: he looks out of his own. The bank and the dip are the car's alone: they never tip the view */
+export const RIDE = { on: false, eyes: true, at: V(), turn: 0, roll: 0, tip: 0, talk: 0, t: 0, in: 0, bang: 0 };
+function nose(A, dt) { const sp = Math.hypot(A.vel.x, A.vel.z); let dy = 0; if (sp > 2) { dy = Math.atan2(A.vel.x, A.vel.z) - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; dy *= Math.min(1, dt * 2.2); yaw += dy; } const k = Math.min(1, dt * 3), w = dt > 0 ? dy / dt : 0; RIDE.roll += (Math.max(-0.22, Math.min(0.22, -w * 0.3)) - RIDE.roll) * k; RIDE.tip += (Math.min(0.09, sp * 0.0022) - RIDE.tip) * k; return dy; }
+export function rideFrame(world, dt, third) {
+  const C = world && world.chase, A = C && C.car, me = world && world.pilots[0] && world.pilots[0].soldier; RIDE.on = !!(A && me && C.phase === 'caught' && (C.stage === 'load' || C.stage === 'fly')); if (me && me.riding !== RIDE.on) { me.riding = RIDE.on; me.aside = RIDE.on; } if (!RIDE.on) { RIDE.t = RIDE.in = 0; return RIDE; } RIDE.in += dt;
+  RIDE.eyes = !third; RIDE.at.copy(me.rpos || me.pos); RIDE.at.y -= 0.7; RIDE.at.addScaledVector(C.tug, -0.8); /* (his pulling rocks it a little) */ RIDE.turn = nose(A, dt); if (C.stage === 'fly') RIDE.t += dt; return RIDE;
+}
+// the way its nose points, over the ground
+export const noseAt = out => out.set(Math.sin(yaw), 0, Math.cos(yaw));
+// where his eye is in it
+export const seatAt = out => out.set(...SEAT).applyAxisAngle(UP, yaw).add(RIDE.at);
+// what is said on the way, one of them turning round to say it; and what he gets for shaking the cage
+function rideTalk(C, dt, live) {
+  if (!live) return; RIDE.bang -= dt; if (C.strain > 0.97 && RIDE.bang <= 0) { RIDE.bang = 3.2; RIDE.talk = 2.2; RIDE.next = 4.5; Audio.slam(0.8, 0); speak('sit'); } if (C.stage === 'fly' && (RIDE.next = (RIDE.next ?? 4.8) - dt) <= 0) { RIDE.next = rnd(4.4, 5.6); RIDE.talk = 2.4; speak('ride'); }
+}
 export const chaseRate = world => { const C = world && world.chase; if (!C || C.phase !== 'caught') return 1; return C.stage === 'slam' ? 0.45 : 1; };
