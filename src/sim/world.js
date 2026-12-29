@@ -98,7 +98,7 @@ export function sanitizeCommand(raw) {
   if (Array.isArray(raw.q) && raw.q.length === 4) { const q = raw.q.map(v => num(v)), l = Math.hypot(...q); if (l > 1e-6 && Number.isFinite(l)) c.q = Math.abs(l - 1) < UNIT ? q : q.map(v => v / l); }
   c.aim = unitVec(raw.aim, c.aim);
   if (Array.isArray(raw.move)) { const x = Math.max(-1, Math.min(1, num(raw.move[0]))), y = Math.max(-1, Math.min(1, num(raw.move[1]))); c.move = [x, y]; }
-  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.left = typeof raw.left === 'boolean' ? raw.left : null; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
+  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire;  c.sight = !!raw.sight; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.left = typeof raw.left === 'boolean' ? raw.left : null; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
   if (raw.push && typeof raw.push === 'object') c.push = { dir: unitVec(raw.push.dir, c.aim), power: Math.max(0, Math.min(1, num(raw.push.power))), kick: !!raw.push.kick, body: !!raw.push.body };
   c.kick = raw.kick === 1 || raw.kick === 2 ? raw.kick : 0; c.takeover = !!raw.takeover; c.slash = !!raw.slash; c.throw = !!raw.throw; c.swap = !!raw.swap; c.stow = !!raw.stow; c.guard = !!raw.guard; c.guardAt = Array.isArray(raw.guardAt) && Math.hypot(num(raw.guardAt[0]), num(raw.guardAt[1])) > 0.1 ? unit2(num(raw.guardAt[0]), num(raw.guardAt[1])) : null; c.line = raw.line === 1 || raw.line === -1 || raw.line === 2 ? raw.line : 0;
   c.slot = Number.isInteger(raw.slot) && raw.slot >= 1 && raw.slot <= SLOTS.length ? raw.slot : 0; c.last = !!raw.last; c.use = !!raw.use; c.reload = !!raw.reload; c.lay = !!raw.lay; c.detonate = !!raw.detonate;
@@ -561,6 +561,7 @@ function applyCommand(s, c, dt, p) {
   ammoStep(s, c.reload && !s.zombie, dt);
   if (s.guard) { if (c.thrust && (c.slash || c.fire) && startArc(s, s.aim, c.move, null, true, true)) lowerGuard(s); c.fire = c.slash = c.throw = false; } // the blade is busy: all it does from there is the stab, and that opens it
   if (s.burst > 0) burstStep(s, dt); // (a handgun's burst goes on by itself)
+  s.sight = !!c.sight;
   if (s.zombie || s.hand === 'blade') { if (c.fire) c.slash = true; }
   // weightless and hand over hand along a surface, the hands are busy: no shot until they stop (a hold is one hand, and shoots)
   else if (c.fire && !s.fr.arms && s.hand && handsBusy(s)) { if (W.time - s.busyT >= CRAWL.dry) { s.busyT = W.time; emit('busy', { id: s.id }); } }
