@@ -1918,6 +1918,8 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #chaseEnd{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);text-shadow:0 3px 0 var(--hull)}
 #chaseEnd b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
 #chaseEnd span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+#chaseEnd:not([hidden]){padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8);text-shadow:none}
+#chaseEnd span:empty{display:none}
 #chaseEnd.in{animation:chaseout 5s linear both}
 #chaseEnd.in b{animation:chasein .25s ease-out both}
 /* caught: the word is said once, for two seconds; the way to the station is his own eyes and nothing over them */
@@ -1927,7 +1929,7 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #wind i{display:block;height:100%;width:100%;border-radius:3px;background:#ffd27a;transform:scaleX(var(--w,1))}
 #wind.out i{background:#ff5a45}
 body.chase-taken #wind{display:none}
-#chaseEnd[data-k=caught].in{animation-duration:2s}
+#chaseEnd[data-k=caught].in,#chaseEnd[data-k=broke].in{animation-duration:2s} /* (torn loose: gone before they can have him down again) */
 body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.chase-taken #wstrip,body.chase-taken #hitlabel,body.chase-taken #mapbox,body.chase-taken #compass,body.chase-taken #killfeed,body.chase-taken #feed,body.chase-jail #mapbox,body.chase-jail #compass,body.chase-jail #target,body.chase-jail #hint{display:none!important}
 @keyframes chaseout{0%,85%{opacity:1}100%{opacity:0}}
 @keyframes chasein{0%{opacity:0;transform:scale(1.5)}100%{opacity:1;transform:scale(1)}}
@@ -1973,6 +1975,7 @@ body.chase-gray #c{filter:grayscale(1) contrast(1.08)}
 @keyframes chasemate{to{opacity:.45}}
 #chaseEnd[data-k=lost].in,#chaseEnd[data-k=pair].in{animation-duration:7s}
 body.duokeys #hint{display:none!important} /* (their keys are a controller to the game, and the line would name its buttons) */
+#chaseRing:not(.low) b{display:inline-block;padding:6px 16px;border-radius:4px;background:rgba(5,8,14,.86);line-height:1.1;text-shadow:none;white-space:nowrap} /* (the words lie over whoever holds him: on a plate, as Break free is) */
 #chaseRing.good{color:#9fe8c0}#chaseRing.good i{background:conic-gradient(#4fd08a calc(var(--p,0)*360deg),rgba(8,12,18,.55) 0)}
 /* led in cuffs: a small ring and its words on the plate of what the police say, up where nobody stands in the picture (below, it was pale on the pavement, or lay on a policeman's back) */
 #chaseRing.low{top:22%;display:flex;align-items:center;gap:12px;padding:7px 18px 7px 10px;border-radius:4px;background:rgba(5,8,14,.86);font-size:clamp(20px,2.3vw,32px);line-height:1;text-shadow:none;white-space:nowrap}
