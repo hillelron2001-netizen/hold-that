@@ -48,8 +48,9 @@ const flash = () => { if (zap) { zap.classList.remove('on'); void zap.offsetWidt
 }
 // a blow lands on him in the cell (a rod, a boot once he is down, the last one): a dark flash from the edges and the picture thrown aside. Each one leaves him seeing worse; the last puts the light out
 const rnd = (a, b) => a + Math.random() * (b - a);
+let felt = null; // the last blow, for his body to feel (render.js, s.fxBlow)
 function struck(e) {
-  if (!hit) boxes(); const boot = e.how === 'boot', last = e.how === 'last', big = last ? 2.2 : e.legs ? 1.7 : boot ? 1.3 : 1, c = document.getElementById('c'); hurt = Math.min(1, hurt + 0.07 * big);
+  felt = e; if (!hit) boxes(); const boot = e.how === 'boot', last = e.how === 'last', big = last ? 2.2 : e.legs ? 1.7 : boot ? 1.3 : 1, c = document.getElementById('c'); hurt = Math.min(1, hurt + 0.07 * big);
   Audio.slam(Math.min(1, (boot ? 1 : 0.75) * big), rnd(-0.7, 0.7)); if (!boot && (e.n % 2 || e.legs || last)) Audio.pop(0.9, rnd(-0.5, 0.5)); if (e.legs || last) Audio.slam(1, 0); Audio.hurt(Math.min(1, 0.8 * big), rnd(-0.4, 0.4), !!e.legs || last); /* (the blow on his body, dull; lower again at the one that takes his legs and at the last) */
   hit.classList.remove('on'); void hit.offsetWidth; hit.classList.add('on');
   if (last) { hurt = 1; dark.classList.remove('on'); void dark.offsetWidth; dark.classList.add('on'); } /* (the light goes out, and comes back slowly on an empty cell) */
@@ -157,6 +158,7 @@ function policeFrame(world, dt, now, live) {
 const free = { world: null, n: 0, seat: 0 };
 export function chaseFrame(world, dt, now, live, seat = 0) {
   free.seat = seat; tagFrame(world, live, seat); cardFrame(world, live, seat); waysFrame(world, live, now, seat); const C = world && world.chase; if (!C && world && (world.call || world.police && world.police.length)) { policeFrame(world, dt, now, live); return; } if (!C) { if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; if (line) line.hidden = true; document.body.classList.remove('chase-cuffs', 'chase-gray', 'chase-held', 'chase-taken', 'chase-jail'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
+  if (felt) { const me = world.pilots[0] && world.pilots[0].soldier; if (me) me.fxBlow = { t: world.time, t0: me.fxBlow ? me.fxBlow.t0 : world.time, side: felt.n % 2 ? 1 : -1, k: felt.how === 'last' ? 1.4 : 1 }; felt = null; }
   if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
   drawCops(C.cops, dt, now, live && C.phase === 'run'); if (C.phase === 'run') shout(C.cops, world.pilots[seat] && world.pilots[seat].soldier, now, live); const beat = Math.floor(now / 170) % 2;
   // the one who films: no rod in his hand but a phone held up before his face, its back to the beaten man, a red light that blinks and a lamp that glares
