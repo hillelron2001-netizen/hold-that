@@ -13,7 +13,7 @@ async function battleWithNobodyLeft() {
   const a = client(); await a.open; const { token } = await a.next(m => m.t === 'welcome');
   a.send({ t: 'create', battle: 0 }); const { code } = await a.next(m => m.t === 'room');
   a.send({ t: 'start' }); await a.next(m => m.t === 'start');
-  await sleep(100); a.ws.close(); await sleep(100);
+  await sleep(100); const on = app.rooms.stats().clients; a.ws.close(); for (let i = 0; i < 500 && app.rooms.stats().clients >= on; i++) await sleep(10); // (until the server has seen him go: on a busy machine that is longer than any fixed wait)
   return { token, code, w: app.rooms.world(code) };
 }
 
