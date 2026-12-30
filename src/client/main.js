@@ -27,7 +27,7 @@ import { SV, newSurfaceView, resetSurfaceView, stepSurfaceView, levelView, surfa
 import { marked } from './signfx.js';
 import { makeTally, tally, summarize, standing, remember, insights, tiles as debriefTiles } from './debrief.js';
 import { recordTick, recordEvents } from './lastkill.js';
-import { SCOPE, SIGHTS, canScope, canAim, bladePress, tapSwaps, scopeEase, scopeFov, scopeLook, boltLeft, holdFires } from './scope.js';
+import { SCOPE, SIGHTS, sightZoom, canScope, canAim, bladePress, tapSwaps, scopeEase, scopeFov, scopeLook, boltLeft, holdFires } from './scope.js';
 import { MARK, markSize, markShown, aimMoved, keepAim, handMarks, lowered, pushLegs } from './aimmark.js'; import { strikeCue } from './strikecue.js';
 import { makeHandCue, handTick, handEvent } from './handcue.js';
 import { drawHandCue } from './handhud.js';
@@ -594,7 +594,7 @@ function look(dx, dy, scale = SET.sens, turn = undefined, hand = null) {
   if (state.watching) { if (state.mode === 'play') watchLook(dx, hand && SET.invert ? -dy : dy, scale); return; }
   if (state.mode !== 'play' || state.paused) return; STARE.lookT = performance.now();
   noteLook(FLICK_BUF, hand ? hand[0] : dx, hand ? hand[1] : dy, performance.now()); if (guardHeld()) { const f = guardFlick(FLICK_BUF, performance.now(), turn); if (f) P.guardAt = f; } // the hand's way, for a swing pressed in the next moment (swingdir.js)
-  const sens = LOOK_RAD * scale * (hand ? 1 : scopeLook(P.scopeK, P.aimK)); if (SET.invert && !hand) dy = -dy;
+  const sens = LOOK_RAD * scale * (hand ? 1 : scopeLook(P.scopeK, P.aimK, P.aimZ)); if (SET.invert && !hand) dy = -dy;
   P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, -dx * sens));
   P.pitch = clamp(P.pitch - dy * sens, -1.9, 1.45);
   P.lookAcc += Math.abs(dx) + Math.abs(dy);
@@ -727,7 +727,7 @@ const ASSIST_DEG = 3.5, _ae = V3(), _aa = V3(), _at = V3();
 function assistAim(c, keyed = false) {
   const s = mySoldier(); if (!s || !isActive(s)) return;
   // from the eye, not the view stepped back in a grip
-  aimEye(_ae); _aa.fromArray(c.aim); let best = null, bc = keyed ? 0 : Math.cos(ASSIST_DEG * Math.PI / 180); const up = keyed && _v2.set(0, 1, 0).applyQuaternion(aimQ).toArray(), zoom = keyed && scopeLook(P.scopeK, P.aimK);
+  aimEye(_ae); _aa.fromArray(c.aim); let best = null, bc = keyed ? 0 : Math.cos(ASSIST_DEG * Math.PI / 180); const up = keyed && _v2.set(0, 1, 0).applyQuaternion(aimQ).toArray(), zoom = keyed && scopeLook(P.scopeK, P.aimK, P.aimZ);
   for (const m of world.soldiers) {
     if (m.army.side === s.army.side || m.dormant || !isActive(m)) continue;
     _at.copy(m.pos).addScaledVector(m.up, 0.25).sub(_ae); const d = _at.length(); if (d > 90 || d < 0.5) continue;
@@ -1735,7 +1735,7 @@ function lookTick(s) {
 const learnGesture = g => { if (TL.on !== 'b') return; learned(TL.T, g, performance.now() / 1000); store.set('teach', TL.T.seen); };
 // a double tap ropes to where it landed: the view turns there first, as far as the screen says it is from the crosshair, and the rope goes where you look
 function turnTo(x, y) {
-  const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect, yaw = Math.atan((x / innerWidth * 2 - 1) * tx), pitch = Math.atan((1 - y / innerHeight * 2) * ty), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK);
+  const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect, yaw = Math.atan((x / innerWidth * 2 - 1) * tx), pitch = Math.atan((1 - y / innerHeight * 2) * ty), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK, P.aimZ);
   look(yaw / k, (SET.invert ? 1 : -1) * pitch / k);
 }
 // the gestures on the open screen. A finger that travels only looks (lookFinger does that); one that stays down past GESTURE.hold is a hold: on a surface the push coils, aimed by the same
@@ -1848,7 +1848,7 @@ const keysWho = s => `${state.mode} ${state.paused} ${state.watching} ${V.free} 
 // once a frame: what the look keys turned, through the same look() as the mouse and the stick
 function keyFrame(dt) {
   const s = mySoldier(), who = keysWho(s), now = performance.now(); if (who !== KL.who) { KL.who = who; keysLetGo(); return; }
-  if (KL.K.moving) { const K = KL.K, o = K.step(now, SET.turnSpeed, scopeLook(P.scopeK, P.aimK)); if (o.yaw || o.pitch) look(o.yaw / LOOK_RAD, -o.pitch / LOOK_RAD, 1, keyGuard(SET.turnSpeed, LOOK_RAD), [K.hand.yaw / LOOK_RAD, -K.hand.pitch / LOOK_RAD]); }
+  if (KL.K.moving) { const K = KL.K, o = K.step(now, SET.turnSpeed, scopeLook(P.scopeK, P.aimK, P.aimZ)); if (o.yaw || o.pitch) look(o.yaw / LOOK_RAD, -o.pitch / LOOK_RAD, 1, keyGuard(SET.turnSpeed, LOOK_RAD), [K.hand.yaw / LOOK_RAD, -K.hand.pitch / LOOK_RAD]); }
 }
 noMouseOn();
 let padKeys = false, padSticks = false; // both sticks pressed just now, whatever the player made of them
@@ -2474,7 +2474,7 @@ const STARE = { k: 0, at: new THREE.Vector3(), lookT: 0, far: 0 }, LED = ['march
 function stareView(dt) {
   const play = state.mode === 'play' && !state.paused, C = world && world.chase, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
   // (dragged to his feet, he is turned the way they go; walked, softly, and only while he does not look about himself: he sees the station, the gate and the cell he is brought to)
-  if (eye && TP.on) { const m = mySoldier().pos; _stV.set(eye.x - m.x, 0, eye.z - m.z).normalize().y = -0.2; } /* (from behind: along the floor to the one over him, or the camera, which is above that face, would look down on their heads) */ else if (eye) _stV.copy(eye).sub(camera.getWorldPosition(_v)); else _stV.set(C.dir.x, -0.05, C.dir.z); _stV.applyQuaternion(camera.getWorldQuaternion(_stQ).invert()); const f = Math.min(1, dt * (eye || C.stage === 'haul' ? 9 : 2.6)), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK), yaw = Math.atan2(_stV.x, -_stV.z), pitch = Math.atan2(_stV.y, Math.hypot(_stV.x, _stV.z)); look(yaw * f / k, (SET.invert ? 1 : -1) * pitch * f / k); STARE.lookT = own;
+  if (eye && TP.on) { const m = mySoldier().pos; _stV.set(eye.x - m.x, 0, eye.z - m.z).normalize().y = -0.2; } /* (from behind: along the floor to the one over him, or the camera, which is above that face, would look down on their heads) */ else if (eye) _stV.copy(eye).sub(camera.getWorldPosition(_v)); else _stV.set(C.dir.x, -0.05, C.dir.z); _stV.applyQuaternion(camera.getWorldQuaternion(_stQ).invert()); const f = Math.min(1, dt * (eye || C.stage === 'haul' ? 9 : 2.6)), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK, P.aimZ), yaw = Math.atan2(_stV.x, -_stV.z), pitch = Math.atan2(_stV.y, Math.hypot(_stV.x, _stV.z)); look(yaw * f / k, (SET.invert ? 1 : -1) * pitch * f / k); STARE.lookT = own;
 }
 // in their car the view turns with it, as in any car: put in, he is set down looking over its nose, and from then on he looks where he likes
 function rideView(dt) {
@@ -2510,12 +2510,12 @@ function updateCamera(dt) {
   if (FX.pull && !FX.pulled && SET.motion) FX.shake = Math.max(FX.shake, 0.3); FX.pulled = !!FX.pull;
   // the scope: in while its button is held (or a phone's is on) and the M24 is in a hand that works; anything else takes the eye off it
   { const want = !!P.scope && canScope(s) && state.mode === 'play' && !state.paused; if (P.scope && !want && state.mode === 'play' && !state.paused) P.scope = false; P.scopeK = scopeEase(P.scopeK, want, dt); const ring = P.scopeK > SCOPE.ring, el = $('scope'); if (el.hidden === ring) el.hidden = !ring; }
-  P.aimK = scopeEase(P.aimK || 0, P.aimAt != null && canAim(s) && !armUp() && state.mode === 'play' && !state.paused, dt, SCOPE.aimEase); // the rifle's sights, the same way (the watch raised lowers them: the gun at your eye went through the arm it is on)
+  P.aimK = scopeEase(P.aimK || 0, P.aimAt != null && canAim(s) && !armUp() && state.mode === 'play' && !state.paused, dt, SCOPE.aimEase);  P.aimZ = sightZoom(s.hand);// the rifle's sights, the same way (the watch raised lowers them: the gun at your eye went through the arm it is on)
   if (SET.motion) {
     FX.fovKick = Math.max(0, FX.fovKick - dt * 2.2); FX.shake = Math.max(0, FX.shake - dt * 2.5);
     const sh = FX.shake * FX.shake * 0.02; if (sh > 0) { FX.shakeSeed += dt * 40; camera.quaternion.multiply(_q.setFromAxisAngle(X_AXIS, Math.sin(FX.shakeSeed * 1.3) * sh)).multiply(_q.setFromAxisAngle(Y_AXIS, Math.cos(FX.shakeSeed * 1.7) * sh)); }
-    const more = FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), W = P.wide || (P.wide = { x: 0, v: 0 }); if (runsHere() && state.mode === 'play') stepWide(W, more, dt); else { W.x = more; W.v = 0; } const fov = scopeFov(fitFov() + W.x, P.scopeK, P.aimK); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  } else { FX.fovKick = 0; FX.shake = 0; const fov = scopeFov(fitFov(), P.scopeK, P.aimK); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
+    const more = FX.fovKick * 7 + FX.speed + FX.run - (coils(s) ? chargeLevel() * 4 : 0), W = P.wide || (P.wide = { x: 0, v: 0 }); if (runsHere() && state.mode === 'play') stepWide(W, more, dt); else { W.x = more; W.v = 0; } const fov = scopeFov(fitFov() + W.x, P.scopeK, P.aimK, P.aimZ); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  } else { FX.fovKick = 0; FX.shake = 0; const fov = scopeFov(fitFov(), P.scopeK, P.aimK, P.aimZ); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } }
   viewWeight(s, dt); breathView(s, dt);
   // the frozen-leg shield: the knees come up either side of the crosshair and just under it, and the gun comes in between them and nearer than they are
   const shield = shielding(s, P.tucked), kk = Math.min(1, dt * 10); FX.shield = (FX.shield || 0) + ((shield ? 1 : 0) - (FX.shield || 0)) * kk; const shv = FX.shield < 1e-3 ? 0 : FX.shield;
