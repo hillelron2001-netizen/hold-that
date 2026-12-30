@@ -89,3 +89,11 @@ test('left empty over the river it waits on the water with whoever is on it or i
   const Q = OPEN.river[0], X = (Q[0] + Q[1]) / 2, Z = (Q[2] + Q[3]) / 2, top = OPEN.floor - OPEN.water;
   for (const seat of ['top', 'mate']) for (const up of [12, 1.2, -2]) { const o = two(5, SCENE.ride), { w, a, C } = o; C.by = null; C[seat] = a.id; a.drives = true; C.pos.set(X, top + up, Z); C.vel.set(0, 0, 0); both(w, 4, {}); assert.equal(seatOf(C, a), seat); assert.ok(C.pos.y > top + 0.8 && C.pos.y < top + 1.6, `${seat} ${up}: ${(C.pos.y - top).toFixed(2)} m over the water`); assert.ok(a.pos.y > top + 1, 'dry'); assert.ok(C.vel.length() < 0.1, 'still'); }
 });
+
+test('from the roof, standing still or flying, a blast of the shotgun leaves by the look, and the one who fired it stays on', () => {
+  for (const flying of [false, true]) {
+    const w = playScene({ ...SCENE.opencity, world: { ...SCENE.opencity.world, arms: 'all', car: 'shared' } }, [], { seed: 11, tick: 60 }), me = w.pilots[0].soldier, C = w.car, go = (secs, more = {}) => { const got = []; for (let i = 0; i < Math.round(secs * 60); i++) { setCommand(w, 0, { aim: [1, 0, 0], q: [0, 0, 0, 1], ...more }); step(w); got.push(...drainEvents(w)); } return got; };
+    if (flying) go(1 / 60, { sbx: [{ op: 'wheel' }] }); me.pos.set(C.pos.x, C.pos.y + 2.4, C.pos.z); me.vel.set(0, 0, 0); go(flying ? 4 : 1, { slot: 6 }); assert.equal(seatOf(C, me), 'top'); assert.equal(me.hand, 'shotgun'); if (flying) assert.ok(C.vel.length() > 3, `${C.vel.length()}`);
+    const n = me.am.shotgun.in, got = [...go(1 / 60, { fire: true }), ...go(0.5)], shots = got.filter(e => e.type === 'shot' && e.id === me.id); assert.equal(shots.length, 9); const mid = new THREE.Vector3(); for (const s of shots) { const d = new THREE.Vector3(...s.to).sub(new THREE.Vector3(...s.from)); assert.ok(d.length() > 4, `past the car: ${s.from} ${s.to}`); mid.add(d.normalize()); } assert.ok(mid.normalize().x > 0.97, `${mid.toArray()}`); assert.equal(me.am.shotgun.in, n - 1); assert.equal(seatOf(C, me), 'top');
+  }
+});
