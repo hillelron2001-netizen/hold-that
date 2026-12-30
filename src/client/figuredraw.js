@@ -1,5 +1,5 @@
 // Draws every soldier's figure (figure.js) in one call: one shape, and a picture of numbers beside it with a line a soldier: his bones, then his colours and what of him is ice. Three shapes in fact: the near one,
-// past FAR metres one with a third of the points, and one of 500 triangles for a man shorter than DOT pixels on the screen. The shape is made offline (tools/figure-make.mjs, models/figure.json)
+// past FAR metres one with under a third of the triangles, and one of under 600 for a man shorter than DOT pixels on the screen. The shape is made offline (tools/figure-make.mjs, models/figure.json)
 import * as THREE from 'three';
 import { BONES, SHEATH, figureBones } from './figure.js';
 // (the scabbard on his back, by where its points lie in the shape: along it, across it and through it)
