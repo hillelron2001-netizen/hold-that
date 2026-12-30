@@ -898,7 +898,7 @@ let vmDrawn = false;
 const VM_SIGHT_PISTOL = V3(0, -0.055 * 0.75, -0.36), VM_PISTOL_REST = [-0.22, 0.1]; // (the handgun's: the middle of its sight's frame; and how its muzzle is turned down and in at the hip, which the sights take out)
 const VM_SIGHT = V3(0, -0.108 * 0.75, -0.4); // where the rifle's grip goes for its sight line (0.108 up, the middle of the sight's window, in its own units, at 0.75 of their size) to be the middle of the view
 const VM_SIGHT_SHOTGUN = V3(0, -0.122 * 0.75, -0.36); // shotgun holo ring & dot center (y = 0.122)
-const VM_SIGHT_M24 = V3(0, -0.087 * 0.75, -0.22); // M24 GLB scope eyepiece center aligned to crosshair, pulled to eye
+const VM_SIGHT_M24 = V3(0, -0.063 * 0.75, -0.13); // M24 GLB scope eyepiece dead-center on crosshair, pulled right to eye
 /* your own signs, in first person: the free hand does what your body does for the others (poseHands), so a sign is something you see your own arm do. The free hand is the left with a gun
    (the right holds it), the right with a blade in the left. It points out along the line to what is shown, pushes a palm at a star, beckons, sweeps, makes a fist; eased in fast, held, eased out
    before the light goes. vmSignW: how far it is in (0 to 1); vmSignG: the glove that signs, for the light to start from it */
