@@ -20,7 +20,7 @@ const key = id => keyName(KEY[id]), chip = t => `<kbd>${t}</kbd>`, wasd = () => 
 export const squadKeys = () => `${key('squad1')}–${key('squadAll')}`;
 // an order's key: his own for it, or the orders' key and its number in the list. (left: the numbers are turned over with the rest when the mouse is in his left hand)
 const ORDER_AT = ['follow', 'hold', 'gate', 'spread', 'lock'], orderCaps = id => KEY[id] ? [key(id)] : [key('orders'), keyName(readyFor(SET) === LEFT_MOUSE ? mirrorKey(`Digit${ORDER_AT.indexOf(id) + 1}`) : `Digit${ORDER_AT.indexOf(id) + 1}`)], orderKey = id => orderCaps(id).join(' '), orderChips = id => orderCaps(id).map(chip).join('');
-const slotKeys = () => `${key('slot1')}–${key('slot5')}`;
+const slotKeys = () => `${key('slot1')}–${key('slot6')}`;
 // one sentence for all three, whose chips (kbd, kbdMove) already name the device in hand
 const all = f => ({ key: f, pad: f, touch: f });
 // counting in words: once, twice, 3 times
@@ -28,12 +28,13 @@ export const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 // what the downs' lines read when they are not told (a test reads every entry with nothing in hand)
 const downs0 = a => ({ a: 0, b: 0, to: 0, respawn: 5, gates: true, ...a });
 // what cuts: the trigger with the blade in hand, the blade's own button otherwise
-const cutKey = a => a.bladeOut ? FIXED.fire : FIXED.blade, cutPad = a => kbd(a.bladeOut ? 'fire' : 'blade');
+// (a cut is the fire button with the sword in the hand: out of the hand, the key that draws it comes first. A phone's Sword button draws it and cuts)
+const drawKey = () => kbd(KEY.slot2 ? 'slot2' : 'last'), cutKey = a => (a.bladeOut ? '' : drawKey()) + chip(FIXED.fire), cutPad = a => (a.bladeOut ? '' : kbd('last')) + kbd('fire');
 const cutTouch = a => a.noCut ? '' : a.claws ? ` · tap ${chip('Claw')}` : a.bladeOut ? ` · tap ${chip('Cut')}` : a.blade ? ` · ${chip(touchName('blade'))} cut` : '';
 
 // three steps of the tutorial whose forms differ by one name only: b is that name
-const guardSay = b => `Hold ${b} to raise the sword and block.`;
-const cutRopeSay = b => `Fire a rope, look along it and ${b} to cut it.`;
+const guardSay = b => `With the sword in your hand, hold ${b} to block.`;
+const cutRopeSay = b => `Fire a rope, look along it and ${b} to cut it.`, cutRopeOut = b => `Fire a rope, look along it and cut it with ${b}, the sword in your hand.`;
 const gateSay = b => `Fly through the enemy gate. Frozen, ${b} jumps you to a squadmate.`;
 
 // Modes: "3 bots", "1 bot"; and who is against whom, from how many are on each side
@@ -150,7 +151,7 @@ export const WORDS = {
     allNote: { key: () => `${chip(slotKeys())} pick one · ${chip(key('last'))} last one`, pad: () => `${chip(padName('last'))} last weapon`, touch: 'The weapon button swaps' },
     facts: {
       gun: a => `Gun: a shot every ${a.n ?? 0} s`, m24: a => `M24: a shot every ${a.n ?? 0} s, dead straight when braced`, pistol: a => `Handgun: three shots a pull, a pull every ${a.n ?? 0} s`, blade: a => `Sword: a cut every ${a.n ?? 0} s`, grenade: a => `${a.n ?? 0} grenades, a ${a.m ?? 0} s fuse`,
-      own: () => 'Every soldier carries their own', deal: a => `The bots are issued: ${(a.n || []).join(', ')}`, swap: a => `A new pick is in your hands within ${a.n ?? 0} s of a suit`,
+      shotgun: () => 'Two-round wide blast, short range, slowest reload.', own: () => 'Every soldier carries their own', deal: a => `The bots are issued: ${(a.n || []).join(', ')}`, swap: a => `A new pick is in your hands within ${a.n ?? 0} s of a suit`,
     },
   },
   // the board everybody shares (board.js). why: what stopped a change, by the server's word for it
@@ -200,7 +201,7 @@ export const WORDS = {
   replay: {
     tag: { final: 'Final freeze', last: 'Last freeze' }, line: a => !a.by ? `${a.who} ${a.full ? 'frozen' : 'disabled'}` : `${a.by} ${a.full ? 'froze' : 'disabled'} ${a.who}`,
     grav: { tag: { final: 'Final blow', last: 'Last blow' }, line: a => !a.by ? `${a.who} went down` : `${a.by} put ${a.who} down`, watch: 'Watch the last blow' },
-    with: { gun: 'Flash gun', m24: 'M24', pistol: 'Handgun', mg: 'Machine gun', blade: 'Sword', thrown: 'Thrown sword', grenade: 'Grenade', back: 'Their own shot, sent back' },
+    with: {shotgun: 'Shotgun',  gun: 'Flash gun', m24: 'M24', pistol: 'Handgun', mg: 'Machine gun', blade: 'Sword', thrown: 'Thrown sword', grenade: 'Grenade', back: 'Their own shot, sent back' },
     skip: { key: 'Any key: skip', pad: 'Any button: skip', touch: 'Tap: skip' },
     quick: { key: 'Space: pause · any other key: back', pad: 'Any button: back', touch: 'Tap: pause' },
     studio: { play: 'Play', pause: 'Pause', prev: 'One step back', next: 'One step on', close: 'Back to the fight', where: 'Where in the replay', look: 'Drag to look round · wheel to come nearer', note: 'What is wrong here?', send: 'Send', sending: 'Sending', sent: 'Sent, with this picture', failed: 'It did not arrive. Send it again' },
@@ -344,11 +345,11 @@ export const WORDS = {
       shield: { t: 'Hold a body as a shield', s: all(() => `Hold ${kbd('grab')} by a ball: it takes your hits. ${kbd('push')} throws it.`) },
       tuck: { t: 'Knees up', s: all(() => `${kbd('tuck')} pulls your knees up to take hits.`) },
       level: { t: 'Level again', s: all(() => `${kbd('tuck')} twice, quickly, and your view is level again.`) },
-      blade: { t: 'Draw your sword', s: { key: () => `${chip(FIXED.blade)} draws the sword and cuts. ${kbd('last')} swaps back.`,
-        pad: () => `${padName('blade')} draws the sword and cuts. ${kbd('last')} swaps back.`,
+      blade: { t: 'Draw your sword', s: { key: () => `${drawKey()} draws the sword, ${chip(FIXED.fire)} cuts. ${kbd('last')} swaps back.`,
+        pad: () => `${kbd('last')} draws the sword, ${kbd('fire')} cuts. ${kbd('last')} swaps back.`,
         touch: () => `${chip(touchName('blade'))} draws the sword and cuts. ${kbd('last')} swaps back.` } },
       guard: { t: 'Guard', s: { key: () => guardSay(chip(FIXED.blade)), pad: () => guardSay(padName('blade')), touch: () => guardSay(chip(touchName('blade'))) } },
-      cutRope: { t: 'Cut a rope', s: { key: () => cutRopeSay(chip(FIXED.blade)), pad: () => cutRopeSay(padName('blade')), touch: () => cutRopeSay(chip(touchName('blade'))) } },
+      cutRope: { t: 'Cut a rope', s: { key: () => cutRopeOut(chip(FIXED.fire)), pad: () => cutRopeOut(kbd('fire')), touch: () => cutRopeSay(chip(touchName('blade'))) } },
       hands: { t: 'Both hands free', s: all(() => `${kbd('stow')} puts your weapon away to catch better.`) },
       order: { t: 'Give an order', s: { key: () => `Look at a star and press ${orderChips('hold')}: your squad holds it.`,
         pad: () => `Look at a star and press ${kbd('hold')}: your squad holds it.`,
@@ -421,13 +422,13 @@ export const WORDS = {
       label: 'Machine gun', line: a => a.jam ? `Jammed · ${a.jam.toFixed(1)} s` : `Heat ${a.pct}% · ${a.word || 'cool'}`, on: 'On the machine gun.', jam: 'The gun has jammed: let it cool.', jamLabel: 'Jammed',
       resupply: a => a.n > 1 ? `The crate gives you ${a.n} grenades.` : 'The crate gives you a grenade.' },
     // the feed's one word for a weapon you took, out of the air or off a frozen body
-    took: { gun: 'Gun', blade: 'Sword', m24: 'M24', grenade: 'Grenade', pistol: 'Handgun' }, busy: 'Hands busy. Stop to shoot',
+    took: {shotgun: 'Shotgun',  gun: 'Gun', blade: 'Sword', m24: 'M24', grenade: 'Grenade', pistol: 'Handgun' }, busy: 'Hands busy. Stop to shoot',
     // magazines (the rules' ammo.js): the suit panel's line (a: n in the weapon, spare: the others' counts, changing, topping), the words by the crosshair and the feed's line for one taken off a frozen body
     ammo: { label: 'Rounds', line: a => `${a.changing ? 'Changing' : a.topping ? `${a.n ?? 0} · topping up` : a.n ?? 0}${a.spare && a.spare.length ? ` | ${a.spare.join(' · ')}` : ''}`, dry: 'Empty', out: 'No rounds left', changing: 'Changing magazine', sorted: 'Magazines topped up',
       // the rounds panel (roundsview.js): what a change is doing, stage by stage, what to press when it is empty, and what the spares add up to (a: n rounds, mags)
       stage: { out: 'Taking it out', drop: 'Dropping it', in: 'New one in', ready: 'Ready', top: 'Topping up', none: 'No rounds left', press: { key: () => `${kbd('reload')} Reload`, pad: () => `${kbd('reload')} Reload`, touch: 'Reload' } }, spare: a => a.mags ? `${a.n ?? 0} spare` : 'No spares',
       took: a => `Took a magazine: ${a.n ?? 0} rounds`, btn: 'Reload', btnSmall: 'hold: top up' },
-    label: { m24: 'Rifle', grenade: 'Grenades' }, kitLabel: 'Arms', kit: a => a.next ? `${a.carry} · next suit: ${a.next}` : `${a.carry}`, now: a => `You drew: ${a.carry}`, next: a => `Your next suit carries: ${a.carry}.`, btn: { gun: 'Gun', m24: 'Rifle', grenade: 'Grenade', blade: 'Sword', pistol: 'Handgun' },
+    label: { m24: 'Rifle', grenade: 'Grenades' }, kitLabel: 'Arms', kit: a => a.next ? `${a.carry} · next suit: ${a.next}` : `${a.carry}`, now: a => `You drew: ${a.carry}`, next: a => `Your next suit carries: ${a.carry}.`, btn: {shotgun: 'Shotgun',  gun: 'Gun', m24: 'Rifle', grenade: 'Grenade', blade: 'Sword', pistol: 'Handgun' },
     m24: a => !a.inHand ? 'M24 slung' : a.bolt ? 'M24 · bolt' : a.scoped ? 'M24 · scoped' : 'M24 · ready',
     grenade: a => !a.n ? 'None left' : `${a.n} left${a.inHand ? ' · in hand' : ''}`,
     throwBtn: a => a.n ? `Throw ${a.n}` : 'Throw',
@@ -487,18 +488,18 @@ export const WORDS = {
     blockRank: all(() => `${kbd('grab')} let go`),
     swing: all(() => `${kbd('grab')} release · ${kbd('push')} kick off`),
     landing: all(() => `${kbd('push')} kick on · ${kbd('grab')} brake`),
-    guard: { key: a => `${input.noMouse ? 'Hold a look key to turn' : 'Mouse turns'} the sword · ${kbd('forward')} + ${chip(cutKey(a))} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
+    guard: { key: a => `${input.noMouse ? 'Hold a look key to turn' : 'Mouse turns'} the sword · ${kbd('forward')} + ${cutKey(a)} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
     knocked: 'Knocked aside',
-    whip: { key: a => `Whip on · ${chip(cutKey(a))} cut`, pad: a => `Whip on · ${cutPad(a)} cut`, touch: a => `Whip on${cutTouch(a)}` },
+    whip: { key: a => `Whip on · ${cutKey(a)} cut`, pad: a => `Whip on · ${cutPad(a)} cut`, touch: a => `Whip on${cutTouch(a)}` },
     // the same moment with the real swing on (an experiment): the whip promises nothing, the speed you meet them at does
-    whipSwing: { key: a => `Whip on · ${chip(cutKey(a))} swing fast`, pad: a => `Whip on · ${cutPad(a)} swing fast`, touch: a => `Whip on${cutTouch(a)}` },
-    hooked: { key: a => `Roped · ${chip(cutKey(a))} cut it`, pad: a => `Roped · ${cutPad(a)} cut it`, touch: a => `Roped · ${chip(a.bladeOut ? 'Cut' : touchName('blade'))} cut it` },
+    whipSwing: { key: a => `Whip on · ${cutKey(a)} swing fast`, pad: a => `Whip on · ${cutPad(a)} swing fast`, touch: a => `Whip on${cutTouch(a)}` },
+    hooked: { key: a => `Roped · ${cutKey(a)} cut it`, pad: a => `Roped · ${cutPad(a)} cut it`, touch: a => `Roped · ${chip(a.bladeOut ? 'Cut' : touchName('blade'))} cut it` },
     onRope: 'Let go to fly off',
     holdBody: all(a => a.contact ? `${kbd('grab')} drop it` : `${kbd('push')} throw · ${kbd('grab')} drop`),
-    clinch: { key: a => `${kbd('push')} throw off · ${chip(cutKey(a))} cut`, pad: a => `${kbd('push')} throw off · ${cutPad(a)} cut`, touch: a => `${kbd('push')} throw off${cutTouch(a)}` },
+    clinch: { key: a => `${kbd('push')} throw off · ${cutKey(a)} cut`, pad: a => `${kbd('push')} throw off · ${cutPad(a)} cut`, touch: a => `${kbd('push')} throw off${cutTouch(a)}` },
     // the sword out: what Grab does with it, and the two ways to strike forward
     swordOne: { key: () => `${kbd('grab')} both hands · hold ${chip(FIXED.blade)} block`, pad: () => `${kbd('grab')} both hands`, touch: () => `${kbd('grab')} both hands` },
-    swordTwo: { key: a => `Both hands · ${kbd('forward')} + ${chip(cutKey(a))} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Both hands · forward + ${cutPad(a)} long strike`, touch: () => 'Both hands · wider block' },
+    swordTwo: { key: a => `Both hands · ${kbd('forward')} + ${cutKey(a)} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Both hands · forward + ${cutPad(a)} long strike`, touch: () => 'Both hands · wider block' },
     replay: { key: () => KEY.replay ? `${kbd('replay')} replay` : '', pad: () => '', touch: () => '' },
     noBlade: 'Take a sword off a frozen body',
     inReach: all(() => `${kbd('push')} kick off · ${kbd('grab')} grab`),
@@ -535,7 +536,7 @@ export const WORDS = {
       tabs: { size: 'Size', shape: 'Shape', colour: 'Colour', clear: 'Fade', symbol: 'Symbol' }, shapes: { round: 'Round', soft: 'Soft', square: 'Square', hex: 'Six sides' }, faces: { both: 'Both', sym: 'Symbol', word: 'Word' }, colours: { '': 'As made', blue: 'Blue', ice: 'Ice', green: 'Green', amber: 'Amber', red: 'Red', violet: 'Violet', white: 'White' },
       // what the panel More opens says (touchgroups.js); the editor's way to the combos
       groups: 'Combos', count: a => a.n === 1 ? '1 step' : `${a.n ?? 0} steps`, who: a => a.n ? `Squad ${a.n}` : 'Everyone', back: 'Back', empty: 'Nothing here yet', orders: { hold: 'Hold that star', gate: 'Rush the gate', follow: 'Follow me', spread: 'Spread out', lock: 'Lock on me' },
-      names: { stick: 'Move', tFire: 'Fire', tPush: 'Push', tGrab: 'Grab', tBlade: 'Sword', tTuck: 'Tuck', tKick: 'Kick', tThrow: 'Throw, Scope', tOrders: 'Orders', tLineL: 'Left rope', tLineR: 'Right rope', tStow: 'Hands', tUse: 'Gun', tReload: 'Reload', tNade: 'Grenade', tPause: 'Pause', tAll: 'More', xGun: 'Gun out', xKnife: 'Sword out', xRifle: 'M24 out', xNades: 'Grenades out', xPistol: 'Handgun out', xWall: 'Wall', xView: 'View', xLast: 'Last weapon', xScope: 'Scope', xLay: 'Lay a mine', xBoom: 'Set off mines', xThird: 'Third person', xMap: 'Map', xCops: 'Add police' } },
+      names: { stick: 'Move', tFire: 'Fire', tPush: 'Push', tGrab: 'Grab', tBlade: 'Sword', tTuck: 'Tuck', tKick: 'Kick', tThrow: 'Throw, Scope', tOrders: 'Orders', tLineL: 'Left rope', tLineR: 'Right rope', tStow: 'Hands', tUse: 'Gun', tReload: 'Reload', tNade: 'Grenade', tPause: 'Pause', tAll: 'More', xGun: 'Gun out', xKnife: 'Sword out', xRifle: 'M24 out', xNades: 'Grenades out', xPistol: 'Handgun out', xShotgun: 'Shotgun out', xWall: 'Wall', xView: 'View', xLast: 'Last weapon', xScope: 'Scope', xLay: 'Lay a mine', xBoom: 'Set off mines', xThird: 'Third person', xMap: 'Map', xCops: 'Add police' } },
     // one press that does several things (combopage.js)
     // the panel at a key (keypanel.js)
     panel: { alone: 'Alone', nothing: 'Nothing on it yet. Choose below.', none: 'No key', other: 'Another key', off: 'Take off', edit: 'Change', grow: 'Add a step', withs: '', undo: 'Undo', close: 'Close', cancel: 'Cancel', combos: 'Combos', fresh: 'New combo', press: 'Press its new key. Hold Shift, Ctrl or Alt for a pair.', browser: 'The browser keeps that one. Press another.', warn: 'The browser listens to Ctrl and Alt too. Ctrl+W closes the tab.', freeFirst: 'Take it off first.',
@@ -585,7 +586,7 @@ export const KEYCARD = [
   ]],
   ['Weapons', [
     { id: 'fire', does: 'fire · cut', gunOnly: 'fire', bladeOnly: 'cut' },
-    { id: 'blade', does: 'sword · hold to guard', if: 'blade' },
+    { id: 'blade', does: 'sword in hand: hold to block', if: 'blade' },
     { id: 'scope', does: 'aim: the rifle\'s sights, the M24\'s scope', if: 'gun' },
     { id: 'use', name: 'Use', does: 'your weapons back, at your crate', if: 'crate' },
     { id: 'use', name: 'Use', does: 'take or leave the machine gun', if: 'mg' },
@@ -624,7 +625,7 @@ export const KEYCARD = [
 ];
 // the rows of Settings > Keys that are one of several on the card: the four of the move keys, the two ropes
 const KEY_NAMES = { squadNext: 'Next squad', inspect: 'Inspect', film: 'Film it', watch: 'Phone', forward: 'Forward', back: 'Back', left: 'Left', right: 'Right', lineL: 'Rope left', lineR: 'Rope right',
-  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · sword', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', slot5: 'Weapon 5 · handgun', squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads',
+  reload: 'Reload', slot1: 'Weapon 1 · gun', slot2: 'Weapon 2 · sword', slot3: 'Weapon 3 · M24', slot4: 'Weapon 4 · grenades', slot5: 'Weapon 5 · handgun',slot6: 'Weapon 6 · shotgun',  squad1: 'Squad 1', squad2: 'Squad 2', squad3: 'Squad 3', squad4: 'Squad 4', squad5: 'Squad 5', squadAll: 'All squads',
   lookL: 'Look left', lookR: 'Look right', lookU: 'Look up', lookD: 'Look down', lookSlow: 'Look slower', turnBack: 'Turn round', levelView: 'Look level', fire: 'Fire', blade: 'Sword', kick: 'Kick' };
 export const keyLabel = id => KEY_NAMES[id] || KEYCARD.flatMap(([, rows]) => rows).find(r => r.id === id)?.name;
 // several controls on one row, by the device: a pad has one rope button, only a phone has an Orders button, only a keyboard has the weapons' numbers and a key a squad.

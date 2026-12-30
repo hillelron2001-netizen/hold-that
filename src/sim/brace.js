@@ -5,11 +5,11 @@ import { W, emit } from './ctx.js';
 import { BRACE } from './constants.js';
 
 // how far into the brace a suit is, 0 to 1, in world `w` (the world is a parameter, as combat.m24Spread's: it reads no other)
-// (the handgun is braced in every world: Grab in free flight puts the other hand on its magazine. braces: does this suit's weapon brace in world `w`)
-export const braces = (w, s) => !!w.brace || s.hand === 'pistol';
+// (the handgun, and the shotgun, is braced in every world: Grab in free flight puts the other hand on its magazine. braces: does this suit's weapon brace in world `w`)
+export const braces = (w, s) => !!w.brace || s.hand === 'pistol' || s.hand === 'shotgun';
 export const braceK = (w, s) => braces(w, s) && s.braceT >= 0 ? Math.min(1, Math.max(0, (w.time - s.braceT) / BRACE.settle)) : 0;
 // the weapon in hand that a second hand can take: the flash gun, the M24, a blade (the one a suit carries, not the Drift's claws)
-export const braceHand = s => !s.stowed && !s.zombie && (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol' || (s.hand === 'blade' && s.blade));
+export const braceHand = s => !s.stowed && !s.zombie && (s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol' || s.hand === 'shotgun' || (s.hand === 'blade' && s.blade));
 // free flight holding nothing: no surface, rope, body, swing or crawl; nothing frozen; no seat on a gun; no flag in the hands; none in a room with gravity (a walk is not a float)
 export const braceFree = s => !W.gravity && !s.contact && !s.grab && !s.hold && !s.heldBy && !s.block && !s.swing && !s.absorb && !s.line && !s.line2 && !s.crawl && !s.carry && s.mount == null && !s.arc
   && !s.full && !s.fr.head && !s.fr.torso && !s.fr.arms && !s.fr.legs;

@@ -37,10 +37,10 @@ test('a saved keymap with F on freezing your own legs loads clean, and F is the 
 });
 
 const V1 = () => { const d = Object.fromEntries(ACTIONS.flatMap(([, l]) => l.map(([id, , c]) => [id, c]))); for (const id of ['use', 'last', ...SLOT_ACTIONS, ...SQUAD_ACTIONS]) delete d[id]; d.map = 'Tab'; return d; };
-test('the weapons are on 1 to 5 in the order of the rules, Tab is the last one, F is the action and Z the orders; squads, map and sound come with no key', () => {
-  assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5']); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol']);
+test('the weapons are on 1 to 6 in the order of the rules, Tab is the last one, F is the action and Z the orders; squads, map and sound come with no key', () => {
+  assert.deepEqual(SLOT_ACTIONS.map(id => DEFAULTS[id]), ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6']); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun']);
   assert.equal(DEFAULTS.last, 'Tab'); assert.equal(DEFAULTS.use, 'KeyF'); assert.equal(DEFAULTS.orders, 'KeyZ'); for (const id of [...SQUAD_ACTIONS, 'map', 'mapRange', 'mute', 'help', 'gate']) assert.equal(DEFAULTS[id], null, id);
-  assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 6); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
+  assert.deepEqual(dupes(DEFAULTS), []); assert.equal(KEYS_V, 7); assert.equal(DEFAULTS.reload, 'KeyR'); assert.equal(DEFAULTS.setdown, undefined, 'no Turn upright: Tuck twice levels the view');
   assert.equal(padName('use'), 'X'); assert.equal(touchName('use'), 'Use'); assert.equal(padName('last'), 'Y', 'Y is the way back, as Tab'); assert.equal(DEFAULTS.nade, 'KeyG'); assert.equal(DEFAULTS.swap, undefined, 'no Swap: Tab is the switch');
 });
 // every key as it came in version 4, about forty-eight of them

@@ -9,7 +9,7 @@ function room(arms = 'all') { const w = createWorld({ battle: 'tdm', seats: [0],
 const send = (w, extra = {}) => { setCommand(w, 0, { ...emptyCommand(), trim: false, aim: [0, 0, -1], ...extra }); step(w); return drainEvents(w); };
 
 test('the all loadout carries every weapon the game has, in the order of the slots, with the gun in hand and two grenades', () => {
-  assert.deepEqual(LOADOUTS.all.carries, SLOTS); assert.deepEqual(SLOTS, Object.keys(WEAPONS)); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol']);
+  assert.deepEqual(LOADOUTS.all.carries, SLOTS); assert.deepEqual(SLOTS, Object.keys(WEAPONS)); assert.deepEqual(SLOTS, ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun']);
   const { w, a } = room(); assert.equal(w.arms, 'all'); assert.deepEqual([a.hand, a.blade, a.grenades], ['gun', true, 2]);
 });
 

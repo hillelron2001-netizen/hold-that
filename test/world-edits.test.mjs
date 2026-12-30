@@ -35,7 +35,7 @@ const BEFORE = {
   city: ['24f29325 921b4355 20f71a85 8e2616b5 041ff465 85d2e795 3cd856c5 aa0106f5', '5346db3d'],
   'steel-watch': ['b7539f87 90401c38 1bb08f6d 00c49377 c447f83f fa33cf7e c37fe5e9 94443361', 'a7323ccf'],
 };
-const run = (id, log = []) => { const s = SCENE[id], h = []; const w = keep(playScene(s, log, { tick: s.tick + 960, each: x => { if (x.tick % 120 === 0) h.push(stateHash(x)); } })); return { w, h: h.join(' '), end: stateHash(w) }; };
+const run = (id, log = []) => { const of = SCENE[id], s = { ...of, world: { ...of.world, shotgun: false, ranges: false, pace: false, sights: false, clips: false } } /* (the weapons came after these hashes) */, h = []; const w = keep(playScene(s, log, { tick: s.tick + 960, each: x => { if (x.tick % 120 === 0) h.push(stateHash(x)); } })); return { w, h: h.join(' '), end: stateHash(w) }; };
 
 test('with no box sent, the City and a public room step 960 ticks exactly as before it', () => {
   for (const id of Object.keys(BEFORE)) { const { w, h, end } = run(id); assert.equal(h, BEFORE[id][0], id); assert.equal(end, BEFORE[id][1], id); assert.equal(w.edits, undefined); }

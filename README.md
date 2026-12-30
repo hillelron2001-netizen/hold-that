@@ -2,13 +2,14 @@
 
 **Team battles in a floating room with no gravity, where every shot, cut and grab moves bodies.**
 
-![Soldiers fighting in the floating room](https://raw.githubusercontent.com/wiki/omershachar/hold-that/media/hero.gif)
+![A gunfight in the floating room, then the police: caught in the street, flown to the station and thrown in a cell](https://raw.githubusercontent.com/wiki/omershachar/hold-that/media/hero.webp)
 
-**[Watch the trailer](https://raw.githubusercontent.com/wiki/omershachar/hold-that/media/trailer.mp4)** · filmed in the game itself
+**[Play it now](https://omershachar.com/hold-that/)**, in the browser · [Download the trailer](https://raw.githubusercontent.com/wiki/omershachar/hold-that/media/trailer.mp4) (with sound, 56 s, 20 MB)
 
 - **Every hit kicks.** A shot pushes what it lands on; a burst sends a body spinning.
 - **Bodies are shields.** Catch a frozen soldier and fly it in front of you.
 - **Ropes, blades, guns.** Swing round the stars, return a shot with your guard, take weapons out of the air.
+- **The police.** They chase you down the street, cuff you and throw you in a cell. To get out, tell the guard you are sorry.
 - **One against one, or forty against forty.** Bots fill every empty seat, online or off.
 
 ## Play

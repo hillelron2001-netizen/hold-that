@@ -36,7 +36,7 @@ export const ROOM_IDS = Object.keys(MAPS), ARMS_IDS = Object.keys(LOADOUTS);
 
 // what one weapon's line reads from: [which line, the number in it]. r: the battle's fire rate, which the guns' waits follow
 const wait = (kind, r) => { const f = cleanFireRate(r); return +gunGap(f === 1 ? null : { fireRate: f }, kind).toFixed(2); };
-const WEAPON_FACT = { gun: (l, r) => ['gun', wait('gun', r)], m24: (l, r) => ['m24', wait('m24', r)], pistol: (l, r) => ['pistol', wait('pistol', r)], blade: () => ['blade', BLADE.cd], grenade: l => ['grenade', l.grenades || 0, GRENADE.fuse] };
+const WEAPON_FACT = { gun: (l, r) => ['gun', wait('gun', r)], m24: (l, r) => ['m24', wait('m24', r)], pistol: (l, r) => ['pistol', wait('pistol', r)], shotgun: (l, r) => ['shotgun', wait('shotgun', r)], blade: () => ['blade', BLADE.cd], grenade: l => ['grenade', l.grenades || 0, GRENADE.fuse] };
 /* an arms card: { id, name, mixed, carries: the weapons drawn, facts: [[line, number, number]] }, two or three facts.
    Mixed draws every weapon a pick can carry, and its facts are that each soldier carries their own, what the bots are dealt, and how long a changed pick takes */
 export function armsCard(id, rate = 1) {
@@ -52,5 +52,6 @@ const SHAPES = {
   m24: '<path d="M1 9h9l3-2h12V5h9v2h3v1h10v2H37v1H22l-2 2h-7l-2 4H5l2-5H1z"/>',
   pistol: '<path d="M10 5h24v2h3v4H23v2h-5l-2 6h-6l2-8h-2z"/>',
   grenade: '<path d="M20 4h6v3h-2v2a6 6 0 1 1-4 0V7h0z"/><path d="M26 5h5l2 4h-2l-1-2h-4z"/>',
+  shotgun: '<path d="M2 8h10l2-2h14v1h18v4H32v2h-9v-2h-4l-2 6h-5l2-6H8l-6 2z"/>',
 };
 export const weaponIcon = k => SHAPES[k] ? `<svg class="wp ${k}" viewBox="0 0 48 20" aria-hidden="true">${SHAPES[k]}</svg>` : '';
