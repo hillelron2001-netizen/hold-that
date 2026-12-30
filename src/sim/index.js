@@ -29,6 +29,8 @@ export { standStill, hangs } from './stop.js';
 export { SCENES, SCENE, sceneOf, playScene, recordScene, replayScene, isSceneRecording, sceneOfRecording, sceneFeeder, sceneOpsFit } from './scenes.js';
 export { CITY, cityLayout } from './city.js';
 export { PLAY, playgroundLayout } from './playground.js';
+export { ROOFS, rooftopsLayout } from './rooftops.js';
+export { GAMES } from './games.js';
 export { CHASE, PAIR, POLICE, CAR, ARREST, TAKE, WARDEN } from './chase.js';
 export { COPS, CALL, copsNow, wantedNow, mayCall } from './police.js';
 export { gridOf } from './grid.js';

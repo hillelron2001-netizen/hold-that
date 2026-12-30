@@ -73,6 +73,7 @@ import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
 import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
+import { gameEvent, gameFrame, gameAt } from './gameplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
@@ -926,7 +927,7 @@ function handleEvents() {
     handEvent(HC, e, mine.id, performance.now() / 1000); // your catch, slip and guard, for the cue by the crosshair (handcue.js)
     sfxMine = mine !== NOBODY && [e.id, e.by, e.hit, e.a, e.b, e.from].includes(mine.id);
     if (e.type === 'sbx' && e.ok) sandboxed(e); if (e.type === 'sbx' && e.op === 'cop' && !e.ok) flashStatus(e.why);
-    if (e.type === 'police' && live) policeEvent(e);
+    if (e.type === 'police' && live) policeEvent(e); if (e.type === 'game' && live) gameEvent(e, mySide());
     if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
     switch (e.type) {
       // your own beam leaves the muzzle of the gun you see, wherever the view model holds it: at the side, or in the middle between the knees of a frozen-leg shield
@@ -2372,7 +2373,7 @@ function arenaMarkers(s) {
     em.hidden = mine.state === 'home'; if (!em.hidden) placeMarker(em, mine.carrier ? mine.carrier.pos : mine.pos, $('enemydist'), mine.carrier ? 'Thief' : 'Our flag');
     return;
   }
-  gm.hidden = true;
+  const game = gameAt(world, s); gm.hidden = !game; if (game) placeMarker(gm, game.pos, gd, game.name); // (a game waits on a roof: gameplay.js)
   if (world.sv) {
     let best = null, bd = Infinity; for (const m of world.soldiers) if (m.army.side !== side && isActive(m) && !m.dormant) { const d = m.pos.distanceToSquared(s.pos); if (d < bd) { bd = d; best = m; } }
     em.hidden = !best || bd < 15 * 15; if (!em.hidden) placeMarker(em, best.pos, $('enemydist'), side === 0 ? 'Drift' : 'Prey');
@@ -2731,6 +2732,7 @@ function frameBody(now) {
   updateFx(LK.play ? dt * LK.play.rate : dt); // (slowed with the replay: a beam is still there to be seen)
   if (FR) FR.mark('effects');
   if (state.mode === 'play') startGuns(); // (once: the gun models, if the title's battle never came in)
+  gameFrame(world, state.paused ? 0 : dt, state.mode === 'play'); // (the games on the roofs: gameplay.js)
   chaseFrame(world, state.paused ? 0 : dt, now, state.mode === 'play', myPilot); // (the police: chaseplay.js)
   if (drawHook && world && !skip) drawHook(world); // a tool's own hook, just before the picture is drawn
   // (asked again here: the cut is made further up in this very frame, and its first picture is the one that must wait)

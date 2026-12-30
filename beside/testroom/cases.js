@@ -2,7 +2,7 @@
 // A case is { id, title, look: what should happen, in one plain sentence, scene }. The scene is staged by the rules' own ops (src/sim/scenes.js says how), so what was played replays
 // to the same hashes from the scene and the commands alone. `tick` is where the owner takes over: a fight starts in its middle, not at its gates.
 // A change adds or rewrites the cases that show it; a case nobody needs any more is deleted.
-import { PLAY } from '../../src/sim/index.js';
+import { PLAY, ROOFS } from '../../src/sim/index.js';
 const S = 60;
 const every = (from, step, until, ops) => { const o = {}; for (let t = from, k = 0; t <= until; t += step, k++) o[t] = ops(k); return o; };
 const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, roll: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
@@ -22,17 +22,19 @@ const suit = (id, name, look, o) => white(id, name, look, { room: 'The new suit'
 const float = () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] }];
 
 // a place to move about in: nobody in it but you, every weapon, ropes without end. The room's own row of moves.js says how a body moves there, or `moves` does by its name
-const alone = (id, title, look, room, world, me) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep: [0] }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
+const alone = (id, title, look, room, world, me, keep = [0]) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
   // the chase (2026-12-27): the police are after you
-  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, arms: 'blades', chase: true }), room: 'The chase' },
+  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
+  // the Rooftops (2026-12-30): a small city with a man waiting for a duel on a roof
+  { ...alone('roof-duel', 'A duel on a roof', 'He waits on the roof across the street.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true }, { at: ROOFS.start.at, vel: [0, 0, 0], face: ROOFS.start.face }, [0, 1]), room: 'The Rooftops' },
   // the cell (2026-12-27): the guard has had enough, and he does not come alone
-  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, rough: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
+  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
   // the city (2026-12-25): nobody in it but you, ropes without end
   city('city-swing', 'The city: swing', 'Hold E to swing, Q is the other hand. W winds the rope in, S lets it out.', { at: [22, -44, 138], vel: [0, 4, -20] }),
   city('city-kick', 'The city: wall kick', 'Jump at a wall, look across and up, Space again as you touch it.', { at: [44, -78.93, -8], vel: [0, 0, 0], face: [1, 0, 0] }),

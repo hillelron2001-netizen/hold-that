@@ -1,5 +1,5 @@
 // What the rooms with a street are made of, for cityroom.js to draw: which rooms they are, and for every box of theirs its cloth, its colour and which of its faces are seen. No DOM and no WebGL here, so node --test can read it.
-import { CITY, PLAY } from '../sim/index.js';
+import { CITY, PLAY, ROOFS } from '../sim/index.js';
 
 const STONES = [[1, 0.95, 0.86], [0.93, 0.86, 0.78], [0.86, 0.9, 0.94], [1, 0.98, 0.95]], BRICKS = [[0.78, 0.42, 0.33], [0.68, 0.36, 0.3], [0.86, 0.62, 0.44], [0.62, 0.5, 0.46], [0.9, 0.8, 0.66]], GLASS = [[1, 1, 1], [0.82, 1, 0.98], [0.9, 0.94, 1.05]];
 const SLAB = { look: 'trim', top: 'roof', under: 'trim', col: [1, 0.98, 0.94] }, bits = col => ({ look: 'trim', top: 'trim', under: 'trim', col }), MAST = bits([0.5, 0.53, 0.57]), HUT = bits([0.74, 0.76, 0.78]);
@@ -25,5 +25,10 @@ function playSkins() {
 }
 // size, floor: the room's. skins(rd): a function from a box to { look, col, top, under, cap }: its walls' cloth and colour, the cloth of its top and its underside where they are seen, and how many metres of pale edge its walls end in.
 // plain: its shopfronts carry no lettering
-const ROOMS = { city: { size: CITY.size, floor: CITY.floor, skins: citySkins }, playground: { size: PLAY.size, floor: PLAY.floor, skins: playSkins, plain: true } };
+// The Rooftops: the two roofs you play on are warm bare walls, the flag towers pale stone, every other tower a skin of its own (a tower's parts share its middle)
+function roofSkins(rd) {
+  const skins = new Map(); return s => { if (isSlab(s)) return SLAB; if (isSmall(s)) return HUT; if (s.part === 'building') return { look: 'bare', col: Math.abs(s.c.z) < 1 ? BARE.ledges : BARE.wall, top: null, cap: 0 };
+    const key = s.c.x + ',' + s.c.z; if (!skins.has(key)) { const flag = !s.c.z && Math.abs(s.c.x) === ROOFS.pitch * 2, k = rd(), look = flag ? 'stone' : k < 0.5 ? 'glass' : k < 0.8 ? 'stone' : 'brick', list = look === 'glass' ? GLASS : look === 'stone' ? STONES : BRICKS; skins.set(key, { look, col: flag ? STONES[3] : list[Math.floor(rd() * list.length)] }); } return skins.get(key); };
+}
+const ROOMS = { city: { size: CITY.size, floor: CITY.floor, skins: citySkins }, playground: { size: PLAY.size, floor: PLAY.floor, skins: playSkins, plain: true }, rooftops: { size: ROOFS.size, floor: ROOFS.floor, skins: roofSkins, plain: true } };
 export const cityRoom = map => Object.hasOwn(ROOMS, map) ? ROOMS[map] : null;

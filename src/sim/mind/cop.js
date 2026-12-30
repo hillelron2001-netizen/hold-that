@@ -1,11 +1,13 @@
-// A policeman's mind in a chase (chase.js): he runs at the one he is after, over what is low, up a rope over what is high and off the edge of what he is on. Like every mind it writes a command and touches nothing else.
-import { R, EYE, V3 } from '../constants.js';
+// The mind of a man who fights on his feet: a policeman in a chase (chase.js), and the one who waits on a roof (games.js, roofThink). They share onFoot, how the fight itself goes. A policeman runs at the one he is after, over what is low, up a rope over what is high and off the edge of what he is on. Like every mind it writes a command and touches nothing else.
+import { R, EYE, V3, clamp } from '../constants.js';
 import { W } from '../ctx.js';
 import { los } from '../physics.js';
 import { ropeOn, pickAnchor, canLine } from '../line.js';
 import { CHASE, copPace, quarry } from '../chase.js';
 import { WAYS8, CELL, N, cellAt, cellPos, stepCost } from '../ways.js';
-import { swingFight } from './sword.js';
+import { gamePlayer } from '../games.js';
+import { isActive } from '../combat.js';
+import { swingFight, swingLevel } from './sword.js';
 
 // ahead: squares of the way he looks along. far: metres before a wall that he sends his rope up it, tall walls from farther. most: seconds one rope is held. off: metres he keeps from the next man
 // fight: metres inside which, while he has his sword, they go at him with the rod; step: how near they come for it
@@ -15,6 +17,43 @@ const _to = V3(), _p = V3(), _e = V3(), _d = V3();
 const look = (s, c, x, y, z) => { const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-6) return; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; };
 // the body stands upright and faces the way he looks over the ground (a command's q is a camera's, looking along -Z)
 function stand(c) { const x = c.aim[0], z = c.aim[2], l = Math.sqrt(x * x + z * z); if (l < 1e-6) return; const cos = -z / l, w = Math.sqrt(Math.max(0, (1 + cos) / 2)), y = Math.sqrt(Math.max(0, (1 - cos) / 2)); c.q[0] = 0; c.q[1] = x > 0 ? -y : y; c.q[2] = 0; c.q[3] = w; }
+
+/* The fight on foot, for one whose foe `me` has a sword and is on his level. Between two cuts he keeps out of reach and goes round; he comes in when he has rested, or at once when the other's cut is spent; from a blade on its way he steps back; and his own cut done, he is out again.
+   go: whether it is his turn to come in (a policeman's: chase.js, turns). S: the roof he keeps to (a spot's row), or null
+   step: how near he comes to cut, metres, and reach: how near you must be for him to press. wide: how far off he keeps between two cuts, for `rest` seconds. round: how hard he goes round you (a share of the sideways key), turns: seconds one way. slip: metres inside which he steps back from a cut on its way, sees: seconds until he has seen it, by level.
+   spent: metres inside which he comes in at once after your cut. edge: metres from the roof's edge at which he steers in. en: how far off he stands in the count, home: metres from his mark that are near enough, look: how far off he turns to look at you. cop: a policeman's own level with the sword */
+export const FOOT = { step: 1.6, reach: 2.1, wide: 3.2, rest: [0.25, 0.75], round: 0.5, turns: [0.8, 2], slip: 2.8, sees: [0.16, 0.09, 0.05], spent: 4.2, edge: 2.6, en: 4.5, home: 0.5, look: 45, cop: 2 };
+const _go = V3(), between = ([a, b]) => a + (b - a) * W.rng();
+// the keys that take him along _go over the ground, as he faces now
+function keysTo(c) { const f = Math.sqrt(c.aim[0] * c.aim[0] + c.aim[2] * c.aim[2]) || 1, fx = c.aim[0] / f, fz = c.aim[2] / f; let r = _go.z * fx - _go.x * fz, a = _go.x * fx + _go.z * fz; const l = Math.sqrt(r * r + a * a); if (l > 1) { r /= l; a /= l; } c.move[0] = r; c.move[1] = a; }
+function inFromEdge(s, c, S) {
+  const dx = s.pos.x - S.at[0], dz = s.pos.z - S.at[2], ex = Math.abs(dx) - S.half[0] + FOOT.edge, ez = Math.abs(dz) - S.half[1] + FOOT.edge;
+  if (ex > 0) { if (_go.x * dx > 0) { _go.x = 0; c.sprint = false; } _go.x -= Math.sign(dx) * ex / FOOT.edge; } if (ez > 0) { if (_go.z * dz > 0) { _go.z = 0; c.sprint = false; } _go.z -= Math.sign(dz) * ez / FOOT.edge; }
+}
+function onFoot(s, me, go, S) {
+  const c = s.ai.cmd, a = s.ai, x = me.pos.x - s.pos.x, z = me.pos.z - s.pos.z, flat = Math.sqrt(x * x + z * z) || 1e-6; look(s, c, x, me.pos.y - s.pos.y, z); stand(c); a.target = me;
+  if (s.arc) a.cutAt = s.arc.t0; else if (a.cutAt != null) { a.cutAt = null; a.restT = W.time + between(FOOT.rest); }
+  if (!(W.time < a.sideT)) { a.sideT = W.time + between(FOOT.turns); a.side = W.rng() < 0.5 ? -1 : 1; }
+  // the other's cut: seen, he slips back from it; over, it is the time to come in
+  const cut = me.arc; if (cut) { if (a.sawT0 !== cut.t0) { a.sawT0 = cut.t0; a.sawT = W.time + FOOT.sees[swingLevel(s)]; } a.spentT = W.time + 0.35; } else if (W.time < a.spentT && flat < FOOT.spent) a.restT = 0;
+  const slip = !!cut && !s.arc && W.time >= a.sawT && flat < FOOT.slip, rest = !go || W.time < a.restT;
+  const want = slip ? 9 : rest ? FOOT.wide : FOOT.step, k = clamp((flat - want) * 1.5, -1, 1) / flat, t = flat < 6 ? FOOT.round * (rest || slip ? 1 : 0.5) * a.side / flat : 0;
+  _go.set(x * k - z * t, 0, z * k + x * t); c.sprint = flat > FOOT.wide + 1 || !rest && !slip && flat > 2.4; if (S) inFromEdge(s, c, S); keysTo(c);
+  // the sword, with the real swing's own timing; the keys that sweep it are its own for as long as they are out. (While he keeps off he only guards and answers: a reach of nothing)
+  const mx = c.move[0], my = c.move[1]; a.reach = rest || slip ? 0 : FOOT.reach; swingFight(s); if (!c.slash && !a.keysOut) { c.move[0] = mx; c.move[1] = my; }
+}
+// the one who waits on a roof: at his mark until you step into the ring, then at a sword's distance for the count, then the fight
+export function roofThink(s) {
+  const c = s.ai.cmd, a = s.ai, G = W.games, S = G.spot, me = gamePlayer(W);
+  c.move[0] = c.move[1] = 0; c.grab = c.both = c.tuck = c.trim = c.autoCatch = c.guard = c.fire = c.slash = c.thrust = c.sprint = false; c.push = null; c.charge = 0; c.line = 0; a.keysOut = false; a.target = null; if (!me || !isActive(s)) return;
+  const x = me.pos.x - s.pos.x, z = me.pos.z - s.pos.z, flat = Math.sqrt(x * x + z * z) || 1e-6, onRoof = Math.abs(me.pos.y - s.pos.y) < 2.5 && Math.abs(me.pos.x - S.at[0]) < S.half[0] && Math.abs(me.pos.z - S.at[2]) < S.half[1];
+  if (a.gameT !== G.t) { a.gameT = G.t; a.restT = W.time + between(FOOT.rest); } // (a breath as it starts)
+  if (G.phase === 'fight' && isActive(me) && onRoof) { onFoot(s, me, true, S); return; }
+  if (flat < FOOT.look) look(s, c, x, me.pos.y - s.pos.y, z); else look(s, c, 0, 0, 1); stand(c); _go.set(0, 0, 0);
+  if (G.phase === 'count' && onRoof) { const d = flat - FOOT.en; if (Math.abs(d) > 0.4) { const k = clamp(d, -1, 1) / flat; _go.set(x * k, 0, z * k); } }
+  else { const m = G.phase === 'fight' ? null : S.marks[1], hx = S.at[0] + (m ? m[0] : 0) - s.pos.x, hz = S.at[2] + (m ? m[1] : 0) - s.pos.z, d = Math.sqrt(hx * hx + hz * hz); if (d > FOOT.home) _go.set(hx / d * 0.7, 0, hz / d * 0.7); }
+  inFromEdge(s, c, S); keysTo(c);
+}
 
 export function copThink(s, dt) {
   const c = s.ai.cmd, C = W.chase, m = s.cop, K = W.ways, me = quarry(s); if (s.inmate) return;
@@ -39,6 +78,7 @@ export function copThink(s, dt) {
   if (s.ledge) { look(s, c, m.to.x - s.pos.x, 0, m.to.z - s.pos.z); stand(c); c.move[1] = 1; return; }
   // he has his sword: the rod, swung as a sword is, with the real swing's own timing (sword.js). One that lands knocks the sword out of his hand
   // (one or two at a time, chase.js's turns: the others stand off round him, facing him, and walk round)
+  if (W.footwork && me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2) { s.ai.level = FOOT.cop; onFoot(s, me, m.go, null); return; }
   if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2 && !m.go) { look(s, c, _to.x, _to.y, _to.z); stand(c); c.move[1] = Math.max(-1, Math.min(1, (flat - COP.ring) * 1.5)); c.move[0] = m.side * COP.round; return; }
   if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2) { look(s, c, _to.x, _to.y, _to.z); stand(c); const my = Math.max(-0.5, Math.min(1, (flat - COP.step) * 1.5)); c.move[1] = my; c.sprint = flat > 3; s.ai.reach = 2.15; swingFight(s); if (!c.slash && !s.ai.keysOut) { c.move[0] = 0; c.move[1] = my; } return; }
   // near him and on his level: straight at him, a little ahead of him

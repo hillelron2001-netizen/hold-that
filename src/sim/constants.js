@@ -15,8 +15,9 @@ export const DEFAULT_MAP = 'sphere';
 // 'cube' is the sandbox's room: the Steel Cube made 28 m wall to wall, drawn as the Steel Cube is, with six handholds and nothing else (battles.CUBE_STARS)
 // 'city' is 320 m of streets and towers with gravity, to swing through and climb (city.js): a duel's room, and the City under Training
 // 'playground' is a loop with a place for every move, with gravity or without (playground.js): a duel's room
-export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', city: 'The City', playground: 'The Playground' };
-export const BOX_MAPS = ['steel', 'dojo', 'cube', 'city', 'playground']; // the rooms with flat walls and box stars; the rest are glass balls
+// 'rooftops' is a small city with the old games in it (rooftops.js, games.js): a duel's room
+export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', city: 'The City', playground: 'The Playground', rooftops: 'The Rooftops' };
+export const BOX_MAPS = ['steel', 'dojo', 'cube', 'city', 'playground', 'rooftops']; // the rooms with flat walls and box stars; the rest are glass balls
 // a duel in one of these rooms starts with each suit floating in the open instead of on its gate's wall: [metres from the centre, on the line between the gates; metres between two suits of a side]
 export const DUEL_START = { dojo: [6, 2.8], cube: [6, 2.8] };
 // gravity: metres a second squared, downward along -Y, on every free body of a world (world.gravity). None anywhere but the City and the Playground, and a world with none is the game as it was.
@@ -60,7 +61,7 @@ export const GRAV = { fight: 4, g: 14, most: 50, terminal: 60, footing: 0.7, wal
 // what an impact did, as its event names it (the index is the tier)
 export const IMPACT_TIERS = ['none', 'stagger', 'legs', 'full'];
 // a room: h, half the distance between the gates (z); r, a glass ball's radius; hx, hy: a box's half width and half height where they are not h; gravity, in units of GRAV.g
-const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false } };
+const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false }, rooftops: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false } };
 // the arenas (arenas/, one file a room made by tools/arena-from-glb.mjs): box rooms with a box list of their own, offered wherever a room is picked, after the four the game began with. Registering one is this loop: no new code anywhere else
 for (const a of Object.values(ARENAS)) { MAPS[a.id] = a.name; if (!a.round) BOX_MAPS.push(a.id); ROOM_SIZE[a.id] = { h: a.h, r: a.r ?? a.h * 1.1, hx: a.hx ?? a.h, hy: a.hy ?? a.h }; } // (a box room, or `round: true`: a glass ball of radius r with the octahedra the Sphere has)
 export { ARENAS };

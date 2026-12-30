@@ -7,6 +7,7 @@ import { W, emit, gauss } from './ctx.js';
 import { braceK } from './brace.js';
 import { rayEnv, raySphere, applyImpulse, capSpin, anchored } from './physics.js';
 import { arenaOut, dropFlag } from './modes.js';
+import { spared } from './games.js';
 import { dropWeapons } from './loose.js';
 import { releaseLine } from './line.js';
 import { mineAlong, setOff } from './mine.js';
@@ -188,6 +189,7 @@ export function spreadDir(dir, deg, out) {
 // returns true if a new part froze
 export function freezePart(s, part, shooter) {
   if (W.chase && shooter && shooter.cop) return shock(s, shooter); // a policeman's rod freezes nobody (chase.js)
+  if (W.games && spared()) return false; // (nobody is hurt before the count is over: games.js)
   if (s.nabbed || caught(s, shooter)) return false; // (somebody the police hold, or have just reached)
   if (shooter && shooter.police && rod(s, shooter)) return false; // (and one put into any other battle takes the sword out of a hand first: police.js)
   if (W.chase && W.chase.men && shooter && shooter !== s && shooter.pilot != null && s.pilot != null) return false; // (two who run together do not cut each other)

@@ -1,7 +1,7 @@
 // The City drawn, and the Playground (src/sim/playground.js) with the same hands: every box as a tower of glass, stone or brick with its storeys and shopfronts, roofs and ledges, over streets painted on one ground with the sun's shadows in it; water and a far
 // skyline outside the room's walls. Built from code, no image assets, and nothing here collides: a face drawn is a face of a box in the rules. Built once a battle; a frame only moves the sky.
 import * as THREE from 'three';
-import { mulberry, CITY, PLAY } from '../sim/index.js';
+import { mulberry, CITY, PLAY, ROOFS } from '../sim/index.js';
 import { cityRoom } from './citylook.js';
 import { canvasTex } from './sphere.js'; import { ROOM_EDGE, edgeAt, edgeGap } from './roomedge.js';
 
@@ -41,6 +41,11 @@ const GROUND = {
     paved(b, half, -half, near); paved(-half, b, -half, end); paved(a, a + walk, end, near); paved(b - walk, b, end, near); for (const x of [a + walk, b - walk]) rect(x - 0.15, x + 0.15, end, near, '#8c8a84'); rect(b, half, near - 0.15, near + 0.15, '#8c8a84');
     for (let z = end + 6; z < near - 6; z += 6) rect(m - 0.1, m + 0.1, z, z + 3, '#f1ead2'); for (let x = b + 4; x < half; x += 6) rect(x, x + 3, (near + half) / 2 - 0.1, (near + half) / 2 + 0.1, '#f1ead2');
     for (const z of [near - 4, end + 1]) for (let x = a + walk + 0.7; x < b - walk - 0.8; x += 1.7) rect(x, x + 0.9, z, z + 3.2, 'rgba(244,240,226,0.85)'); },
+  // the streets between the blocks, a pavement round each, and the yard paved
+  rooftops: (g, X, k) => { const P = ROOFS.pitch, half = ROOFS.block / 2 + 2.4, end = ROOFS.size / 2;
+    g.fillStyle = '#f1ead2'; for (let a = -ROOFS.n - 1; a <= ROOFS.n; a++) { const m = (a + 0.5) * P; for (let b = -end; b < end; b += 6) if (Math.abs(mod(b + P / 2, P) - P / 2) < half - 2) { g.fillRect(X(m) - 1.2, X(b), 2.4, 3 * k); g.fillRect(X(b), X(m) - 1.2, 3 * k, 2.4); } }
+    for (let j = -ROOFS.n; j <= ROOFS.n; j++) for (let i = -ROOFS.n; i <= ROOFS.n; i++) { const x = i * P, z = j * P; g.fillStyle = '#8c8a84'; g.fillRect(X(x - half) - 2, X(z - half) - 2, half * 2 * k + 4, half * 2 * k + 4); g.fillStyle = '#c3beb3'; g.fillRect(X(x - half), X(z - half), half * 2 * k, half * 2 * k);
+      g.strokeStyle = 'rgba(80,74,64,0.5)'; g.lineWidth = 1.4; g.beginPath(); for (let a = -half; a <= half; a += 4) { g.moveTo(X(x + a), X(z - half)); g.lineTo(X(x + a), X(z + half)); g.moveTo(X(x - half), X(z + a)); g.lineTo(X(x + half), X(z + a)); } g.stroke(); } },
 };
 // the ground, painted once: asphalt, what the room has on it, and where the sun throws every building's shadow (sun: the way to it)
 function streets(boxes, sun, map, { size, floor }) {

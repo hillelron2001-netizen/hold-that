@@ -7,6 +7,7 @@ import { W, emit, log, rand } from './ctx.js';
 import { nearestSurface, anchored, releaseBody } from './physics.js';
 import { isActive, pilotStats, thawLegs } from './combat.js';
 import { makeArmy, makeSoldier, placeAtGateWall, finish } from './world.js';
+import { gameHome } from './games.js';
 import { initOrders, faceBody, onOcta, holdPose, coverPointForStar } from './ai.js';
 import { issueLoadout } from './weapons.js';
 import { releaseLine } from './line.js';
@@ -158,7 +159,7 @@ export function arenaStep(dt) {
 function respawn(s) {
   thaw(s); issueLoadout(s); s.crawl = null; s.tucked = false; s.vel.set(0, 0, 0); s.contact = null;
   if (s.hold) releaseBody(s);
-  if (s.zombie) wakeAtVent(s); else { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); }
+  if (s.zombie) wakeAtVent(s); else if (!gameHome(s)) { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); }
   faceBody(s);
   emit('respawn', { id: s.id, pilot: s.pilot });
 }

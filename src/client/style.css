@@ -1073,7 +1073,7 @@ body.touch #gunhud .ctl{display:none}
 /* ---------- arena ---------- */
 body.arena #roster,body.arena #orders,body.arena #ritual,body.arena #tOrders{display:none}
 body.endless #ritual{display:none}
-body.city #gatehud, body.city #objective{display:none} /* the city: nobody to beat and no clock */
+body.city:not(.roofgame) #gatehud, body.city #objective{display:none} /* the city: nobody to beat and no clock */
 body:not(.arena) #status div:nth-child(5){display:none}
 /* ---------- watching ---------- */
 /* watching: no suit, no orders, no aim. The clock, the score and the feeds stay */
@@ -1918,6 +1918,12 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #chaseEnd{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);text-shadow:0 3px 0 var(--hull)}
 #chaseEnd b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
 #chaseEnd span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+/* the games on the roofs (gameplay.js): a word as one begins, scores and ends */
+#gameSay{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8)}
+#gameSay[hidden],#gameSay span:empty{display:none}
+#gameSay b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
+#gameSay span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+#gameSay.in b{animation:chasein .25s ease-out both}
 #chaseEnd:not([hidden]){padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8);text-shadow:none}
 #chaseEnd span:empty{display:none}
 #chaseEnd.in{animation:chaseout 5s linear both}

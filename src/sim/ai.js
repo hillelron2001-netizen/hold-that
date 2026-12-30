@@ -7,7 +7,7 @@ import { los, bodyInReach, BODY_REACH, CATCH_SPEED } from './physics.js';
 import { isActive, aiAim } from './combat.js';
 import { firearmOf, armsOf } from './weapons.js';
 import { gravityThink } from './gravitybot.js';
-import { copThink } from './mind/cop.js';
+import { copThink, roofThink } from './mind/cop.js';
 import { RUSH, botLine, swingStep, foldHands, faceBody, seek, coilStep, botTrim, settle, onOrdered, noMove } from './mind/steer.js';
 import { nearestFoe, roomK, acquireTarget, because } from './mind/sense.js';
 import { bladeWork, toCrate, gunner, lob, handToHand, crateHands, starHands, gunHands } from './mind/hands.js';
@@ -100,6 +100,6 @@ export function soldierThink(s, dt) {
   if (s.pilot != null || s.army.inert || s.puppet) return; // (a sandbox puppet does only what its ops say: sandbox.js)
   const c = s.ai.cmd;
   if (s.nabbed || s.full || (W.gravity && s.dormant)) { c.fire = false; c.slash = false; if (s.nabbed && s.police && W.call) { const o = W.soldiers[W.call.id].pos, x = o.x - s.pos.x, y = o.y - s.pos.y, z = o.z - s.pos.z, l = Math.sqrt(x * x + y * y + z * z) || 1; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; c.slash = W.tick - (s.swingAt ?? -99) < 3; } s.ai.coil = null; c.charge = 0; c.grab = false; c.line = 0; noMove(c); return; }
-  const dice = W.rng; W.rng = s.ai.rng; if (W.chase && s.cop) copThink(s, dt); else if (W.gravity) gravityThink(s, dt); else think(s, dt); W.rng = dice; // a room with gravity has a brain of its own: gravitybot.js
+  const dice = W.rng; W.rng = s.ai.rng; if (W.chase && s.cop) copThink(s, dt); else if (W.games && s.gamer) roofThink(s); else if (W.gravity) gravityThink(s, dt); else think(s, dt); W.rng = dice; // a room with gravity has a brain of its own: gravitybot.js
   if (s.heldBy) noMove(c); // held, the move keys would twist against the grip: bots do not twist (yet), and the keys they were flying with mean nothing there
 }
