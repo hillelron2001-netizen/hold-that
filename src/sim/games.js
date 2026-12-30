@@ -3,6 +3,7 @@
 import { V3, R } from './constants.js';
 import { W, emit } from './ctx.js';
 import { ROOFS } from './rooftops.js';
+import { OPEN } from './opencity.js';
 import { thaw, newFlag, resetFlags } from './modes.js';
 import { wayTo } from './ways.js';
 import { getOut } from './car.js';
@@ -12,7 +13,8 @@ import { issueLoadout } from './weapons.js';
 
 // count: seconds before the first blow. over: seconds the result stands before they wait again. off: seconds away from the roof that end it. back: seconds until one who is out is back. fall: metres under the roof at which he is off it. out: metres past its edge that are away from it, near: within which a fall is a fall from it
 export const GAMES = { count: 2, over: 4, off: 5, back: 2, fall: 3, out: 6, near: 14 };
-const SPOTS = { rooftops: ROOFS.spots }, _d = V3();
+const SPOTS = { rooftops: ROOFS.spots, opencity: OPEN.spots }, _d = V3();
+const FIELD = 128; // (squares: the flags are as far from each other as the Rooftops are wide)
 export const gamesOn = map => Object.hasOwn(SPOTS, map);
 
 // w.games: spots: every one of the map. spot: the one whose game is on, or was last. phase: 'wait', 'count', 'fight', 'over'. t: when it began. foe: the duel's man. ready: by spot, you have been out of its ring since the last one. offT: seconds you have been away. n: points so far
@@ -59,8 +61,8 @@ const backAt = (s, S) => { if (s.outT == null) return s.respawnAt; return s.outT
 export const wayHome = side => 'home' + side, wayFlag = side => 'flag' + side;
 function flagWays(G) {
   if (!W.flags) return; const T = W.ways && W.ways.to;
-  for (const f of W.flags) { const F = T && T[wayHome(f.side)]; if (!F || !F.ready) { wayTo(wayHome(f.side), f.home); return; } }
-  if (flagsOn(W)) for (const f of W.flags) if (f.state !== 'home') wayTo(wayFlag(f.side), f.pos);
+  for (const f of W.flags) { const F = T && T[wayHome(f.side)]; if (!F || !F.ready) { wayTo(wayHome(f.side), f.home, FIELD); return; } }
+  if (flagsOn(W)) for (const f of W.flags) if (f.state !== 'home') wayTo(wayFlag(f.side), f.pos, FIELD);
 }
 
 export function gamesStep(dt) {

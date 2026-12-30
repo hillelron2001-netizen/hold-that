@@ -97,6 +97,8 @@ export const Audio = (() => {
   function thud(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.4);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
     const g = ctx.createGain(); env(g, t, 0.005, 0.35 * vol, 0.2); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.3); burst(t, 0.08, 'lowpass', 900, 0.1 * vol, p); }
+  // into water: the slap, the rush of it closing, and drops coming down
+  function splash(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.6); burst(t, 0.09, 'lowpass', 700, 0.4 * vol, p); burst(t + 0.02, 0.55, 'bandpass', 900, 0.32 * vol, p, 0.7); burst(t + 0.12, 0.9, 'highpass', 2600, 0.1 * vol, p); }
   function bump(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.7);
     burst(t, 0.12, 'lowpass', 500, 0.3 * vol, p);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.25);
@@ -255,6 +257,6 @@ export const Audio = (() => {
   function untap() { if (!tapOn) return; tapOn = false; try { master.disconnect(tapOut); } catch (e) { } }
   // how the sound is doing, for the test room's report: the browser's own count of holes in it, where it tells
   function health() { if (!ctx) return null; const p = ctx.playbackStats || ctx.playoutStats || null; return { state: ctx.state, rate: ctx.sampleRate, buffer: Math.round((ctx.baseLatency || 0) * 1000), holes: p ? p.underrunEvents ?? p.fallbackFramesEvents ?? null : null, lost: p ? p.underrunDuration ?? (p.fallbackFramesDuration != null ? p.fallbackFramesDuration / 1000 : null) : null, skippedBars: Music.skipped, off: muted ? 'muted' : SET.sfx === 0 ? 'effects at 0' : '' }; }
-  return { get muted() { return muted; }, siren, dial, whistle, cellDoor, health, hear, tap, untap, init, wind, zap, pop, rifle, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
+  return { get muted() { return muted; }, splash, siren, dial, whistle, cellDoor, health, hear, tap, untap, init, wind, zap, pop, rifle, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
 })();
 export const Music = Audio.Music;

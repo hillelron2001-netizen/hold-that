@@ -266,7 +266,7 @@ function cityShades(list, mesh) {
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
 }
 // the City (src/sim/city.js) and the Playground (playground.js), drawn by cityroom.js: built again when a battle brings other boxes
-const CITY_FLOOR = new THREE.Color(0x8a8172), cityFog = new THREE.Fog(SKY_HAZE, 130, 760); let cityOn = false, cityNow = null, cityKey = '', cityShade = null;
+const CITY_FLOOR = new THREE.Color(0x8a8172), cityFog = new THREE.Fog(SKY_HAZE, 130, 760), HAZE = { opencity: [230, 1150] }; let cityOn = false, cityNow = null, cityKey = '', cityShade = null;
 function setCity(stars) {
   const key = roomMap + stars.map(s => `${s.c.x},${s.c.y},${s.c.z},${s.h.x},${s.h.y}`).join('|'); if (key === cityKey) return; if (cityNow) { scene.remove(cityNow.group); cityNow.dispose(); }
   cityKey = key; cityNow = buildCityRoom(roomMap, stars, CITY_SUN, SKY_HAZE, SKY_ZENITH); if (!cityShade) cityShade = shadeDiscs(); cityNow.group.add(cityShade); scene.add(cityNow.group);
@@ -275,7 +275,7 @@ let roomMap = '';
 export function setRoom(map, beads = null) {
   roomMap = map;
   const rm = map === 'cube' || (isArenaRoom(map) && !ARENAS[map].round) ? 'steel' : cityRoom(map) ? 'city' : map; // (an arena is the Steel Cube's room drawn to its size: the same walls, gates and light, its own boxes)
-  const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null;
+  const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null; [cityFog.near, cityFog.far] = HAZE[map] || [130, 760];
   for (const r of Object.values(roundRooms)) r.group.visible = false;
   round = null; if (on) { round = roundRooms[map] || (roundRooms[map] = buildSphereRoom(scene, hullOn)); round.group.visible = true; round.setBeads(beads); }
   steelRoom.visible = rm === 'steel'; steelRoom.scale.set(HX / 60, HY / 60, H / 60); if (dojoOn && !dojoRoom) dojoRoom = buildDojo(); if (dojoRoom) dojoRoom.visible = dojoOn;

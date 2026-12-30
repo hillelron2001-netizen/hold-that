@@ -18,6 +18,8 @@ import { LOADOUTS, STAR_LOADOUTS, GRAVITY_ARMS, DEFAULT_ARMS, WEAPONS, SLOTS, bu
 import { cityLayout } from './city.js';
 import { playgroundLayout } from './playground.js';
 import { rooftopsLayout } from './rooftops.js';
+import { openLayout } from './opencity.js';
+import { riverOn, riverStep } from './river.js';
 import { carOn, startCar, carSeat, carStep, carMix } from './car.js';
 import { gamesOn, startGames, gamesStep, gamesMix } from './games.js';
 import { startChase, chaseStep, chaseMix } from './chase.js';
@@ -205,7 +207,7 @@ function deploy(w, a, ai, n, training) {
 export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, footwork = false, blade } = {}) {
   const def = battleDef(battle); if (typeof map !== 'string' || !(Object.hasOwn(MAPS, map) || Object.hasOwn(DEV_MAPS, map) && (DOJO_BATTLES.includes(battle) || isArenaRoom(map)))) map = DEFAULT_MAP;
   if (battle === 'survival' && isArenaRoom(map)) map = DEFAULT_MAP; // the Drift's fort and vents are made for the first four rooms
-  if ((map === 'city' || map === 'playground' || map === 'rooftops') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
+  if ((map === 'city' || map === 'playground' || map === 'rooftops' || map === 'opencity') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
   // a room with gravity issues blades only (GRAVITY_ARMS), unless it is told its arms
   const heavy = mapGravity(map) > 0; if (typeof arms !== 'string' || !Object.hasOwn(LOADOUTS, arms)) arms = heavy ? GRAVITY_ARMS : DEFAULT_ARMS;
   if (LOADOUTS[arms] && LOADOUTS[arms].mixed && sandbox === true) arms = heavy ? GRAVITY_ARMS : DEFAULT_ARMS; // a sandbox changes the world's one loadout (rearm): no mixed battle there
@@ -239,14 +241,14 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   if (cleanFireRate(fireRate) !== 1) w.fireRate = fireRate;
   if (Number.isInteger(ammo) && ammo >= 0 && ammo <= AMMO.most && !heavy) w.ammo = ammo; // magazines (ammo.js): the spares a suit is issued. Anything else: endless, and nothing of it in the hash or on the wire
   if (LOADOUTS[arms] && LOADOUTS[arms].mixed && !seats.length && (star === true || (star && typeof star === 'object'))) w.byPlace = true; // a mixed world made for a star (the showreel's): arms by place, as recorded (weapons.MIXED.place)
-  const wl = map === 'city' ? cityLayout(w.seed) : map === 'playground' ? playgroundLayout(w.seed, !!chase) : map === 'rooftops' ? rooftopsLayout(w.seed) : null; if (!mapGates(map)) w.noGates = true; // (no opening in the room's walls)
+  const wl = map === 'city' ? cityLayout(w.seed) : map === 'playground' ? playgroundLayout(w.seed, !!chase) : map === 'rooftops' ? rooftopsLayout(w.seed) : map === 'opencity' ? openLayout(w.seed) : null; if (!mapGates(map)) w.noGates = true; // (no opening in the room's walls)
   if (wl) { w.starts = wl.starts; Object.defineProperty(w, 'groundAt', { value: wl.ground, enumerable: false, configurable: true }); }
   const octa = ([x, y, z, s], i) => { const c = V3(x, y, z), h = V3(s, s, s); return { i, c, h, min: c.clone().sub(h), max: c.clone().add(h), s, minor: s < MINOR_STAR }; };
   if (isArenaRoom(map) && ARENAS[map].stars) { const A = ARENAS[map], n = A.stars.length; w.stars = A.stars.map(octa).concat((A.pieces || []).map(([x, y, z, sx, sy, sz], j) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2); return { i: n + j, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; })); } // (an arena of rocks: octahedra as the Sphere's stars, [x, y, z, half-diagonal], with any boxes after them)
   else if (map === 'hull') { const hl = hullLayout(), n = hl.stars.length; w.stars = hl.stars.map(octa).concat(hl.pieces.map(([x, y, z, sx, sy, sz, part], j) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i: n + j, c, h, min: c.clone().sub(h), max: c.clone().add(h), part }; if (HULL.deck.includes(part)) st.minor = true; return st; })); }
   else w.stars = w.round
     ? (map === 'deep' ? deepLayout : sphereLayout)(def.stars, def.seed).map(([x, y, z, s], i) => { const c = V3(x, y, z), h = V3(s, s, s); return { i, c, h, min: c.clone().sub(h), max: c.clone().add(h), s, minor: s < MINOR_STAR }; })
-    : (wl ? wl.boxes : (map === 'dojo' ? dojoLayout : map === 'cube' ? cubeLayout : isArenaRoom(map) ? () => ARENAS[map].pieces : starLayout)(def.stars, def.seed)).map(([x, y, z, sx, sy, sz, part], i) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; if (part) st.part = part; return st; });
+    : (wl ? wl.boxes : (map === 'dojo' ? dojoLayout : map === 'cube' ? cubeLayout : isArenaRoom(map) ? () => ARENAS[map].pieces : starLayout)(def.stars, def.seed)).map(([x, y, z, sx, sy, sz, part], i) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; if (part) st.part = part; if (part === 'ground') st.minor = true; return st; });
   if (chase && map === 'playground' && w.gravity > 0) startChase(w, chase, seats.length); // the police are after the player (chase.js); a world that does not ask has none of it
   w.cover = w.stars.filter(st => !st.minor); // what an army can hold; the rest are handholds
   if (map === 'hull' && HULL.guns.length) w.guns = makeGuns(HULL.guns); // the machine guns (mg.js): only a map that places some has the list
@@ -733,6 +735,7 @@ export function step(w, dt = STEP) {
   for (const s of w.soldiers) { if (stopped(s) && s.pilot == null) continue; const p = s.pilot != null ? w.pilots[s.pilot] : null; applyCommand(s, p ? p.cmd : s.ai.cmd, dt, p); }
   if (w.still) stillBefore(dt); // (everyone else stopped: stop.js)
   windupsStep(); // (delayed actions: windup.js)
+  if (riverOn(w.map)) riverStep(dt); // (the water: river.js)
   physicsStep(dt);
   if (w.still) stillAfter();
   if (w.sandbox || w.own) sandboxStep(); // (what the sandbox holds still stays where it is held)

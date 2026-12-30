@@ -80,7 +80,7 @@ export const MOVES = {
   city: over(ground, { climb: 7, rope: over(ground.rope, { kick: 3, pull: 18, power: 900, pullMost: 25.2, soft: 24, hard: 38, burn: 0, safe: true, find: NEAR }) }),
 };
 // one movement for every room with a street: a swing at a held length, and the push of a floating room. The Playground's, and any room's that asks for it by name
-MOVES.swing = MOVES.playground = MOVES.rooftops = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, through: false, swing: { clear: 2, rise: 5, most: 24, haul: 0, slack: 0.05, up: 0.05, lift: 0, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
+MOVES.swing = MOVES.playground = MOVES.rooftops = MOVES.opencity = over(MOVES.city, { push: 1, rope: over(MOVES.city.rope, { reel: { in: 14, idle: 0, out: -8 }, drift: true, find: STREET, through: false, swing: { clear: 2, rise: 5, most: 24, haul: 0, slack: 0.05, up: 0.05, lift: 0, draw: 0.01, pay: { from: 5, near: 0.4, share: 0.95, two: 0.6, turn: 1, more: 6 } } }), wall: RUN, feet: { lift: 1, step: 0.4 }, roll: 3 });
 // a body with weight: the same, with one gravity that nothing he does in the air is stronger than. A world asks for it by name
 MOVES.weight = over(MOVES.swing, {
   walk: 9,

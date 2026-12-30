@@ -8,7 +8,7 @@
      'free'    nobody has seen him for CHASE.lose seconds: they give up, and this one ends here
    chase: 'jail' or 'hurt' makes a world that begins in the cell (hurt: already beaten, his hands broken and he on the floor): somebody caught stays caught (the page keeps that, chaseplay.js).
    They find their way on one map of the room (ways.js) and move as he does, by commands alone (mind/cop.js), but where they have a hold of him or walk the station: there the rules move them. Nothing here touches a world without a chase */
-import { R, EYE, V3, dcos, dsin, KICK } from './constants.js';
+import { R, EYE, V3, dcos, dsin, KICK, HX } from './constants.js';
 import { W, emit, rand } from './ctx.js';
 import { makeArmy, makeSoldier } from './world.js';
 import { RIVAL_ARMY } from './battles.js';
@@ -50,7 +50,7 @@ export const CAR = { at: 12, ring: 16, over: 13, speed: 32, haul: 40, climb: 26,
 export const SORRY = { lines: 3, gap: 0.9, nod: 1.2, yes: 1.4, grip: 1.15, pace: 3.4, back: 0.85, out: [5.5, 0.9, 0.7], down: 1.3 };
 export const WARDEN = { pace: 1.2, angry: 3.4, grip: 1.9, chance: 0.5, gang: 3, run: 4.4, ring: 1.25, reach: 2.3, every: 0.36, wind: 0.4, shove: 3.4, lift: 1.6, legs: 4, step: [0.22, 0.3], stoop: [5, 2.1], all: 7, most: 16, mid: 2.2, low: 0.4, boot: 3, last: 0.75, film: 2.5, round: 0.9, arc: 0.85, over: 0.15 };
 export const POLICE = { ...RIVAL_ARMY, name: 'Police', short: 'Police', color: 0x2f6bff }, INMATES = { ...RIVAL_ARMY, name: 'Inmates', short: 'Inmates', color: 0xff7a1a };
-const _a = V3(), _b = V3(), _c = V3(), HALF = PLAY.size / 2, J = PLAY.jail, FOOT = PLAY.floor + R, GX = (J.gate[0] + J.gate[1]) / 2, HZ = (J.hall.z[0] + J.hall.z[1]) / 2, DZ = (J.door.z[0] + J.door.z[1]) / 2;
+const _a = V3(), _b = V3(), _c = V3(), J = PLAY.jail, FOOT = PLAY.floor + R, GX = (J.gate[0] + J.gate[1]) / 2, HZ = (J.hall.z[0] + J.hall.z[1]) / 2, DZ = (J.door.z[0] + J.door.z[1]) / 2;
 const STAGES = ['slam', 'pin', 'haul', 'beat', 'hold', 'march', 'load', 'fly', 'out', 'walk', 'open', 'thrown'], P3 = (x, z) => V3(x, FOOT, z), clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
 /* Two or more players in one chase (men: one entry a pilot, null when he is alone). Each has his own circle, his own rod's blow and his own cuffs: held long enough by three he is cuffed where he stands, and the police go after whoever is left.
@@ -71,11 +71,13 @@ const gate = on => { const C = W.chase; if (C.gate !== on) { C.gate = on; emit('
 // the rules move him: to a place at so many m/s, his speed what he was moved by (so he is drawn walking). True when he is there
 function walkTo(s, to, v, dt) { _a.subVectors(to, s.pos); _a.y = 0; const d = _a.length(), st = Math.min(d, v * dt); still(s); if (d > 1e-6) s.pos.addScaledVector(_a, st / d); if (st < d) s.vel.copy(_a).multiplyScalar(v / d); else s.vel.set(0, 0, 0); /* (there, he stands: a speed left on him is where the next tick puts him, past it, and he is drawn shaking and turned about) */ s.pos.y = to.y; return d <= 0.05; }
 
+// any square of the room; in one much wider than he can be chased across, any within 130 m of him
+function anyCell(p) { if (N <= 128) return Math.floor(rand() * N * N); _a.set(p.x + (rand() * 2 - 1) * 130, 0, p.z + (rand() * 2 - 1) * 130); return cellAt(_a); }
 // near: one asked for (chaseMore) comes in close, and may be seen to
 function comeIn(s, near = false) {
   // somewhere on the ground, so far from him, that he cannot see: ahead of him, when he runs
   const K = W.ways, me = quarry(s); if (!K || !K.ready) return false; let best = null;
-  for (let i = 0; i < 90 && best == null; i++) { const c = Math.floor(rand() * N * N); cellPos(c, _a); const ax = _a.x - me.pos.x, az = _a.z - me.pos.z, d = Math.sqrt(ax * ax + az * az); if (!(d >= (near ? CHASE.asked[0] : CHASE.near) && d <= (near ? CHASE.asked[1] : CHASE.far) && K.cost[c] < 1e6) || K.h[c] > PLAY.floor + 0.1) continue;
+  for (let i = 0; i < 90 && best == null; i++) { const c = anyCell(me.pos); cellPos(c, _a); const ax = _a.x - me.pos.x, az = _a.z - me.pos.z, d = Math.sqrt(ax * ax + az * az); if (!(d >= (near ? CHASE.asked[0] : CHASE.near) && d <= (near ? CHASE.asked[1] : CHASE.far) && K.cost[c] < 1e6) || K.h[c] > PLAY.floor + 0.1) continue;
     if (i < 40 && me.vel.x * me.vel.x + me.vel.z * me.vel.z > 64 && (_a.x - me.pos.x) * me.vel.x + (_a.z - me.pos.z) * me.vel.z < 0) continue;
     if (!near && W.chase.men && W.pilots.some(p => { if (!p.soldier) return false; const x = p.soldier.pos.x - _a.x, z = p.soldier.pos.z - _a.z; return x * x + z * z < CHASE.near * CHASE.near; })) continue; _a.y = K.h[c] + R + 0.02; _b.copy(me.pos); _b.y += EYE; if (!near && i < 70 && los(_b, _a)) continue; best = c; }
   if (best == null) return false;
@@ -194,7 +196,7 @@ function turns() {
 // where the car comes down: `away` metres from him, on his own level if it can be
 function landAt(me, out) {
   const K = W.ways, feet = me.pos.y - R; let bs = Infinity;
-  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = me.pos.x + dcos(a) * CAR.away, z = me.pos.z + dsin(a) * CAR.away; if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5) continue;
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = me.pos.x + dcos(a) * CAR.away, z = me.pos.z + dsin(a) * CAR.away; if (Math.abs(x) > HX - 5 || Math.abs(z) > HX - 5) continue;
     const top = Math.max(topAround(K, x, z, 1), topAround(K, (x + me.pos.x) / 2, (z + me.pos.z) / 2, 1)), sc = Math.abs(top - feet) + (top > feet + 0.5 ? 100 : 0); if (sc < bs) { bs = sc; out.set(x, Math.max(top, feet) + CAR.hover, z); } }
   if (bs === Infinity) out.set(me.pos.x, feet + CAR.hover + 6, me.pos.z); return out;
 }
@@ -300,7 +302,7 @@ function taken(dt, me) {
 // the car, a tick: over him while he runs, down to its place, and up again. It goes over what stands in its way, never through
 function carStep(dt, me) {
   const C = W.chase, K = W.ways; let car = C.car;
-  if (!car) { if (C.phase !== 'run' || W.time - C.t0 < CAR.at) return; car = C.car = { pos: V3(Math.max(-HALF, Math.min(HALF, me.pos.x + 80)), PLAY.floor + 125, Math.max(-HALF, Math.min(HALF, me.pos.z + 60))), vel: V3(), mode: 'follow', spot: V3(), cap: CAR.speed }; emit('chase', { what: 'car' }); }
+  if (!car) { if (C.phase !== 'run' || W.time - C.t0 < CAR.at) return; car = C.car = { pos: V3(Math.max(-HX, Math.min(HX, me.pos.x + 80)), PLAY.floor + 125, Math.max(-HX, Math.min(HX, me.pos.z + 60))), vel: V3(), mode: 'follow', spot: V3(), cap: CAR.speed }; emit('chase', { what: 'car' }); }
   if (car.mode === 'gone' || car.mode === 'wait') { car.vel.set(0, 0, 0); return; }
   if (car.mode === 'lift') { car.vel.set(0, Math.min(CAR.rise, car.vel.y + 12 * dt), 0); car.pos.y += car.vel.y * dt; if (car.pos.y > PLAY.floor + 130) car.mode = 'gone'; return; }
   let tx = car.spot.x, tz = car.spot.z; const follow = car.mode === 'follow'; if (follow) { const a = W.time * 0.25; tx = me.pos.x + dcos(a) * CAR.ring; tz = me.pos.z + dsin(a) * CAR.ring; }

@@ -2,7 +2,7 @@
 // A case is { id, title, look: what should happen, in one plain sentence, scene }. The scene is staged by the rules' own ops (src/sim/scenes.js says how), so what was played replays
 // to the same hashes from the scene and the commands alone. `tick` is where the owner takes over: a fight starts in its middle, not at its gates.
 // A change adds or rewrites the cases that show it; a case nobody needs any more is deleted.
-import { PLAY, ROOFS } from '../../src/sim/index.js';
+import { PLAY, ROOFS, OPEN } from '../../src/sim/index.js';
 const S = 60;
 const every = (from, step, until, ops) => { const o = {}; for (let t = from, k = 0; t <= until; t += step, k++) o[t] = ops(k); return o; };
 const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, roll: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
@@ -31,6 +31,8 @@ export const CASES = [
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
+  // the Open City (2026-12-30): every one of those places in one, a river between them
+  { ...alone('open-city', 'The open city', 'The old town is over the river, the towers are to your left.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: OPEN.start.at, vel: [0, 0, 0], face: OPEN.start.face }, [0, 1]), room: 'The Open City' },
   // the Rooftops (2026-12-30): a small city with a man waiting for a duel on a roof
   { ...alone('roof-car', 'Drive the police car', 'It stands on the roof before you. Use gets you in and out. It goes where you look.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.start.at[0] - 5, ROOFS.start.at[1], ROOFS.start.at[2] + 3], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'The Rooftops' },
   { ...alone('roof-flag', 'Capture the Flag over the city', 'Your flag is before you, theirs is on the far tower. Bring it home.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.spots[2].at[0] - 12, ROOFS.spots[2].at[1], 0], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Rooftops' },

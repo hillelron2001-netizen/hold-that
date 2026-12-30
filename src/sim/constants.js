@@ -16,8 +16,9 @@ export const DEFAULT_MAP = 'sphere';
 // 'city' is 320 m of streets and towers with gravity, to swing through and climb (city.js): a duel's room, and the City under Training
 // 'playground' is a loop with a place for every move, with gravity or without (playground.js): a duel's room
 // 'rooftops' is a small city with the old games in it (rooftops.js, games.js): a duel's room
-export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', city: 'The City', playground: 'The Playground', rooftops: 'The Rooftops' };
-export const BOX_MAPS = ['steel', 'dojo', 'cube', 'city', 'playground', 'rooftops']; // the rooms with flat walls and box stars; the rest are glass balls
+// 'opencity' is every one of those places in one large room, a river between them (opencity.js): a duel's room
+export const DEV_MAPS = { dojo: 'The Dojo', cube: 'The Cube', city: 'The City', playground: 'The Playground', rooftops: 'The Rooftops', opencity: 'The Open City' };
+export const BOX_MAPS = ['steel', 'dojo', 'cube', 'city', 'playground', 'rooftops', 'opencity']; // the rooms with flat walls and box stars; the rest are glass balls
 // a duel in one of these rooms starts with each suit floating in the open instead of on its gate's wall: [metres from the centre, on the line between the gates; metres between two suits of a side]
 export const DUEL_START = { dojo: [6, 2.8], cube: [6, 2.8] };
 // gravity: metres a second squared, downward along -Y, on every free body of a world (world.gravity). None anywhere but the City and the Playground, and a world with none is the game as it was.
@@ -61,7 +62,7 @@ export const GRAV = { fight: 4, g: 14, most: 50, terminal: 60, footing: 0.7, wal
 // what an impact did, as its event names it (the index is the tier)
 export const IMPACT_TIERS = ['none', 'stagger', 'legs', 'full'];
 // a room: h, half the distance between the gates (z); r, a glass ball's radius; hx, hy: a box's half width and half height where they are not h; gravity, in units of GRAV.g
-const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false }, rooftops: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false } };
+const ROOM_SIZE = { steel: { h: 60, r: 66 }, sphere: { h: 60, r: 66 }, deep: { h: 110, r: 121 }, hull: { h: 90, r: 99 }, dojo: { h: 14, r: 15.4 }, cube: { h: 14, r: 15.4 }, city: { h: 160, r: 176, hx: 160, hy: 80, gravity: 1, gates: false }, playground: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false }, rooftops: { h: 128, r: 141, hx: 128, hy: 70, gravity: 1, gates: false }, opencity: { h: 416, r: 458, hx: 416, hy: 75, gravity: 1, gates: false } };
 // the arenas (arenas/, one file a room made by tools/arena-from-glb.mjs): box rooms with a box list of their own, offered wherever a room is picked, after the four the game began with. Registering one is this loop: no new code anywhere else
 for (const a of Object.values(ARENAS)) { MAPS[a.id] = a.name; if (!a.round) BOX_MAPS.push(a.id); ROOM_SIZE[a.id] = { h: a.h, r: a.r ?? a.h * 1.1, hx: a.hx ?? a.h, hy: a.hy ?? a.h }; } // (a box room, or `round: true`: a glass ball of radius r with the octahedra the Sphere has)
 export { ARENAS };
@@ -71,7 +72,9 @@ export const mapGates = map => !(Object.hasOwn(ROOM_SIZE, map) && ROOM_SIZE[map]
 export const mapGravity = map => (Object.hasOwn(ROOM_SIZE, map) && ROOM_SIZE[map].gravity || 0) * GRAV.g;
 export let SPHERE_R = 66, HUB_R = Math.sqrt(SPHERE_R * SPHERE_R - H * H);
 export let HX = H, HY = H;                 // a box room's half width (x) and half height (y): H in every room but one with a ground
-export function setRoomSize(map) { const { h, r, hx = h, hy = h } = ROOM_SIZE[map] || ROOM_SIZE.steel; if (h === H && r === SPHERE_R && hx === HX && hy === HY) return; H = h; L = h * 2; HX = hx; HY = hy; SPHERE_R = r; HUB_R = Math.sqrt(r * r - h * h); GATE_Z[0] = h; GATE_Z[1] = -h; }
+// how many squares of 2 m the room is wide (ways.js)
+export let WAY_N = 128;
+export function setRoomSize(map) { const { h, r, hx = h, hy = h } = ROOM_SIZE[map] || ROOM_SIZE.steel; if (h === H && r === SPHERE_R && hx === HX && hy === HY) return; H = h; L = h * 2; HX = hx; WAY_N = hx; HY = hy; SPHERE_R = r; HUB_R = Math.sqrt(r * r - h * h); GATE_Z[0] = h; GATE_Z[1] = -h; }
 export const GATE_R = GATE_HALF * Math.SQRT2; // a sphere's gate is round, with the four corners on its rim
 export const R = 1.05;                    // soldier radius against the room, and for hit tests
 export const BODY_R = 0.55;               // soldier radius against another soldier: bodies get close enough to grapple

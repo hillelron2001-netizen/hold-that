@@ -30,6 +30,8 @@ export { SCENES, SCENE, sceneOf, playScene, recordScene, replayScene, isSceneRec
 export { CITY, cityLayout } from './city.js';
 export { PLAY, playgroundLayout } from './playground.js';
 export { ROOFS, rooftopsLayout } from './rooftops.js';
+export { OPEN, openLayout, wetAt } from './opencity.js';
+export { RIVER, riverOn, underWater } from './river.js';
 export { DRIVE, carInReach } from './car.js';
 export { GAMES, flagsOn } from './games.js';
 export { CHASE, PAIR, POLICE, CAR, ARREST, TAKE, WARDEN } from './chase.js';

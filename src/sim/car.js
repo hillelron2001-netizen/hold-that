@@ -8,13 +8,14 @@ import { nearestSurface, rayEnv } from './physics.js';
 import { lowerGuard } from './combat.js';
 import { releaseLine } from './line.js';
 import { ROOFS } from './rooftops.js';
+import { OPEN } from './opencity.js';
 
 // reach: metres from its middle, over the ground, that Use gets him in, and tall: how far over or under him it may be. speed, sprint, back, side: m/s. lift: m/s up and down by the keys. gain: how quickly it comes to a speed, and ease: how quickly it stops with no key (shares a second). turn: rad/s its nose comes round, at most
 // level: the share of straight up that a look may be off level and still be level flight. hover: metres over what it stands on its middle stays. sink: m/s it comes down empty. balls: where along it the balls are that meet the walls, and r: how big. bump: what is left of the speed into a wall
 // half: half its width, height and length, for who walks into it. hit: m/s at which it throws a man, up: m/s of that upward, and stun: seconds he then has no hands. door: metres from its middle to beside its door. seat: where the driver's middle is in it (its nose is +z)
 export const DRIVE = { reach: 3.6, tall: 2.6, speed: 27, sprint: 40, back: 12, side: 14, lift: 13, gain: 2.4, ease: 1.8, turn: 3.2, level: 0.14, hover: 1.1, sink: 9, balls: [-1.8, 0, 1.8], r: 1.02, bump: 0.25, half: [1.15, 1.7, 2.9], hit: 7, up: 5, stun: 0.6, door: 2.1, seat: [0.46, 0.35, 0.3] };
 // where it stands, and which way its nose is
-const PARK = { rooftops: { at: [ROOFS.start.at[0] - 5.2, ROOFS.start.at[1] - R + DRIVE.hover, ROOFS.start.at[2] - 3.6], yaw: Math.PI / 2 } };
+const PARK = { rooftops: { at: [ROOFS.start.at[0] - 5.2, ROOFS.start.at[1] - R + DRIVE.hover, ROOFS.start.at[2] - 3.6], yaw: Math.PI / 2 }, opencity: OPEN.car };
 export const carOn = map => Object.hasOwn(PARK, map);
 const DOWN = V3(0, -1, 0), _n = V3(), _p = V3(), _w = V3(), _o = V3();
 
