@@ -69,12 +69,13 @@ export function makePost(renderer, scene, camera, samples) {
     setPixelRatio(r) { ratio = r; },
     // w, h: css pixels. The glow is made at a third of them, whatever the pixel ratio
     setSize(w, h) { target.setSize(w * ratio, h * ratio); bloom.setSize(Math.max(256, w / 3), Math.max(256, h / 3)); uniforms.px.value.set(1 / Math.max(1, w * ratio), 1 / Math.max(1, h * ratio)); },
-    render() {
+    // glow: with bloom and the room's grade; without, the picture is only toned, as it is on a canvas it is drawn straight to
+    render(glow = true) {
       renderer.setRenderTarget(target); renderer.render(scene, camera);
-      if (!this.comic) bloom.render(renderer, null, target, 0, false); // (no glow in a comic)
-      uniforms.tGlow.value = bloom.glow; uniforms.toneMappingExposure.value = renderer.toneMappingExposure; uniforms.t.value = (performance.now() % 10000) / 1000;
+      if (!this.comic && glow) bloom.render(renderer, null, target, 0, false); // (no glow in a comic)
+      uniforms.tGlow.value = glow ? bloom.glow : null; uniforms.toneMappingExposure.value = renderer.toneMappingExposure; uniforms.t.value = (performance.now() % 10000) / 1000;
       if (this.comic) comicOf().uniforms.dotPx.value = Math.max(4, target.height / 200);
-      quad.material = this.comic ? comicOf() : this.graded ? withGrade : plain; renderer.setRenderTarget(null); quad.render(renderer);
+      quad.material = this.comic ? comicOf() : glow && this.graded ? withGrade : plain; renderer.setRenderTarget(null); quad.render(renderer);
     },
   };
 }

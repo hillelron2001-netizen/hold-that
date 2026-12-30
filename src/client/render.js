@@ -44,7 +44,10 @@ for (const s of Object.values(THREE.ShaderLib)) if (s.fragmentShader.includes('#
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
 export const canvas = document.getElementById('c');
-export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// the comic look puts one flat picture on the canvas and cuts every edge itself, so its canvas keeps no four samples a pixel: they were cleared, written and put together again each frame for nothing.
+// A canvas cannot change this once it is made: with Comic turned off in the middle of a visit, the picture is smoothed on its way (render(), below) until the page is opened again
+const COMIC = !!SET.comic || new URLSearchParams(location.search).get('look') === 'comic', SMOOTH = !COMIC;
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: SMOOTH, powerPreference: 'high-performance' });
 // graphics quality: render scale, bloom, and multisampling. Auto starts high (a phone at Medium) and moves by the frame rate: autoquality.js
 export const QUALITY = [
   { name: 'Low', scale: 0.75, bloom: false, msaa: 0 },
@@ -64,7 +67,7 @@ const sun2 = new THREE.DirectionalLight(0xdfe8f2, 1.3); sun2.position.set(-50, -
 const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.set(0, 0, 1); scene.add(hemi);
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
-const bloom = composer.bloom; composer.setComic(!!SET.comic || new URLSearchParams(location.search).get('look') === 'comic'); // (Settings, Display, Comic; or ?look=comic for one visit)
+const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
 // res: the share of the level's own scale it is drawn at: 1, but for what auto quality took off (autoquality.js stepDown)
 export function applyQuality(level, why, res = 1) {
   level = clamp(level, 0, QUALITY.length - 1); const q = QUALITY[level], scale = q.scale * res; GFX.res = res; GFX.level = level; GFX.lastDraw = 0; // a new size clears the canvas: the calm title's next frame must draw
@@ -74,7 +77,7 @@ export function applyQuality(level, why, res = 1) {
   dlog('quality', { level, name: q.name, why: why || 'set', scale });
   return q;
 }
-const useBloom = () => QUALITY[GFX.level].bloom;
+const useBloom = () => QUALITY[GFX.level].bloom, glows = () => useBloom() && bloom.strength > 0, composed = () => composer.comic || !SMOOTH || glows(); // (glows: this room, at this quality, has bloom. composed: the picture goes through post.js, not straight to the canvas)
 
 function makeCanvas(size) { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d')]; }
 function tex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
@@ -2196,7 +2199,7 @@ export function warmScene(cam, flags = false) {
   vmDepthAll(); // (your own hands' materials take their depth now, before they are built: found at the first frame of play they were all built again there, a hitch each)
   const was = renderer.getRenderTarget(), vis = flagVis.map(v => [v.g.visible, v.home.visible]); let mats = null;
   for (const v of flagVis) v.g.visible = v.home.visible = !!flags;
-  try { if (composer.comic || useBloom() && bloom.strength > 0) renderer.setRenderTarget(composer.target); mats = renderer.compile(scene, cam); } catch { mats = null; }
+  try { if (composed()) renderer.setRenderTarget(composer.target); mats = renderer.compile(scene, cam); } catch { mats = null; }
   renderer.setRenderTarget(was); flagVis.forEach((v, n) => { v.g.visible = vis[n][0]; v.home.visible = vis[n][1]; });
   if (!mats || !mats.forEach) return Promise.resolve(false);
   const gen = ++warmGen, t0 = performance.now(), parallel = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -2219,7 +2222,7 @@ export function warmAhead(cam, flags, on) {
     const some = () => {
       if (gen !== warmGen || !on()) { resolve(false); return; }
       const was = renderer.getRenderTarget(), vis = flagVis.map(v => [v.g.visible, v.home.visible]), n = count(), t0 = performance.now(); for (const v of flagVis) v.g.visible = v.home.visible = !!flags;
-      try { if (composer.comic || useBloom() && bloom.strength > 0) renderer.setRenderTarget(composer.target); while (i < list.length && count() === n && performance.now() - t0 < 2) { const o = list[i++]; renderer.compile({ traverse: f => f(o), traverseVisible() { } }, cam, scene); } } catch { i = list.length; }
+      try { if (composed()) renderer.setRenderTarget(composer.target); while (i < list.length && count() === n && performance.now() - t0 < 2) { const o = list[i++]; renderer.compile({ traverse: f => f(o), traverseVisible() { } }, cam, scene); } } catch { i = list.length; }
       renderer.setRenderTarget(was); flagVis.forEach((v, k) => { v.g.visible = vis[k][0]; v.home.visible = vis[k][1]; });
       if (i < list.length) setTimeout(some, WARM_REST); else resolve(true);
     };
@@ -2288,7 +2291,8 @@ export function resize() { GFX.lastDraw = 0; const w = window.innerWidth, h = wi
   const narrow = clamp(camera.aspect / 1.3, 0.5, 1); viewModel.scale.set(narrow, 1, 1); viewModel.position.set(0, narrow < 1 ? -0.04 : 0, 0); }
 // a room with no bloom (the City, the dojo) draws straight to the canvas: the composer would only copy the picture through a half-float
 // target and a dozen blur passes that add nothing at strength 0. The canvas has its own multisampling, and the renderer tones and encodes it as the output pass would
-export function render() { if (cityOn && cityNow) cityNow.tick(camera); if (composer.comic || useBloom() && bloom.strength > 0) composer.render(); else renderer.render(scene, camera); }
+export function render() { if (cityOn && cityNow) cityNow.tick(camera); if (!composed()) return renderer.render(scene, camera);
+  const glow = glows(); composer.setSamples(glow || SMOOTH ? QUALITY[GFX.level].msaa : 4); composer.render(glow); } // (4: what the canvas would have had)
 
 // wipe transient effects between battles
 export function clearFx() { SIGNS.length = 0; beams.length = 0; bursts.length = 0; nadeBody.count = nadeLamp.count = burstShell.count = 0; for (const m of flyKnife) m.count = 0; fx.clear(); for (let g = 0; g < 2; g++) for (let i = 0; i < 4; i++) setCornerLit(g, i, false); showPreview(null); ropeWorld = null; ropeGeo.setDrawRange(0, 0); }
