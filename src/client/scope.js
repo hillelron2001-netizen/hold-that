@@ -4,7 +4,8 @@
 // zoom: how many times narrower the view is, fully in. ease: how fast it comes in and goes out (1/s). ring: from how far in the ring is drawn and the hands are hidden
 export const SCOPE = { zoom: 4, ease: 7.5, ring: 0.95, aimEase: 12 };
 // the rifle's sights: held, the blade button brings them to your eye, and the view narrows a little. tap: a press shorter than this (s) is the cut it always was. The client's alone, as the scope is: a shot flies as it did
-export const SIGHTS = { zoom: 1.7, tap: 0.24 };
+export const SIGHTS = { zoom: 1.7, pistol: 1.25, shotgun: 1.15, tap: 0.24 };
+export const sightZoom = h => h === 'pistol' ? SIGHTS.pistol : h === 'shotgun' ? SIGHTS.shotgun : SIGHTS.zoom;
 // a suit that can put its eye to the scope: the M24 in a hand that works
 export const canScope = s => !!s && s.hand === 'm24' && !s.zombie && !s.carry && !s.full && !s.dormant && !(s.fr && s.fr.arms);
 // What the blade button (right mouse button, the pad's left trigger) does when it goes down:
@@ -34,9 +35,9 @@ export const holdFires = (w, s) => w.fireRate > 1 && !!s && s.hand === 'gun';
 export const scopeEase = (k, want, dt, ease = SCOPE.ease) => { const to = want ? 1 : 0, n = k + (to - k) * (1 - Math.exp(-dt * ease)); return Math.abs(to - n) < 0.004 ? to : n; };
 // the field of view (degrees) and the look's speed, k of the way in. The look slows as the picture grows, so a turn of the hand moves the picture as far as it did
 const half = fov => Math.tan(fov * Math.PI / 360);
-const grown = (k, a) => (1 + (SCOPE.zoom - 1) * Math.max(0, Math.min(1, k))) * (1 + (SIGHTS.zoom - 1) * Math.max(0, Math.min(1, a))); // (k of the way into the scope, a of the way to the sights)
-export const scopeFov = (fov, k, a = 0) => k <= 0 && a <= 0 ? fov : Math.atan(half(fov) / grown(k, a)) * 360 / Math.PI;
-export const scopeLook = (k, a = 0) => 1 / grown(k, a);
+const grown = (k, a, z = SIGHTS.zoom) => (1 + (SCOPE.zoom - 1) * Math.max(0, Math.min(1, k))) * (1 + (z - 1) * Math.max(0, Math.min(1, a))); // (k of the way into the scope, a of the way to the sights)
+export const scopeFov = (fov, k, a = 0, z = SIGHTS.zoom) => k <= 0 && a <= 0 ? fov : Math.atan(half(fov) / grown(k, a, z)) * 360 / Math.PI;
+export const scopeLook = (k, a = 0, z = SIGHTS.zoom) => 1 / grown(k, a, z);
 // the bolt: how much of the M24's wait is left, 0 (ready) to 1 (just fired)
 export const boltLeft = (left, cd) => cd > 0 ? Math.max(0, Math.min(1, left / cd)) : 0;
 // the grenade's light: on or off, blinking faster as the fuse runs down (fuse: seconds left, of total). Its phase is the fuse's own, so every screen blinks alike
