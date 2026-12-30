@@ -101,7 +101,7 @@ export const WEAPONS = {
     trigger(s, aim) {
       if (!gunReady(W, s) || !spend(s, 'shotgun')) return false;
       s.fireCd = SHOTGUN.cd; eyeOf(s, _o); const mv = Math.min(1, s.vel.length() / 4), sp = s.sight ? SHOTGUN.aimSpread + 2.2 * mv : SHOTGUN.spread + 1.5 * mv;
-      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), sp, _d), null, false, false, 'shotgun');
+      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), sp, _d), null, false, false, 'shotgun', i === 0);
       if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil);
       return true;
     },
