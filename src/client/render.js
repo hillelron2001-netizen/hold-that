@@ -5,6 +5,7 @@ import { looksBegin, lookReady, placeLook } from './looks.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeSlots } from './drawslots.js';
 import { carries, L, H, HX, HY, R, EYE, GATE_HALF, CORRIDOR, CORNERS, GATE_Z, MAX_SOLDIERS, V3, clamp, setRoomSize, ARC, GRAV, isArenaRoom, ARENAS, nearestSurface, BRACE, BLADE, GUARD, mainHand, swordSide, twoHands, handsFree, ropeOn, bind, bound, PLAY } from '../sim/index.js';
 import { pilotParts, pilotMaterials, scarfWind, streakOf, gasLeft, rangeMark, PILOT, SUIT as PILOT_SUIT } from './pilot.js';
 import { rayEnv, sweepEnv, guardLine, RECOIL, swingPose, swingAngle, arcAngle, GRENADE, HOLD, AMMO, MINE, changeAt, changePlan, magThrow, mineArmed } from '../sim/index.js';
@@ -649,6 +650,8 @@ function knifeAtQ(K, i, h, q, reach, sc) {
 const knifeAt = (K, i, h, d, reach, sc) => knifeAtQ(K, i, h, _kfQ.setFromUnitVectors(_kfZ, d), reach, sc);
 // the soldiers' swords, one a soldier (partMeshes knife0, knife1, ...: counted, hidden and sent with the body's parts), and where each was last drawn (drawnBlade)
 const KNIFE_KEYS = KNIFE_PARTS.map((_, j) => 'knife' + j), SK = knifeSet(MAX_SOLDIERS, instanced); SK.forEach((m, j) => { partMeshes[KNIFE_KEYS[j]] = m; });
+// (a battle of more than MAX_SOLDIERS: the nearest are drawn, and a place in the drawing is not a soldier's number any more: drawslots.js)
+const SLOTS = makeSlots(MAX_SOLDIERS);
 const KNIFE_DRAWN = Array.from({ length: MAX_SOLDIERS }, () => ({ on: false, from: V3(), tip: V3() }));
 // soldier i's sword in its glove at h (the room), pointing along d (unit, the room), its point `reach` from the glove
 const _skT = V3(), _skD = V3();
@@ -657,7 +660,7 @@ function soldierKnifeIn(i, g, h, d, reach, sc) { _skT.copy(h).addScaledVector(d,
 const _kfE = V3();
 function soldierKnife(i, h, d, reach, sc) { knifeAt(SK, i, h, d, reach, sc); rodHide(i); const r = KNIFE_DRAWN[i]; r.on = true; r.from.copy(h).addScaledVector(d, VM_GRIP * 0.75 * sc); r.tip.copy(h).addScaledVector(d, reach); }
 // the policemen's swords are not drawn: a rod is, where the sword would be (chaseplay.js reads knifeDrawn)
-export const RODS = new Set(), FILMS = { id: -1, at: [0.13, 0.6, 0.4] }, knifeDrawn = i => KNIFE_DRAWN[i]; /* (FILMS: the one who films in the cell, chaseplay.js: his hand is held up before his face, at `at` in his body's frame, and the phone is put in it) */ const rodHide = i => { if (RODS.size && RODS.has(i)) for (const m of SK) m.setMatrixAt(i, HIDE); };
+export const RODS = new Set(), FILMS = { id: -1, at: [0.13, 0.6, 0.4] }, knifeDrawn = id => KNIFE_DRAWN[SLOTS.of(id)] || null; /* (FILMS: the one who films in the cell, chaseplay.js: his hand is held up before his face, at `at` in his body's frame, and the phone is put in it) */ const rodHide = i => { if (RODS.size && RODS.has(SLOTS.id(i))) for (const m of SK) m.setMatrixAt(i, HIDE); };
 function soldierKnifeHide(i) { for (const m of SK) m.setMatrixAt(i, HIDE); KNIFE_DRAWN[i].on = false; }
 // a view-model sword's blade, `u` of the glove's units long from the guard to the point: the ice blade's edge and cone, stretched along -Z only
 // (vmLit: how much of that is lit yet, while the blade is drawn at the start of a battle; 1 at every other time)
@@ -1401,7 +1404,7 @@ function arcPose(s, pos) {
 // For the workbench's sword lab: the blade soldier i was last drawn with, read back from its edge's matrix: where the drawn edge starts and where
 // its point is, in the world, or null when it was not drawn. It reads the picture, never the rules, so the lab can measure the gap between the two
 export function drawnBlade(i, out = { from: V3(), tip: V3() }) {
-  const r = KNIFE_DRAWN[i]; if (!r || !r.on || i >= SK[0].count) return null; out.from.copy(r.from); out.tip.copy(r.tip); return out;
+  const at = SLOTS.of(i), r = KNIFE_DRAWN[at]; if (!r || !r.on || at >= SK[0].count) return null; out.from.copy(r.from); out.tip.copy(r.tip); return out;
 }
 export { scene };
 const _gl = V3(), _bp = V3(), _kn = V3(), _an = V3(), _toe = V3();
@@ -1568,7 +1571,7 @@ export const gunPlace = s => { const A = s && s.anim; return A && A.gunF === dra
 export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = null) { // (me: you, seen from behind: no ally's marker over your own head)
   if (!suited.has(world)) { suited.add(world); for (const s of world.soldiers) for (const k of SUIT_KEYS) if (s[k] === undefined) s[k] = undefined; }
   swW = world; mg3 = 0; camera.getWorldPosition(_camB); looksBegin(scene, dt, world);
-  const list = world.soldiers, n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
+  const list = SLOTS.pick(world.soldiers, _camB, hide || me), n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
   drawTick = world.tick;
   const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, writes other meshes: every hidden suit is written once more) */ if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
   farN.gun = farN.m24 = farN.pistol = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
