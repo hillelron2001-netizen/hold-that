@@ -5,12 +5,15 @@ updates:
     directory: /
     target-branch: features
     schedule: { interval: weekly }
+    # a version is offered once it has been out a week: a stolen package is mostly found within days. tools/dependabot-gate.mjs looks at the dates again before it lets one in by itself
+    cooldown: { default-days: 7 }
     # three (the drawing and the rules' vectors) and playwright (the checks' browser) come each on its own: one of them breaking held the harmless ones back (#221)
     groups: { minor-and-patch: { update-types: [minor, patch], exclude-patterns: [three, playwright] } }
   - package-ecosystem: npm
     directory: /desktop
     target-branch: features
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: github-actions
     directory: /
     target-branch: features

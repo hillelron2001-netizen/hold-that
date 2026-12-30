@@ -150,6 +150,7 @@ Settings has a switch ("Play moments", on); a browser that sends Do Not Track or
 - Node's version is named in `mise.toml`/`mise.lock`, the `Dockerfile` and the four workflows.
 - `mise-tasks/ci` and `.github/workflows/ci.yml` run the same four jobs (security, tests, Docker, desktop): a step added to one is added to the other. (`ci.yml` has one more, "Comes from the release branch", which only means something on a pull request to `main`.) The ruleset "Checks before main" on GitHub names the jobs of `ci.yml`: a job renamed or removed there is changed in the ruleset too, or nothing can be merged.
 - `.gitignore` and `.dockerignore` list the same build outputs.
+- Dependabot's small npm updates go into `features` by themselves (`.github/workflows/dependabot-merge.yml`; the rules are `tools/dependabot-gate.mjs`): minor and patch, every version out for 7 days, every check green, never `three` or playwright. `CHECKS` there names the jobs of `ci.yml`: a job renamed or added is changed there too.
 
 ## Tests
 
