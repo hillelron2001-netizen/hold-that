@@ -10,7 +10,7 @@ import { W, emit } from './ctx.js';
 import { nearestSurface, rayEnv } from './physics.js';
 import { lowerGuard } from './combat.js';
 import { releaseLine, canLine } from './line.js';
-import { towed } from './tow.js';
+import { towed, straight } from './tow.js';
 import { hitCop } from './chase.js';
 import { ROOFS } from './rooftops.js';
 import { OPEN } from './opencity.js';
@@ -83,7 +83,7 @@ export function carSeat(s, c, p) {
 function topStep(C, hard, dt) {
   if (C.mate != null) sit(C, W.soldiers[C.mate], 'mate'); const v = C.vel, was = _w.copy(C.was); C.was.copy(v);
   if (C.top == null) { C.hang = 0;
-    for (const s of W.soldiers) { if (s.pilot == null || s.drives || !able(s) || W.time < (s.carT ?? -1) || (s.line || s.line2) && !towed(s)) continue; if (s.reel > 0 && towed(s) && place(C, SEATS.top.at, _p).distanceTo(s.pos) < HANG.rope) { s.rideKey = true; C.off = [s.pos.x - _p.x, s.pos.y - _p.y, s.pos.z - _p.z]; getIn(C, s, 'top'); break; } if (s.vel.y > v.y + 0.5) continue; _o.subVectors(s.pos, C.pos); if (_o.y < HANG.low || _o.y > HANG.high) continue; const sn = dsin(C.yaw), cs = dcos(C.yaw); if (Math.abs(_o.x * cs - _o.z * sn) < HANG.land[0] && Math.abs(_o.x * sn + _o.z * cs) < HANG.land[1]) { s.rideKey = true; getIn(C, s, 'top'); break; } }
+    for (const s of W.soldiers) { if (s.pilot == null || s.drives || !able(s) || W.time < (s.carT ?? -1) || (s.line || s.line2) && !towed(s)) continue; if (s.reel > 0 && towed(s) && straight(s) && place(C, SEATS.top.at, _p).distanceTo(s.pos) < HANG.rope) { s.rideKey = true; C.off = [s.pos.x - _p.x, s.pos.y - _p.y, s.pos.z - _p.z]; getIn(C, s, 'top'); break; } if (s.vel.y > v.y + 0.5) continue; _o.subVectors(s.pos, C.pos); if (_o.y < HANG.low || _o.y > HANG.high) continue; const sn = dsin(C.yaw), cs = dcos(C.yaw); if (Math.abs(_o.x * cs - _o.z * sn) < HANG.land[0] && Math.abs(_o.x * sn + _o.z * cs) < HANG.land[1]) { s.rideKey = true; getIn(C, s, 'top'); break; } }
     return; }
   const s = W.soldiers[C.top]; sit(C, s, 'top'); if (hard > HANG.crash || nearestSurface(s.pos, _n, R * 0.5).d < R * 0.5) { offTop(C, s, HANG.off, hard > HANG.crash ? was : v, true); return; }
   // (what pulls at him is the change of its speed; what only makes it faster presses him to it)

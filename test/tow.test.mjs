@@ -47,3 +47,18 @@ test('a bot at the wheel flies off with one who hangs from the car on a rope, an
   const { w, C, ...r } = start(), o = { w, C, ...r }, { a } = r; C.by = null; a.drives = false; a.pos.set(0, -69, 380); setCommand(w, 0, { aim: [0, 0, -1], sbx: [{ op: 'wheel' }] }); step(w); assert.notEqual(C.by, null); C.pos.set(0, 40, 300); put(o, 0, -12, 4); go(o, 0.1, null, { line: 1 }); assert.ok(o.b.line && o.b.line.car);
   const at = C.pos.clone(); go(o, 6, null, { line: 1 }); assert.ok(C.pos.distanceTo(at) > 40, 'it flew ' + C.pos.distanceTo(at)); assert.ok(o.b.line && o.b.line.car, 'he is on it'); assert.ok(go(o, 6, null, { line: 1, move: [0, 1] }, () => seatOf(C, o.b) === 'top'), 'and up');
 });
+// a building with the air free round its corner at +x +z, for 20 m down from its roof
+const tower = w => w.stars.find(q => { if (q.s || q.max.y - q.min.y < 20 || q.max.x - q.min.x < 10 || q.max.z - q.min.z < 10) return false; const X = q.max.x, Z = q.max.z, Y = q.max.y; return !w.stars.some(p => p !== q && !p.s && p.max.y > Y - 20 && p.min.y < Y + 4 && p.min.x < X + 9 && p.max.x > X - 45 && p.min.z < Z + 8 && p.max.z > Z - 14); });
+test('the rope bends round the corner of a building as any rope does, never through it, and straightens when the car comes back', () => {
+  const o = start(), { w, b, C } = o, s = tower(w); assert.ok(s, 'a building that stands clear');
+  const pts = l => [l.at, ...(l.wraps || []).map(q => q.at), b.pos], cuts = (p, q) => { for (let k = 1; k < 60; k++) { const v = new Vector3().lerpVectors(p, q, k / 60); if (v.x > s.min.x + 0.3 && v.x < s.max.x - 0.3 && v.z > s.min.z + 0.3 && v.z < s.max.z - 0.3 && v.y < s.max.y - 0.3 && v.y > s.min.y) return true; } return false; };
+   C.pos.set(s.max.x + 3, s.max.y + 3, s.max.z - 5); C.yaw = Math.PI / 2; b.pos.set(s.max.x + 3, s.max.y - 9, s.max.z - 5); b.vel.set(0, 0, 0); b.contact = b.crawl = null; go(o, 0.1, 0, { line: 1 }); assert.ok(b.line && b.line.car, 'on the car');
+  let bent = 0; const fly = (vx, secs) => { for (let i = 0; i < secs * 60 && b.line; i++) { C.vel.set(vx, 0, 0); go(o, 1 / 60, null, { line: 1 }); const p = pts(b.line); for (let k = 1; k < p.length; k++) assert.ok(!cuts(p[k - 1], p[k]), `through the building at ${i}: ${b.line.wraps && b.line.wraps.length} bends`); if (b.line.wraps && b.line.wraps.length) bent++; } };
+  fly(-6, 1.6); assert.ok(bent > 20, 'bent for ' + bent); assert.ok(b.line, 'still on it'); fly(6, 1.6); assert.ok(b.line, 'and still'); assert.ok(!(b.line.wraps && b.line.wraps.length), 'straight again');
+});
+test('a car that flies on behind a building draws him to the corner, and round it or off: he is never pulled through the wall, nor left on a rope with no end', () => {
+  const o = start(), { w, b, C } = o, s = tower(w);
+  for (const v of [8, 16, 27]) {  go(o, 1, 0); C.pos.set(s.max.x + 3, s.max.y + 3, s.max.z - 5); C.yaw = Math.PI / 2; b.pos.set(s.max.x + 3, s.max.y - 9, s.max.z - 5); b.vel.set(0, 0, 0); b.contact = b.crawl = null; go(o, 0.1, 0, { line: 1 }); assert.ok(b.line && b.line.car); let most = 0, bent = 0; const was = new Vector3();
+    for (let i = 0; i < 240 && b.line; i++) { was.copy(b.vel); C.vel.set(-v, 0, 0); go(o, 1 / 60, null, { line: 1 }); most = Math.max(most, was.distanceTo(b.vel)); assert.ok(!(b.pos.x < s.max.x && b.pos.x > s.min.x && b.pos.z < s.max.z && b.pos.z > s.min.z && b.pos.y < s.max.y), 'in the wall'); if (b.line) { const p = [b.line.at, ...(b.line.wraps || []).map(q => q.at), b.pos]; let l = 0; for (let k = 1; k < p.length; k++) l += p[k].distanceTo(p[k - 1]); assert.ok(l < 32, `a rope of ${l} m at ${v}, tick ${i}`); if (p.length > 2) bent++; } }
+    assert.ok(bent > 3, v + ': bent for ' + bent); assert.ok(most < v + 12, `a jolt of ${most} at ${v}`); }
+});

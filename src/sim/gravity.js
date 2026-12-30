@@ -72,10 +72,13 @@ const rangeOf = l => { let far = W.mv.rope.give ? ropeRangeOf(W) + LINE.grace + 
 // (moves.js, rope.give) he runs along a wall and what the rope is on is behind him: W is his legs' there, and no rope holds him back. e: the way from the anchor to him
 const ranPast = (s, e) => !!s.run && !!W.mv.rope.give && s.vel.x * e.x + s.vel.z * e.z > 0.1 * Math.sqrt(s.vel.x * s.vel.x + s.vel.z * s.vel.z);
 // (tow.js) a rope on the car winds shorter, and one on a car that goes pulls him off his feet instead of running out
-const _cv = V3(), leastOf = l => l.car ? TOW.min : LINE.min, dragged = l => !!l.car && towSpeed(l, _cv).lengthSq() > TOW.drag * TOW.drag;
+const _cv = V3(), _cu = V3(), leastOf = l => l.car ? TOW.min : LINE.min, dragged = l => !!l.car && towSpeed(l, _cv).lengthSq() > TOW.drag * TOW.drag;
+// what he is held against at the end of the free part: the car's speed, or, where the rope to it is bent, how fast the car draws the rope round the bend
+export const bent = l => !!l.wraps && l.wraps.length > 0;
+function endSpeed(s, l, to) { towSpeed(l, to); if (!bent(l)) return to; const k = to.dot(_cu.subVectors(l.at, l.wraps[0].at).normalize()); return k > 0 ? to.subVectors(anchorOf(l), s.pos).normalize().multiplyScalar(k) : to.set(0, 0, 0); }
 export function reelRope(s, l, dt, other) {
   _e.subVectors(s.pos, anchorOf(l)); const r = _e.length(); if (r < 1e-6) return; _e.divideScalar(r); if (!l.body && ranPast(s, _e)) { l.u = 0; l.r = Math.max(l.r, Math.min(r, rangeOf(l))); return; } const V = W.mv.rope.reel, o = fixedRope(l) ? null : l.body;
-  _o.copy(s.vel); if (o) _o.sub(o.vel); else if (l.car) _o.sub(towSpeed(l, _cv)); const vr = _o.dot(_e); _t.copy(_o).addScaledVector(_e, -vr); const vt = _t.length(), ac = vt * vt / Math.max(r, 1);
+  _o.copy(s.vel); if (o) _o.sub(o.vel); else if (l.car) _o.sub(endSpeed(s, l, _cv)); const vr = _o.dot(_e); _t.copy(_o).addScaledVector(_e, -vr); const vt = _t.length(), ac = vt * vt / Math.max(r, 1);
   // the reel winds up, and stalls against the turn it is making: its power is the pull times its speed, and the pull has a limit
   // two reels on one point wind faster. On two points they work against each other as much as with: taut against the other rope, this one has nothing to wind, and you hang between them
   // and at an angle each winds only its share, so that together they are no faster than one
@@ -116,25 +119,38 @@ function edgePoint(st, f, a, p, out) {
   const za = a.getComponent(c), z = za + (p.getComponent(c) - za) * (da + dp > 1e-9 ? da / (da + dp) : 0);
   out.setComponent(f.inAx, e1); out.setComponent(f.outAx, e2); out.setComponent(c, Math.max(st.min.getComponent(c), Math.min(st.max.getComponent(c), z))); return out;
 }
+// the free part is this long now. A rope on the car (tow.js) whose free part is used up, and the car flies on: past LINE.snap more it lets him go
+function freeIs(l, r) { if (l.car && r < WRAP.least) l.short = (l.short || 0) + WRAP.least - r; else if (r > WRAP.least) l.short = 0; l.r = Math.max(WRAP.least, r); }
+function snaps(s, l) { const side = l.side; releaseLine(s, false, l); emit('ropebreak', { id: s.id, side, g: 0 }); return false; }
+// is a rope from a to p still bent at w? And a new bend of it at the box h it goes through
+function holds(w, a, p) { _m.set(0, 0, 0).setComponent(3 - w.f.inAx - w.f.outAx, 1); _e.subVectors(w.at, a); _m.cross(_e); const len = _m.length(); return !(len > 1e-6 && _m.dot(_eu.subVectors(p, w.at)) * w.sg / len < -WRAP.off); }
+function bendAt(h, a, p) {
+  const w = { st: h.st, f: { inAx: h.inAx, inSg: h.inSg, outAx: h.outAx, outSg: h.outSg }, at: V3(), sg: 1, span: 0 }; edgePoint(h.st, w.f, a, p, w.at); w.span = w.at.distanceTo(a);
+  _m.set(0, 0, 0).setComponent(3 - h.inAx - h.outAx, 1); _e.subVectors(w.at, a); _m.cross(_e); w.sg = _m.dot(_eu.subVectors(h.st.c, w.at)) < 0 ? -1 : 1; return w; // the box is on one side of the plane through the anchor and the edge: the rope bends while its owner is on that side
+}
+// the same rule at the other end, for a rope on the car, whose end moves: the bend nearest the car slides, comes off, or gets another before it. The nearest to him is wrapRope's
+function farEnd(s, l) {
+  const ws = l.wraps; if (!ws || !ws.length) return true;
+  while (ws.length > 1) { const w = ws[0], n = ws[1], had = l.r + w.span + n.span; if (!holds(w, l.at, n.at)) { ws.shift(); n.span = n.at.distanceTo(l.at); freeIs(l, had - n.span); continue; } edgePoint(w.st, w.f, l.at, n.at, w.at); w.span = w.at.distanceTo(l.at); n.span = n.at.distanceTo(w.at); freeIs(l, had - w.span - n.span); break; }
+  for (let k = 0; k < 4; k++) { const n = ws[0], h = through(l.at, n.at); if (!h) break; if (h.inAx === h.outAx || ws.length >= WRAP.most) return snaps(s, l); const w = bendAt(h, l.at, n.at); if (w.span < 1e-4) break; const had = l.r + n.span; n.span = n.at.distanceTo(w.at); ws.unshift(w); freeIs(l, had - w.span - n.span); }
+  return true;
+}
 // false: the rope is gone
 function wrapRope(s, l) {
-  if (l.body || l.car) return true; const ws = l.wraps || (l.wraps = []);
+  if (l.body) return true; if (l.car && !farEnd(s, l)) return false; const ws = l.wraps || (l.car ? [] : l.wraps = []); // (on the car: none until it bends)
   for (let n = 0; n < WRAP.most && ws.length; n++) { // undo first
     const w = ws[ws.length - 1], q = ws.length > 1 ? ws[ws.length - 2].at : l.at;
-    _m.set(0, 0, 0).setComponent(3 - w.f.inAx - w.f.outAx, 1); _e.subVectors(w.at, q); _m.cross(_e); const len = _m.length();
-    if (len > 1e-6 && _m.dot(_eu.subVectors(s.pos, w.at)) * w.sg / len < -WRAP.off) { ws.pop(); l.r += w.span; continue; }
-    edgePoint(w.st, w.f, q, s.pos, _t); const span = _t.distanceTo(q); l.r = Math.max(WRAP.least, l.r + w.span - span); w.at.copy(_t); w.span = span; break; // the rope slides along the edge
+    if (!holds(w, q, s.pos)) { ws.pop(); l.r += w.span; continue; }
+    edgePoint(w.st, w.f, q, s.pos, _t); const span = _t.distanceTo(q); freeIs(l, l.r + w.span - span); w.at.copy(_t); w.span = span; break; // the rope slides along the edge
   }
   for (let n = 0; n < 4; n++) {
     const a = anchorOf(l), h = through(a, s.pos); if (!h) break;
-    if (h.inAx === h.outAx || ws.length >= WRAP.most) { if (W.mv.rope.through) break; const side = l.side; releaseLine(s, false, l); emit('ropebreak', { id: s.id, side, g: 0 }); return false; }
+    if (h.inAx === h.outAx || ws.length >= WRAP.most) { if (W.mv.rope.through) break; return snaps(s, l); }
     // the edge is where the rope goes in on its way from the anchor and where it comes out
-    const w = { st: h.st, f: { inAx: h.inAx, inSg: h.inSg, outAx: h.outAx, outSg: h.outSg }, at: V3(), sg: 1, span: 0 }; edgePoint(h.st, w.f, a, s.pos, w.at); w.span = w.at.distanceTo(a);
-    if (w.span < 1e-4) break;
-    _m.set(0, 0, 0).setComponent(3 - h.inAx - h.outAx, 1); _e.subVectors(w.at, a); _m.cross(_e); w.sg = _m.dot(_eu.subVectors(h.st.c, w.at)) < 0 ? -1 : 1; // the box is on one side of the plane through the anchor and the edge: the rope bends while its owner is on that side
-    ws.push(w); l.r = Math.max(WRAP.least, l.r - w.span);
+    const w = bendAt(h, a, s.pos); if (w.span < 1e-4) break;
+    ws.push(w); l.wraps = ws; freeIs(l, l.r - w.span);
   }
-  return true;
+  return !(l.short > LINE.snap) || snaps(s, l);
 }
 // the length, after the move. Closer than the rope is long, the rope is that much shorter from now on; at its end the body is held, as an arm holds it (physics.tether).
 // hit: the room has just put this body back where it may be, so only its speed is the rope's to change this time. most: the energy the body may leave with (physics.tether)
@@ -170,9 +186,9 @@ export function ropeLength(s, hit, most = Infinity, towMost = most) {
   const two = !!s.line2;
   for (const l of [s.line, s.line2]) { if (!l || !fixedRope(l) || !wrapRope(s, l)) continue;
     if (!l.car) { holdLength(s, l, hit, most, two); continue; }
-    const r = s.pos.distanceTo(l.at); if (r > rangeOf(l) + LINE.snap) { releaseLine(s, false, l); continue; } // (left behind something, he lets go)
+    const r = s.pos.distanceTo(anchorOf(l)); if (r > rangeOf(l) + LINE.snap) { releaseLine(s, false, l); continue; } // (left behind something, he lets go)
     if (r > l.r && dragged(l) && onFeet(s)) { s.grab = false; s.crawl = null; s.contact = null; }
-    const v = towSpeed(l, _tv); s.vel.sub(v); holdLength(s, l, hit, towMost, two); s.vel.add(v);
+    const v = endSpeed(s, l, _tv); s.vel.sub(v); holdLength(s, l, hit, !bent(l) ? towMost : v.lengthSq() > 0 ? Infinity : most, two); s.vel.add(v);
   }
 }
 const _tv = V3();
