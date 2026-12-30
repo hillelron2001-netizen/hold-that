@@ -30,6 +30,7 @@
 //                                                                       'bots.0' / 'bots.1' (every bot of that side's level) or 'world.gravity'
 // Each op answers with an `sbx` event: { op, ok, ...what it made or changed } or { op, ok: false, why }.
 // A table is module-wide: a rule op changes it for every world on the page. sandboxReset(w) puts back every number this world's rule ops changed.
+import { takeWheel } from './car.js';
 import { Quaternion } from 'three';
 import { V3, GRAV, LINE, TRIM, TUCK, SHOT, SPIN, SBX, AMMO, R, H, HX, HY, SPHERE_R } from './constants.js';
 import { OUR_ARMY, RIVAL_ARMY, BOT_RESPAWN, cleanBotRespawn } from './battles.js';
@@ -82,6 +83,7 @@ const OPS = {
   prone: o => typeof o.on === 'boolean' ? { op: 'prone', on: o.on } : null,
   brace: o => typeof o.on === 'boolean' ? { op: 'brace', on: o.on } : null,
   crouch: o => typeof o.on === 'boolean' ? { op: 'crouch', on: o.on } : null,
+  wheel: () => ({ op: 'wheel' }),
   still: o => typeof o.on === 'boolean' ? { op: 'still', on: o.on } : null,
   kit: o => { const out = { op: 'kit' }; if (typeof o.arms === 'string' && Object.hasOwn(LOADOUTS, o.arms)) out.arms = o.arms; for (const k of ['grenades', 'mines']) if (typeof o[k] === 'boolean') out[k] = o[k]; const n = int(o.mags, -1, AMMO.most); if (n != null) out.mags = n; return Object.keys(out).length > 1 ? out : null; },
   bodies: o => o.s === null || cleanBotRespawn(o.s) != null ? { op: 'bodies', s: o.s } : null,
@@ -251,6 +253,7 @@ function apply(p, o) {
   if (op === 'clear') { const keep = new Set(o.keep); let n = 0; for (const s of W.soldiers) if (!s.gone && s.pilot == null && !s.gamer && !keep.has(s.id)) { takeOut(s); n++; } return say(p, op, { n }); }
   if (op === 'ghost') { const from = p.soldier.id, why = ghostOp(p, o.into, attach); return why ? no(p, op, why) : say(p, op, { into: o.into, from, home: p.home ?? null }); }
   if (op === 'hand') { const s = suit(o.id); return !s || s.gone || s.orb || s.dormant || s.pilot != null ? no(p, op, 'Nobody to take hold of') : handOp(s, o.to); } // (no word when it works: it is sent every tick)
+  if (op === 'wheel') { if (!W.car || W.car.bot === undefined || W.car.by != null) return no(p, op, 'No car with a free wheel'); const s = addBot({ side: p.side, level: 0, at: W.car.pos.toArray() }); s.grab = false; takeWheel(s); return say(p, op, { id: s.id }); }
   if (op === 'still') { setStill(o.on); return say(p, op, { on: o.on }); }
   if (op === 'kit') { const L = o.arms ? LOADOUTS[o.arms] : null; if (L) W.arms = o.arms;
     for (const k of ['grenades', 'mines']) if (o[k] != null) { if (o[k]) W[k + 'On'] = true; else delete W[k + 'On']; }

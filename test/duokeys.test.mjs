@@ -15,7 +15,7 @@ test('no key is shared by any two layouts that can be chosen together, the ordin
   assert.equal(layoutFor(1, ['mouse', 'keys'], MIRRORED), LAYOUTS.far); assert.equal(layoutFor(1, ['keys', 'keys'], MIRRORED), LAYOUTS.two);
 });
 test('every layout moves, looks, runs, jumps, rolls, kicks and has both hands, with no key twice and none that two keyboards would fight over', () => {
-  for (const [name, L] of Object.entries(LAYOUTS)) { const all = codesOf(L); assert.equal(new Set(all).size, all.length, name); assert.deepEqual(Object.values(L.buttons).sort((a, b) => a - b), [0, 2, 4, 5, 6, 7, 10, 11], name); for (const c of all) assert.doesNotMatch(c, /^(Control|Alt|Meta|Numpad|Escape|Tab|F\d)/, name); }
+  for (const [name, L] of Object.entries(LAYOUTS)) { const all = codesOf(L); assert.equal(new Set(all).size, all.length, name); assert.deepEqual(Object.values(L.buttons).sort((a, b) => a - b), [0, 1, 2, 4, 5, 6, 7, 10, 11], name); for (const c of all) assert.doesNotMatch(c, /^(Control|Alt|Meta|Numpad|Escape|Tab|F\d)/, name); }
   assert.ok(![...codesOf(LAYOUTS.one), ...codesOf(LAYOUTS.two)].includes('ShiftRight'));
 });
 test('held keys are full sticks and pressed buttons, and a look key begins slowly', () => {

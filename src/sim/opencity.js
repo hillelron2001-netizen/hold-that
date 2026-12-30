@@ -21,6 +21,9 @@ const unit = a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
 // start: on the roof of the long wall, over the place where the river parts: the old town across the water before him, the towers to his left
 // car: the police's flying car, empty, beside him (car.js); spots: the games on the Rooftops, where they stand here (games.js)
 const moved = ([x, y, z]) => [x + P.roofs[0], y, z + P.roofs[1]];
+// tour: the round a bot at the wheel flies whoever rides with it (mind/wheel.js), points it passes: down to the river, along it under the bridges' towers, up round the Rooftops, over the old town, and home by the north bank
+const over = (x, h, z) => [x, P.floor + h, z];
+P.tour = [over(-140, 40, -140), over(-156, 24, -100), over(-156, 6, -40), over(-156, 6, 70), over(-156, 20, 120), over(-156, 24, 170), over(-176, 8, 226), over(-196, 10, 300), over(-196, 60, 370), over(-300, 110, 330), over(-392, 118, 200), over(-396, 100, 0), over(-370, 60, -140), over(-290, 64, -210), over(-200, 58, -298), over(-110, 40, -240), over(-60, 14, -160), over(30, 8, -156), over(90, 44, -158), over(100, 80, -90), over(0, 70, -70), over(-80, 50, -90)];
 export const OPEN = { ...P, start: { h: 28, at: [-125.5, up(28), -107], face: unit([-0.62, -0.2, -0.76]) }, car: { at: [-119, P.floor + 28 + 1.1, -104], yaw: -Math.PI / 2 },
   spots: ROOFS.spots.map(S => ({ ...S, at: moved(S.at), ...(S.homes && { homes: S.homes.map(h => ({ ...h, at: moved(h.at) })) }) })) };
 export const wetAt = (x, z) => { for (const q of P.river) if (x >= q[0] && x < q[1] && z >= q[2] && z < q[3]) return q; return null; };

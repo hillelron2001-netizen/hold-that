@@ -1122,7 +1122,7 @@ export function vmTakeAt(at) { vmTakeP.fromArray(at); vmTakeT = performance.now(
 const vmTaking = () => (performance.now() - vmTakeT) / 1000 < VM_TAKE;
 function vmGrip(o, bladeL, dt) {
   const ok = !o.frozen && !o.zombie && !o.out && !o.scoped;
-  const at = ok && (o.hold || o.grab) ? gripPoint(o.me, camera.getWorldDirection(_vgd), _vgp) : ok && vmTaking() ? _vgp.copy(vmTakeP) : null;
+  const at = ok && o.cling ? _vgp.copy(o.cling) : ok && (o.hold || o.grab) ? gripPoint(o.me, camera.getWorldDirection(_vgd), _vgp) : ok && vmTaking() ? _vgp.copy(vmTakeP) : null;
   const side = bladeL || o.carry ? 1 : 0, k = 1 - Math.exp(-dt * 12);
   for (let i = 0; i < 2; i++) {
     const on = !!at && i === side, g = i ? vmRight : vmLeft, sl = vmSleeves[i]; vmGripW[i] += ((on ? 1 : 0) - vmGripW[i]) * k; if (vmGripW[i] < 0.002) vmGripW[i] = 0;
@@ -1626,7 +1626,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       if (own) { if (h > 0.05) { _la2.copy(_v.set(0, EYE, 0)).applyQuaternion(q); q = _kickQ.copy(q).multiply(_tq.setFromAxisAngle(_lt.set(-_la.z / h, 0, _la.x / h), 0.85 * (0.75 * KP.ch * b + KP.ex) * h)); pos = _kickP.copy(pos).add(_la2).sub(_la2.set(0, EYE, 0).applyQuaternion(q)); } } // your own eyes stay where they are and the hips swing up ahead of them, so you see your legs go out
       else { if (h > 0.05) q = _kickQ.copy(q).multiply(_tq.setFromAxisAngle(_lt.set(-_la.z / h, 0, _la.x / h), a * h)); pos = _kickP.copy(pos).addScaledVector(_kdir, KP.go * KP.ex - 0.14 * KP.ch); } } else if (A.kp) A.kp.on = false;
     // lying flat (the prone experiment): the whole body turns onto its chest and the head comes up to look ahead; it goes down and gets up in a quarter of a second
-    springTo(A.prone, s.prone && !limp && !s.full ? 1 : 0, 26, dt, 0.9); const pk = Math.max(0, Math.min(1, A.prone.x)); if (pk > 1e-3) q = _pq3.copy(q).multiply(_tq.setFromAxisAngle(X_AXIS, pk * PRONE_LEGS.turn));
+    springTo(A.prone, (s.prone || s.clings) && !limp && !s.full ? 1 : 0, 26, dt, 0.9); const pk = Math.max(0, Math.min(1, A.prone.x)); if (pk > 1e-3) q = _pq3.copy(q).multiply(_tq.setFromAxisAngle(X_AXIS, pk * PRONE_LEGS.turn));
     // the upper body: a stagger's stumble, and the shoulders' twist through a swing (wound back, through, past, settled)
     stumble(s.fxStagger ? (now - s.fxStagger) / 1000 : -1, _st);
     if (s.arc && !s.zombie) { const a = s.arc; if (!A.hadArc) { _la.fromArray(a.d); _lt.set(1, 0, 0).applyQuaternion(q); A.sweep = a.stab || _la.dot(_lt) >= 0 ? 1 : -1; } A.hadArc = true; springTo(A.tw, A.sweep * swingTwist(a.th / (a.ang ?? ARC_MED)), 30, dt); }

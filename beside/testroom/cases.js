@@ -23,6 +23,8 @@ const float = () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] 
 
 // a place to move about in: nobody in it but you, every weapon, ropes without end. The room's own row of moves.js says how a body moves there, or `moves` does by its name
 const alone = (id, title, look, room, world, me, keep = [0]) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
+// the same with a bot at the wheel of the car
+const driven = c => { c.scene.ops[S].push({ op: 'wheel' }); return c; };
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
@@ -35,6 +37,7 @@ export const CASES = [
   { ...alone('open-city', 'The open city', 'The old town is over the river, the towers are to your left.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: OPEN.start.at, vel: [0, 0, 0], face: OPEN.start.face }, [0, 1]), room: 'The Open City' },
   ...[['open-duel', 'A duel in the open city', 'He waits on the roof before you.', 0, [0, 14.5], [0, 0, -1]], ['open-team', 'Team Deathmatch in the open city', 'Step into the ring. Your side is one short.', 1, [-17, 0], [1, 0, 0]], ['open-flag', 'Capture the Flag in the open city', 'Your flag is before you, theirs is on the far tower.', 2, [-12, 0], [1, 0, 0]]].map(([id, title, look, k, [x, z], face]) =>
     ({ ...alone(id, title, look, 'The Open City', { map: 'opencity', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [OPEN.spots[k].at[0] + x, OPEN.spots[k].at[1], OPEN.spots[k].at[2] + z], vel: [0, 0, 0], face }, [0, 1]), room: 'The Open City' })),
+  { ...driven(alone('open-ride', 'Ride the police car', 'He drives. Use gets you in, or hold on to its roof.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, arms: 'blades', car: 'shared' }, { at: [OPEN.start.at[0] + 2, OPEN.start.at[1], OPEN.start.at[2]], vel: [0, 0, 0], face: [1, -0.1, 0.3] }, [0])), room: 'The Open City' },
   { ...alone('open-chase', 'The police in the open city', 'They are after you. Over the river, or into it.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }), room: 'The Open City' },
   // the Rooftops (2026-12-30): a small city with a man waiting for a duel on a roof
   { ...alone('roof-car', 'Drive the police car', 'It stands on the roof before you. Use gets you in and out. It goes where you look.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.start.at[0] - 5, ROOFS.start.at[1], ROOFS.start.at[2] + 3], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'The Rooftops' },

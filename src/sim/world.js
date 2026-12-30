@@ -260,7 +260,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
     setupArena(w, def, seats, team);
     for (const side of seats) addPilot(w, side, { atGate: arena !== 'survival' });
     castStar(w, star);
-    if (car === true && carOn(map) && w.gravity > 0) startCar(w); // the police's flying car stands there empty, for a player to drive (car.js); a world that does not ask has none
+    if ((car === true || car === 'shared') && carOn(map) && w.gravity > 0) startCar(w, car === 'shared'); // the police's flying car stands there empty, for a player to drive (car.js); a world that does not ask has none
     if (games === true && gamesOn(map) && w.gravity > 0) startGames(w); // a game waits on a roof (games.js); a world that does not ask has none of it
     physicsStep(0);
     return w;

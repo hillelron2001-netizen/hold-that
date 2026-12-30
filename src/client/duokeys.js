@@ -5,9 +5,9 @@
    far: the right player's when the left one has the mouse in their left hand and so plays on I J K L.
    Never Ctrl, Alt or the system key: held on one keyboard they are held for both, and the other player's W would close the tab. One Shift only: Windows forgets a key let go while both are down. No numpad: with NumLock on, Windows lets go of a held Shift at every press of it, and the other player stops running */
 export const LAYOUTS = {
-  one: { move: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], look: ['KeyU', 'KeyJ', 'KeyH', 'KeyK'], buttons: { ShiftLeft: 4, Space: 0, KeyQ: 6, KeyE: 7, KeyC: 2, KeyX: 10, KeyR: 5, KeyF: 11 } },
-  two: { move: ['KeyP', 'Semicolon', 'KeyL', 'Quote'], look: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], buttons: { Comma: 4, Enter: 0, KeyO: 6, BracketLeft: 7, Slash: 2, KeyI: 10, BracketRight: 5, Backslash: 11 } },
-  far: { move: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], look: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], buttons: { KeyZ: 4, KeyF: 0, KeyQ: 6, KeyE: 7, KeyX: 2, KeyC: 10, KeyR: 5, KeyV: 11 } },
+  one: { move: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], look: ['KeyU', 'KeyJ', 'KeyH', 'KeyK'], buttons: { ShiftLeft: 4, Space: 0, KeyQ: 6, KeyE: 7, KeyC: 2, KeyX: 10, KeyR: 5, KeyF: 11, KeyG: 1 } },
+  two: { move: ['KeyP', 'Semicolon', 'KeyL', 'Quote'], look: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], buttons: { Comma: 4, Enter: 0, KeyO: 6, BracketLeft: 7, Slash: 2, KeyI: 10, BracketRight: 5, Backslash: 11, Period: 1 } },
+  far: { move: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], look: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], buttons: { KeyZ: 4, KeyF: 0, KeyQ: 6, KeyE: 7, KeyX: 2, KeyC: 10, KeyR: 5, KeyV: 11, Digit1: 1 } },
 };
 export const codesOf = L => [...L.move, ...L.look, ...Object.keys(L.buttons)];
 // what each player may choose, in the order of the number keys that choose it on the card
