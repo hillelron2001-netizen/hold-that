@@ -3527,7 +3527,7 @@ function updateHeld(s) {
 function updateHint(s) {
   const h = $('hint'); let t = '';
   // one line at a time: a lesson's prompt and the held bar each say what matters more, so the hint gives way to them
-  if (SET.hints && $('prompt').hidden && isActive(s)) {
+  if (SET.hints && $('prompt').hidden && isActive(s) && !s.drives) { // (at the wheel his hands do none of it: the car has its own line)
     const reach = !s.contact && world.soldiers.some(o => o !== s && !o.dormant && o.pos.distanceToSquared(s.pos) < BODY_REACH * BODY_REACH);
     const drift = canLetGo(s);
     const a = { contact: !!s.contact, bladeOut: s.hand === 'blade', blade: !!s.blade, claws: !!s.zombie, clip: !!s.stowed, noCut: !!(s.fr.arms || s.carry), trim: !!SET.trim, rope: s.lines > 0 && world.lines !== false && !s.block && !input.touch }, H = WORDS.hints, h = e => say(e, a), sword = swordOut(s) && !a.noCut && !s.line && !s.line2 && !s.heldBy && !s.hold && !s.block && !s.swing && !s.absorb && !s.guard && (!world.gravity || !s.contact || s.contact.n.y >= 0.7); // (sword: both hands could close on it now)
