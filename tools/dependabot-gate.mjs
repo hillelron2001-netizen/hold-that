@@ -35,16 +35,21 @@ export function lockSays(was, now) {
     if (!at.includes('node_modules/') || b.name || b.link || b.resolved !== `${REGISTRY}${name}/-/${name.split('/').pop()}-${b.version}.tgz` || !/^sha512-/.test(b.integrity || '')) { no.push(`${id} does not come from npm under its own name`); continue; }
     if (b.hasInstallScript && !a?.hasInstallScript) no.push(`${id} now runs a script when it is installed`);
     if (a) { const s = step(a.version, b.version, true); if (s !== 'small') no.push(`${name} ${a.version} -> ${b.version}: ${s}`); }
+    else { const had = Object.entries(was.packages).filter(([k]) => k.endsWith(`node_modules/${name}`)).map(([, v]) => String(v.version).split('.')[0]); if (had.length && !had.includes(b.version.split('.')[0])) no.push(`${id} is a major update further down`); }
     fresh.set(id, { name, version: b.version }); }
   return { no, fresh: [...fresh.values()] };
 }
 export const oldEnough = (published, now = Date.now()) => now - Date.parse(published) >= DAYS * 864e5; // (no date: NaN, a no)
-// check runs of the commit -> 'green', 'wait', or the ones that did not pass
-export function checksSay(runs) {
-  const last = new Map(); for (const r of runs) if (!OWN.includes(r.name) && !(last.get(r.name)?.id > r.id)) last.set(r.name, r);
-  const bad = [...last.values()].filter(r => r.status === 'completed' && r.conclusion !== 'success' && !(r.conclusion === 'skipped' && MAY_SKIP.includes(r.name))).map(r => r.name);
-  if (bad.length) return bad; return CHECKS.every(n => last.has(n)) && [...last.values()].every(r => r.status === 'completed') ? 'green' : 'wait';
+// check runs of the commit -> 'green', 'wait', or why not. They belong to the commit and not to the pull request: a stranger who opens another one with the very same commit adds checks of their own to it, green
+// where ours are red. So one that did not pass is a no whoever's it is, and only those of our own run of ci.yml for this pull request (`suites`), and GitHub's own CodeQL, can make it green
+export function checksSay(runs, suites, now = Date.now()) {
+  const all = runs.filter(r => !OWN.includes(r.name)), bad = all.filter(r => r.status === 'completed' && r.conclusion !== 'success' && !(r.conclusion === 'skipped' && MAY_SKIP.includes(r.name))).map(r => r.name);
+  if (bad.length) return [`not passed: ${[...new Set(bad)].join(', ')}`]; const ours = all.filter(r => r.name === 'CodeQL' ? r.app?.slug === 'github-advanced-security' : r.app?.slug === 'github-actions' && suites.includes(r.check_suite?.id));
+  if (!all.every(r => r.status === 'completed') || !CHECKS.every(n => ours.some(r => r.name === n))) return 'wait';
+  return ours.every(r => now - Date.parse(r.completed_at) < DAYS * 864e5) ? 'green' : [`its checks ran more than ${DAYS} days ago, on a ${INTO} that has moved on`];
 }
+// which runs of a workflow are ours: ci.yml, for a pull request from this repository's own branch, into features and nowhere else
+export const oursOf = (runs, repo, branch) => runs.filter(r => r.path === '.github/workflows/ci.yml' && r.event === 'pull_request' && r.head_repository?.full_name === repo && r.head_branch === branch && r.pull_requests?.length && r.pull_requests.every(p => p.base.ref === INTO)).map(r => r.check_suite_id);
 
 const { GITHUB_REPOSITORY: REPO, GITHUB_TOKEN: TOKEN } = process.env;
 async function get(path, raw) {
@@ -62,17 +67,20 @@ async function judge(n, wait) {
   if (pr.user.login !== BOT || pr.head.repo?.full_name !== REPO) no.push('it is not Dependabot\'s own'); if (pr.base.ref !== INTO) no.push(`it goes into ${pr.base.ref}, not ${INTO}`); if (pr.state !== 'open' || pr.draft) no.push('it is not open and ready');
   if (no.length) return { no, sha };
   const c = await get(`compare/${pr.base.sha}...${sha}`), files = c.files.map(f => f.filename), odd = files.filter(f => !FILES.includes(f));
-  if (!c.commits.length || c.total_commits !== c.commits.length || c.commits.some(k => k.author?.login !== BOT || !k.commit.verification?.verified)) no.push('a commit in it is not signed by Dependabot');
+  if (!c.commits.length || c.total_commits !== c.commits.length || c.commits.some(k => k.author?.login !== BOT || k.committer?.login !== 'web-flow' || !k.commit.verification?.verified)) no.push('a commit in it is not signed by Dependabot');
   if (odd.length || !files.length) no.push(`it changes ${odd.join(', ') || 'nothing'}`); if (no.length) return { no, sha };
   const fresh = []; for (const f of files) { const [was, now] = await Promise.all([c.merge_base_commit.sha, sha].map(ref => get(`contents/${f}?ref=${ref}`, true))); if (f.endsWith('package.json')) no.push(...manifestSays(was, now)); else { const l = lockSays(was, now); no.push(...l.no); fresh.push(...l.fresh); } }
   if (!fresh.length && !no.length) no.push('no lock file in it brings a version in'); if (!no.length) no.push(...await young(fresh)); if (no.length) return { no, sha };
-  for (const end = Date.now() + wait * 6e4; ;) { const s = checksSay(await allRuns(sha)); if (s === 'green') return { no, sha }; if (Array.isArray(s)) return { no: [`not passed: ${s.join(', ')}`], sha }; if (Date.now() > end) return { no: ['its checks have not all ended'], sha }; await new Promise(f => setTimeout(f, 30000)); }
+  for (const end = Date.now() + wait * 6e4; ;) {
+    const { workflow_runs: w } = await get(`actions/runs?head_sha=${sha}&per_page=100`), s = checksSay(await allRuns(sha), oursOf(w, REPO, pr.head.ref));
+    if (s === 'green') { const p = await get(`pulls/${n}`); if (p.head.sha !== sha || p.base.ref !== INTO) no.push('it changed while it was judged'); else if (p.mergeable === false) no.push('it is in conflict'); if (no.length || p.mergeable) return { no, sha }; } // (null: GitHub is still working it out)
+    if (Array.isArray(s)) return { no: s, sha }; if (Date.now() > end) return { no: ['its checks have not all ended'], sha }; await new Promise(f => setTimeout(f, 30000)); }
 }
 async function main(args) {
   const of = k => { const i = args.indexOf(k); return i < 0 ? 0 : Number(args[i + 1]); }, one = of('--pr'), list = one ? [one] : (await get(`pulls?state=open&base=${INTO}&per_page=100`)).filter(p => p.user.login === BOT).map(p => p.number);
   const say = t => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${t}\n\n`); };
   if (!list.length) say('No pull request of Dependabot\'s is open.');
-  for (const n of list) { const { no, sha } = await judge(n, of('--wait')); say(no.length ? `#${n} is left for a person: ${[...new Set(no)].join('; ')}.` : `#${n} may go in, at ${sha}.`);
+  for (const n of list) { const { no, sha } = await judge(n, of('--wait')).catch(e => ({ no: [`it could not be read (${e.message})`] })); say(no.length ? `#${n} is left for a person: ${[...new Set(no)].join('; ')}.` : `#${n} may go in, at ${sha}.`);
     if (!no.length) { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `number=${n}\nsha=${sha}\n`); return; } }
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

@@ -14,14 +14,15 @@ jobs:
     if: ${{ github.event_name == 'schedule' || (github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions: { contents: read, pull-requests: read, checks: read }
+    permissions: { contents: read, pull-requests: read, checks: read, actions: read }
     outputs: { number: "${{ steps.gate.outputs.number }}", sha: "${{ steps.gate.outputs.sha }}" }
     steps:
-      - uses: actions/checkout@v7
+      # by its commit, not its tag: a tag can be moved, and what runs here says what is merged
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: features, persist-credentials: false }
       - id: gate
         run: node tools/dependabot-gate.mjs ${PR:+--pr "$PR"} --wait "$WAIT"
-        env: { GITHUB_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}", WAIT: "${{ github.event_name == 'schedule' && '0' || '50' }}" }
+        env: { GITHUB_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}", WAIT: "${{ github.event_name == 'schedule' && '0' || '45' }}" }
 
   merge:
     name: "Dependabot: merge"
@@ -32,5 +33,9 @@ jobs:
     permissions: { contents: write, pull-requests: write }
     steps:
       - name: Merge the commit that was judged, and no other
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$SHA"
+        run: |
+          # looked at again here, with none of our code: whatever the first job says, only Dependabot's own, from this repository, into features
+          is=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json author,baseRefName,isCrossRepository --jq '[.author.login, .baseRefName, .isCrossRepository] | join(" ")')
+          [ "$is" = "app/dependabot features false" ] || { echo "::error::not merged: $is"; exit 1; }
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$SHA"
         env: { GH_TOKEN: "${{ github.token }}", PR: "${{ needs.gate.outputs.number }}", SHA: "${{ needs.gate.outputs.sha }}" }
