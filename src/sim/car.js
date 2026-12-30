@@ -23,7 +23,7 @@ export const DRIVE = { reach: 3.6, round: 4.6, tall: 2.6, speed: 27, sprint: 40,
 export const SEATS = { wheel: { at: DRIVE.seat, door: 1 }, mate: { at: [-0.46, 0.35, 0.3], door: -1 }, top: { at: [0, 2.05, -0.5], door: 0 } };
 /* on top. hold: m/s2 of turning or stopping (not of getting faster) his two hands take for as long as it lasts, and one: with a hand on a weapon, for busy seconds after it. slip: m/s beyond that until he is thrown, and rest: the share of it he has back a second. crash: m/s into a wall that throws him at once. jump: m/s up off it, off: m/s up when thrown, stun: seconds he then has no hands
    land: [half its width, half its length] of the roof he may come down on, and low, high: how far over its middle he then is; wait: seconds after leaving it before it catches him again; rope: metres from his place on it at which one who winds himself up to it by his rope has hold of it (tow.js), and up: the share of the way there still left after each tick */
-export const HANG = { hold: 34, one: 22, busy: 0.6, slip: 12, rest: 0.9, crash: 12, jump: 6.5, off: 4, stun: 0.5, land: [1.2, 2], low: 1.7, high: 2.9, wait: 0.8, rope: 2.5, up: 0.82 };
+export const HANG = { hold: 34, one: 22, busy: 0.6, slip: 12, rest: 0.9, crash: 12, jump: 6.5, off: 4, stun: 0.5, land: [1.2, 2], low: 1.7, high: 2.9, wait: 0.8, rope: 4, up: 0.88 };
 // where it stands, and which way its nose is
 const PARK = { rooftops: { at: [ROOFS.start.at[0] - 5.2, ROOFS.start.at[1] - R + DRIVE.hover, ROOFS.start.at[2] - 3.6], yaw: Math.PI / 2 }, opencity: OPEN.car };
 export const carOn = map => Object.hasOwn(PARK, map);

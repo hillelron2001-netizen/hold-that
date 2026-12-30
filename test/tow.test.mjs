@@ -40,3 +40,10 @@ test('with the roof taken he hangs there and nobody is thrown off; and let go he
 test('the same rope twice is the same world twice', () => {
   const [p, q] = [0, 1].map(() => { const o = start(4); put(o, 4, -9, 6); go(o, 2, 20, { line: 1 }); go(o, 1, 20, { line: 1, move: [0, 1] }); return stateHash(o.w); }); assert.equal(p, q); assert.ok(TOW.min > 0);
 });
+test('up on the roof he stays, with the rope key still held and when it is let go', () => {
+  for (const v of [0, 20]) { const o = start(); put(o, 0, -12, 4, [0, 0, -v]); go(o, 0.1, v, { line: 1 }); assert.ok(go(o, 6, v, { line: 1, move: [0, 1] }, () => seatOf(o.C, o.b) === 'top')); const got = [...go(o, 1, v, { line: 1, move: [0, 1] }), ...go(o, 1, v, { move: [0, 1] }), ...go(o, 1, v)]; assert.equal(seatOf(o.C, o.b), 'top', v + ' ' + JSON.stringify(got.filter(e => e.type === 'car'))); }
+});
+test('a bot at the wheel flies off with one who hangs from the car on a rope, and he is still on it, or up on the roof, after a while', () => {
+  const { w, C, ...r } = start(), o = { w, C, ...r }, { a } = r; C.by = null; a.drives = false; a.pos.set(0, -69, 380); setCommand(w, 0, { aim: [0, 0, -1], sbx: [{ op: 'wheel' }] }); step(w); assert.notEqual(C.by, null); C.pos.set(0, 40, 300); put(o, 0, -12, 4); go(o, 0.1, null, { line: 1 }); assert.ok(o.b.line && o.b.line.car);
+  const at = C.pos.clone(); go(o, 6, null, { line: 1 }); assert.ok(C.pos.distanceTo(at) > 40, 'it flew ' + C.pos.distanceTo(at)); assert.ok(o.b.line && o.b.line.car, 'he is on it'); assert.ok(go(o, 6, null, { line: 1, move: [0, 1] }, () => seatOf(C, o.b) === 'top'), 'and up');
+});

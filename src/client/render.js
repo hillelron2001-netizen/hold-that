@@ -768,7 +768,7 @@ function vmRopeHands(o, show, fist, fa, dt) {
   for (let i = 0; i < 2; i++) { const side = i ? 1 : -1, F = vmRopeFists[i]; let l = null; if (ok && !(fist && vmTwo > 0.3)) { if (L1 && ropeArm(L1, L2, free * vmM) === side * vmM) l = L1; else if (L2 && ropeArm(L2, L1, free * vmM) === side * vmM) l = L2; if (l && !inFist(side, free)) { vmCuffOf[i] = l; if (!fist && !o.carry) haul = true; l = null; } }
     vmRopeOf[i] = l; if (!l) { F.visible = false; vmRopeK[i] = 0; continue; }
     const first = vmRopeK[i] === 0; vmRopeK[i] = Math.min(1, vmRopeK[i] + dt / 0.09); const k = 1 - Math.exp(-dt * 20);
-    vmRig.updateWorldMatrix(true, false); vmRig.worldToLocal(_rfD.copy(l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.at));
+    vmRig.updateWorldMatrix(true, false); vmRig.worldToLocal(_rfD.copy(ropeEnd(l)));
     _rfP.set(side * ROPE_FIST.x, ROPE_FIST.y, ROPE_FIST.z); _rfD.sub(_rfP).normalize(); { const b = clamp((_rfD.z + 0.25) / 0.7, 0, 1); _rfP.x += side * 0.2 * b; _rfP.y -= 0.2 * b; } /* (what it holds is behind him: the hand goes low and wide, and the rope passes beside the face, not through it) */ _rfP.x += 0.07 * _rfD.x; _rfP.y += 0.07 * _rfD.y - 0.3 * (1 - vmRopeK[i]) ** 2; _rfP.z += 0.05 * Math.min(0.4, _rfD.z); // (it gives a little the way the rope pulls, and comes up from under the view as it is thrown)
     if (first) F.position.copy(_rfP); else F.position.lerp(_rfP, k);
     _rfE.set(side * 0.42, -0.62, -0.18).sub(F.position); _rfE.addScaledVector(_rfD, -_rfE.dot(_rfD)); if (_rfE.lengthSq() < 1e-4) _rfE.set(side, 0, 0).addScaledVector(_rfD, -side * _rfD.x); _rfE.normalize().negate(); _rfD.negate(); _rfX.crossVectors(_rfE, _rfD); _rfQ.setFromRotationMatrix(_rfM.makeBasis(_rfX, _rfE, _rfD)); if (first) F.quaternion.copy(_rfQ); else F.quaternion.slerp(_rfQ, 1 - Math.exp(-dt * 30));
@@ -896,7 +896,7 @@ const VM_BRACE = { gun: { p: V3(0.08, -0.3, -0.7), r: V3(-0.25, 0.25, 0.1) }, m2
 const _rp = V3();
 // your free hand on its rope, with the sword in the other: the arm goes out along it as far as stays in the view. Into _vsp, _vsd (the rig's frame); false with no rope
 function vmRopeTo(me) {
-  const l = me && (ropeOn(me, -vmArm * vmM) || me.line); if (!l) return false; const to = l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.at, sx = -vmArm;
+  const l = me && (ropeOn(me, -vmArm * vmM) || me.line); if (!l) return false; const to = ropeEnd(l), sx = -vmArm;
   vmRig.updateWorldMatrix(true, false); vmRig.worldToLocal(_vsd.copy(to)); _vsd.sub(_vsp.set(sx * 0.26, -0.3, -0.1)).normalize(); _vsd.x = clamp(_vsd.x, -0.6, 0.6); _vsd.y = clamp(_vsd.y, -0.25, 0.6); _vsd.z = Math.min(_vsd.z, -0.6); _vsd.normalize();
   _vsp.addScaledVector(_vsd, 0.48); return true; }
 // o.draw: the draw at the start of a battle (drawin.js), or null at every other time: the hands swing up from under the view about your eye, the gun canted, its sight dark and then flashing, a blade lighting along its length
@@ -1318,7 +1318,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
   // with a weapon out it is the empty hand, whichever rope it is, and a second one is round the weapon's wrist, which stays as it was (ropeArm)
   r.rope[0] = r.rope[1] = false; r.free = r.leave ? freeOf(r.gh) : pilotOn || free ? 0 : s.carry ? m ? 1 : -1 : s.hand === 'blade' && s.blade ? other !== m ? 1 : -1 : s.hand ? freeOf(r.gh) : 0;
   for (let k = 0; k < 2; k++) { const l = k ? s.line2 : s.line; if (!l || s.zombie || s.hold) continue; const seat = ropeSeat(l, k ? s.line : s.line2, r.free, _seat), arm = m ? 1 - seat.arm : seat.arm; if (!seat.fist) continue; r.rope[arm] = true;
-    const to = l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.at; mirX(_ln.subVectors(to, s.pos).applyQuaternion(_qi.copy(qd).invert()), m); if (_ln.lengthSq() < 1e-4) continue; _ln.normalize();
+    const to = ropeEnd(l); mirX(_ln.subVectors(to, s.pos).applyQuaternion(_qi.copy(qd).invert()), m); if (_ln.lengthSq() < 1e-4) continue; _ln.normalize();
     const fired = now - ((s.fxLine && s.fxLine[m ? l.side > 0 ? 0 : 1 : arm]) || -1e9), reach = fired < 160 || s.anim && s.anim.flow && !s.contact || s.run ? 0.6 : 0.5, T = arm ? _tr : _tl;
     if (pilotOn) { const out = fired < 250 ? 1 - fired / 500 : 0.5; _p0.copy(T); T.copy(SHOULDER[arm]).addScaledVector(_ln, 0.55 * out + 0.12).add(_v.set(0, -0.12, 0.12)); T.lerp(_p0, 0.5 * (1 - out)); } // a pilot's rope leaves from the hip: the arm points the shot out and then eases back to a held pose, bent, leaning the rope's way
     else { T.copy(SHOULDER[arm]).addScaledVector(_ln, reach + 0.04); T.x *= 0.6; T.z += 0.08; clearHead(T, arm ? 1 : -1, _ln.z < 0); (r.ropeT || (r.ropeT = [V3(), V3()]))[arm].copy(T); } (r.ropeD || (r.ropeD = [V3(), V3()]))[arm].copy(_ln); if (arm) gR = 1; else gL = 1; } // (up along the rope and in over the head's side, so he hangs under his hand; ropeD: the way the rope goes through the fist)
@@ -2027,7 +2027,7 @@ const ropeMat = new THREE.ShaderMaterial({ ...ONE_PASS, transparent: true, depth
 const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat); ropeMesh.frustumCulled = false; ropeMesh.visible = false; scene.add(ropeMesh);
 const _la = V3(), _cw = V3(), _ha = [0, 0, 0], _en = [0, 0, 0], _td = [0, 0, 0], _rs = new THREE.Vector2(), _rc = [0, 0, 0], _tp = new Float64Array(18), _bend = [0, 0, 0], NO_WRAPS = [], ropeSlots = new Map(), ropeLoose = [], ropeSpare = []; let ropeN = 0, ropeWorld = null, ropeFrame = 0;
 // the way from a body to where its rope goes (between the two of them, with two), unit, into out
-const _hw = V3(), _hw2 = V3(), ropeEnd = l => l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.at;
+const _hw = V3(), _hw2 = V3(), ropeEnd = l => l.body ? l.body.rpos || l.body.pos : l.wraps && l.wraps.length ? l.wraps[l.wraps.length - 1].at : l.rat || l.at; // (rat: a rope on the police's car, where that is drawn: driveplay.js)
 function ropeWay(s, out) { const p = s.rpos || s.pos; out.set(0, 0, 0); if (s.line) out.add(_hw2.subVectors(ropeEnd(s.line), p).normalize()); if (s.line2) out.add(_hw2.subVectors(ropeEnd(s.line2), p).normalize()); if (out.lengthSq() < 1e-4) out.copy(s.up); return out.normalize(); }
 // one point of a strip: where, the way the rope runs there, metres along it, its thickness (0: the strip is not there, which is how one ends and the next begins)
 function ropePoint(x, y, z, dx, dy, dz, v, thick) {
@@ -2060,12 +2060,12 @@ function ropeHand(s, l, own, out) {
 function heldRope(s, l, own, dt, g) {
   const seat = ropeHand(s, l, own, _la), tail = seat === 1, end = ropeEnd(l), near = s === own || _la.distanceToSquared(_cw) < ROPE_LOOK.far * ROPE_LOOK.far; _la.toArray(_ha); _ha.length = 3; end.toArray(_en); ropeColour(s); if (seat === 2 && near) ropeStrip(_coil, COIL.n, 1, -3, 1);
   const key = s.id * 2 + (l.side > 0 ? 1 : 0); let S = ropeSlots.get(key); if (!S) ropeSlots.set(key, S = { r: ropeSpare.pop() || newRope(), tail: newTail(), on: false, near: false, seen: 0, at: V3(), body: null, vel: V3(), path: [], len: 0, s, eye: false });
-  if (S.on && (S.body !== l.body || (!l.body && S.at.distanceToSquared(l.at) > 2.25))) dropRope(S, g); // (that hand has thrown another)
-  const fresh = !S.on; S.on = true; S.seen = ropeFrame; S.body = l.body; S.at.copy(l.at); S.vel.copy(s.vel); S.s = s; S.arm = tail && s !== own && !pilotOn ? _seat.arm : -1; const d = _la.distanceTo(end);
+  if (S.on && (S.body !== l.body || (!l.body && !(l.car && S.car === l.car) && S.at.distanceToSquared(l.at) > 2.25))) dropRope(S, g); // (that hand has thrown another)
+  const fresh = !S.on; S.on = true; S.seen = ropeFrame; S.body = l.body; S.car = l.car; S.at.copy(l.at); S.vel.copy(s.vel); S.s = s; S.arm = tail && s !== own && !pilotOn ? _seat.arm : -1; const d = _la.distanceTo(end);
   let spare = 0; if (!g || !l.body) { if (l.pred === undefined) spare = Math.max(0, l.r - (s.rpos || s.pos).distanceTo(end)); else if (!g) { S.len = fresh ? d : Math.max(d, S.len - 14 * dt); spare = S.len - d; } } // (a mirror is not told the rope's length: it is taken in as the reel would)
   // its way: the hand, its bends, what it holds. The bend nearest the hand is found again from the hand, for the rules find it from the middle of the body (ropelook.js handBends)
-  const ws = !l.body && l.wraps || NO_WRAPS, past = []; let m = ws.length, bends = null; if (near && g && !l.body) { bends = handBends(_ha, m > 1 ? ws[m - 2].at.toArray(_bend) : l.at.toArray(_bend), ropeWorld.stars); if (bends) m = Math.max(0, m - 1); }
-  if (bends) for (const p of bends) past.push(p); for (let i = m - 1; i >= 0; i--) past.push(ws[i].at.toArray()); past.push(l.body ? _en.slice(0, 3) : l.at.toArray()); const to = past.shift(); S.path.length = 0; if (near) S.path.push(_ha.slice(0, 3), to, ...past);
+  const ws = !l.body && l.wraps || NO_WRAPS, past = []; let m = ws.length, bends = null; if (near && g && !l.body) { bends = l.car ? null : handBends(_ha, m > 1 ? ws[m - 2].at.toArray(_bend) : l.at.toArray(_bend), ropeWorld.stars); if (bends) m = Math.max(0, m - 1); }
+  if (bends) for (const p of bends) past.push(p); for (let i = m - 1; i >= 0; i--) past.push(ws[i].at.toArray()); past.push(l.body || l.car ? _en.slice(0, 3) : l.at.toArray()); const to = past.shift(); S.path.length = 0; if (near) S.path.push(_ha.slice(0, 3), to, ...past);
   if (!near) { S.near = false; _tp.set(_ha, 0); _tp.set(to, 3); ropeStrip(_tp, 2, 1, 0, 1, past); return; }
   if (S.eye !== (s === own)) { S.eye = s === own; S.tail.on = false; if (!fresh) startRope(S.r, _ha, to, false); }
   if (fresh || !S.near) startRope(S.r, _ha, to, fresh && !(l.t > 0.25)); else stepRope(S.r, dt, _ha, to, spare, g, past); S.near = true;
