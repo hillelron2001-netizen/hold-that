@@ -5,7 +5,7 @@ import { los } from '../physics.js';
 import { ropeOn, pickAnchor, canLine } from '../line.js';
 import { CHASE, copPace, quarry } from '../chase.js';
 import { WAYS8, CELL, N, cellAt, cellPos, stepCost } from '../ways.js';
-import { gamePlayer } from '../games.js';
+import { gamePlayer, inGame, markOf, onSpot } from '../games.js';
 import { isActive } from '../combat.js';
 import { swingFight, swingLevel } from './sword.js';
 
@@ -21,37 +21,49 @@ function stand(c) { const x = c.aim[0], z = c.aim[2], l = Math.sqrt(x * x + z * 
 /* The fight on foot, for one whose foe `me` has a sword and is on his level. Between two cuts he keeps out of reach and goes round; he comes in when he has rested, or at once when the other's cut is spent; from a blade on its way he steps back; and his own cut done, he is out again.
    go: whether it is his turn to come in (a policeman's: chase.js, turns). S: the roof he keeps to (a spot's row), or null
    step: how near he comes to cut, metres, and reach: how near you must be for him to press. wide: how far off he keeps between two cuts, for `rest` seconds. round: how hard he goes round you (a share of the sideways key), turns: seconds one way. slip: metres inside which he steps back from a cut on its way, sees: seconds until he has seen it, by level.
-   spent: metres inside which he comes in at once after your cut. edge: metres from the roof's edge at which he steers in. en: how far off he stands in the count, home: metres from his mark that are near enough, look: how far off he turns to look at you. cop: a policeman's own level with the sword */
-export const FOOT = { step: 1.6, reach: 2.1, wide: 3.2, rest: [0.25, 0.75], round: 0.5, turns: [0.8, 2], slip: 2.8, sees: [0.16, 0.09, 0.05], spent: 4.2, edge: 2.6, en: 4.5, home: 0.5, look: 45, cop: 2 };
+   spent: metres inside which he comes in at once after your cut. edge: metres from the roof's edge at which he steers in, and brake: how much before that he no longer sprints at it. en: how far off he stands in the count, home: metres from his mark that are near enough, look: how far off he turns to look at you. cop: a policeman's own level with the sword */
+export const FOOT = { step: 1.6, reach: 2.1, wide: 3.2, rest: [0.25, 0.75], round: 0.5, turns: [0.8, 2], slip: 2.8, sees: [0.16, 0.09, 0.05], spent: 4.2, edge: 2.6, brake: 3, en: 4.5, home: 0.5, look: 45, cop: 2 };
 const _go = V3(), between = ([a, b]) => a + (b - a) * W.rng();
 // the keys that take him along _go over the ground, as he faces now
 function keysTo(c) { const f = Math.sqrt(c.aim[0] * c.aim[0] + c.aim[2] * c.aim[2]) || 1, fx = c.aim[0] / f, fz = c.aim[2] / f; let r = _go.z * fx - _go.x * fz, a = _go.x * fx + _go.z * fz; const l = Math.sqrt(r * r + a * a); if (l > 1) { r /= l; a /= l; } c.move[0] = r; c.move[1] = a; }
 function inFromEdge(s, c, S) {
   const dx = s.pos.x - S.at[0], dz = s.pos.z - S.at[2], ex = Math.abs(dx) - S.half[0] + FOOT.edge, ez = Math.abs(dz) - S.half[1] + FOOT.edge;
+  if (ex > -FOOT.brake && s.vel.x * dx > 0 || ez > -FOOT.brake && s.vel.z * dz > 0) c.sprint = false; // (at a sprint he would run on over it)
   if (ex > 0) { if (_go.x * dx > 0) { _go.x = 0; c.sprint = false; } _go.x -= Math.sign(dx) * ex / FOOT.edge; } if (ez > 0) { if (_go.z * dz > 0) { _go.z = 0; c.sprint = false; } _go.z -= Math.sign(dz) * ez / FOOT.edge; }
 }
 function onFoot(s, me, go, S) {
   const c = s.ai.cmd, a = s.ai, x = me.pos.x - s.pos.x, z = me.pos.z - s.pos.z, flat = Math.sqrt(x * x + z * z) || 1e-6; look(s, c, x, me.pos.y - s.pos.y, z); stand(c); a.target = me;
-  if (s.arc) a.cutAt = s.arc.t0; else if (a.cutAt != null) { a.cutAt = null; a.restT = W.time + between(FOOT.rest); }
+  if (s.arc) a.cutAt = s.arc.t0; else if (a.cutAt != null) { a.cutAt = null; a.restT = W.time + between(S && S.sides ? TEAM.rest : FOOT.rest); }
   if (!(W.time < a.sideT)) { a.sideT = W.time + between(FOOT.turns); a.side = W.rng() < 0.5 ? -1 : 1; }
   // the other's cut: seen, he slips back from it; over, it is the time to come in
-  const cut = me.arc; if (cut) { if (a.sawT0 !== cut.t0) { a.sawT0 = cut.t0; a.sawT = W.time + FOOT.sees[swingLevel(s)]; } a.spentT = W.time + 0.35; } else if (W.time < a.spentT && flat < FOOT.spent) a.restT = 0;
+  const cut = me.arc; if (cut) { if (a.sawT0 !== cut.t0) { a.sawT0 = cut.t0; a.sawT = W.time + FOOT.sees[swingLevel(s)]; } a.spentT = W.time + 0.35; } else if (W.time < a.spentT && flat < FOOT.spent && !(S && S.sides)) a.restT = 0;
   const slip = !!cut && !s.arc && W.time >= a.sawT && flat < FOOT.slip, rest = !go || W.time < a.restT;
   const want = slip ? 9 : rest ? FOOT.wide : FOOT.step, k = clamp((flat - want) * 1.5, -1, 1) / flat, t = flat < 6 ? FOOT.round * (rest || slip ? 1 : 0.5) * a.side / flat : 0;
-  _go.set(x * k - z * t, 0, z * k + x * t); c.sprint = flat > FOOT.wide + 1 || !rest && !slip && flat > 2.4; if (S) inFromEdge(s, c, S); keysTo(c);
+  _go.set(x * k - z * t, 0, z * k + x * t); c.sprint = flat > FOOT.wide + 1 || !rest && !slip && flat > 2.4; if (S) { if (S.sides) spread(s); inFromEdge(s, c, S); } keysTo(c);
   // the sword, with the real swing's own timing; the keys that sweep it are its own for as long as they are out. (While he keeps off he only guards and answers: a reach of nothing)
   const mx = c.move[0], my = c.move[1]; a.reach = rest || slip ? 0 : FOOT.reach; swingFight(s); if (!c.slash && !a.keysOut) { c.move[0] = mx; c.move[1] = my; }
 }
-// the one who waits on a roof: at his mark until you step into the ring, then at a sword's distance for the count, then the fight
+// whom a man of a team goes for: the nearest, but rather one nobody of his own is on, and the one he is on already before another; and whether it is his turn to come in: one at a time on one man, the others stand off round him
+const TEAM = { each: 4, keep: 2, most: 1, off: 1.8, rest: [1.2, 3] };
+function pickFoe(s, S) {
+  let best = null, bd = Infinity; for (const o of W.soldiers) { if (o.army.side === s.army.side || !inGame(o) || !isActive(o) || o.gone || !onSpot(o, S)) continue; let d = o.pos.distanceTo(s.pos) - (s.ai.foe === o.id ? TEAM.keep : 0);
+    for (const m of W.soldiers) if (m !== s && m.gamer && m.gamer.spot === S && m.army === s.army && isActive(m) && m.ai.foe === o.id) d += TEAM.each; if (d < bd) { bd = d; best = o; } }
+  s.ai.foe = best ? best.id : null; return best;
+}
+const turnOf = (s, foe, S) => { const d = s.pos.distanceTo(foe.pos); let n = 0; for (const m of W.soldiers) if (m !== s && m.gamer && m.gamer.spot === S && m.army === s.army && isActive(m) && m.ai.foe === foe.id) { const e = m.pos.distanceTo(foe.pos); if (e < d || e === d && m.id < s.id) n++; } return n < TEAM.most; };
+// (a little away from the next of his own)
+function spread(s) { for (const m of W.soldiers) { if (m === s || m.army !== s.army || !isActive(m) || m.gone) continue; const x = s.pos.x - m.pos.x, z = s.pos.z - m.pos.z, d = Math.sqrt(x * x + z * z); if (d < TEAM.off && d > 1e-3) { const k = 0.7 * (1 - d / TEAM.off) / d; _go.x += x * k; _go.z += z * k; } } }
+// one who waits on a roof (games.js): at his mark until you step into the ring, then at a sword's distance for the count, then the fight
 export function roofThink(s) {
-  const c = s.ai.cmd, a = s.ai, G = W.games, S = G.spot, me = gamePlayer(W);
+  const c = s.ai.cmd, a = s.ai, G = W.games, S = s.gamer.spot, on = inGame(s), team = !!S.sides, me = gamePlayer(W);
   c.move[0] = c.move[1] = 0; c.grab = c.both = c.tuck = c.trim = c.autoCatch = c.guard = c.fire = c.slash = c.thrust = c.sprint = false; c.push = null; c.charge = 0; c.line = 0; a.keysOut = false; a.target = null; if (!me || !isActive(s)) return;
-  const x = me.pos.x - s.pos.x, z = me.pos.z - s.pos.z, flat = Math.sqrt(x * x + z * z) || 1e-6, onRoof = Math.abs(me.pos.y - s.pos.y) < 2.5 && Math.abs(me.pos.x - S.at[0]) < S.half[0] && Math.abs(me.pos.z - S.at[2]) < S.half[1];
-  if (a.gameT !== G.t) { a.gameT = G.t; a.restT = W.time + between(FOOT.rest); } // (a breath as it starts)
-  if (G.phase === 'fight' && isActive(me) && onRoof) { onFoot(s, me, true, S); return; }
-  if (flat < FOOT.look) look(s, c, x, me.pos.y - s.pos.y, z); else look(s, c, 0, 0, 1); stand(c); _go.set(0, 0, 0);
-  if (G.phase === 'count' && onRoof) { const d = flat - FOOT.en; if (Math.abs(d) > 0.4) { const k = clamp(d, -1, 1) / flat; _go.set(x * k, 0, z * k); } }
-  else { const m = G.phase === 'fight' ? null : S.marks[1], hx = S.at[0] + (m ? m[0] : 0) - s.pos.x, hz = S.at[2] + (m ? m[1] : 0) - s.pos.z, d = Math.sqrt(hx * hx + hz * hz); if (d > FOOT.home) _go.set(hx / d * 0.7, 0, hz / d * 0.7); }
+  if (a.gameT !== G.t) { a.gameT = G.t; a.restT = W.time + between(team ? TEAM.rest : FOOT.rest); } // (a breath as it starts)
+  const fight = on && G.phase === 'fight', foe = !fight ? null : team ? pickFoe(s, S) : isActive(me) && onSpot(me, S) ? me : null; if (!fight) a.foe = null;
+  if (foe) { onFoot(s, foe, !team || turnOf(s, foe, S), S); return; }
+  const x = me.pos.x - s.pos.x, z = me.pos.z - s.pos.z, flat = Math.sqrt(x * x + z * z) || 1e-6, across = team && (on || s.army === me.army); // (a team looks at the other one, and yours always)
+  if (across) look(s, c, 0, 0, s.army.side ? 1 : -1); else if (flat < FOOT.look) look(s, c, x, me.pos.y - s.pos.y, z); else look(s, c, 0, 0, 1); stand(c); _go.set(0, 0, 0);
+  if (!team && on && G.phase === 'count' && onSpot(me, S)) { const d = flat - FOOT.en; if (Math.abs(d) > 0.4) { const k = clamp(d, -1, 1) / flat; _go.set(x * k, 0, z * k); } }
+  else { const m = fight && !team ? null : markOf(s), hx = S.at[0] + (m ? m[0] : 0) - s.pos.x, hz = S.at[2] + (m ? m[1] : 0) - s.pos.z, d = Math.sqrt(hx * hx + hz * hz); if (d > FOOT.home) _go.set(hx / d * 0.7, 0, hz / d * 0.7); }
   inFromEdge(s, c, S); keysTo(c);
 }
 

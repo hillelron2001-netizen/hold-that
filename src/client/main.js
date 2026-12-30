@@ -73,7 +73,7 @@ import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
 import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
-import { gameEvent, gameFrame, gameAt } from './gameplay.js';
+import { gameEvent, gameFrame, gamesAt } from './gameplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
@@ -2373,7 +2373,9 @@ function arenaMarkers(s) {
     em.hidden = mine.state === 'home'; if (!em.hidden) placeMarker(em, mine.carrier ? mine.carrier.pos : mine.pos, $('enemydist'), mine.carrier ? 'Thief' : 'Our flag');
     return;
   }
-  const game = gameAt(world, s); gm.hidden = !game; if (game) placeMarker(gm, game.pos, gd, game.name); // (a game waits on a roof: gameplay.js)
+  const games = world.games ? gamesAt(world, s) : []; gm.hidden = !games.length; if (games[0]) placeMarker(gm, games[0].pos, gd, games[0].name); // (a game waits on each of these roofs: gameplay.js)
+  if (world.games) { em.classList.toggle('game', true); em.hidden = games.length < 2; if (games[1]) placeMarker(em, games[1].pos, $('enemydist'), games[1].name); return; }
+  em.classList.remove('game');
   if (world.sv) {
     let best = null, bd = Infinity; for (const m of world.soldiers) if (m.army.side !== side && isActive(m) && !m.dormant) { const d = m.pos.distanceToSquared(s.pos); if (d < bd) { bd = d; best = m; } }
     em.hidden = !best || bd < 15 * 15; if (!em.hidden) placeMarker(em, best.pos, $('enemydist'), side === 0 ? 'Drift' : 'Prey');

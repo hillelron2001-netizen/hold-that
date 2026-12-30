@@ -996,6 +996,7 @@ body.watching #armschip,body.watching #cratemark{display:none}
 #dmg i{position:absolute;left:50%;top:50%;width:60px;height:8px;margin-left:-30px;margin-top:-4px;border-radius:var(--r-soft);background:var(--enemy);opacity:0;transform-origin:50% 50%;transition:opacity .5s;box-shadow:0 0 10px var(--enemy)}
 #gatemark{position:fixed;left:0;top:0;pointer-events:none;z-index:8;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-micro);letter-spacing:var(--ls-6);text-transform:uppercase;color:var(--freeze);text-shadow:0 0 6px #000}
 #gatemark i{display:block;width:12px;height:12px;border:2px solid var(--freeze);transform:rotate(45deg);box-shadow:0 0 8px var(--freeze-glow)}
+#enemymark.game{color:var(--freeze)}#enemymark.game i{border-color:var(--freeze);background:none;box-shadow:0 0 8px var(--freeze-glow)}
 #gatemark.edge i{border-radius:var(--r-round)}
 /* the first flight's marks are large: the gate, the one star to aim at (the enemy's mark in the star's colour), the nearest ball; and the first battle's nearest enemy */
 #gatemark.big,#enemymark.big{font-size:var(--fs-body);gap:var(--sp-1);font-weight:600}

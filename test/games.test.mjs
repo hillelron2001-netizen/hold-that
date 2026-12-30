@@ -51,3 +51,24 @@ test('a world that does not ask has no game in it, and one that does replays to 
   const hash = () => { const { w, me } = begin(5); put(me, 0, 4); run(w, 8); return stateHash(w); }; assert.equal(hash(), hash());
   assert.deepEqual(rooftopsLayout(3).boxes, rooftopsLayout(3).boxes); assert.notDeepEqual(rooftopsLayout(3).boxes, rooftopsLayout(4).boxes);
 });
+
+/* ---- teams ---- */
+const T = ROOFS.spots.find(s => s.id === 'team'), men = w => w.soldiers.filter(s => s.gamer && s.gamer.spot === T), onTeam = s => Math.abs(s.pos.x - T.at[0]) < T.half[0] + 1 && Math.abs(s.pos.z - T.at[2]) < T.half[1] + 1 && Math.abs(s.pos.y - T.at[1]) < 2.5;
+const join = (w, me) => { me.pos.set(T.at[0], T.at[1] + 0.02, T.at[2] + 3); me.vel.set(0, 0, 0); };
+
+test('two teams wait on the next roof, yours one short of theirs, and the ring there begins their game and not the duel', () => {
+  const { w, me, foe } = begin(); assert.deepEqual([0, 1].map(k => men(w).filter(s => s.army.side === k).length), [T.men - 1, T.men]); run(w, 5); assert.ok(men(w).every(onTeam)); assert.equal(w.games.phase, 'wait');
+  join(w, me); assert.deepEqual(run(w, GAMES.count + 0.1), ['begin', 'go']); assert.equal(w.games.spot, T); out(w, foe, me); assert.equal(foe.full, false, "the duel's man is not in it"); const [mate] = men(w).filter(s => s.army.side === 0); out(w, mate, me); assert.equal(mate.full, false, 'nobody is hurt by his own side');
+});
+
+test('the teams fight it out on foot, never leave the roof, and somebody wins, whatever the seed', () => {
+  for (let seed = 1; seed <= 6; seed++) { const { w, me } = begin(seed); join(w, me); let off = 0, end = null, ours = 0, secs = 0; const outs = new Set();
+    for (let i = 0; i < 60 * 150 && !end; i++) { step(w); secs = i / 60; for (const e of drainEvents(w)) { if (e.type === 'game' && (e.what === 'won' || e.what === 'lost')) end = e; if (e.type === 'out') { outs.add(e.id); if (w.soldiers[e.id].army.side === 1) ours++; } } for (const s of men(w)) if (!s.full && !onTeam(s)) off++; } // (a frozen body may be knocked off the edge)
+    assert.ok(end, `seed ${seed}: over in 150 s`); assert.equal(off, 0, `seed ${seed}`); assert.ok(Math.max(...end.score) === T.to && ours >= 3 && outs.size >= 6, `seed ${seed}: ${end.score}, ${secs} s`); }
+});
+
+test('after a team game everyone is back at his place, and the duel can begin', () => {
+  const { w, me } = begin(); join(w, me); run(w, GAMES.count + 6); w.score[0] = T.to; w.games.n = -1; assert.ok(run(w, 0.1).includes('won')); run(w, GAMES.over + 6, () => put(me, 14, 14)); assert.equal(w.games.phase, 'wait');
+  for (const s of men(w)) { const [x, z] = T.sides[s.army.side][s.gamer.k]; assert.ok(!s.full && Math.hypot(s.pos.x - T.at[0] - x, s.pos.z - T.at[2] - z) < 1.5, 'at his mark'); }
+  put(me, 0, 4); assert.deepEqual(run(w, 0.2), ['begin']); assert.equal(w.games.spot, S);
+});

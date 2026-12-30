@@ -93,7 +93,7 @@ const STAGED = [
     watch: 'You play this one, alone: a street, a long wall, an alley, ledges and a roof, in a loop. Shift sprints, Q and E are the ropes, W winds one in. Run at a wall and you run along it; a rope up a wall and you run up it. ' + HOW_PANEL,
     mode: 'duel', tick: 60, seconds: 3, init: (b, H) => { const w = b.world; w.def = { ...w.def, scoreTo: Infinity, timeLimit: Infinity }; w.timeLimit = Infinity; H.y0 = b.player.pos.y; }, tell: (b, H) => { const w = b.world, s = b.player; return { ok: b.state.mode === 'play' && !!s && w.map === 'playground' && w.gravity > 0, gravity: w.gravity, text: !s ? 'You are out.' : `${(s.pos.y - H.y0).toFixed(0)} m up, ${s.vel.length().toFixed(1)} m/s.` }; } },
   { id: 'rooftops', group: 'city', rank: 1, play: true, fp: true, map: 'rooftops', title: 'The Rooftops: a duel on a roof',
-    watch: 'You play this one: a man waits on the roof across the street. Run and jump over, step into his ring, and it is first to three. ' + HOW_PANEL,
+    watch: 'You play this one: a man waits on the roof across the street. Run and jump over, step into his ring, and it is first to three. On the next roof two teams wait the same way. ' + HOW_PANEL,
     mode: 'duel', tick: 60, seconds: 3, tell: b => { const w = b.world, G = w.games; return { ok: b.state.mode === 'play' && !!G, phase: G && G.phase, text: G ? `${G.phase}, ${w.score.join(' to ')}.` : 'No game.' }; } },
   // --- staged between two bots: A (6, the other army) and B (1) ---
   { id: 'guard-shot', group: 'guards', rank: 1, advert: 'ret', title: 'A guard against a shot', watch: 'The left suit raises its sword just as the shot arrives, and the shot goes back and freezes the shooter. The second time the guard goes up early, so it only blocks.',
