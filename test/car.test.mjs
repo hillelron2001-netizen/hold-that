@@ -77,6 +77,12 @@ test('a bot at the wheel flies one who hangs on top round the whole city without
   both(w, 0.05, { charge: 0.5 }); both(w, 25); assert.ok(a.drives || Math.hypot(C.pos.x - a.pos.x, C.pos.z - a.pos.z) < 9, `${a.pos.toArray()} ${C.pos.toArray()}`);
 });
 
+test('the bot at the wheel shakes who rides on top: a hand kept on the weapon and he is thrown, let go when he slips and he stays', () => {
+  const ride = heeds => { const { w, a, C } = two(); setCommand(w, 0, { aim: [0, 0, -1], q: [0, 0, 0, 1], sbx: [{ op: 'wheel' }] }); step(w); let thrown = 0, warned = 0, rest = 0;
+    for (let i = 0; i < 60 * 90; i++) { if (!a.drives && i % 60 === 0) { a.pos.set(C.pos.x, C.pos.y + 2.4, C.pos.z); a.vel.copy(C.vel); a.carT = -1; } warned = C.hang > 0.3 ? warned + 1 : 0; if (warned >= 30) rest = i + 45; thrown += both(w, 1 / 60, { guard: !heeds || i > rest }).filter(e => e.what === 'thrown').length; } return thrown; };
+  assert.ok(ride(false) >= 3); assert.equal(ride(true), 0);
+});
+
 test('two in it step to the same hash twice', () => {
   const [p, q] = [0, 1].map(() => { const o = crew(4); both(o.w, 3, { move: [0.3, 1], aim: [0.5, 0.1, -0.8] }); return stateHash(o.w); }); assert.equal(p, q);
 });
