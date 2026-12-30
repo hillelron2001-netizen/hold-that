@@ -27,7 +27,7 @@ import { SV, newSurfaceView, resetSurfaceView, stepSurfaceView, levelView, surfa
 import { marked } from './signfx.js';
 import { makeTally, tally, summarize, standing, remember, insights, tiles as debriefTiles } from './debrief.js';
 import { recordTick, recordEvents } from './lastkill.js';
-import { SCOPE, SIGHTS, sightZoom, canScope, canAim, bladePress, tapSwaps, scopeEase, scopeFov, scopeLook, boltLeft, holdFires } from './scope.js';
+import { SCOPE, sightZoom, canScope, canAim, bladePress, tapSwaps, scopeEase, scopeFov, scopeLook, boltLeft, holdFires } from './scope.js';
 import { MARK, markSize, markShown, aimMoved, keepAim, handMarks, lowered, pushLegs } from './aimmark.js'; import { strikeCue } from './strikecue.js';
 import { makeHandCue, handTick, handEvent } from './handcue.js';
 import { drawHandCue } from './handhud.js';
@@ -781,7 +781,7 @@ const guardHeld = () => P.bladeHold != null && guardable(mySoldier());
 // With the M24 in hand it is the scope instead, for as long as it is held (scope.js bladePress decides; scopeOk false: a phone, whose Blade button always goes to the blade and whose scope has a button of its own).
 // P.scope: false, 'hold' (a button held) or 'toggle' (a phone's Scope button, on until it is tapped again). Nothing of it is in the command
 function bladeDown(t = performance.now(), scopeOk = true) { if (state.mode !== 'play' || state.paused || !me() || !isActive(mySoldier())) return; const s = mySoldier(), m = bladePress(s, scopeOk); P.bladeFrom = s.hand; if (m === 'scope') { P.scope = 'hold'; return; } if (m === 'aim') { P.aimAt = t; return; } if (m === 'soft') { P.pendingSoft = true; return; } if (m === 'cut') { bladeSlash(); return; } P.bladeHold = t; P.pendingGuard = guardable(s); P.guardAt = guardFlick(FLICK_BUF, t, FLICK.min); }
-function bladeUp(t = performance.now()) { if (P.scope === 'hold') P.scope = false; if (P.aimAt != null) { const tap = (t - P.aimAt) / 1000 < SIGHTS.tap; P.aimAt = null; if (tap) bladeSlash(); return; } if (P.bladeHold == null) return; const held = (t - P.bladeHold) / 1000; P.bladeHold = null; if (guardable(mySoldier())) return; if (held >= BLADE_HOLD) bladeThrow(); else bladeSlash(); }
+function bladeUp(t = performance.now()) { if (P.scope === 'hold') P.scope = false; if (P.aimAt != null) { P.aimAt = null; return; } if (P.bladeHold == null) return; const held = (t - P.bladeHold) / 1000; P.bladeHold = null; if (guardable(mySoldier())) return; if (held >= BLADE_HOLD) bladeThrow(); else bladeSlash(); }
 function bladeSlash() { if (state.mode === 'play' && !state.paused && me() && isActive(mySoldier())) P.pendingSlash = true; }
 function stowHands() { if (state.mode === 'play' && !state.paused && me() && isActive(mySoldier())) P.pendingStow = true; }
 function swapWeapon() { if (state.mode === 'play' && !state.paused && me() && isActive(mySoldier())) P.pendingSwap = true; }

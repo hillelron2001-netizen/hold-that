@@ -3,14 +3,14 @@
 
 // zoom: how many times narrower the view is, fully in. ease: how fast it comes in and goes out (1/s). ring: from how far in the ring is drawn and the hands are hidden
 export const SCOPE = { zoom: 4, ease: 7.5, ring: 0.95, aimEase: 12 };
-// the rifle's sights: held, the blade button brings them to your eye, and the view narrows a little. tap: a press shorter than this (s) is the cut it always was. The client's alone, as the scope is: a shot flies as it did
-export const SIGHTS = { zoom: 1.7, pistol: 1.25, shotgun: 1.15, tap: 0.24 };
+// the rifle's sights: held, the blade button brings them to your eye, and the view narrows a little. A short press is a short look: it never draws the sword. The client's alone, as the scope is: a shot flies as it did
+export const SIGHTS = { zoom: 1.7, pistol: 1.25, shotgun: 1.15 };
 export const sightZoom = h => h === 'pistol' ? SIGHTS.pistol : h === 'shotgun' ? SIGHTS.shotgun : SIGHTS.zoom;
 // a suit that can put its eye to the scope: the M24 in a hand that works
 export const canScope = s => !!s && s.hand === 'm24' && !s.zombie && !s.carry && !s.full && !s.dormant && !(s.fr && s.fr.arms);
 // What the blade button (right mouse button, the pad's left trigger) does when it goes down:
 //   'scope': the M24 is in hand, and the button is its scope for as long as it is held
-//   'aim':   the rifle is in hand: held, its sights are at your eye; a tap draws the blade and cuts
+//   'aim':   the rifle is in hand: its sights are at your eye for as long as it is held, and nothing else
 //   'guard': the blade is out, and the button is the guard for as long as it is held
 //   'cut':   another weapon is in hand: the press draws the blade and cuts
 //   'timed': a flag carrier or the Drift's claws: a tap or a hold, told apart when it is let go

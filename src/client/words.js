@@ -28,12 +28,13 @@ export const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 // what the downs' lines read when they are not told (a test reads every entry with nothing in hand)
 const downs0 = a => ({ a: 0, b: 0, to: 0, respawn: 5, gates: true, ...a });
 // what cuts: the trigger with the blade in hand, the blade's own button otherwise
-const cutKey = a => a.bladeOut ? FIXED.fire : FIXED.blade, cutPad = a => kbd(a.bladeOut ? 'fire' : 'blade');
+// (a cut is the fire button with the sword in the hand: out of the hand, the key that draws it comes first. A phone's Sword button draws it and cuts)
+const drawKey = () => kbd(KEY.slot2 ? 'slot2' : 'last'), cutKey = a => (a.bladeOut ? '' : drawKey()) + chip(FIXED.fire), cutPad = a => (a.bladeOut ? '' : kbd('last')) + kbd('fire');
 const cutTouch = a => a.noCut ? '' : a.claws ? ` · tap ${chip('Claw')}` : a.bladeOut ? ` · tap ${chip('Cut')}` : a.blade ? ` · ${chip(touchName('blade'))} cut` : '';
 
 // three steps of the tutorial whose forms differ by one name only: b is that name
-const guardSay = b => `Hold ${b} to raise the sword and block.`;
-const cutRopeSay = b => `Fire a rope, look along it and ${b} to cut it.`;
+const guardSay = b => `With the sword in your hand, hold ${b} to block.`;
+const cutRopeSay = b => `Fire a rope, look along it and ${b} to cut it.`, cutRopeOut = b => `Fire a rope, look along it and cut it with ${b}, the sword in your hand.`;
 const gateSay = b => `Fly through the enemy gate. Frozen, ${b} jumps you to a squadmate.`;
 
 // Modes: "3 bots", "1 bot"; and who is against whom, from how many are on each side
@@ -344,11 +345,11 @@ export const WORDS = {
       shield: { t: 'Hold a body as a shield', s: all(() => `Hold ${kbd('grab')} by a ball: it takes your hits. ${kbd('push')} throws it.`) },
       tuck: { t: 'Knees up', s: all(() => `${kbd('tuck')} pulls your knees up to take hits.`) },
       level: { t: 'Level again', s: all(() => `${kbd('tuck')} twice, quickly, and your view is level again.`) },
-      blade: { t: 'Draw your sword', s: { key: () => `${chip(FIXED.blade)} draws the sword and cuts. ${kbd('last')} swaps back.`,
-        pad: () => `${padName('blade')} draws the sword and cuts. ${kbd('last')} swaps back.`,
+      blade: { t: 'Draw your sword', s: { key: () => `${drawKey()} draws the sword, ${chip(FIXED.fire)} cuts. ${kbd('last')} swaps back.`,
+        pad: () => `${kbd('last')} draws the sword, ${kbd('fire')} cuts. ${kbd('last')} swaps back.`,
         touch: () => `${chip(touchName('blade'))} draws the sword and cuts. ${kbd('last')} swaps back.` } },
       guard: { t: 'Guard', s: { key: () => guardSay(chip(FIXED.blade)), pad: () => guardSay(padName('blade')), touch: () => guardSay(chip(touchName('blade'))) } },
-      cutRope: { t: 'Cut a rope', s: { key: () => cutRopeSay(chip(FIXED.blade)), pad: () => cutRopeSay(padName('blade')), touch: () => cutRopeSay(chip(touchName('blade'))) } },
+      cutRope: { t: 'Cut a rope', s: { key: () => cutRopeOut(chip(FIXED.fire)), pad: () => cutRopeOut(kbd('fire')), touch: () => cutRopeSay(chip(touchName('blade'))) } },
       hands: { t: 'Both hands free', s: all(() => `${kbd('stow')} puts your weapon away to catch better.`) },
       order: { t: 'Give an order', s: { key: () => `Look at a star and press ${orderChips('hold')}: your squad holds it.`,
         pad: () => `Look at a star and press ${kbd('hold')}: your squad holds it.`,
@@ -487,18 +488,18 @@ export const WORDS = {
     blockRank: all(() => `${kbd('grab')} let go`),
     swing: all(() => `${kbd('grab')} release · ${kbd('push')} kick off`),
     landing: all(() => `${kbd('push')} kick on · ${kbd('grab')} brake`),
-    guard: { key: a => `${input.noMouse ? 'Hold a look key to turn' : 'Mouse turns'} the sword · ${kbd('forward')} + ${chip(cutKey(a))} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
+    guard: { key: a => `${input.noMouse ? 'Hold a look key to turn' : 'Mouse turns'} the sword · ${kbd('forward')} + ${cutKey(a)} stab`, pad: a => `Guard up · forward + ${cutPad(a)} stab`, touch: () => `Guard up · ${chip('Cut')} cut` },
     knocked: 'Knocked aside',
-    whip: { key: a => `Whip on · ${chip(cutKey(a))} cut`, pad: a => `Whip on · ${cutPad(a)} cut`, touch: a => `Whip on${cutTouch(a)}` },
+    whip: { key: a => `Whip on · ${cutKey(a)} cut`, pad: a => `Whip on · ${cutPad(a)} cut`, touch: a => `Whip on${cutTouch(a)}` },
     // the same moment with the real swing on (an experiment): the whip promises nothing, the speed you meet them at does
-    whipSwing: { key: a => `Whip on · ${chip(cutKey(a))} swing fast`, pad: a => `Whip on · ${cutPad(a)} swing fast`, touch: a => `Whip on${cutTouch(a)}` },
-    hooked: { key: a => `Roped · ${chip(cutKey(a))} cut it`, pad: a => `Roped · ${cutPad(a)} cut it`, touch: a => `Roped · ${chip(a.bladeOut ? 'Cut' : touchName('blade'))} cut it` },
+    whipSwing: { key: a => `Whip on · ${cutKey(a)} swing fast`, pad: a => `Whip on · ${cutPad(a)} swing fast`, touch: a => `Whip on${cutTouch(a)}` },
+    hooked: { key: a => `Roped · ${cutKey(a)} cut it`, pad: a => `Roped · ${cutPad(a)} cut it`, touch: a => `Roped · ${chip(a.bladeOut ? 'Cut' : touchName('blade'))} cut it` },
     onRope: 'Let go to fly off',
     holdBody: all(a => a.contact ? `${kbd('grab')} drop it` : `${kbd('push')} throw · ${kbd('grab')} drop`),
-    clinch: { key: a => `${kbd('push')} throw off · ${chip(cutKey(a))} cut`, pad: a => `${kbd('push')} throw off · ${cutPad(a)} cut`, touch: a => `${kbd('push')} throw off${cutTouch(a)}` },
+    clinch: { key: a => `${kbd('push')} throw off · ${cutKey(a)} cut`, pad: a => `${kbd('push')} throw off · ${cutPad(a)} cut`, touch: a => `${kbd('push')} throw off${cutTouch(a)}` },
     // the sword out: what Grab does with it, and the two ways to strike forward
     swordOne: { key: () => `${kbd('grab')} both hands · hold ${chip(FIXED.blade)} block`, pad: () => `${kbd('grab')} both hands`, touch: () => `${kbd('grab')} both hands` },
-    swordTwo: { key: a => `Both hands · ${kbd('forward')} + ${chip(cutKey(a))} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Both hands · forward + ${cutPad(a)} long strike`, touch: () => 'Both hands · wider block' },
+    swordTwo: { key: a => `Both hands · ${kbd('forward')} + ${cutKey(a)} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Both hands · forward + ${cutPad(a)} long strike`, touch: () => 'Both hands · wider block' },
     replay: { key: () => KEY.replay ? `${kbd('replay')} replay` : '', pad: () => '', touch: () => '' },
     noBlade: 'Take a sword off a frozen body',
     inReach: all(() => `${kbd('push')} kick off · ${kbd('grab')} grab`),
@@ -585,7 +586,7 @@ export const KEYCARD = [
   ]],
   ['Weapons', [
     { id: 'fire', does: 'fire · cut', gunOnly: 'fire', bladeOnly: 'cut' },
-    { id: 'blade', does: 'sword · hold to guard', if: 'blade' },
+    { id: 'blade', does: 'sword in hand: hold to block', if: 'blade' },
     { id: 'scope', does: 'aim: the rifle\'s sights, the M24\'s scope', if: 'gun' },
     { id: 'use', name: 'Use', does: 'your weapons back, at your crate', if: 'crate' },
     { id: 'use', name: 'Use', does: 'take or leave the machine gun', if: 'mg' },
