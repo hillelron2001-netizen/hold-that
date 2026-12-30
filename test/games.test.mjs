@@ -72,3 +72,8 @@ test('after a team game everyone is back at his place, and the duel can begin', 
   for (const s of men(w)) { const [x, z] = T.sides[s.army.side][s.gamer.k]; assert.ok(!s.full && Math.hypot(s.pos.x - T.at[0] - x, s.pos.z - T.at[2] - z) < 1.5, 'at his mark'); }
   put(me, 0, 4); assert.deepEqual(run(w, 0.2), ['begin']); assert.equal(w.games.spot, S);
 });
+
+test('among teams a fall off the edge is their point and you are back on the roof; far from it you have left', () => {
+  const { w, me } = begin(); join(w, me); run(w, GAMES.count + 0.1); const was = w.score[1]; me.pos.set(T.at[0], T.at[1] - GAMES.fall - 1, T.at[2] + T.half[1] + 3); step(w); assert.ok(onTeam(me) && w.score[1] === was + 1 && w.games.phase === 'fight');
+  assert.ok(run(w, GAMES.off + 0.3, () => { me.pos.set(T.at[0], T.at[1], T.at[2] + T.half[1] + 30); }).includes('left'));
+});

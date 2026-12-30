@@ -8,8 +8,8 @@ import { isActive } from './combat.js';
 import { makeSoldier } from './world.js';
 import { issueLoadout } from './weapons.js';
 
-// count: seconds before the first blow. over: seconds the result stands before they wait again. off: seconds away from the roof that end it. back: seconds until one who is out is back. fall: metres under the roof at which he is off it. out: metres past its edge that are away from it
-export const GAMES = { count: 2, over: 4, off: 5, back: 2, fall: 3, out: 6 };
+// count: seconds before the first blow. over: seconds the result stands before they wait again. off: seconds away from the roof that end it. back: seconds until one who is out is back. fall: metres under the roof at which he is off it. out: metres past its edge that are away from it, near: within which a fall is a fall from it
+export const GAMES = { count: 2, over: 4, off: 5, back: 2, fall: 3, out: 6, near: 14 };
 const SPOTS = { rooftops: ROOFS.spots }, _d = V3();
 export const gamesOn = map => Object.hasOwn(SPOTS, map);
 
@@ -59,6 +59,8 @@ export function gamesStep(dt) {
   if (G.phase === 'wait') return;
   if (me.respawnAt != null) me.respawnAt = backAt(me, S);
   if (G.phase === 'over') { if (W.time - G.t >= GAMES.over) { W.score[0] = W.score[1] = 0; phase(G, 'wait'); } return; }
+  // among teams you fall as the others do: their point, and you are back. (On a rope you may be leaving, or on your way back up: then it is only the seconds that count)
+  if (S.sides && G.phase === 'fight' && isActive(me) && fell(me, S) && !away(me, S, GAMES.near) && !me.line && !me.line2) { back(me); W.score[1 - me.army.side]++; }
   // you went away
   G.offT = isActive(me) && (away(me, S, GAMES.out) || fell(me, S)) ? G.offT + dt : 0;
   if (G.offT > GAMES.off) { phase(G, 'over', 'left'); return; }
