@@ -49,7 +49,7 @@ const SPARE = ['BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Pe
 // 4: Reload is on R, where Turn upright was; that one is gone since, so R is free in any map saved before
 // 5: about forty-eight keys became twenty. A key still where it was before (WAS) was nobody's choice, and goes where the new list has it, or to no key; one he had moved stays his, and what the new list wanted there finds a free one
 // 6: the handgun is weapon 5, on 5. A 5 of the build before the short list had it too, with the squads one up (SQUADS_5): that one has no orders' key, and is put through the short list now
-export const KEYS_V = 6;
+export const KEYS_V = 7;
 const WAS = { stow: 'KeyY', lay: 'KeyU', detonate: 'KeyI', throw: 'KeyT', follow: 'KeyZ', hold: 'KeyX', gate: 'KeyV', spread: 'KeyB', lock: 'KeyL', talk: 'KeyK', squad1: 'Digit5', squad2: 'Digit6', squad3: 'Digit7', squad4: 'Digit8', squad5: 'Digit9', squadAll: 'Digit0',
   replay: 'KeyN', view: 'Comma', watch: 'F4', ghost: 'KeyO', inspect: 'KeyP', film: 'Period', help: 'KeyH', map: 'Backquote', mapRange: 'KeyJ', mute: 'KeyM', restart: 'Backspace' };
 const SQUADS_5 = { squad1: 'Digit6', squad2: 'Digit7', squad3: 'Digit8', squad4: 'Digit9', squad5: 'Digit0', squadAll: 'Minus' };
@@ -62,6 +62,7 @@ export function settleKeys(saved, v = KEYS_V) {
   const kept = { ...saved }; if (v < 2 && kept.map === 'Tab') delete kept.map; if (v < 3 && (kept.nade ?? 'KeyV') === 'KeyV' && (kept.gate ?? 'KeyG') === 'KeyG' && !Object.keys(kept).some(id => id !== 'nade' && id in DEFAULTS && kept[id] === 'KeyV')) { delete kept.nade; delete kept.gate; }  
   for (const id in kept) if (!(id in DEFAULTS) || kept[id] !== null && !isKey(kept[id]) || BROWSER_KEYS.includes(kept[id])) delete kept[id];
   if (v < 3 && kept.gate === 'KeyG') delete kept.gate; if (v < 3 && kept.nade === 'KeyV') delete kept.nade; // (where the two came until then)
+  if (v < 7 && kept.cops === 'Digit6' && !('slot6' in kept)) delete kept.cops; // (6 is the shotgun's since 7, and Call the police went to 7 with it)
   const long5 = v === 5 && 'slot5' in kept && !('orders' in kept), was = long5 ? { ...WAS, ...SQUADS_5 } : WAS; if (v < 5 || long5) for (const id in was) if (kept[id] === was[id]) delete kept[id];
   // (a key of the new list is free when nothing is on it but what the new list has there too)
   const out = { ...kept }, home = id => Object.keys(kept).every(o => kept[o] !== DEFAULTS[id] || DEFAULTS[o] === DEFAULTS[id]), used = new Set([...Object.values(kept), ...Object.keys(DEFAULTS).filter(id => !(id in kept)).map(id => DEFAULTS[id])]);

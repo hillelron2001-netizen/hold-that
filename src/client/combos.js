@@ -29,7 +29,7 @@ export function begunBy(groups, dev, code, isHeld) { let best = null; for (const
 export function bindTo(groups, k, dev, on) { for (const g of groups) if (g.k === k) { if (on) g[dev] = on; else delete g[dev]; } else if (on && g[dev] && g[dev].join() === on.join()) delete g[dev]; }
 export const freeSlot = groups => { for (let k = 0; k < GROUPS_MAX; k++) if (!groups.some(g => g.k === k)) return k; return -1; };
 // an action of the key map as a step, so any key or button can go on to do something more: null for what cannot be one
-const AS_STEP = { push: 'tPush', grab: 'tGrab', tuck: 'tTuck', kick: 'tKick', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', reload: 'tReload', nade: 'tNade', throw: 'tThrow', fire: 'tFire', blade: 'tBlade', slot1: 'xGun', slot2: 'xKnife', slot3: 'xRifle', slot4: 'xNades', slot5: 'xPistol', last: 'xLast', lay: 'xLay', detonate: 'xBoom', view: 'xThird', map: 'xMap', cops: 'xCops' }, HELD = ['grab', 'lineL', 'lineR', 'fire', 'blade'];
+const AS_STEP = { push: 'tPush', grab: 'tGrab', tuck: 'tTuck', kick: 'tKick', lineL: 'tLineL', lineR: 'tLineR', stow: 'tStow', use: 'tUse', reload: 'tReload', nade: 'tNade', throw: 'tThrow', fire: 'tFire', blade: 'tBlade', slot1: 'xGun', slot2: 'xKnife', slot3: 'xRifle', slot4: 'xNades', slot5: 'xPistol', slot6: 'xShotgun', last: 'xLast', lay: 'xLay', detonate: 'xBoom', view: 'xThird', map: 'xMap', cops: 'xCops' }, HELD = ['grab', 'lineL', 'lineR', 'fire', 'blade'];
 export const stepOf = id => AS_STEP[id] ? { id: AS_STEP[id], ...(HELD.includes(id) ? { h: MINE } : {}) } : ['follow', 'hold', 'gate', 'spread', 'lock'].includes(id) ? { o: id, who: 'all' } : null;
 // some to start from: a tap adds one, and it is the player's to change
 export const READY = [

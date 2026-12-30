@@ -2,7 +2,7 @@
 import { ORDERS, ACTS, EXTRA, GROUPS_MAX, cleanKeys, withGroups } from './touchkeys.js';
 import { GROUP_ICONS, iconSvg, stepIcon } from './touchicons.js';
 import { READY, freeSlot, delayOf, holdOf, MINE } from './combos.js';
-const GALLERY = [['moves', ['tPush', 'tGrab', 'xWall', 'xView', 'tTuck', 'tKick', 'tLineL', 'tLineR', 'tUse', 'xThird', 'xMap', 'xCops']], ['arms', ['tFire', 'tBlade', 'tThrow', 'xScope', 'tNade', 'tReload', 'xGun', 'xKnife', 'xRifle', 'xNades', 'xPistol', 'xLast', 'tStow', 'xLay', 'xBoom']], ['orders', ORDERS]];
+const GALLERY = [['moves', ['tPush', 'tGrab', 'xWall', 'xView', 'tTuck', 'tKick', 'tLineL', 'tLineR', 'tUse', 'xThird', 'xMap', 'xCops']], ['arms', ['tFire', 'tBlade', 'tThrow', 'xScope', 'tNade', 'tReload', 'xGun', 'xKnife', 'xRifle', 'xNades', 'xPistol', 'xShotgun', 'xLast', 'tStow', 'xLay', 'xBoom']], ['orders', ORDERS]];
 /* get, set: the stored layout, combos in it. words(): the page's words; names(id): a move's; on(g): the names of what begins it.
    touch: a phone; roomy(): whether this layout has buttons to stand among; placed(k), place(k): whether it has a button on the screen, and to it; canTry(), tryIt(): into a battle; gone(): the one open was deleted, where there is no list to go back to (the panel at a key) */
 export function makeComboPage({ box, get, set, words, names, on, touch, roomy, placed, place, canTry, tryIt, gone = () => { }, click }) {

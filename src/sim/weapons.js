@@ -3,28 +3,29 @@
 import { W, emit, rand } from './ctx.js';
 import { V3, gunReady, gunWait, M24, PISTOL, SHOTGUN, GRENADE, STAR, LOOSE, MINE, BRACE } from './constants.js';
 import { braceK } from './brace.js';
-import { fireRay, eyeOf, pilotSpread, m24Spread, spreadDir } from './combat.js';
+import { fireRay, pilotStats, eyeOf, pilotSpread, m24Spread, spreadDir } from './combat.js';
 import { slash } from './blade.js';
 import { throwGrenade } from './grenade.js';
 import { anchored } from './physics.js';
 import { issueAmmo, spend, dryOf } from './ammo.js';
 
-const _o = V3(), _d = V3(), _a = V3();
+const _o = V3(), _d = V3(), _a = V3(), _so = V3(), _sa = V3();
 export const LOADOUTS = {
   standard: { name: 'Gun and sword', carries: ['gun', 'blade'], hand: 'gun' },
   guns: { name: 'Guns only', carries: ['gun'], hand: 'gun' },
   blades: { name: 'Swords only', carries: ['blade'], hand: 'blade' },
   sniper: { name: 'Sniper', carries: ['m24', 'blade'], hand: 'm24' },
   grenadier: { name: 'Grenadier', carries: ['gun', 'blade', 'grenade'], hand: 'gun', grenades: 2 },
-  // every weapon the game has, in the order of SLOTS: the command's `slot` puts one in the hand by its number, and `last` the one held before (a world made without `handgun` issues ALL_BEFORE instead: loadoutOf)
+  // every weapon the game has, in the order of SLOTS: the command's `slot` puts one in the hand by its number, and `last` the one held before (a world made without `handgun` or `shotgun` issues it without them: allOf)
   all: { name: 'All weapons', carries: ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun'], hand: 'gun', grenades: 2 },
   // every soldier a loadout of its own (MIXED): `s.arms` names it, and what this entry carries is only what a reader that asks no soldier is told
   mixed: { name: 'Mixed', mixed: true, carries: ['gun', 'blade'], hand: 'gun' },
   // the handgun: last in the list, so the loadouts before it keep their numbers (world.js ARMS_KEYS)
   sidearm: { name: 'Handgun and sword', carries: ['pistol', 'blade'], hand: 'pistol' },
 };
-// All weapons as it was before the handgun: what a world made without `handgun` issues (createWorld), so every battle recorded in one replays as it was
-const ALL_BEFORE = { ...LOADOUTS.all, carries: LOADOUTS.all.carries.filter(k => k !== 'pistol') };
+// All weapons as it was before the handgun and before the shotgun: what a world made without `handgun` or `shotgun` issues (createWorld), so every battle recorded in one replays as it was
+const without = (...no) => ({ ...LOADOUTS.all, carries: LOADOUTS.all.carries.filter(k => !no.includes(k)) }), ALL_BEFORE = without('pistol', 'shotgun'), ALL_NO_SHOTGUN = without('shotgun'), ALL_NO_HANDGUN = without('pistol');
+const allOf = w => (w.handgun ? w.shotgun ? LOADOUTS.all : ALL_NO_SHOTGUN : w.shotgun ? ALL_NO_HANDGUN : ALL_BEFORE);
 // the weapons by number, the same for every soldier and on every client: the command's `slot` is a place in this list, counted from 1
 export const SLOTS = ['gun', 'blade', 'm24', 'grenade', 'pistol', 'shotgun'];
 // a mixed battle: every suit, a pilot's too, is dealt one of `deal` by the world's dice each time it is issued (dealOf; `sidearm` only in a world made with `handgun`). pick: the loadouts by number in a world's hash; a new one goes last.
@@ -42,7 +43,7 @@ export const BARE = 'bare';
 const BARE_LOADOUT = { name: 'Nothing', carries: [], hand: null };
 // the loadout a soldier fights with: its own in a mixed battle (`s.arms`), the world's anywhere else, and the world's when no soldier is named
 export const armsOf = (w, s) => (s && s.arms) || w.arms;
-export const loadoutOf = (w, s) => { const id = armsOf(w, s); if (id === BARE && s) return s.kitL || BARE_LOADOUT; const L = id === 'all' && !w.handgun ? ALL_BEFORE : LOADOUTS[id] || (s && w.star === s.id && STAR_LOADOUTS[id]) || LOADOUTS[DEFAULT_ARMS]; return w.grenadesOn ? withGrenades(L) : L; };
+export const loadoutOf = (w, s) => { const id = armsOf(w, s); if (id === BARE && s) return s.kitL || BARE_LOADOUT; const L = id === 'all' ? allOf(w) : LOADOUTS[id] || (s && w.star === s.id && STAR_LOADOUTS[id]) || LOADOUTS[DEFAULT_ARMS]; return w.grenadesOn ? withGrenades(L) : L; };
 // a battle's `grenades` setting (createWorld: w.grenadesOn): every loadout carries grenades as well, the grenadier's count where it had none, issued, refilled and thrown as his are
 const plusGrenades = new Map();
 function withGrenades(L) { if (L.carries.includes('grenade')) return L; let G = plusGrenades.get(L); if (!G) plusGrenades.set(L, G = { ...L, carries: [...L.carries, 'grenade'], grenades: LOADOUTS.grenadier.grenades }); return G; }
@@ -57,6 +58,8 @@ export const grenadesOf = (w, s) => s || !isMixed(w) ? loadoutOf(w, s).grenades 
 // what a suit in a mixed battle is issued next: one of MIXED.deal by the world's dice, and never the one it had while there is another. `w` is the world being stepped or made
 export const dealOf = (w, s) => { if (w.byPlace) return MIXED.place[s.idx % MIXED.place.length]; const set = MIXED.deal.filter(k => k !== s.arms && (w.handgun || k !== 'sidearm')); return set.length ? set[Math.floor(rand(set.length))] : s.arms; };
 
+// how wide a pull of the shotgun goes, in degrees, with its sight `aim` of the way to the eye (0 to 1): wider on the move, tighter braced. Read by the rules and by the crosshair
+export const shotgunSpread = (w, s, aim) => { const mv = Math.min(1, s.vel.length() / 4), hip = SHOTGUN.spread + 1.8 * mv, eye = SHOTGUN.aimSpread + 1.2 * mv; return (hip + (eye - hip) * aim) * (1 - 0.15 * braceK(w, s)); };
 export const WEAPONS = {
   gun: {
     gun: true,
@@ -95,13 +98,16 @@ export const WEAPONS = {
       s.burst = PISTOL.burst - 1; s.burstT = PISTOL.gap; (s.burstAim || (s.burstAim = V3())).copy(aim); pistolRound(s, 0); return true;
     },
   },
+  // the shotgun (constants.SHOTGUN): two barrels, nine pellets a pull, each a flash shot of its own that stops at RANGE. One pull is one shot, and at most one hit, in the count of a pilot's shots
   shotgun: {
     gun: true,
     has: () => true,
     trigger(s, aim) {
       if (!gunReady(W, s) || !spend(s, 'shotgun')) return false;
-      s.fireCd = gunWait(W, s, 'shotgun'); eyeOf(s, _o); const mv = Math.min(1, s.vel.length() / 4), k = braceK(W, s), sp = (s.sight ? SHOTGUN.aimSpread + 1.2 * mv : SHOTGUN.spread + 1.8 * mv) * (1 - 0.15 * k);
-      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), sp, _d), null, false, false, 'shotgun', i === 0);
+      s.fireCd = gunWait(W, s, 'shotgun'); eyeOf(s, _o); const k = braceK(W, s), sp = shotgunSpread(W, s, s.sight ? 1 : 0);
+      const ps = pilotStats(s), was = ps && [ps.hits, ps.friendly, ps.absorbed], from = _so.copy(_o), blast = new Map(), way = _sa.copy(aim);
+      for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, from, spreadDir(_a.copy(way), sp, _d), null, false, false, 'shotgun', i === 0, blast);
+      if (ps) { ps.hits = Math.min(ps.hits, was[0] + 1); ps.friendly = Math.min(ps.friendly, was[1] + 1); ps.absorbed = Math.min(ps.absorbed, was[2] + 1); }
       if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil * (1 - (1 - BRACE.recoil) * k));
       return true;
     },
@@ -110,8 +116,8 @@ export const WEAPONS = {
 
 // one round of a handgun's burst, the n-th after the first: wider each time
 function pistolRound(s, n) {
-  const k = braceK(W, s), steady = W.brace ? 1 : 1 - (1 - BRACE.spread) * k; // (in a world with the brace draft pilotSpread has it already)
-  fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(s.burstAim), pilotSpread(s) * (s.sight ? 0.65 : 1) * steady * (PISTOL.spread + PISTOL.climb * n * (1 - PISTOL.hold * k)), _d), null, false, false, 'pistol');
+  const P = W.sights ? PISTOL.sights : PISTOL, k = braceK(W, s), steady = W.brace ? 1 : 1 - (1 - BRACE.spread) * k; // (in a world with the brace draft pilotSpread has it already)
+  fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(s.burstAim), pilotSpread(s) * (s.sight ? PISTOL.sights.down : 1) * steady * (P.spread + P.climb * n * (1 - P.hold * k)), _d), null, false, false, 'pistol');
 }
 // the rest of a burst, once a tick for every soldier (world.applyCommand): the next round when its time has come. The handgun out of the hand, frozen arms or an empty magazine end it
 export function burstStep(s, dt) {

@@ -20,7 +20,7 @@ const key = id => keyName(KEY[id]), chip = t => `<kbd>${t}</kbd>`, wasd = () => 
 export const squadKeys = () => `${key('squad1')}–${key('squadAll')}`;
 // an order's key: his own for it, or the orders' key and its number in the list. (left: the numbers are turned over with the rest when the mouse is in his left hand)
 const ORDER_AT = ['follow', 'hold', 'gate', 'spread', 'lock'], orderCaps = id => KEY[id] ? [key(id)] : [key('orders'), keyName(readyFor(SET) === LEFT_MOUSE ? mirrorKey(`Digit${ORDER_AT.indexOf(id) + 1}`) : `Digit${ORDER_AT.indexOf(id) + 1}`)], orderKey = id => orderCaps(id).join(' '), orderChips = id => orderCaps(id).map(chip).join('');
-const slotKeys = () => `${key('slot1')}–${key('slot5')}`;
+const slotKeys = () => `${key('slot1')}–${key('slot6')}`;
 // one sentence for all three, whose chips (kbd, kbdMove) already name the device in hand
 const all = f => ({ key: f, pad: f, touch: f });
 // counting in words: once, twice, 3 times
@@ -535,7 +535,7 @@ export const WORDS = {
       tabs: { size: 'Size', shape: 'Shape', colour: 'Colour', clear: 'Fade', symbol: 'Symbol' }, shapes: { round: 'Round', soft: 'Soft', square: 'Square', hex: 'Six sides' }, faces: { both: 'Both', sym: 'Symbol', word: 'Word' }, colours: { '': 'As made', blue: 'Blue', ice: 'Ice', green: 'Green', amber: 'Amber', red: 'Red', violet: 'Violet', white: 'White' },
       // what the panel More opens says (touchgroups.js); the editor's way to the combos
       groups: 'Combos', count: a => a.n === 1 ? '1 step' : `${a.n ?? 0} steps`, who: a => a.n ? `Squad ${a.n}` : 'Everyone', back: 'Back', empty: 'Nothing here yet', orders: { hold: 'Hold that star', gate: 'Rush the gate', follow: 'Follow me', spread: 'Spread out', lock: 'Lock on me' },
-      names: { stick: 'Move', tFire: 'Fire', tPush: 'Push', tGrab: 'Grab', tBlade: 'Sword', tTuck: 'Tuck', tKick: 'Kick', tThrow: 'Throw, Scope', tOrders: 'Orders', tLineL: 'Left rope', tLineR: 'Right rope', tStow: 'Hands', tUse: 'Gun', tReload: 'Reload', tNade: 'Grenade', tPause: 'Pause', tAll: 'More', xGun: 'Gun out', xKnife: 'Sword out', xRifle: 'M24 out', xNades: 'Grenades out', xPistol: 'Handgun out', xWall: 'Wall', xView: 'View', xLast: 'Last weapon', xScope: 'Scope', xLay: 'Lay a mine', xBoom: 'Set off mines', xThird: 'Third person', xMap: 'Map', xCops: 'Add police' } },
+      names: { stick: 'Move', tFire: 'Fire', tPush: 'Push', tGrab: 'Grab', tBlade: 'Sword', tTuck: 'Tuck', tKick: 'Kick', tThrow: 'Throw, Scope', tOrders: 'Orders', tLineL: 'Left rope', tLineR: 'Right rope', tStow: 'Hands', tUse: 'Gun', tReload: 'Reload', tNade: 'Grenade', tPause: 'Pause', tAll: 'More', xGun: 'Gun out', xKnife: 'Sword out', xRifle: 'M24 out', xNades: 'Grenades out', xPistol: 'Handgun out', xShotgun: 'Shotgun out', xWall: 'Wall', xView: 'View', xLast: 'Last weapon', xScope: 'Scope', xLay: 'Lay a mine', xBoom: 'Set off mines', xThird: 'Third person', xMap: 'Map', xCops: 'Add police' } },
     // one press that does several things (combopage.js)
     // the panel at a key (keypanel.js)
     panel: { alone: 'Alone', nothing: 'Nothing on it yet. Choose below.', none: 'No key', other: 'Another key', off: 'Take off', edit: 'Change', grow: 'Add a step', withs: '', undo: 'Undo', close: 'Close', cancel: 'Cancel', combos: 'Combos', fresh: 'New combo', press: 'Press its new key. Hold Shift, Ctrl or Alt for a pair.', browser: 'The browser keeps that one. Press another.', warn: 'The browser listens to Ctrl and Alt too. Ctrl+W closes the tab.', freeFirst: 'Take it off first.',
