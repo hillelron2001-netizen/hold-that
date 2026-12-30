@@ -169,7 +169,7 @@ export const FIRE_CD = 0.22;
 export const FIRE_RATE = { rates: [0.5, 1, 1.5, 2], carry: 0.05 };
 export const cleanFireRate = x => (FIRE_RATE.rates.includes(x) ? x : 1);
 // seconds between two shots of a gun in world `w` ('gun', 'm24' or 'mg'). Normal's waits are the numbers in the data, met on whole ticks (0.22 s is 14 ticks); another rate divides what Normal really waits
-const GUN_CD = { gun: () => FIRE_CD, m24: () => M24.cd, mg: () => MG.cd, pistol: () => PISTOL.cd };
+const GUN_CD = { gun: () => FIRE_CD, m24: () => M24.cd, mg: () => MG.cd, pistol: () => PISTOL.cd, shotgun: () => SHOTGUN.cd };
 export const gunGap = (w, kind) => { const cd = GUN_CD[kind](), r = w && w.fireRate; return !r ? cd : kind === 'mg' ? cd / r : Math.ceil(cd / STEP - 1e-6) * STEP / r; };
 // a hand gun's wait: is it over, and the next one, begun by a shot
 export const gunReady = (w, s) => (w.fireRate ? s.fireCd <= 1e-9 : !(s.fireCd > 0));
@@ -243,7 +243,7 @@ export const STAB = { wind: 7, quick: 2, ticks: 6, out: 0.8, back: 0.05, follow:
 // speed: the most m/s a set op's vel may give. hands: what a set op may put in a suit's hand. keep: the most ids a clear op may keep.
 // clear: a spawn named beyond a wall is put inside the room, this far (m) from the wall: a weapon (a suit: its radius, R)
 // box: a box op's ball, at most r m; a laid box's sides, [least, most] m; the most boxes one op takes out; the most a world may be given in all; what a laid box may be.
-export const SBX = { most: 8, far: 1000, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol'], keep: 16, clear: { weapon: 0.3 },
+export const SBX = { most: 8, far: 1000, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol', 'shotgun'], keep: 16, clear: { weapon: 0.3 },
   box: { r: 16, size: [0.2, 40], most: 256, added: 4000, parts: ['rock', 'log', 'wall', 'bridge'] } };
 // ARC.chainFrom: a press from this share of a swing on is remembered and starts the next the moment this one ends; an earlier press is remembered only if the swing goes on to land. ARC.grace: seconds after a swing lands in which a press still starts the next of the chain with no wait. ARC.chainRec: seconds added to the wait after a chain, for each swing chained
 // the grid the boxes of a world are found by (grid.js): metres a cell, square, over x and z. off: every question asks every star, as before there was a grid (for the test that compares the two).
