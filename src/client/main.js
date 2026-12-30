@@ -1826,7 +1826,7 @@ function setPadMode(on) {
 const KEY_LOOKS = { lookL: 'left', lookR: 'right', lookU: 'up', lookD: 'down', lookSlow: 'slow' }, KEY_BUTTON = { fire: 0, kick: 1, blade: 2 }, ROPE_SIDE = { lineL: -1, lineR: 1 };
 // on when a ready keyboard was asked for and the key map still has keys to look with (never on a phone). The pointer is then never locked: P.dragLook says so to everything that waits for a click, and a mouse still turns the view by a drag and clicks as ever
 function noMouseOn() {
-  const was = KL.on; KL.on = !isTouch && !DUO && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
+  const was = KL.on; KL.on = !isTouch && (!DUO || DUO.far) && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
   input.noMouse = KL.on; settingWords(); if (KL.on === was) return;
   P.dragLook = KL.on; canvas.style.cursor = ''; if (KL.on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
   $('lockhint').textContent = 'Click to play'; $('lockhint').hidden = KL.on || state.mode !== 'play' || isTouch || input.pad || state.watching || !!document.pointerLockElement;
@@ -2792,7 +2792,7 @@ const sbxWorld = () => LK.real || world, sbxOn = () => !!SBX.scene && !!sbxWorld
 // A staged battle is a scene and the commands your seat was given in it: it is built, restarted and replayed by the rules' own replay, and this page never edits the world
 // seat: the player takes his seat even where the scene holds it out of the way (a page module's play(id, { seat: true }), extras.js); left out, such a scene is watched
 function enterScene(scene, soon = true, seat = false) {
-  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
+  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && (DUO ? DUO.caught(caughtAs()) : caughtAs()); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
@@ -3585,7 +3585,7 @@ TITLE.key = pickKey(); renderPlayLine(); showOnly('title'); const FM_BOOT = !LAB
 if (LAB_ASKS) startBattle(0, { attract: true }); else if (!FM_BOOT) reelBegin(); state.mode = 'title'; bootPaint(); if (FM_BOOT) firstMinuteBegin();
 requestAnimationFrame(frame);
 // (a clip being filmed is given up when the page is hidden: no pictures are drawn there while the recorder runs on, and the file would hold one picture for as long as the player was away)
-window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat)) togglePause(true); });
+window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat && !DUO.far)) togglePause(true); });
 // ?watch=CODE: straight into that room as a watcher. A room that is not there says so on the Multiplayer screen
 if (LINK.code) enterByLink();
 { const code = WATCH_LINK; if (code) openMp().then(connectOnce).then(() => { if (net) watchCode(code); }); }
@@ -3652,8 +3652,8 @@ if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump
   enter(w) { const s = w.pilots[0].soldier; startBattle(w.battle, { world: w, noIntro: true }); skipIntro(); onTakeover(s); if (isActive(s)) quatFromUpFwdCam(P.bodyQ, s.up, s.aim); if (w.pilots[0].ghost) { const v = LAB_ASKS.view; P.bodyQ.fromArray(v.q); ghostLeave(GH, v.p, [0, 0, 0], true); document.body.classList.add('ghost'); } lockMouse(); } });
   const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
-if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
-  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
+if (DUO) { window.__noDock = true; if (DUO.seat && !DUO.far) MUSIC_HERE.on = false;
+  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase && !(world.chase.calm && world.chase.phase === 'free') ? world.chase.phase : null, /* (a city at peace is not a chase that is over) */ keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
     start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two

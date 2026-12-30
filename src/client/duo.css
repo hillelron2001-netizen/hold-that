@@ -38,3 +38,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101316;color:#dde4e8;
 #gone button{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 18px;border:0;cursor:pointer;background:#bfeefc;color:#06121b;font:700 22px/1 'Big Shoulders Display',sans-serif;text-transform:uppercase}
 @media (max-height:640px){#card{gap:14px;justify-content:flex-start}#card h1{font-size:32px}#card section{padding:12px 16px}#card dl{gap:4px 12px;font-size:13px}}
 @media (min-height:641px) and (max-height:820px){#card{gap:11px;padding:12px 20px}#card h1{font-size:44px}#card section{padding:12px 18px}#card .opts{margin:6px 0 8px}#card dl{gap:4px 14px;font-size:14px}#card .rule{font-size:14px}#card button{padding:11px 34px}}
+/* two computers (pair.html): the link to send */
+#card .link{display:flex;gap:10px;width:min(720px,100%)}#card .link input{flex:1;min-width:0;padding:0 14px;border:1px solid #72808a;background:#0d1012;color:#dde4e8;font:600 16px/1 'IBM Plex Mono',monospace;user-select:text}#card .link button{font-size:20px;padding:12px 22px}#card .here{color:#bfeefc}
