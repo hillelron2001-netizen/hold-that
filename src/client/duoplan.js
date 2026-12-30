@@ -3,8 +3,8 @@ import { MODE_IDS, modeFacts, startPlan, swordDuel, teamSize } from './setupscre
 import { ROOM_IDS } from './chooser.js';
 
 // the police, the city and the Playground are scenes made for two (src/sim/scenes.js); the sword duel is the title's own; the rest are the cards of Modes
-export const SCENES_FOR_TWO = { police: 'pair', ride: 'ride', playground: 'pairfree' };
-export const GAMES = ['police', 'sword', ...MODE_IDS, 'playground', 'ride'];
+export const SCENES_FOR_TWO = { police: 'pair', city: 'paircity', roofs: 'pairroofs', ride: 'ride', playground: 'pairfree' };
+export const GAMES = ['police', 'sword', ...MODE_IDS, 'playground', 'city', 'roofs', 'ride'];
 // where the two can be against each other, and which of the two ways such a game opens with
 const APART = ['sword', 'hull', 'duel', 'tdm', 'ctf'];
 export const canFight = game => APART.includes(game);
