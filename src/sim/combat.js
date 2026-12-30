@@ -2,7 +2,7 @@
 import { shock } from './chase.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
-import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
+import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, SHOTGUN, MG, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
 import { W, emit, gauss } from './ctx.js';
 import { braceK } from './brace.js';
 import { rayEnv, raySphere, applyImpulse, capSpin, anchored } from './physics.js';
@@ -117,7 +117,7 @@ export function pilotStats(s) { return s && s.pilot != null ? W.pilots[s.pilot].
 // m24: the beam is an M24's. It goes through suits frozen whole, and the first live soldier it meets is locked whole, whatever part it lands on: a frozen part absorbs nothing
 // (the lock is a torso's freeze, so the spawn grace, a chest plate and an orb answer it as they answer a shot). Its event says so, and names the frozen suits it passed
 // tag: another weapon's name for the shot's event (a machine gun's 'mg'): a flash shot in every other way
-export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = false, tag = null) {
+export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = false, tag = null, countShot = true) {
   const d = _d.copy(dir).normalize();
   const wkey = m24 ? 'm24' : tag || 'gun', maxDist = RANGE[wkey] ?? 400;
   const through = m24 ? [] : null, c = cast || castShot(shooter, origin, d, through, maxDist);
@@ -125,8 +125,8 @@ export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = fals
   const mn = W.mines && W.mines.length ? mineAlong(origin, d, c.t) : null;
   if (mn && through) { for (let i = through.length - 1; i >= 0; i--) if (rayHits(origin, d, through[i]) > mn.t) through.splice(i, 1); }
   const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, maxDist));
-  shooter.shots++;
-  const ps = pilotStats(shooter); if (ps) ps.shots++;
+  if (countShot) shooter.shots++;
+  const ps = pilotStats(shooter); if (ps && countShot) ps.shots++;
   if (mn) { emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, mine: mn.m.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null) }); setOff(mn.m, shooter, 'shot'); return { hit: null, part: null, absorbed: false, full: false, end, mine: mn.m.id }; }
   const result = { hit: null, part: null, absorbed: false, full: false, end }, more = m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null;
   // a flash beam gives the shooter away: whoever it hits, or passes close to, knows where it came from
@@ -152,7 +152,7 @@ export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = fals
 // in a grip, held or holding, it moves the pair as one body through its middle, both at the same speed, so it pulls nothing apart and turns nothing in the hand: a shot never tears a grip
 // open (a holder's own shot point blank into the one he holds, or another's into the body he carries as a shield). A pair held to the room by a hand on it takes none
 function kick(o, d, at, m24, tag) {
-  const mg = tag === 'mg', J = _aim.copy(d).multiplyScalar((m24 ? SHOT.m24 : mg ? SHOT.mg : SHOT.kick) * MASS * o.mass / (o.mass + o.load)), p = o.heldBy || o.hold;
+  const mg = tag === 'mg', J = _aim.copy(d).multiplyScalar((m24 ? SHOT.m24 : mg ? SHOT.mg : SHOT.kick * (tag === 'shotgun' ? 1 / SHOTGUN.pellets : 1)) * MASS * o.mass / (o.mass + o.load)), p = o.heldBy || o.hold;
   if (mg) J.multiplyScalar(Math.min(1, Math.max(0, 1 - o.vel.dot(d) / MG.top)));
   if (p) { if (anchored(o) || anchored(p)) return; const M = o.mass + p.mass; applyImpulse(o, _l.copy(J).multiplyScalar(o.mass / M), null); applyImpulse(p, J.multiplyScalar(p.mass / M), null); return; }
   applyImpulse(o, J, _l.subVectors(at, o.pos).multiplyScalar(mg ? SHOT.mgSpin : SHOT.spin));
