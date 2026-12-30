@@ -1534,9 +1534,11 @@ function gapsOf(A, G, k, q) { const g = A.gap; g.w = G.w; g.fw = G.fw; g.hand = 
 // picture's corner and 30 degrees more, from the last frame's camera, so a fast turn does not meet a suit that is not there. One that something in the picture hangs on (a rope, a grip, a flag, a swing) is always posed
 export const UNSEEN = { on: false, n: 0, who: null, wait: 0 };
 const _uf = V3();
-function unseen(s, pos, cos) {
+// near: nobody closer than this is left out, wherever he is. In a room with gravity the steps you hear are his drawn feet's (main.js footSounds), and they carry 94 m; a policeman's helmet sits where he was last drawn (chaseplay.js), so he is always posed there
+const UNHEARD = 100;
+function unseen(s, pos, cos, near) {
   if (s.pilot != null || s.line || s.line2 || s.hold || s.heldBy || s.carry || s.arc || s.whip || s.block || s.torn) return false;
-  _v.subVectors(pos, camera.position); const d2 = _v.lengthSq(); return d2 > 64 && _v.dot(_uf) < cos * Math.sqrt(d2);
+  _v.subVectors(pos, camera.position); const d2 = _v.lengthSq(); return d2 > near * near && _v.dot(_uf) < cos * Math.sqrt(d2);
 }
 /* the magazines on the other suits: the one in the gun, the one in the hand through a change, and the spares on the belt, each a dark box with its lit window, so you see who is changing and who is nearly out.
    Two meshes for all of them. A world without magazines draws every gun with a full one and nothing on the belt */
@@ -1581,11 +1583,11 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   for (const k of ALL) partMeshes[k].count = n;
   const spin = now / 700, ease = 1 - Math.exp(-dt * 14), g = world.gravity || 0; drawFrame++;
   const frost = (m) => { if (!bd && fi < frostMesh.instanceMatrix.count) { _m4.decompose(_v3, _bq, _s); _s.multiplyScalar(1.14); _m4.compose(_v3, _bq, _s); frostMesh.setMatrixAt(fi++, _m4); } };
-  const cull = UNSEEN.on && !(world.gravity > 0) && n > 16; UNSEEN.n = 0; let cos = -1;
+  const cull = UNSEEN.on && (g > 0 || n > 16), near = g > 0 ? UNHEARD : 8, tallAt = renderer.domElement.height * 1.9 / (2 * Math.tan(camera.fov * Math.PI / 360)); let plain = 0; /* (plain: the rows of the old pieces in use; a figure uses none of them) */ UNSEEN.n = 0; let cos = -1;
   if (cull) { camera.getWorldDirection(_uf); const t = Math.tan(camera.fov * Math.PI / 360); cos = Math.cos(Math.min(Math.PI, Math.atan(t * Math.hypot(1, camera.aspect)) + Math.PI / 6)); }
   for (let i = 0; i < n; i++) {
     const s = list[i]; let pos = s.rpos || s.pos;
-    if (cull && s !== hide && !s.dormant && !s.orb && s.anim && unseen(s, pos, cos)) { UNSEEN.n++; s.anim.unseen = true; s.anim.hadArc = false; s.anim.arcEnd = -1e9; (s.rq || (s.rq = s.q.clone())).copy(s.q); s.anim.pv.copy(s.vel); s.anim.pq.copy(s.rq); s.anim.hOn[0] = s.anim.hOn[1] = false; if (!hidden(i)) { for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); } continue; }
+    if (cull && s !== hide && !s.dormant && !s.orb && s.anim && !(g > 0 && (s.cop || s.police)) && unseen(s, pos, cos, near)) { UNSEEN.n++; s.anim.unseen = true; s.anim.hadArc = false; s.anim.arcEnd = -1e9; (s.rq || (s.rq = s.q.clone())).copy(s.q); s.anim.pv.copy(s.vel); s.anim.pq.copy(s.rq); s.anim.hOn[0] = s.anim.hOn[1] = false; if (!hidden(i)) { for (const k of ALL) partMeshes[k].setMatrixAt(i, HIDE); } continue; }
     if (!s.rq) s.rq = s.q.clone(); else if (s.pilot != null || s.full || ease >= 1) s.rq.copy(s.q); else s.rq.slerp(s.q, ease);
     const limp = hurt && s.full; // down, in a room with gravity: it falls forward onto its knees
     const A = s.anim || (s.anim = makeAnim(s)); A.unseen = false;
@@ -1702,7 +1704,8 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     if (!s.fr.head || limp) { springTo(A.look[0], _lk[0], LOOK.omega, dt, LOOK.zeta); springTo(A.look[1], _lk[1], LOOK.omega, dt, LOOK.zeta); } A.pq.copy(s.rq);
     _hq.setFromAxisAngle(Y_AXIS, A.look[0].x).multiply(_tq.setFromAxisAngle(X_AXIS, A.look[1].x - pk * 1.15)); if (rw > 0) _hq.slerp(RS.neck, rw); _hqw.copy(qUp).multiply(_hq); // (lying flat, the head comes up to look ahead)
     if (bd) dress(s, i); const fig = bd && suitOf(s).fig ? figures(suitOf(s).fig) : null; if (fig) { FJ.p.copy(pos); FJ.s = sc; FJ.qH.copy(qHip); FJ.qU.copy(qUp); FJ.qN.copy(_hqw); }
-    for (const k in PARTS) {
+    if (!fig) plain = i + 1;
+    if (!fig) for (const k in PARTS) {
       if (bd && k === 'visor') continue; const base = PARTS[k], hd = k !== 'torso';
       if (hd) _v.set(base.pos[0], base.pos[1], base.pos[2]).sub(NECK).applyQuaternion(_hq).add(NECK).multiplyScalar(sc).applyQuaternion(qUp).add(pos); else _v.set(base.pos[0], base.pos[1], base.pos[2]).multiplyScalar(sc).applyQuaternion(qUp).add(pos);
       if (bd) { partMeshes[k].setMatrixAt(i, _m4.compose(hd ? _v : pos, hd ? _hqw : qUp, _s.setScalar(sc))); partMeshes[k].setColorAt(i, s.fr[base.zone] ? fz : armyCol); continue; }
@@ -1727,11 +1730,11 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     for (let side = 0; side < 2; side++) {
       const L = side ? 'R' : 'L'; solveArm(fig ? HIPJ[side] : HIP[side], ownO ? _ownFt.subVectors(feet[side], _ownO) : feet[side], legs.poles[side], LEG.thigh, LEG.shin, _kn, _an);
       if (fig) { FJ.kn[side].copy(_kn); FJ.an[side].copy(_an); FJ.kp[side].copy(legs.poles[side]); if (legs.set > 0.3 && legs.hasN) restFoot(FJ, side, 0, _fw2.copy(legs.n).applyQuaternion(_qi.copy(qHip).invert())); else restFoot(FJ, side, KP && (KP.both || KP.side === side) ? 0.55 - 0.65 * KP.k : s.tucked ? 0.2 : 0.55); if (GP && GP.W && GP.k > 0.01) { const Wg = GP.W; FJ.toe[side].lerp(Wg.toe[side], GP.k).normalize(); FJ.up[side].lerp(Wg.sole[side], GP.k); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); (A.foot || (A.foot = [V3(), V3()]))[side].copy(_an).addScaledVector(FJ.toe[side], GAIT_W.ball).multiplyScalar(sc).applyQuaternion(qHip).add(pos); } if (rw > 0) { FJ.toe[side].lerp(RS.toe[side], rw).normalize(); FJ.up[side].lerp(RS.up[side], rw); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); } if (FL && FL.flat[side] > 0.01) { FJ.toe[side].lerp(FL.toe[side], FL.flat[side]).normalize(); FJ.up[side].lerp(FL.sole[side], FL.flat[side]); FJ.up[side].addScaledVector(FJ.toe[side], -FJ.up[side].dot(FJ.toe[side])).normalize(); } continue; }
-      partMeshes['thigh' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, HIP[side], _kn, sc) : boneMatrix(pos, qHip, HIP[side], _kn, 0.21, 0.24, sc)); partMeshes['thigh' + L].setColorAt(i, legsCol); limbFx(pl, 'thigh' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost();
-      partMeshes['shin' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, _kn, _an, sc) : boneMatrix(pos, qHip, _kn, _an, 0.16, 0.2, sc)); partMeshes['shin' + L].setColorAt(i, legsCol); limbFx(pl, 'shin' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost();
+      if (!fig) { partMeshes['thigh' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, HIP[side], _kn, sc) : boneMatrix(pos, qHip, HIP[side], _kn, 0.21, 0.24, sc)); partMeshes['thigh' + L].setColorAt(i, legsCol); limbFx(pl, 'thigh' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost(); }
+      if (!fig) { partMeshes['shin' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, _kn, _an, sc) : boneMatrix(pos, qHip, _kn, _an, 0.16, 0.2, sc)); partMeshes['shin' + L].setColorAt(i, legsCol); limbFx(pl, 'shin' + L, i, s.fr.legs || s.zombie); if (s.fr.legs) frost(); }
       // the boot: along the shin, the toes turned up toward the chest
       _toe.subVectors(_an, _kn).normalize(); _toe.z += 0.8; _toe.normalize(); _v2.copy(_an).addScaledVector(_toe, -0.06); _v3.copy(_an).addScaledVector(_toe, LEG.sole + 0.16);
-      partMeshes['boot' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, _v2, _v3, sc) : boneMatrix(pos, qHip, _v2, _v3, 0.2, 0.18, sc)); partMeshes['boot' + L].setColorAt(i, s.fr.legs ? fz : bd ? armyCol : pl ? WHITE : SUIT_DARK); if (s.fr.legs) frost();
+      if (!fig) { partMeshes['boot' + L].setMatrixAt(i, bd ? bodyBone(pos, qHip, _v2, _v3, sc) : boneMatrix(pos, qHip, _v2, _v3, 0.2, 0.18, sc)); partMeshes['boot' + L].setColorAt(i, s.fr.legs ? fz : bd ? armyCol : pl ? WHITE : SUIT_DARK); if (s.fr.legs) frost(); }
     }
     A.figOut = !!fig && !own; if (A.figOut) { stepEase(A.ease || (A.ease = newEase()), dt, A.handF === drawFrame - 1); if (!!RS !== !!A.rolling) { A.rolling = !!RS; if (RS) startEase(A.ease); } } // (into a roll the hands go over to it, they are not there at once)
     if (FL && FL.mode === 'ledge') flowEdge(FL, own ? _la.copy(pos).add(FL.E.shift) : pos, dt);
@@ -1756,14 +1759,14 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       if (mr) { mirX(_hd, true); mirX(_el, true); } // (from here to the end of the arm they are the body's own)
       A.hand[arm].copy(_hd).multiplyScalar(sc).applyQuaternion(q).add(pos); A.handF = drawFrame; if (HP && HP.man > 0.5) { heldGrip(fig ? mirX(_hpV.copy(FJ.sh[side]), mr) : SHOULDER[arm], _el, HELD_AT.grip[arm]).multiplyScalar(sc).applyQuaternion(q).add(pos); HELD_AT.f = drawFrame; } /* (where a policeman's hand has him: heldArm) */ const roped = !!(s.line || s.line2); if (roped || A.roped) { (A.cuffAt || (A.cuffAt = [V3(), V3()]))[arm].copy(_hd).lerp(_el, 0.17).multiplyScalar(sc).applyQuaternion(q).add(pos); (A.cuffAx || (A.cuffAx = [V3(), V3()]))[arm].subVectors(_hd, _el).normalize().applyQuaternion(q); const P = (A.ropeAt || (A.ropeAt = [V3(), V3()]))[arm]; if (fig) P.copy(mirX(gripAt(FJ, side, _fg), mr)).multiplyScalar(sc).applyQuaternion(q).add(pos); else P.copy(_hd).addScaledVector(_sh.subVectors(_hd, _el).normalize(), 0.1).multiplyScalar(sc).applyQuaternion(q).add(pos); } if (side) A.roped = roped;
       const L = arm ? 'R' : 'L';
-      partMeshes['upper' + L].setMatrixAt(i, bd ? bodyBone(pos, q, SHOULDER[arm], _el, sc) : boneMatrix(pos, q, SHOULDER[arm], _el, 0.15, 0.15, sc)); partMeshes['upper' + L].setColorAt(i, armsCol); limbFx(pl, 'upper' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost();
-      partMeshes['fore' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _el, _hd, sc) : boneMatrix(pos, q, _el, _hd, 0.13, 0.13, sc)); partMeshes['fore' + L].setColorAt(i, armsCol); limbFx(pl, 'fore' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost();
+      if (!fig) { partMeshes['upper' + L].setMatrixAt(i, bd ? bodyBone(pos, q, SHOULDER[arm], _el, sc) : boneMatrix(pos, q, SHOULDER[arm], _el, 0.15, 0.15, sc)); partMeshes['upper' + L].setColorAt(i, armsCol); limbFx(pl, 'upper' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost(); }
+      if (!fig) { partMeshes['fore' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _el, _hd, sc) : boneMatrix(pos, q, _el, _hd, 0.13, 0.13, sc)); partMeshes['fore' + L].setColorAt(i, armsCol); limbFx(pl, 'fore' + L, i, s.fr.arms || s.zombie); if (s.fr.arms) frost(); }
       // the glove: a short box past the wrist, along the forearm
       _sh.subVectors(_hd, _el).normalize(); _v2.copy(_hd).addScaledVector(_sh, 0.1);
-      partMeshes['hand' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _hd, _v2, sc) : boneMatrix(pos, q, _hd, _v2, s.zombie ? 0.15 : 0.12, 0.1, sc));
-      partMeshes['hand' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : _c.setRGB(0.62, 0.6, 0.55));
+      if (!fig) { partMeshes['hand' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _hd, _v2, sc) : boneMatrix(pos, q, _hd, _v2, s.zombie ? 0.15 : 0.12, 0.1, sc)); }
+      if (!fig) { partMeshes['hand' + L].setColorAt(i, s.fr.arms ? fz : bd ? armyCol : s.zombie ? _c.copy(col).multiplyScalar(1.3) : pl ? WHITE : _c.setRGB(0.62, 0.6, 0.55)); }
       // the fingers, one slab past the glove: straight on when the hand is open, folded over what it holds when it is closed. On the room they fold into the steel; on a grip, a hilt or a body, across the palm
-      { const g = side ? rig.gR : rig.gL; if (rig.on && (side === 0 || g > 0.5)) mirX(_fb.copy(rig.into), mr); else _fb.set(arm ? -1 : 1, -0.55, 0.25);
+      if (!fig) { const g = side ? rig.gR : rig.gL; if (rig.on && (side === 0 || g > 0.5)) mirX(_fb.copy(rig.into), mr); else _fb.set(arm ? -1 : 1, -0.55, 0.25);
         _fb.addScaledVector(_sh, -_fb.dot(_sh)); if (_fb.lengthSq() < 1e-4) _fb.set(0, -1, 0); _fb.normalize().multiplyScalar(g).addScaledVector(_sh, 1 - g).normalize();
         _fa.copy(_v2).addScaledVector(_sh, -0.02); _fb.multiplyScalar(0.13).add(_fa);
         partMeshes['fing' + L].setMatrixAt(i, bd ? bodyBone(pos, q, _fa, _fb, sc) : boneMatrix(pos, q, _fa, _fb, s.zombie ? 0.15 : 0.12, 0.07, sc));
@@ -1808,7 +1811,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     }
     if (mr) for (const k of ARM_JOINTS) { const J = FJ[k], a = J[0]; if (k === 'curl') { J[0] = J[1]; J[1] = a; } else { _v.copy(a); mirX(a.copy(J[1]), true); mirX(J[1].copy(_v), true); } } // (the pose turned back over, on to the body)
     // looking down you see your chest, belt and legs; the head is the eye, and an arm the view model draws is not drawn twice: the other one hangs at your side as it does for the others
-    if (fig) { if (!own && !s.zombie) slungGuns(s, world, rig, pos, q, sc, suitOf(s).fig === 'boss' ? 0.09 : 0); for (const k of FIG_OFF) partMeshes[k].setMatrixAt(i, HIDE); const u = suitOf(s), F = FIG_HID; F.head = own ? 2 : s.fr.head ? 1 : 0; F.torso = own && (KP || (CL && CL.k > 0.01)) ? 4 : s.fr.torso ? 1 : 0; F.legs = s.fr.legs ? 1 : 0; F.arms = own ? vmArmSets[0].fore.visible ? 2 : s.lefty ? 3.4 : 3 : s.fr.arms ? 1 : 0; if (s.cop || s.police) { (s.headAt || (s.headAt = V3())).set(0, 0.62, 0).multiplyScalar(FJ.s).applyQuaternion(FJ.qU).add(FJ.p); (s.headQ || (s.headQ = new THREE.Quaternion())).copy(FJ.qN); (s.chestAt || (s.chestAt = V3())).copy(FJ.p); (s.chestQ || (s.chestQ = new THREE.Quaternion())).copy(FJ.qU); } /* (his lamps: chaseplay.js) */ const law = !!(s.cop || s.police) && u.fig !== 'boss'; fig.add(FJ, law ? COP_PLATE : armyCol, _fig2.setHex(law ? COP_SUIT : u.second), _fig3.setHex(u.accent), F, _camB.distanceTo(pos), law ? 1 + (s.flare || 0) : 0, !!world.chase && !s.blade && (!!s.inmate || !s.cop && !world.chase.men && (world.chase.phase !== 'run' || !!world.chase.cuffed))); }
+    if (fig) { if (!own && !s.zombie) slungGuns(s, world, rig, pos, q, sc, suitOf(s).fig === 'boss' ? 0.09 : 0); for (const k of FIG_OFF) partMeshes[k].setMatrixAt(i, HIDE); const u = suitOf(s), F = FIG_HID; F.head = own ? 2 : s.fr.head ? 1 : 0; F.torso = own && (KP || (CL && CL.k > 0.01)) ? 4 : s.fr.torso ? 1 : 0; F.legs = s.fr.legs ? 1 : 0; F.arms = own ? vmArmSets[0].fore.visible ? 2 : s.lefty ? 3.4 : 3 : s.fr.arms ? 1 : 0; if (s.cop || s.police) { (s.headAt || (s.headAt = V3())).set(0, 0.62, 0).multiplyScalar(FJ.s).applyQuaternion(FJ.qU).add(FJ.p); (s.headQ || (s.headQ = new THREE.Quaternion())).copy(FJ.qN); (s.chestAt || (s.chestAt = V3())).copy(FJ.p); (s.chestQ || (s.chestQ = new THREE.Quaternion())).copy(FJ.qU); } /* (his lamps: chaseplay.js) */ const law = !!(s.cop || s.police) && u.fig !== 'boss'; fig.add(FJ, law ? COP_PLATE : armyCol, _fig2.setHex(law ? COP_SUIT : u.second), _fig3.setHex(u.accent), F, _camB.distanceTo(pos), law ? 1 + (s.flare || 0) : 0, !!world.chase && !s.blade && (!!s.inmate || !s.cop && !world.chase.men && (world.chase.phase !== 'run' || !!world.chase.cuffed)), tallAt / _camB.distanceTo(pos)); }
     if (own) { for (const k of FP_HIDE) partMeshes[k].setMatrixAt(i, HIDE); for (let a = 0; a < 2; a++) if (a || vmArmSets[a].fore.visible) for (const k of FP_ARM[s.lefty ? 1 - a : a]) partMeshes[k].setMatrixAt(i, HIDE); }
     if (pl && !s.full && dt > 0) { // flight: gas off the canister's nozzle while a rope pulls (a burst as one fires), and a streak behind a pilot going faster than 30 m/s
       const fired = s.fxLine ? Math.max(s.fxLine[0], s.fxLine[1]) : -1e9, burst = now - fired < 120 && A.puffT !== fired;
@@ -1826,6 +1829,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
       beaconMesh.setColorAt(bi, ink ? (s.pilot != null ? _c.setRGB(0.08, 0.09, 0.1) : _c.copy(col).multiplyScalar(sel ? 0.75 : 0.5)) : s.pilot != null ? _c.setRGB(2.4, 2.4, 2.4) : sel ? _c.copy(col).multiplyScalar(2.2) : _c.copy(col).multiplyScalar(0.9)); bi++;
     }
   }
+  for (const k of FIG_OFF) partMeshes[k].count = plain; // (hidden rows are drawn too, shrunk to nothing: 8000 triangles a man)
   for (const k in FIGS) FIGS[k].end();
   for (const k in farGuns) if (farGuns[k]) { farGuns[k].count = farN[k]; farGuns[k].instanceMatrix.needsUpdate = true; }
   magBox.count = magWin.count = mg3; magBox.instanceMatrix.needsUpdate = magWin.instanceMatrix.needsUpdate = true; if (magWin.instanceColor) magWin.instanceColor.needsUpdate = true;

@@ -1,5 +1,5 @@
 // Sculpts the figure of src/client/figure.js, once, into src/client/models/figure.json:  node tools/figure-make.mjs [--check]
-// Every piece (shirt, trousers, gloves, boots ...) is a shape grown round the bind pose as a distance field, meshed finely, then thinned to the count it is given (twice: near and far). A point's normal, bones and
+// Every piece (shirt, trousers, gloves, boots ...) is a shape grown round the bind pose as a distance field, meshed finely, then thinned to the count it is given (three times: near, far, and dot, for a man a few pixels tall: DOT). A point's normal, bones and
 // part of the body are read off WHERE it is (bonesAt), never painted, so anything else sculpted here, an outfit's jacket or a plate, bends exactly as the body under it does. Run it after changing a number
 import * as THREE from 'three'; import fs from 'node:fs'; import { FIG, BONE, HANDBIND, SHEATH, bindJoints } from '../src/client/figure.js';
 const { min, max, abs, hypot, sin, cos, sqrt, PI, exp } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -139,13 +139,15 @@ function thin({ P, T }, want, heavy) { // edges drawn together by how far that m
 }
 // slots as bodies.js has them: 0 its own shade of grey, 1 the army's colour, 2 the second, 3 the accent, 4 glass, 5 a light
 export const joints = (x, y, z) => { x = abs(x); const n = (c, r) => exp(-((hypot(x - c.x, y - c.y, z - c.z) / r) ** 2)); return 1 + 3 * n(J.el[1], 0.08) + 3 * n(J.kn[1], 0.1) + 2 * n(J.sh[1], 0.09) + 2 * n(H, 0.12); };
+// how many triangles a piece keeps on a man far down a street (figuredraw.js DOT); one not named here is not on him at all. What wears the army's colour stays: far off it is all that says whose he is
+const DOT = { crest: 16, knees: 28, cuffs: 28, top: 110, legs: 90, plate: 44, helmet: 44, visor: 16, pack: 16, pauldrons: 32, gloves: 40, boots: 40, shirt: 120, trousers: 96, hood: 48, glasses: 12 };
 export function piece({ name, f, box, cell, near, far, slot, shade = 1, bones, hidden = [], heavy = joints, one = false }) {
   const g = one ? f : (x, y, z) => f(abs(x), y, z), fine = nets(g, box[0], box[1], cell), out = [];
-  for (const want of [near, far]) { const m = thin(fine, want, heavy), V = [], I = [], key = new Map();
+  for (const want of [near, far, DOT[name] || 0]) { if (!want) { out.push({ V: [], I: [] }); continue; } const m = thin(fine, want, heavy), V = [], I = [], key = new Map();
     for (const t of m.T) { const c = t.map(v => [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]]); if (c.every(p => hidden.some(h => h(abs(p[0]), p[1], p[2]) < -0.007))) continue; // (under another piece in every pose: they follow the same bones)
       const u = c[1].map((v, i) => v - c[0][i]), w = c[2].map((v, i) => v - c[0][i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = hypot(...n) || 1;
       t.forEach((v, i) => { let q = grad(g, ...c[i]), k = v + 's'; if ((q[0] * n[0] + q[1] * n[1] + q[2] * n[2]) / l < 0.62) { q = n.map(a => a / l); k = v + q.map(a => a.toFixed(1)).join(); } let id = key.get(k); if (id == null) { id = V.length; key.set(k, id); const { L, zone } = bonesAt(...c[i], bones); L.sort((a, b) => b[1] - a[1]); L.length = min(4, L.length); const sum = L.reduce((a, b) => a + b[1], 0); V.push({ p: c[i], n: q, slot, shade, zone, L: L.map(([b, w]) => [b, w / sum]) }); } I.push(id); }); }
-    out.push({ V, I }); } console.log(name.padEnd(10), 'fine', fine.T.length / 3, 'near', out[0].I.length / 3, 'far', out[1].I.length / 3); return out; }
+    out.push({ V, I }); } console.log(name.padEnd(10), 'fine', fine.T.length / 3, 'near', out[0].I.length / 3, 'far', out[1].I.length / 3, 'dot', out[2].I.length / 3); return out; }
 const box = (x, y0, y1, z0, z1) => [[-x, y0, z0], [x, y1, z1]];
 const H_ = { on: [['head', 1]], zone: 0 }, C_ = { on: [['chest', 1]], zone: 1 };
 const SCABBARD = [
@@ -193,4 +195,4 @@ export const PLAIN = [
 export function pack(list) { const V = [], I = []; for (const m of list) { const o = V.length; for (const v of m.V) V.push(v); for (const i of m.I) I.push(i + o); } const lo = [0, 1, 2].map(k => min(...V.map(v => v.p[k]))), hi = [0, 1, 2].map(k => max(...V.map(v => v.p[k]))), B = Buffer.alloc(V.length * 19 + I.length * 2);
   V.forEach((v, i) => { const o = i * 19; for (let k = 0; k < 3; k++) { B.writeUInt16LE(Math.round((v.p[k] - lo[k]) / (hi[k] - lo[k]) * 65535), o + k * 2); B.writeInt8(Math.round(clamp(v.n[k], -1, 1) * 127), o + 6 + k); } B[o + 9] = v.slot * 8 + v.zone; B[o + 10] = Math.round(sqrt(v.shade) * 255); let left = 255; for (let k = 0; k < 4; k++) { const w = v.L[k]; B[o + 11 + k] = w ? w[0] : 0; const b = w ? k === v.L.length - 1 ? left : min(left, Math.round(w[1] * 255)) : 0; B[o + 15 + k] = b; left -= b; } });
   I.forEach((v, i) => B.writeUInt16LE(v, V.length * 19 + i * 2)); return { n: V.length, tris: I.length / 3, lo, hi, data: B.toString('base64') }; }
-if (process.argv[1] && process.argv[1].endsWith('figure-make.mjs')) for (const [name, list] of [['figure', SUIT], ['boss', PLAIN]]) { const made = list.map(piece), out = { near: pack(made.map(m => m[0])), far: pack(made.map(m => m[1])) }; fs.writeFileSync(new URL(`../src/client/models/${name}.json`, import.meta.url), JSON.stringify(out)); console.log(name, 'near', out.near.n, 'points', out.near.tris, 'triangles; far', out.far.n, out.far.tris, '; file', JSON.stringify(out).length); }
+if (process.argv[1] && process.argv[1].endsWith('figure-make.mjs')) for (const [name, list] of [['figure', SUIT], ['boss', PLAIN]]) { const made = list.map(piece), out = { near: pack(made.map(m => m[0])), far: pack(made.map(m => m[1])), dot: pack(made.map(m => m[2])) }; fs.writeFileSync(new URL(`../src/client/models/${name}.json`, import.meta.url), JSON.stringify(out)); console.log(name, 'near', out.near.n, 'points', out.near.tris, 'triangles; far', out.far.n, out.far.tris, '; dot', out.dot.n, out.dot.tris, '; file', JSON.stringify(out).length); }
