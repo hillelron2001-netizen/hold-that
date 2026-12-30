@@ -24,7 +24,7 @@ export const roundsOf = (s, kind) => { const A = s.am && s.am[kind]; return A ? 
 // a firearm with nothing left for it anywhere on him: false in an endless world
 export const dryOf = (w, s, kind) => ammoOn(w) && !!AMMO[kind] && roundsOf(s, kind) === 0;
 // is something he was issued used up: what the crate gives back (crate.missing)
-export const ammoShort = (w, s, carries) => ammoOn(w) && AMMO_KINDS.some(k => carries.includes(k) && roundsOf(s, k) < AMMO[k].mag * capOf(w, k));
+export const ammoShort = (w, s, carries) => ammoOn(w) && AMMO_KINDS.some(k => carries.includes(k) && roundsOf(s, k) < (k === 'shotgun' ? AMMO.shotgun.mag + AMMO.shotgun.spares : AMMO[k].mag * capOf(w, k)));
 const canTop = (A, mag) => { const p = A.sp.filter(n => n < mag).length; return p > 1 || (p === 1 && A.in > 0 && A.in < mag); };
 // one round from the emptiest spare into the weapon's magazine, or, that one full or empty, into the fullest spare with room
 function topStep(A, mag) {
@@ -86,7 +86,7 @@ export function ammoStep(s, held, dt) {
 }
 // a firearm changes hands (loose.js): the rounds in it go with it. unload: off the one who had it; loadedTo: to the one who has it now
 export function unload(o, kind) { const A = o.am && o.am[kind]; if (!A) return 0; const n = A.in; A.in = 0; A.no = false; return n; }
-export function loadedTo(s, kind, n, w = W) { if (!ammoOn(w) || !AMMO[kind]) return; if (!s.am) { s.am = {}; s.rl = 0; s.rlK = null; s.rlD = false; s.topT = 0; s.topping = false; s.relT = 0; s.relS = false; s.wasReload = false; } const A = s.am[kind] || (s.am[kind] = { in: 0, sp: [] }); if (A.in > 0) A.sp.push(A.in); A.in = n || 0; A.no = false; }
+export function loadedTo(s, kind, n, w = W) { if (!ammoOn(w) || !AMMO[kind]) return; if (!s.am) { s.am = {}; s.rl = 0; s.rlK = null; s.sgStage = null; s.rlD = false; s.topT = 0; s.topping = false; s.relT = 0; s.relS = false; s.wasReload = false; } const A = s.am[kind] || (s.am[kind] = { in: 0, sp: [] }); if (A.in > 0) { if (kind === 'shotgun') { for (let i = 0; i < A.in; i++) A.sp.push(1); } else A.sp.push(A.in); } A.in = n || 0; A.no = false; }
 // where a magazine of `n` rounds would go on s: -1 a free place, else the index of his emptiest spare, which it is better than; null: he has no use for it
 function magPlace(s, kind, n, w) {
   const A = s.am && s.am[kind]; if (!A || n <= 0) return null; if ((A.in > 0 ? 1 : 0) + A.sp.length < capOf(w, kind)) return -1;
@@ -105,6 +105,7 @@ export function magOffer(s, o, has, w = W) {
 }
 export function takeMag(s, o, has) {
   const m = magOffer(s, o, has); if (!m) return null; const B = o.am[m.kind];
+  if (m.kind === 'shotgun') { if (B.sp.length) B.sp.pop(); else if (B.in > 0) B.in--; else return null; const back = putMag(s, 'shotgun', 1, m.give); if (back > 0) B.sp.push(1); return { kind: 'shotgun', n: 1, give: m.give }; }
   if (B.in === m.n) B.in = 0; else B.sp.splice(B.sp.indexOf(m.n), 1);
   const back = putMag(s, m.kind, m.n, m.give); if (back > 0) B.sp.push(back); return m;
 }
