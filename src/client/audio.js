@@ -265,6 +265,16 @@ export const Audio = (() => {
   function untap() { if (!tapOn) return; tapOn = false; try { master.disconnect(tapOut); } catch (e) { } }
   // how the sound is doing, for the test room's report: the browser's own count of holes in it, where it tells
   function health() { if (!ctx) return null; const p = ctx.playbackStats || ctx.playoutStats || null; return { state: ctx.state, rate: ctx.sampleRate, buffer: Math.round((ctx.baseLatency || 0) * 1000), holes: p ? p.underrunEvents ?? p.fallbackFramesEvents ?? null : null, lost: p ? p.underrunDuration ?? (p.fallbackFramesDuration != null ? p.fallbackFramesDuration / 1000 : null) : null, skippedBars: Music.skipped, off: muted ? 'muted' : SET.sfx === 0 ? 'effects at 0' : '' }; }
-  return { get muted() { return muted; }, splash, siren, dial, mumble, whistle, cellDoor, health, hear, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
+  // a small companion robot's dry two-tone chirp (talk, block, dry, hit)
+  function chirp(kind = 'talk', vol = 0.6, pan = 0) {
+    if (!ok() || vol < 0.02) return;
+    const t = soon(), p = out(pan, 0.35), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = kind === 'hit' ? 'sawtooth' : 'triangle';
+    if (kind === 'hit') { o.frequency.setValueAtTime(980, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.16); env(g, t, 0.004, 0.22 * vol, 0.18); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.22); }
+    else if (kind === 'block') { o.frequency.setValueAtTime(620, t); o.frequency.setValueAtTime(920, t + 0.06); env(g, t, 0.004, 0.18 * vol, 0.14); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.18); }
+    else if (kind === 'dry') { o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(360, t + 0.07); env(g, t, 0.004, 0.16 * vol, 0.15); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.19); }
+    else { o.frequency.setValueAtTime(720, t); o.frequency.setValueAtTime(840, t + 0.05); env(g, t, 0.004, 0.15 * vol, 0.12); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.16); }
+  }
+  return { get muted() { return muted; }, splash, siren, dial, mumble, whistle, cellDoor, chirp, health, hear, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
 })();
 export const Music = Audio.Music;

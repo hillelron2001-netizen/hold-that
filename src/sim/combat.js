@@ -1,6 +1,7 @@
 // Flash guns: hit zones, per-part freezing, shots for pilots and the AI.
 import { shock, hitCop } from './chase.js';
 import { scare, EYES, personAlong, shootPerson } from './people.js';
+import { robotAlong, hitRobot } from './robot.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
 import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, SHOTGUN, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
@@ -128,9 +129,11 @@ export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = fals
   const mn = W.mines && W.mines.length ? mineAlong(origin, d, c.t) : null;
   if (mn && through) { for (let i = through.length - 1; i >= 0; i--) if (rayHits(origin, d, through[i]) > mn.t) through.splice(i, 1); }
   const pr = W.people ? personAlong(origin, d, Math.min(mn ? mn.t : c.t, 400, most), blast) : null; // (somebody in the street, before all of that: the shot ends on him)
-  const end = origin.clone().addScaledVector(d, pr ? pr.t : Math.min(mn ? mn.t : c.t, 400, most));
+  const rb = W.robot ? robotAlong(origin, d, Math.min(pr ? pr.t : mn ? mn.t : c.t, 400, most)) : null; // (the companion robot, if nearer than everything else)
+  const end = origin.clone().addScaledVector(d, rb ? rb.t : pr ? pr.t : Math.min(mn ? mn.t : c.t, 400, most));
   if (countShot) shooter.shots++;
   const ps = pilotStats(shooter); if (ps && countShot) ps.shots++;
+  if (rb) { hitRobot(shooter.id, d, 'shot', blast); emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, robot: true, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: [] } : tag ? { weapon: tag } : null) }); return { hit: null, part: null, absorbed: false, full: false, end, robot: true }; }
   if (pr) { shootPerson(pr.p, shooter.id, d, blast); emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, person: pr.p.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: [] } : tag ? { weapon: tag } : null) }); return { hit: null, part: null, absorbed: false, full: false, end }; }
   if (mn) { emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, mine: mn.m.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null) }); setOff(mn.m, shooter, 'shot'); return { hit: null, part: null, absorbed: false, full: false, end, mine: mn.m.id }; }
   const result = { hit: null, part: null, absorbed: false, full: false, end }, more = m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null;

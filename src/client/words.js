@@ -574,6 +574,18 @@ export const WORDS = {
       tipOwn: { key: () => `Press ${key('talk')}, then dictate an order.`, pad: 'Needs a keyboard: press a key, then dictate an order.', touch: 'Tap Say in Orders, then the keyboard\'s microphone.' },
       byTip: 'Your own: your dictation types it. Voice Access and Voice Control can also press the order keys.', say: 'Say' },
   },
+  // the annoying companion robot (src/sim/robot.js, src/client/robotplay.js): short, dry, polite remarks
+  robot: {
+    name: 'Unit 7',
+    greet: ['Unit 7 assigned. Try not to embarrass us.'],
+    block: ['Hello.', 'Just checking your posture.', 'Am I in the way? Good.', 'Eye contact builds trust.'],
+    miss: ['Close. Geometrically speaking.', 'The wall did not deserve that.', 'Have you tried aiming?', 'Bold warning shot.'],
+    idle: ['Take your time. Nobody is shooting at us.', 'Admiring the architecture?', 'I can wait. I have no lungs.'],
+    hit: ['I am trying to help.', 'Rude.', 'My warranty does not cover that.', 'Noted. Still staying.'],
+    hurt: ['That looked avoidable.', 'You are supposed to dodge those.', 'Not my best student.'],
+    kill: ['Acceptable.', 'I distracted them. You are welcome.', 'Lucky angle.'],
+    back: ['I am back. Do not do that again.', 'Missed me?', 'Returning to optimal annoyance range.'],
+  },
 };
 /* The key card (Help), and the one list of what a player can do: every action once, with the two or three words that say what it does.
    The card shows them under four heads; Settings > Keys names its rows from the same list (keyLabel). No key is written here: a row's caps are read
