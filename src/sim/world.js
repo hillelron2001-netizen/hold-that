@@ -6,7 +6,7 @@
 //   setCommand(w, pilotId, cmd);  // any time; edge actions are kept until the next step consumes them
 //   step(w);                      // advances STEP seconds; w.events holds what happened
 import * as THREE from 'three';
-import { AMMO, TAKE } from './constants.js';
+import { AMMO, TAKE, MOVE_SPEED } from './constants.js';
 import { GATE_Z, enemyGateZ, CORNERS, R, STEP, PUSH_MIN, PUSH_MAX, PILOT_CRAWL, CRAWL, HANDS, TRIM, FIRE_RATE, cleanFireRate, TAKEOVER_DELAY, TUNE, STAR, MASS, MAPS, DEFAULT_MAP, DEV_MAPS, BOX_MAPS, ARENAS, isArenaRoom, DUEL_START, GRAV, mapGravity, trimAccOf, mapGates, KICK_BUFFER, KICK_POWER, LINE, SWING, LEGS_THAW, ARMS, SPIN, HOLD, GUARD, H, V3, mulberry, quatFromUpFwd, dsin, dcos, dexp, sq, qAxisAngle, SBX, CROUCH, PRONE, STAB } from './constants.js';
 import { MOVES, giveMoves, gravityOf } from './moves.js';
 import { jumpKey, canJump, jumped, tooEarly } from './jump.js';
@@ -37,7 +37,7 @@ import { signStep, signOrder } from './signs.js';
 import { followCut, throwBlade, bladesStep, startArc, arcsStep } from './blade.js';
 import { grenadesStep } from './grenade.js';
 import { layMine, detonate } from './mine.js';
-import { ammoStep, AMMO_KINDS } from './ammo.js';
+import { ammoStep, clipsOn, AMMO_KINDS } from './ammo.js';
 import { looseStep } from './loose.js';
 import { makeGuns, gunSeat, gunCheck, gunsStep, dismount, gunInReach } from './mg.js';
 import { fireLine, releaseLine, ropeOn, linesStep, canLine } from './line.js';
@@ -61,6 +61,7 @@ export const emptyCommand = () => ({
   move: [0, 0],         // hand-over-hand intent on the surface you touch: [right, forward], each -1..1
   grab: false, fire: false, tuck: false,
   sprint: false,        // on footing, with the move keys forward: a sprint, where the room's moves have one (moves.js, run); nothing anywhere else
+  sight: false,         // held: the firearm's sight is at the eye, and the shot tighter, in a world made with `sights`. What the page does with the picture and the pace is its own
   both: false,          // both hands on the sword, in weightless flight (twohand.js): the page sends it with grab while the sword is out
   charge: 0,            // how far the legs are coiled for a push, 0..1: for everyone else to see, the power is in the push
   autoCatch: true,      // catch any surface you arrive at; off: only while grab is held, or when arriving slowly
@@ -106,7 +107,7 @@ export function sanitizeCommand(raw) {
   if (Array.isArray(raw.q) && raw.q.length === 4) { const q = raw.q.map(v => num(v)), l = Math.hypot(...q); if (l > 1e-6 && Number.isFinite(l)) c.q = Math.abs(l - 1) < UNIT ? q : q.map(v => v / l); }
   c.aim = unitVec(raw.aim, c.aim);
   if (Array.isArray(raw.move)) { const x = Math.max(-1, Math.min(1, num(raw.move[0]))), y = Math.max(-1, Math.min(1, num(raw.move[1]))); c.move = [x, y]; }
-  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.left = typeof raw.left === 'boolean' ? raw.left : null; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
+  c.grab = !!raw.grab; c.sprint = !!raw.sprint; c.both = !!raw.both; c.thrust = !!raw.thrust; c.fire = !!raw.fire; c.sight = !!raw.sight; c.soft = !!raw.soft; c.tuck = !!raw.tuck; c.autoCatch = raw.autoCatch !== false; c.loose = !!raw.loose; c.trim = raw.trim !== false; c.left = typeof raw.left === 'boolean' ? raw.left : null; c.charge = Math.max(0, Math.min(1, num(raw.charge)));
   if (raw.push && typeof raw.push === 'object') c.push = { dir: unitVec(raw.push.dir, c.aim), power: Math.max(0, Math.min(1, num(raw.push.power))), kick: !!raw.push.kick, body: !!raw.push.body };
   c.kick = raw.kick === 1 || raw.kick === 2 ? raw.kick : 0; c.takeover = !!raw.takeover; c.slash = !!raw.slash; c.throw = !!raw.throw; c.swap = !!raw.swap; c.stow = !!raw.stow; c.guard = !!raw.guard; c.guardAt = Array.isArray(raw.guardAt) && Math.hypot(num(raw.guardAt[0]), num(raw.guardAt[1])) > 0.1 ? unit2(num(raw.guardAt[0]), num(raw.guardAt[1])) : null; c.line = raw.line === 1 || raw.line === -1 || raw.line === 2 ? raw.line : 0;
   c.slot = Number.isInteger(raw.slot) && raw.slot >= 1 && raw.slot <= SLOTS.length ? raw.slot : 0; c.last = !!raw.last; c.use = !!raw.use; c.reload = !!raw.reload; c.lay = !!raw.lay; c.detonate = !!raw.detonate;
@@ -207,7 +208,7 @@ function deploy(w, a, ai, n, training) {
 // In a drill with no pilot a mind for side 0 also gives it a commander, so bots fight bots. Unset: every battle is as it was
 // mind: 'new' or 'old', how both sides' bots choose where `minds` does not say, and nothing else (no commander for side 0). The game asks for 'new' by name (index.js GAME_MIND); a world that does not say has the old one, so every recording made before plays on as it was
 // targets: the Command Range only (battle 'command'): how many target suits stand in it, 1 to COMMAND_RANGE.most (COMMAND_RANGE.targets when unset)
-export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, people = false, footwork = false, blade } = {}) {
+export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, shotgun = false, ranges = false, pace = false, sights = false, clips = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, people = false, footwork = false, blade } = {}) {
   const def = battleDef(battle); if (typeof map !== 'string' || !(Object.hasOwn(MAPS, map) || Object.hasOwn(DEV_MAPS, map) && (DOJO_BATTLES.includes(battle) || isArenaRoom(map)))) map = DEFAULT_MAP;
   if (battle === 'survival' && isArenaRoom(map)) map = DEFAULT_MAP; // the Drift's fort and vents are made for the first four rooms
   if ((map === 'city' || map === 'playground' || map === 'rooftops' || map === 'opencity') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
@@ -228,6 +229,12 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   if (crouch === true) w.crouch = true; // today's sword and the crouch: what a blade meets is the drawn body, a sword or a wall (touch.js), and Tuck with something under a player lowers him (applyCommand). Everything the game makes asks for it by name (its battles, the title, rooms, agents, the Bot Lab, the tools that measure bots); a world that does not say has none, so every recording made before plays on as it was
   if (freeHands === true) w.freeHands = true; // empty hands are free hands, however they came to be empty (twohand.js handsFree). Everything the game makes asks for it by name; a world that does not say gives it to a weapon on its clip alone, so every recording made before plays on
   if (handgun === true) w.handgun = true; // the handgun is in All weapons and in what a mixed battle deals (weapons.js). Everything the game makes asks for it by name; a world that does not say has the lists from before it, so every recording made before plays on
+  // the weapons since 2026-12-30 (constants.GAME_GUNS says what each is). Everything the game makes asks for them by name; a world that does not say has none, so every recording made before plays on
+  if (shotgun === true) w.shotgun = true;
+  if (ranges === true) w.ranges = true;
+  if (pace === true) w.pace = true;
+  if (sights === true) w.sights = true;
+  if (clips === true) w.clips = true;
   if (roll === true) w.roll = true; // the landing roll (gravity.landRoll): Tuck held at a fast landing under gravity. Everything the game makes asks for it by name; a world that does not say lands as it always did, so every recording made before plays on
   if (reelRope === true && w.gravity > 0) w.reelRope = true; // the rope that winds (gravity.reelRope), under gravity too, the weightless rooms': it winds by itself and keeps the angular momentum about its anchor. The City asks for it by name; a world that does not say has the rope gravity always had, so every recording made before plays on
   if (wallMoves === true) w.wallMoves = true; // the floating rooms' moves at a wall, under gravity (moves.js, wall): the fold with no Grab and the kick through it, the whole push off a wall, a rope kept through a pivot. A world that does not ask plays and hashes as it always did
@@ -454,6 +461,12 @@ const deny = (p, why) => { if (p) emit('deny', { pilot: p.id, why }); };
 // which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in, nor while he is Out: a frozen body keeps its arms where they froze, whoever has left it, and the change comes when he is back in play. The side his guard was held against last turns over with him
 const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc || s.full) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
 // a command, applied to a soldier: the one way into the world, whoever is behind it. p is the pilot if there is one, for its stats and its messages; nothing else here may care
+// a walk, a sprint and a climb go by what is in his hand (MOVE_SPEED), in a world made with `pace`. Empty hands are quicker on foot only: on a wall they already have their own (SWING.crawlFree). Where a body
+// has weight (moves.js, run) nothing is quicker than its own sprint, which the breath, the jumps and the police are measured against: there a gun slows him and empty hands give nothing
+function carryPace(s) {
+  if (!W.pace || s.zombie) return 1; const none = s.stowed || !s.hand, k = MOVE_SPEED[none ? 'none' : s.hand] ?? 1;
+  return k > 1 && (W.mv.run || !walking(s)) ? 1 : k;
+}
 function applyCommand(s, c, dt, p) {
   const legs = W.gravity > 0 && !!W.mv.run; if (legs) s.pace = s.paceK = 0;
   takeHand(s, p ? c.left : false);
@@ -514,7 +527,7 @@ function applyCommand(s, c, dt, p) {
         else if (!canLine(s)) deny(p, !W.lines ? 'No ropes in this battle' : 'No rope right now');
         else if (!fireLine(s, side)) { s.handT[i] = W.time + W.mv.rope.miss; emit('linemiss', { id: s.id, side }); deny(p, 'Nothing there for a rope'); } }
       continue; }
-    if (want && !was && !l) { if (side !== mainHand(s) && s.braceT >= 0 && (W.brace || s.hand === 'pistol')) deny(p, 'Both hands are on it'); else if (!ropeHand(s, side)) deny(p, 'That hand holds the sword'); else if (!fireLine(s, side)) deny(p, !W.lines ? 'No ropes in this battle' : s.lines <= 0 ? 'No ropes left: touch something' : 'Nothing there for a rope'); }
+    if (want && !was && !l) { if (side !== mainHand(s) && s.braceT >= 0 && (W.brace || s.hand === 'pistol' || s.hand === 'shotgun')) deny(p, 'Both hands are on it'); else if (!ropeHand(s, side)) deny(p, 'That hand holds the sword'); else if (!fireLine(s, side)) deny(p, !W.lines ? 'No ropes in this battle' : s.lines <= 0 ? 'No ropes left: touch something' : 'Nothing there for a rope'); }
     else if (!want && l) releaseLine(s, was, l); }
   s.wasLine = c.line; if (rolled && !s.roll && !s.crawl) outOfRoll(s);
   if (c.push) {
@@ -547,7 +560,7 @@ function applyCommand(s, c, dt, p) {
     else if (W.gravity && s.contact.n.y < GRAV.footing && !(s.wantGrab && W.tick >= s.stunT)) s.crawl = null; // under gravity the move keys hold nobody to a trunk or a bough: climbing is Grab's, and letting Grab go lets go
     else {
       // under gravity the move keys walk on anything that can be stood on, and climb, slower, on anything steeper
-      const pace = walking(s) ? (s.guard || twoHands(s) ? GRAV.fight : runs ? legPace(s, c) : W.mv.walk) : W.mv.climb, sp = (s.fr.arms ? pace * 0.5 : (s.fr.legs ? pace * 0.8 : pace) * (freeHanded(s) && !walking(s) ? SWING.crawlFree : 1)) * (s.prone ? PRONE.walk : s.crouched ? CROUCH.walk : 1); // (a walk is the legs' alone: hands freed of the swords climb and crawl faster, they do not run faster, so the walk is the room's either way)
+      const pace = walking(s) ? (s.guard || twoHands(s) ? GRAV.fight : runs ? legPace(s, c) : W.mv.walk) : W.mv.climb, sp = (s.fr.arms ? pace * 0.5 : (s.fr.legs ? pace * 0.8 : pace) * (freeHanded(s) && !walking(s) ? SWING.crawlFree : 1)) * (s.prone ? PRONE.walk : s.crouched ? CROUCH.walk : 1) * carryPace(s); // (a walk is the legs' alone: hands freed of the swords climb and crawl faster, they do not run faster, so the walk is the room's either way)
       // hands can't catch a body going faster than they crawl: it lands first, and they take over once the fold's slide is down to their speed. The fold's moment to kick through runs on under them
       if (runs) { if (legsHave(s, sp)) { if (s.crawlHeld) crawlCarry(s, c, dir); s.crawlT = s.crawl ? s.crawlT + dt : 0; legsGo(s, dir.multiplyScalar(sp), dt); } }
       else if (s.crawl || s.vel.lengthSq() <= sp * sp) { if (!walking(s) || W.mv.wall && s.crawlHeld) crawlCarry(s, c, dir); else s.crawlHeld = null; s.crawlT = s.crawl ? s.crawlT + dt : 0; if (W.hands === 'd') { const n = Math.floor(s.crawlT / (CRAWL.hop + CRAWL.rest)); if (s.hopN !== n) { s.hopN = n; s.hopD = gripDist(s, dir); } } _v.copy(dir).multiplyScalar(W.gravity || !W.hands ? sp : sp * handsShare(s, s.crawlT)); // (weightless, the hands rule's way)
@@ -573,6 +586,7 @@ function applyCommand(s, c, dt, p) {
   s.wasGuard = !!c.guard; if (up && c.guardAt) { s.guardG[0] = c.guardAt[0]; s.guardG[1] = c.guardAt[1]; } // (it turns as fast as the wrist: at once)
   ammoStep(s, c.reload && !s.zombie, dt);
   if (s.guard) { if (c.thrust && (c.slash || c.fire) && startArc(s, s.aim, c.move, null, true, true)) lowerGuard(s); c.fire = c.slash = c.throw = false; } // the blade is busy: all it does from there is the stab, and that opens it
+  s.sight = !!W.sights && !!c.sight && !!s.hand && !s.stowed && !s.fr.arms && !s.zombie;
   if (s.burst > 0) burstStep(s, dt); // (a handgun's burst goes on by itself)
   if (s.zombie || s.hand === 'blade') { if (c.fire) c.slash = true; }
   // weightless and hand over hand along a surface, the hands are busy: no shot until they stop (a hold is one hand, and shoots)
@@ -837,7 +851,8 @@ export function stateHash(w) {
   for (const l of w.loose) { mix(l.id); mix(SLOTS.indexOf(l.kind)); mix(l.n); mix(l.pos.x); mix(l.pos.y); mix(l.pos.z); mix(l.vel.x); mix(l.vel.y); mix(l.vel.z); }
   for (const s of w.soldiers) if (s.kit) { mix(s.id + 1); for (const k of s.kit) mix(SLOTS.indexOf(k)); mix(s.grenades); }
   // magazines (ammo.js): every one a suit has and what is in it, and a change under way; only in a world made with them
-  if (w.ammo != null) for (const s of w.soldiers) if (s.am) { mix(s.rl); if (s.rlD) mix(-3); for (const k of AMMO_KINDS) { const A = s.am[k]; if (A) { if (A.no) mix(-2); if (A.nx != null) mix(-4 - A.nx); mix(A.in + 1); mix(A.sp.length); for (const n of A.sp) mix(n); } } }
+  if (clipsOn(w)) for (const s of w.soldiers) if (s.am) { mix(s.rl); if (s.rlD) mix(-3); if (s.sgStage) mix(s.sgStage === 'open' ? 11 : s.sgStage === 'shell' ? 12 : 13); for (const k of AMMO_KINDS) { const A = s.am[k]; if (A) { if (A.no) mix(-2); if (A.nx != null) mix(-4 - A.nx); mix(A.in + 1); mix(A.sp.length); for (const n of A.sp) mix(n); } } }
+  for (const s of w.soldiers) if (s.sight) { mix(-23); mix(s.id); } // (a sight at the eye: only while there is one)
   mix(w.time); mix(1); /* (every world swings now: folded in as when the swing was a world's own, so those hashes hold) */ if (w.fireRate) mix(w.fireRate); if (w.gravity) mix(w.gravity); // (folded in only where there is some: a world without gravity hashes as it always did)
   return h.toString(16).padStart(8, '0');
 }

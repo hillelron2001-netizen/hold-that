@@ -297,8 +297,10 @@ async function padChecks({ browser, url, check, watch = () => { }, shotsDir = pr
   await enter(0);
   const blade = () => B(() => { const b = __holdthat; b.step(2); return { hand: b.player.hand, on: b.player.blade, draws: b.pilot.stats.draws, flying: b.world.blades.length }; });
   const b0 = await blade();
-  await flick(BTN.LT); const cut = await blade();
-  check('pad: a tap of LT draws and cuts, and keeps the blade', cut.hand === 'blade' && cut.on && cut.draws === b0.draws + 1 && cut.flying === 0, { b0, cut });
+  await flick(BTN.LT); const looked = await blade();
+  check('pad: a short press of LT with the gun in hand draws nothing and cuts nothing', looked.hand === 'gun' && looked.draws === b0.draws && looked.flying === 0, { b0, looked });
+  await tap(BTN.L3); const cut = await blade();
+  check('pad: L3 draws the blade, and keeps it', cut.hand === 'blade' && cut.on && cut.draws === b0.draws + 1 && cut.flying === 0, { b0, cut });
   await tap(BTN.L3); const swapped = await blade();
   await tap(BTN.L3); const swapped2 = await blade();
   check('pad: L3 swaps back to the gun, and again to the blade', swapped.hand === 'gun' && swapped.on && swapped2.hand === 'blade', { swapped, swapped2 });

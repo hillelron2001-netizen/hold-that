@@ -7,6 +7,15 @@ export const PARTS = { board: /\bboard\b|\bnotes?\b/i, watch: /\bwatch\b(?! (the
   arms: /\bguns?\b|\bswords?\b|\bblades?\b|\brifle\b|\bgrenades?\b|\bmagazines?\b|\bshots?\b|\bropes?\b/i, look: /\bcomic\b|\bsuits?\b|\bdressing\b|\bcolours?\b|\blooks?\b/i, menu: /\btitle\b|\bmenu\b|\bsettings\b|\bkeys?\b|\bkey card\b/i, friends: /\bfriends?\b|\bmultiplayer\b|\banother person\b/i };
 export function touches(n) { const text = n.items.join(' '), at = Object.entries(PARTS).map(([k, re]) => [k, text.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return at.slice(0, 4).map(([k]) => k); }
 export const NEWS = [
+  { v: '0.85.0', date: '2026-12-30', items: [
+    'A shotgun, made by Hillel: two barrels, nine pellets a shot, deadly close and nothing past 15 metres. It loads shell by shell, and a shot cuts the loading short. It is in All weapons, on 6.',
+    'Every gun has a range now, the bots\' too. Hillel again: the handgun reaches 35 metres, the gun 65, the rifle 120.',
+    'What you carry sets how fast you walk and run. The rifle is the slowest.',
+    'Hold the right button and the gun comes up to your eye: each gun has its own zoom, and the shot flies tighter. The rifle comes up before its scope opens.',
+    'A short press of the right button with a gun in your hand no longer draws the sword. Draw it with 2, cut with the left button, and hold the right one to block. On a phone the Sword button still cuts.',
+    'Every gun has to be reloaded, with R, also where the magazines never run out.',
+    'Call the police moved from 6 to 7.',
+  ] },
   { v: '0.84.0', date: '2026-12-29', items: [
     'The police are a different thing now: they tackle you, hold you to the ground, cuff you and swear at you the whole way to the cell.',
     'Pull hard enough on the way to the car and you break loose. You run in handcuffs, and they come after you again.',

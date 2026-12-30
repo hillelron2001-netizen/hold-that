@@ -33,6 +33,7 @@
 import { takeWheel } from './car.js';
 import { Quaternion } from 'three';
 import { V3, GRAV, LINE, TRIM, TUCK, SHOT, SPIN, SBX, AMMO, R, H, HX, HY, SPHERE_R } from './constants.js';
+import { clipsOn, freshAmmo } from './ammo.js';
 import { OUR_ARMY, RIVAL_ARMY, BOT_RESPAWN, cleanBotRespawn } from './battles.js';
 import { BOT_GRAVITY } from './gravitybot.js';
 import { LOADOUTS, isMixed, issueLoadout } from './weapons.js';
@@ -144,7 +145,7 @@ function setSuit(p, o, s) {
   if (o.vel) { s.vel.set(...o.vel); done.vel = o.vel; } // (a suit held still stays held: the hold takes it back off)
   if (o.ice) { freezePart(s, o.ice, null); done.ice = o.ice; }
   if (o.spin) { s.spin.set(...o.spin); done.spin = o.spin; }
-  if (o.hand) { if (o.hand === 'blade') { s.blade = true; s.stowed = false; } s.hand = o.hand; done.hand = o.hand; }
+  if (o.hand) { if (o.hand === 'blade') { s.blade = true; s.stowed = false; } s.hand = o.hand; if (clipsOn(W) && AMMO[o.hand] && s.am && !s.am[o.hand]) s.am[o.hand] = freshAmmo(W, o.hand); done.hand = o.hand; }
   if (o.puppet != null) { s.puppet = o.puppet; if (o.puppet) { s.ai.cmd = botCommand(); s.ai.coil = null; s.crawl = null; s.grab = false; s.contact = null; s.swing = null; } done.puppet = o.puppet; }
   if (o.gun != null) { const g = W.guns && W.guns[o.gun]; if (!g || g.by != null && g.by !== s.id) return no(p, 'set', 'No free machine gun there'); if (g.by !== s.id) { if (s.mount != null) dismount(s, 'let go'); mount(s, g, true); } done.gun = o.gun; }
   if (o.face) { look(s, o.face); done.face = o.face; }

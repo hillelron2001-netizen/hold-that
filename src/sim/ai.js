@@ -2,7 +2,7 @@
 // enemy commander that assigns toon roles, chases what it sees and can be fooled.
 // A bot's brain does one thing to the world: it fills in a command, the same one a pilot sends, and world.js applies it the same way. It reads what it likes and touches nothing.
 import { wheelThink } from './mind/wheel.js';
-import { GATE_Z, TUNE, STAR, PISTOL } from './constants.js';
+import { GATE_Z, TUNE, STAR, PISTOL, RANGE } from './constants.js';
 import { W, rand } from './ctx.js';
 import { los, bodyInReach, BODY_REACH, CATCH_SPEED } from './physics.js';
 import { isActive, aiAim } from './combat.js';
@@ -66,7 +66,7 @@ function brain(s, dt) {
     t.lastSeen = W.time;
     const urgent = s.army.commander === 'ai' && Math.abs(t.pos.z - GATE_Z[s.army.side]) < 12; // someone on our gate: fire as fast as aiming allows
     if (lob(s, t)) { /* a grenade is on its way to the hand, or out of it */ }
-    else if (!bladeWork(s, t) && s.ai.cd <= 0 && s.hand && (s.hand === firearmOf(W, s) || (W.star === s.id && s.hand === 'gun')) && !c.swap && s.staggerT <= W.time && aiAim(s, t, c)) {
+    else if (!bladeWork(s, t) && s.ai.cd <= 0 && s.hand && (s.hand === firearmOf(W, s) || (W.star === s.id && s.hand === 'gun')) && !c.swap && s.staggerT <= W.time && t.pos.distanceTo(s.pos) <= (W.ranges && RANGE[s.hand] || Infinity) && aiAim(s, t, c)) {
       // (the battle's fire rate is a bot's too: it waits as much less, or more, between its shots)
       s.ai.cd = (W.star === s.id ? (s.hand === 'gun' ? 0 : (s.ai.perchShots = (s.ai.perchShots || 0) + 1, STAR.cd[0] + rand(STAR.cd[1]))) : (W.arena ? (TUNE.arenaCd[0] + rand(TUNE.arenaCd[1])) * (W.sv ? 0.55 : 1) * paceOf(s.army) : s.army.side === 0 && s.army.commander !== 'ai' ? (TUNE.ourCd[0] + rand(TUNE.ourCd[1])) * paceOf(s.army) : s.army.reaction * (s.army.level ? s.army.level.enemyReact : W.diff.enemyReact) * (1.8 + rand(1.4))) * (urgent ? 0.45 : 1)) / (W.fireRate || 1);
       if (W.handgun && s.hand === 'pistol') s.ai.cd *= PISTOL.pause[t.pos.distanceTo(s.pos) > PISTOL.far ? 1 : 0]; } // (a burst is three shots at once: it waits longer than a rifle's man does, and longer still at one far off)

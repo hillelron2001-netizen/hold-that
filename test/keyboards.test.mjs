@@ -10,9 +10,9 @@ const ALL = ACTIONS.flatMap(([, l]) => l.map(([id]) => id)), TODAY = Object.from
 // what a hand holds at once, and the finger each key is under, for either hand: the left with the mouse in the right one, the right with it in the left
 const LEFT = { little: 'ShiftLeft Tab', ring: 'KeyA KeyQ KeyX KeyZ Digit1', middle: 'KeyW KeyS Digit2 Digit3', index: 'KeyE KeyD KeyR KeyF KeyG KeyC KeyV KeyT KeyB Digit4 Digit5', thumb: 'Space' };
 const FIGHT = [['forward', 'grab', 'push'], ['forward', 'grab', 'lineR', 'push'], ['forward', 'lineL', 'lineR'], ['forward', 'grab', 'reload'], ['forward', 'grab', 'use'], ['forward', 'grab', 'tuck'], ['lineL', 'nade'], ['lineL', 'reload'], ['forward', 'left', 'grab', 'push'], ['forward', 'orders'], ['forward', 'stow', 'grab'], ['forward', 'grab', 'throw']];
-test('the keys of a fight are twenty, 5 for the handgun among them, and none lies right of T, G and B', () => {
-  const near = /^(Digit[1-6]|Key[QWERTASDFGZXCVB]|Tab|ShiftLeft|Space)$/; assert.equal(SHORT.length, 20); for (const id of SHORT) assert.match(TODAY[id], near, id); assert.equal(new Set(SHORT.map(id => TODAY[id])).size, SHORT.length); assert.equal(TODAY.slot5, 'Digit5');
-  for (const [id, c] of Object.entries(TODAY)) assert.match(c, near, id); for (const a of Object.keys(TODAY)) for (const b of Object.keys(TODAY)) assert.ok(a === b || TODAY[a] !== TODAY[b] || !clash(a, b), a + ' ' + b);
+test('the keys of a fight are twenty-one, 5 for the handgun and 6 for the shotgun among them, and none lies right of T, G and B but Call the police, on 7', () => {
+  const near = /^(Digit[1-6]|Key[QWERTASDFGZXCVB]|Tab|ShiftLeft|Space)$/; assert.equal(SHORT.length, 21); assert.equal(TODAY.slot6, 'Digit6'); assert.equal(TODAY.cops, 'Digit7'); for (const id of SHORT) assert.match(TODAY[id], near, id); assert.equal(new Set(SHORT.map(id => TODAY[id])).size, SHORT.length); assert.equal(TODAY.slot5, 'Digit5');
+  for (const [id, c] of Object.entries(TODAY)) if (id !== 'cops') assert.match(c, near, id); for (const a of Object.keys(TODAY)) for (const b of Object.keys(TODAY)) assert.ok(a === b || TODAY[a] !== TODAY[b] || !clash(a, b), a + ' ' + b);
   for (const id of ['follow', 'hold', 'gate', 'spread', 'lock', 'squad1', 'squadAll', 'help', 'map', 'mapRange', 'mute', 'restart', 'view']) assert.equal(TODAY[id], undefined, id);
 });
 test('no finger is on two keys at once in a fight, in either hand', () => {

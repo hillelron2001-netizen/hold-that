@@ -18,7 +18,7 @@ import { world, state, me, LT, GH, mySoldier, aimForward, aimQ, MORE, CB, P, OPS
 
 /* ================= the ghost (ghost.js, src/sim/ghost.js): out of the fight, you leave your body. The watch stays on your wrist =================
    In a battle of your own he has powers, each an op the rules take; in a room with others he only flies, and is back in his body the moment it is back in the fight */
-export const GHOST_KEYS = ['push', 'tuck', 'nade', 'stow', 'throw', 'lineL', 'lineR', 'use', 'last', 'lay', 'detonate', 'reload', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+export const GHOST_KEYS = ['push', 'tuck', 'nade', 'stow', 'throw', 'lineL', 'lineR', 'use', 'last', 'lay', 'detonate', 'reload', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'];
 const ghostPower = () => !!world && !state.online && !!(world.own || world.sandbox) && !state.training && !!me();
 const entered = () => { const p = me(); return !!p && p.home != null && !p.ghost; }; // in somebody else's body
 export const ghostMay = () => state.mode === 'play' && !LT.on && !state.paused && !state.training && !state.watching && !LK.play && !!me() && !GH.on && (!isActive(mySoldier()) || entered());
