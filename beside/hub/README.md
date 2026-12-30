@@ -17,11 +17,13 @@ Pages to read, the owner's test room and a guest's test room, on a Tailscale nam
 4. `./hub key guest.pub`, then `./hub up`. It asks for sudo to mount the two rooms' disks.
 5. `./hub prove` tries, from inside the guest's room, everything it must not reach.
 
-`./hub` alone lists the commands. After the first time, `docker compose up -d` does too.
+`./hub` alone lists the commands. After the first time, plain `docker compose up -d` starts it too.
 
 ## A room
 
-It builds its branch of the public repository, as GitHub has it, and looks again every minute. The branch is in `.env`, or on the first line of `~/branch` in the room. The branch must hold everything on `main`, or it is not built; `~/room.log` says why, and the last good build stays up. Verdicts are in `data/owner/try` and `data/guest/try`: `TRY_DIR=<that folder> node tools/try.mjs report`.
+It builds its branch of the public repository, as GitHub has it, and looks again every minute. The branch is in `.env`, or on the first line of `~/branch` in the room. The branch must hold everything on `main`, or it is not built; `~/room.log` says why, and the last good build stays up. Verdicts are in `data/owner/try` and `data/guest/try`: read them with `./hub report owner` or `./hub report guest`, which asks inside the room.
+
+Never read, write or run anything in `data/owner` or `data/guest` from the machine itself, and never as root: what is in there is the room's, and a link in it can lead anywhere on the machine.
 
 ## What keeps a guest in
 

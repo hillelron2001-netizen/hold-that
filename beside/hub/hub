@@ -3,6 +3,7 @@
 #   hub up [service...]        make what is missing, mount the rooms' disks (asks for sudo), start
 #   hub down                   stop and unmount; the folder can then be copied to another machine
 #   hub status                 what runs, its name, the last lines of each room
+#   hub report <owner|guest>  the verdicts given in a room since the last time it was asked
 #   hub page <folder> [name]   put a folder with an index.html on the pages
 #   hub key <file>             the guest's public ssh key (a .pub file, or - to paste it)
 #   hub login                  the link that lets the hub into the tailnet, once, before the first up
@@ -14,14 +15,30 @@ die() { echo "hub: $*" >&2; exit 2; }
 get() { local v; v=$(sed -n "s/^$1=//p" .env 2>/dev/null | tail -1); echo "${v:-$2}"; }
 MARK="# hold-that-hub"
 
+# A room's disk belongs to who is in the room: nothing here reads, writes or follows a path inside one, least of all as root. What a room has to say is
+# read inside its container (inside, below). The mark that a disk is missing is in the folder under it, where the disk hides it (room/start.sh looks for it)
 disk() { # name, size: an ext4 file as the room's home, so a full room is only its own trouble
-  local img="$PWD/disks/$1.img" at="$PWD/data/$1"; mkdir -p disks "$at"
-  if [ ! -e "$img" ]; then echo "hub: making the $1 room's disk, $2"; truncate -s "$2" "$img.new"; mkfs.ext4 -q -m 0 -E root_owner=1000:1000 "$img.new"; mv "$img.new" "$img"; fi
-  if ! mountpoint -q "$at"; then sudo mount -o loop,nosuid,nodev "$img" "$at"; fi
-  if [ ! -e "$at/.hub/disk" ]; then sudo install -d -o 1000 -g 1000 "$at/.hub"; sudo install -o 1000 -g 1000 /dev/null "$at/.hub/disk"; fi
+  local img="$PWD/disks/$1.img" at="$PWD/data/$1"; mkdir -p disks data
+  [ ! -L "$at" ] && [ ! -L "$img" ] || die "$at or $img is a link"
+  if [ ! -e "$img" ]; then echo "hub: making the $1 room's disk, $2"; rm -f "$img.new"; truncate -s "$2" "$img.new"; mkfs.ext4 -q -m 0 -E root_owner=1000:1000 "$img.new"; mv "$img.new" "$img"; fi
+  if ! mountpoint -q "$at"; then
+    mkdir -p "$at"; [ -z "$(ls -A "$at" | grep -vx .not-mounted || true)" ] || die "$at has files in it with no disk mounted (copied while it ran?). Empty it first: the room's own are in $img"
+    [ -e "$at/.not-mounted" ] || touch "$at/.not-mounted"; sudo mount -o loop,nosuid,nodev "$img" "$at"
+  fi
   # back by itself after a restart of the machine; nofail: the machine starts without it
   grep -qF "$img $at " /etc/fstab || echo "$img $at ext4 loop,nosuid,nodev,nofail 0 0 $MARK" | sudo tee -a /etc/fstab >/dev/null
 }
+# a command in a room, and what it says made safe for this terminal: plain letters only, not for ever and not without end
+inside() { local r=$1; shift; timeout -k 2 20 docker compose exec -T "$r" "$@" 2>&1 </dev/null | head -c 20000 | LC_ALL=C tr -cd '\11\12\40-\176' || true; }
+# the login's container and the service have one name, so Docker itself never lets both run on the same Tailscale state
+TS=hold-that-hub-tailscale
+unlogin() { if [ "$(docker inspect -f '{{index .Config.Labels "hub"}}' $TS 2>/dev/null)" = login ]; then docker rm -f $TS >/dev/null; fi; }
+own_ts() { # Tailscale's state is of the user inside (1000); the rest of data/ is of whoever runs this
+  mkdir -p data; [ -d data/tailscale ] || mkdir data/tailscale
+  if [ "$(stat -c %u data/tailscale)" != 1000 ]; then sudo chown 1000:1000 data/tailscale; fi
+  if [ "$(id -u)" = 1000 ]; then chmod 700 data/tailscale; else sudo chmod 700 data/tailscale; fi
+}
+keys() { mkdir -p data/keys; [ -e data/keys/guest.pub ] || : > data/keys/guest.pub; chmod 755 data/keys; chmod 644 data/keys/guest.pub; }
 undisk() {
   local n; for n in owner guest; do if mountpoint -q "data/$n"; then sudo umount "data/$n"; fi; done
   if grep -qF " $PWD/data/" /etc/fstab; then sudo cp /etc/fstab /etc/fstab.hub-before; grep -vF " $PWD/data/" /etc/fstab.hub-before | sudo tee /etc/fstab >/dev/null; fi
@@ -29,28 +46,28 @@ undisk() {
 
 case "${1:-}" in
   up) case "$PWD" in *[[:space:]]*) die "the folder's path has a space in it";; esac
-    mkdir -p data/tailscale data/pages data/keys; touch data/keys/guest.pub
-    [ "$(id -u)" = 1000 ] || sudo chown 1000:1000 data/tailscale data/pages data/keys data/keys/guest.pub
-    chmod 700 data/tailscale; disk owner "$(get OWNER_DISK 10G)"; disk guest "$(get GUEST_DISK 20G)"
-    [ $# -gt 1 ] || docker rm -f hub-login >/dev/null 2>&1 || true
+    own_ts; keys; mkdir -p data/pages; chmod 755 data/pages; disk owner "$(get OWNER_DISK 10G)"; disk guest "$(get GUEST_DISK 20G)"
+    case " ${*:2} " in "  "|*" tailscale "*) unlogin ;; esac
     docker compose up -d --build --remove-orphans "${@:2}" ;;
-  down) docker compose down; undisk; echo "hub: stopped. To move it: sudo cp -a --sparse=always (or rsync -aS) the whole folder, then ./hub up there" ;;
+  down) unlogin; docker compose down; undisk; echo "hub: stopped. To move it: sudo cp -a --sparse=always (or rsync -aS) the whole folder, then ./hub up there" ;;
   status) docker compose ps --format 'table {{.Service}}\t{{.Status}}'; docker compose exec -T tailscale tailscale status --json 2>/dev/null | grep -m1 -o '"BackendState": "[^"]*"' || true
-    for r in owner guest; do echo "-- $r"; tail -n 3 "data/$r/room.log" 2>/dev/null || true; done ;;
+    for r in owner guest; do echo "-- $r"; inside "$r" tail -n 3 /home/room/room.log; done ;;
+  report) r=${2:?owner or guest}; case "$r" in owner|guest) ;; *) die "owner or guest" ;; esac
+    inside "$r" env TRY_DIR=/home/room/try node /home/room/.hub/checkout/tools/try.mjs report "${@:3}" ;;
   page) d=${2:?which folder}; [ -f "$d/index.html" ] || die "no index.html in $d"; n=${3:-$(basename "$(readlink -f "$d")")}; [[ "$n" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "a name of letters, numbers, dots and dashes"
     rm -rf "data/pages/.$n.new"; cp -rL "$d" "data/pages/.$n.new"; chmod -R a+rX "data/pages/.$n.new"; rm -rf "data/pages/$n"; mv "data/pages/.$n.new" "data/pages/$n"
     h=$(get HUB_NAMES hold-that-hub); echo "http://${h##*,}:8897/$n/" ;;
-  key) f=${2:?which file, or -}; k=$(cat "$f"); if grep -q PRIVATE <<<"$k"; then die "that is a PRIVATE key: it stays with its owner. The .pub file is the one"; fi
+  key) keys; f=${2:?which file, or -}; k=$(cat "$f"); if grep -q PRIVATE <<<"$k"; then die "that is a PRIVATE key: it stays with its owner. The .pub file is the one"; fi
     ssh-keygen -l -f /dev/stdin <<<"$k" || die "not a public ssh key"; grep -qE '^(ssh-ed25519|sk-ssh-ed25519@openssh.com|ecdsa-sha2-[a-z0-9]+|ssh-rsa) ' <<<"$k" || die "a plain key line only"
     printf '%s\n' "$k" > data/keys/guest.pub ;;
   login) # the image's own start gives a login one minute; this one waits, with the same link, until somebody opens it
-    [ "$(docker compose ps -q tailscale 2>/dev/null)" = "" ] || die "the hub is running: ./hub down first"
-    mkdir -p data/tailscale; chmod 700 data/tailscale; docker rm -f hub-login >/dev/null 2>&1 || true
-    docker run -d --name hub-login --restart unless-stopped --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --memory 256m --pids-limit 100 -e HOME=/tmp \
+    unlogin; [ -z "$(docker ps -aq --filter "name=^$TS$")" ] || die "the hub's Tailscale is there already: ./hub down first"
+    own_ts
+    docker run -d --name $TS --label hub=login --restart unless-stopped --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --memory 256m --pids-limit 100 -e HOME=/tmp \
       -v "$PWD/data/tailscale:/var/lib/tailscale" --entrypoint /bin/sh tailscale/tailscale:v1.104.7 -c 'tailscaled --tun=userspace-networking --statedir=/var/lib/tailscale --socket=/tmp/tailscaled.sock & sleep 2
         tailscale --socket=/tmp/tailscaled.sock up --hostname="$0" $1; echo "hub: up ended with $?"; wait' "$(get HUB_HOSTNAME hold-that-hub)" "$(get HUB_TS_ARGS "")" >/dev/null
-    for _ in $(seq 20); do l=$(docker logs hub-login 2>&1 | grep -o 'https://login.tailscale.com/a/[^ ]*' | tail -1 || true); [ -n "$l" ] && break; sleep 1; done
-    [ -n "${l:-}" ] && echo "$l" || { docker logs hub-login 2>&1 | tail -5; exit 1; } ;;
+    for _ in $(seq 20); do l=$(docker logs $TS 2>&1 | grep -o 'https://login.tailscale.com/a/[^ ]*' | tail -1 || true); [ -n "$l" ] && break; sleep 1; done
+    [ -n "${l:-}" ] && echo "$l" || { docker logs $TS 2>&1 | tail -5; exit 1; } ;;
   prove) exec ./prove.sh ;;
-  *) sed -n '3,10p' hub | cut -c5-; exit 2 ;;
+  *) sed -n '3,11p' hub | cut -c5-; exit 2 ;;
 esac

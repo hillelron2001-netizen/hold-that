@@ -40,6 +40,7 @@ services:
   tailscale:
     <<: *shut
     image: tailscale/tailscale:v1.104.7
+    container_name: hold-that-hub-tailscale   # ./hub login takes the same name, so the two can never run at once on one state
     user: "1000:1000"
     environment:
       HOME: /tmp
