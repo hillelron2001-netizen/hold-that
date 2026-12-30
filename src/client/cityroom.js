@@ -109,6 +109,30 @@ function water({ river, water: under, flow }, y0, mats) { const pos = [], uv = [
   const map = tiled(512, 512, (c, N) => { const r = mulberry(163); c.fillStyle = '#3f8fa6'; c.fillRect(0, 0, N, N); for (let k = 0; k < 420; k++) { const x = r() * N, y = r() * N, l = 20 + r() * 70; c.strokeStyle = r() < 0.5 ? 'rgba(24,82,108,0.4)' : r() < 0.7 ? 'rgba(126,196,206,0.42)' : 'rgba(236,250,250,0.6)'; c.lineWidth = 2 + r() * 3; for (const ox of [0, -N, N]) for (const oy of [0, -N, N]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.quadraticCurveTo(x + ox + 7, y + oy + l / 2, x + ox, y + oy + l); c.stroke(); } } });
   mats.water = new THREE.MeshBasicMaterial({ map }); const t0 = performance.now(); return { mesh: new THREE.Mesh(g, mats.water), tick() { map.offset.y = -((performance.now() - t0) / 1000 * flow / T % 1); } }; }
 
+/* A flat face has one normal, so the sun, the sky and the shade fall on all of it alike: they are worked out at its corners and not again at every pixel, which on an integrated chip was half the price of the city.
+   The sum is three's own (MeshLambertMaterial), so the picture is the same. A lamp near by (a flag's) is still lit pixel by pixel, and only where it reaches */
+const flatLit = o => { const m = new THREE.MeshLambertMaterial(o); m.customProgramCacheKey = () => 'flatlit'; m.onBeforeCompile = p => {
+  p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\n#include <lights_pars_begin>\nvarying vec3 vDay;').replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+    vec3 dayN = normalize(transformedNormal); vDay = ambientLightColor;
+    #if NUM_DIR_LIGHTS > 0
+    #pragma unroll_loop_start
+    for (int i = 0; i < NUM_DIR_LIGHTS; i ++) { vDay += saturate(dot(dayN, directionalLights[ i ].direction)) * directionalLights[ i ].color; }
+    #pragma unroll_loop_end
+    #endif
+    #if NUM_HEMI_LIGHTS > 0
+    #pragma unroll_loop_start
+    for (int i = 0; i < NUM_HEMI_LIGHTS; i ++) { vDay += getHemisphereLightIrradiance(hemisphereLights[ i ], dayN); }
+    #pragma unroll_loop_end
+    #endif`);
+  p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDay;').replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <lights_fragment_begin>', `vec3 day = vDay;
+    #if NUM_POINT_LIGHTS > 0
+    vec3 lampTo; IncidentLight lamp;
+    #pragma unroll_loop_start
+    for (int i = 0; i < NUM_POINT_LIGHTS; i ++) { lampTo = pointLights[ i ].position + vViewPosition; if (dot(lampTo, lampTo) < pointLights[ i ].distance * pointLights[ i ].distance) { getPointLightInfo(pointLights[ i ], - vViewPosition, lamp); day += saturate(dot(normal, lamp.direction)) * lamp.color; } }
+    #pragma unroll_loop_end
+    #endif
+    reflectedLight.directDiffuse = day * BRDF_Lambert(diffuseColor.rgb);`); }; return m; };
+
 // the room for these boxes (map: which of citylook.js's): { group, tick(camera), dispose() }
 export function buildCityRoom(map, stars, sun, haze, zenith) {
   const group = new THREE.Group(), bk = {}, room = cityRoom(map), size = room.size, y0 = room.floor, rd = mulberry(stars.length * 7 + 5); let bin = '';
@@ -123,16 +147,19 @@ export function buildCityRoom(map, stars, sun, haze, zenith) {
   for (const s of stars) { if (room.tile) bin = '.' + Math.floor((s.c.x + size / 2) / room.tile) + '.' + Math.floor((s.c.z + size / 2) / room.tile); const k = skinOf(s), shop = k.foot !== false && !k.under && k.look !== 'bare' && s.min.y - y0 < 0.1, from = shop ? y0 + 4.5 : s.min.y, to = s.max.y - (k.cap || 0);
     for (const f of FACES) { if (shop) side('shop', s, f, y0, from, [1, 1, 1], y0); side(k.look, s, f, from, to, k.col, s.min.y); if (k.cap) side('trim', s, f, to, s.max.y, EDGE, to); }
     if (k.top) flat(k.top, s, s.max.y, 1, k.under ? k.col : EDGE); if (k.under) flat(k.under, s, s.min.y, -1, k.col); }
-  const mats = {}; for (const k in bk) { const b = bk[k], mat = mats[b.look] || (mats[b.look] = new THREE.MeshLambertMaterial({ map: PAINT[b.look](room.plain), vertexColors: true })); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); geo.setIndex(b.idx); group.add(new THREE.Mesh(geo, mat)); }
+  const mats = {}; for (const k in bk) { const b = bk[k], mat = mats[b.look] || (mats[b.look] = flatLit({ map: PAINT[b.look](room.plain), vertexColors: true })); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); geo.setIndex(b.idx); group.add(new THREE.Mesh(geo, mat)); }
   const river = room.land ? water(room.land, y0, mats) : null; if (river) group.add(river.mesh);
-  const ground = new THREE.Mesh(room.land ? landTop(stars.filter(s => s.part === 'ground'), size) : new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mats.ground = new THREE.MeshLambertMaterial({ map: streets(stars, sun, map, room) })); ground.position.y = y0; group.add(ground);
+  const ground = new THREE.Mesh(room.land ? landTop(stars.filter(s => s.part === 'ground'), size) : new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mats.ground = flatLit({ map: streets(stars, sun, map, room) })); ground.position.y = y0; group.add(ground);
   // outside: water to the horizon, a low quay wall where the room ends, and another city across it in the haze
   const out = Math.max(0, size / 2 - 160), sea = new THREE.Mesh(new THREE.CircleGeometry(860 + out, 48).rotateX(-Math.PI / 2), mats.sea = new THREE.MeshBasicMaterial({ color: 0x6f9db4 })); sea.position.y = room.land ? y0 - room.land.deep - 0.2 : y0 - 1.5; group.add(sea);
-  mats.quay = new THREE.MeshLambertMaterial({ color: 0xd8d0c0 }); const half = size / 2; for (const [x, z, w, d] of [[half + 0.4, 0, 0.8, size + 1.6], [-half - 0.4, 0, 0.8, size + 1.6], [0, half + 0.4, size, 0.8], [0, -half - 0.4, size, 0.8]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, d), mats.quay); m.position.set(x, y0 - 0.5, z); group.add(m); }
-  const far = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mats.far = new THREE.MeshLambertMaterial({ color: 0xffffff }), 150), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tint = new THREE.Color(); for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2 + rd() * 0.05, d = 400 + out * 1.3 + rd() * 170, h = 25 + Math.pow(rd(), 2) * 150, w = 18 + rd() * 26; m4.compose(new THREE.Vector3(Math.cos(a) * d, y0 + h / 2 - 2, Math.sin(a) * d), q, new THREE.Vector3(w, h, w)); far.setMatrixAt(i, m4); far.setColorAt(i, tint.setRGB(0.62 + rd() * 0.2, 0.66 + rd() * 0.16, 0.72 + rd() * 0.14)); } far.frustumCulled = false; group.add(far);
+  mats.quay = flatLit({ color: 0xd8d0c0 }); const half = size / 2; for (const [x, z, w, d] of [[half + 0.4, 0, 0.8, size + 1.6], [-half - 0.4, 0, 0.8, size + 1.6], [0, half + 0.4, size, 0.8], [0, -half - 0.4, size, 0.8]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, d), mats.quay); m.position.set(x, y0 - 0.5, z); group.add(m); }
+  const far = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mats.far = flatLit({ color: 0xffffff }), 150), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tint = new THREE.Color(); for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2 + rd() * 0.05, d = 400 + out * 1.3 + rd() * 170, h = 25 + Math.pow(rd(), 2) * 150, w = 18 + rd() * 26; m4.compose(new THREE.Vector3(Math.cos(a) * d, y0 + h / 2 - 2, Math.sin(a) * d), q, new THREE.Vector3(w, h, w)); far.setMatrixAt(i, m4); far.setColorAt(i, tint.setRGB(0.62 + rd() * 0.2, 0.66 + rd() * 0.16, 0.72 + rd() * 0.14)); } far.frustumCulled = false; group.add(far);
   const dome = new THREE.SphereGeometry(300, 32, 20), sp = dome.attributes.position, sc = [], lo = new THREE.Color(haze), hi = new THREE.Color(zenith), warm = new THREE.Color(0xfff1d6), d = new THREE.Vector3(), c = new THREE.Color();
   for (let i = 0; i < sp.count; i++) { d.fromBufferAttribute(sp, i).normalize(); const sd = Math.max(0, d.dot(sun)); c.copy(lo).lerp(hi, Math.min(1, Math.pow(Math.max(0, d.y), 0.7) * 1.25)).lerp(warm, Math.min(1, Math.pow(sd, 6) * 0.5 + Math.pow(sd, 80) * 0.6)); sc.push(c.r, c.g, c.b); } dome.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
-  const sky = new THREE.Mesh(dome, mats.sky = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false })); sky.renderOrder = -10; sky.frustumCulled = false; group.add(sky);
+  const sky = new THREE.Mesh(dome, mats.sky = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = 10;
+  // drawn last, at the far end of the depth: only where nothing stands before it, not under the whole city
+  mats.sky.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n\tgl_Position.z = gl_Position.w;'); };
+  sky.frustumCulled = false; group.add(sky);
   const edge = edgeGrid(room); mats.edge = edge.mat; group.add(edge.mesh);
   return { group, tick: cam => { edge.tick(cam.getWorldPosition(sky.position)); if (river) river.tick(); }, dispose: () => { group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of Object.values(mats)) { if (m.map) m.map.dispose(); m.dispose(); } } };
 }
