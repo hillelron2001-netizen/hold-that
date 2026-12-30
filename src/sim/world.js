@@ -560,8 +560,8 @@ function applyCommand(s, c, dt, p) {
   s.wasGuard = !!c.guard; if (up && c.guardAt) { s.guardG[0] = c.guardAt[0]; s.guardG[1] = c.guardAt[1]; } // (it turns as fast as the wrist: at once)
   ammoStep(s, c.reload && !s.zombie, dt);
   if (s.guard) { if (c.thrust && (c.slash || c.fire) && startArc(s, s.aim, c.move, null, true, true)) lowerGuard(s); c.fire = c.slash = c.throw = false; } // the blade is busy: all it does from there is the stab, and that opens it
+ s.sight = !!c.sight && !!s.hand && !s.stowed && !s.fr.arms && !s.zombie;
   if (s.burst > 0) burstStep(s, dt); // (a handgun's burst goes on by itself)
-  s.sight = !!c.sight;
   if (s.zombie || s.hand === 'blade') { if (c.fire) c.slash = true; }
   // weightless and hand over hand along a surface, the hands are busy: no shot until they stop (a hold is one hand, and shoots)
   else if (c.fire && !s.fr.arms && s.hand && handsBusy(s)) { if (W.time - s.busyT >= CRAWL.dry) { s.busyT = W.time; emit('busy', { id: s.id }); } }
@@ -816,7 +816,8 @@ export function stateHash(w) {
   for (const l of w.loose) { mix(l.id); mix(SLOTS.indexOf(l.kind)); mix(l.n); mix(l.pos.x); mix(l.pos.y); mix(l.pos.z); mix(l.vel.x); mix(l.vel.y); mix(l.vel.z); }
   for (const s of w.soldiers) if (s.kit) { mix(s.id + 1); for (const k of s.kit) mix(SLOTS.indexOf(k)); mix(s.grenades); }
   // magazines (ammo.js): every one a suit has and what is in it, and a change under way; only in a world made with them
-  if (w.ammo != null) for (const s of w.soldiers) if (s.am) { mix(s.rl); if (s.rlD) mix(-3); for (const k of AMMO_KINDS) { const A = s.am[k]; if (A) { if (A.no) mix(-2); if (A.nx != null) mix(-4 - A.nx); mix(A.in + 1); mix(A.sp.length); for (const n of A.sp) mix(n); } } }
+  if (w.ammo != null) for (const s of w.soldiers) if (s.am) { mix(s.rl); if (s.rlD) mix(-3); if (s.rlK) mix(1 + AMMO_KINDS.indexOf(s.rlK)); if (s.sgStage) mix(s.sgStage === 'open' ? 11 : s.sgStage === 'shell' ? 12 : 13); for (const k of AMMO_KINDS) { const A = s.am[k]; if (A) { if (A.no) mix(-2); if (A.nx != null) mix(-4 - A.nx); mix(A.in + 1); mix(A.sp.length); for (const n of A.sp) mix(n); } } }
+  for (const s of w.soldiers) if (s.sight) { mix(-19); mix(s.id); }
   mix(w.time); mix(1); /* (every world swings now: folded in as when the swing was a world's own, so those hashes hold) */ if (w.fireRate) mix(w.fireRate); if (w.gravity) mix(w.gravity); // (folded in only where there is some: a world without gravity hashes as it always did)
   return h.toString(16).padStart(8, '0');
 }
