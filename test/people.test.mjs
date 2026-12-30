@@ -17,22 +17,36 @@ test('the streets round him fill, they walk about, and nobody walks in the river
 });
 
 test('far behind him nobody is left, and round him there are people again', () => {
-  const { w, me, l } = begin(); const ids = new Set(l.map(p => p.id)); me.pos.set(OPEN.start.at[0], OPEN.start.at[1], OPEN.start.at[2]); me.vel.set(0, 0, 0); go(w, 8); assert.ok(l.length > 20); for (const p of l) assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < PEOPLE.gone + 1); assert.ok(l.some(p => !ids.has(p.id)));
+  const { w, me, l } = begin(); const ids = new Set(l.map(p => p.id)); me.pos.set(OPEN.start.at[0], OPEN.start.at[1], OPEN.start.at[2]); me.vel.set(0, 0, 0); go(w, 8); assert.ok(l.length > PEOPLE.most / 2); for (const p of l) assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < PEOPLE.gone + 1); assert.ok(l.some(p => !ids.has(p.id)));
 });
 
 const drive = (w, me, speed) => { const C = w.car, p = one(w, AT[0], AT[2] + 9); p.wake = 99; C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2]); C.yaw = 0; C.vel.set(0, 0, speed); return p; };
 
-test('a slow bump with the car puts him down; he gets up angry and comes at the one who did it', () => {
-  const { w, me } = begin(), p = drive(w, me, 6); assert.ok(go(w, 3, () => { if (p.mood === MOOD.stand) w.car.vel.set(0, 0, 6); return {}; }, () => p.mood === MOOD.down)); drainEvents(w); assert.ok(go(w, 6, {}, () => p.mood === MOOD.angry)); assert.equal(p.who, me.id); w.car.vel.set(0, 0, 0);
+// the car driven on at one speed until he is no longer standing, or the time is up: his mood
+const met = (speed, x = 0) => { const { w, me } = begin(), p = drive(w, me, speed); p.x += x; drainEvents(w); const seen = []; go(w, Math.min(3, 14 / speed), () => { w.car.vel.set(0, 0, speed); w.car.pos.x = AT[0]; return { aim: [0, 0, 1] }; }, () => { seen.push(...drainEvents(w).filter(e => e.type === 'person').map(e => e.what)); return p.mood === MOOD.down || p.mood === MOOD.dead; }); return { w, me, p, seen }; };
+test('a slow touch of the car, or a brush of its side at speed, only makes him stumble, and he walks on', () => {
+  for (const [v, x] of [[3, 0], [7, 0], [27, 1.4]]) { const { w, p, seen } = met(v, x); assert.ok(seen.includes('stumble') && !seen.includes('down') && !seen.includes('dead'), [v, x, seen].join()); w.car.vel.set(0, 0, 0); w.car.pos.z -= 30; go(w, 3); assert.ok(p.mood < MOOD.down, 'mood ' + p.mood); }
+});
+test('hit by the car as it drives he goes down, gets up angry and comes at the one who did it', () => {
+  for (const v of [12, 27]) assert.equal(met(v).p.mood, MOOD.down, v + ' m/s'); const { w, me, p } = met(12); w.car.vel.set(0, 0, 0); drainEvents(w); assert.ok(go(w, 6, {}, () => p.mood === MOOD.angry)); assert.equal(p.who, me.id);
   assert.ok(go(w, 8, {}, () => drainEvents(w).some(e => e.type === 'person' && e.what === 'bang')), 'he bangs on the car');
 });
-
-test('a hard hit with the car kills him, and he stays where he lies', () => {
-  const { w, me } = begin(), p = drive(w, me, 25); assert.ok(go(w, 2, () => { if (p.mood === MOOD.stand) w.car.vel.set(0, 0, 25); return {}; }, () => p.mood === MOOD.dead)); go(w, 6); const at = [p.x, p.z]; assert.equal(p.v, null); assert.equal(p.y, OPEN.floor); go(w, 20); assert.equal(p.mood, MOOD.dead); assert.deepEqual([p.x, p.z], at); assert.ok(w.people.list.includes(p));
+test('the car that stands, the others and a policeman running by do nothing to him', () => {
+  const { w } = begin(), C = w.car, L = w.people.list; L.length = 6; w.people.most = 0; C.pos.set(AT[0], OPEN.floor + 1.1, AT[2] + 8); C.vel.set(0, 0, 0); L.forEach((p, i) => Object.assign(p, { x: AT[0] + (i % 3) * 0.5 - 0.5, z: AT[2] + 3 + i * 0.3, mood: MOOD.walk, way: 1, t: 60, v: null, who: null })); drainEvents(w); const got = []; const cop = w.soldiers.find(s => s.cop);
+  go(w, 12, () => { if (cop) { cop.dormant = false; cop.pos.set(L[0].x, OPEN.floor + 1, L[0].z - 1 + (w.tick % 60) / 30); cop.vel.set(0, 0, 9); } return {}; }, () => { got.push(...drainEvents(w).filter(e => e.type === 'person' && e.what !== 'run').map(e => e.what)); }); assert.ok(cop); assert.deepEqual(got, []);
+});
+test('they stand well apart, and stay so as they walk', () => {
+  for (const seed of [11, 5]) { const { w, l } = begin(seed, 40), n = l.filter(p => l.some(o => o !== p && Math.hypot(o.x - p.x, o.z - p.z) < 3)).length; assert.ok(n <= 4, n + ' of ' + l.length + ' within 3 m of another'); assert.ok(w.people.list.length === PEOPLE.most); }
 });
 
-test('a cut puts him down and kills nobody, and up again he hits back', () => {
-  const { w, me } = begin(), p = one(w, AT[0], AT[2] - 1.5); let i = 0; assert.ok(go(w, 4, () => ({ aim: [0, 0, -1], slash: i++ % 60 === 5 }), () => p.mood === MOOD.down), 'he is down'); assert.ok(go(w, 6, { aim: [0, 0, -1] }, () => p.mood === MOOD.angry)); drainEvents(w);
+test('the car at its full speed kills him, and he stays where he lies', () => {
+  const { w, me } = begin(), p = drive(w, me, 38); assert.ok(go(w, 2, () => { if (p.mood === MOOD.stand) w.car.vel.set(0, 0, 38); return { aim: [0, 0, 1] }; }, () => p.mood === MOOD.dead)); go(w, 6); const at = [p.x, p.z]; assert.equal(p.v, null); assert.equal(p.y, OPEN.floor); go(w, 20); assert.equal(p.mood, MOOD.dead); assert.deepEqual([p.x, p.z], at); assert.ok(w.people.list.includes(p));
+});
+
+test('one cut makes him stumble and turns him on you, the third puts him down, none kills, and up again he hits back', () => {
+  const { w, me } = begin(), p = one(w, AT[0], AT[2] - 1.5), got = []; let i = 0; const seen = () => { got.push(...drainEvents(w).filter(e => e.type === 'person' && e.id === p.id).map(e => e.what)); };
+  drainEvents(w); go(w, 0.9, () => ({ aim: [0, 0, -1], slash: i++ === 5 }), seen); assert.deepEqual(got.filter(k => k !== 'angry' && k !== 'run'), ['stumble']); assert.notEqual(p.mood, MOOD.down);
+  i = 0; assert.ok(go(w, 6, () => ({ aim: [p.x - me.pos.x, 0, p.z - me.pos.z], slash: i++ % 60 === 5 }), () => { seen(); return p.mood === MOOD.down; }), 'he is down: ' + got); assert.equal(got.filter(k => k === 'stumble').length, PEOPLE.blows - 1); assert.ok(go(w, 6, { aim: [0, 0, -1] }, () => p.mood === MOOD.angry)); drainEvents(w);
   assert.ok(go(w, 8, {}, () => drainEvents(w).some(e => e.type === 'person' && e.what === 'blow' && e.on === me.id)), 'he hits back'); assert.ok(go(w, PEOPLE.cross + 4, {}, () => p.mood < MOOD.down), 'and has had enough');
 });
 
@@ -47,7 +61,7 @@ test('a full street costs less than its budget a tick, and the same seed gives t
 });
 
 test('they see the car coming: at a fair speed most are out of its way, and at full speed out of nowhere some are hit', () => {
-  const run = (speed, from) => { const { w, me } = begin(7), C = w.car, L = w.people.list; L.length = 24; w.people.most = 0; L.forEach((p, i) => Object.assign(p, { x: AT[0] + (i % 3 - 1) * 0.8, y: OPEN.floor, z: AT[2] - from - Math.floor(i / 3) * 0.6, mood: MOOD.stand, t: 60, v: null, who: null, seen: 0, wake: 0 })); C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2] + 6); C.yaw = Math.PI; drainEvents(w); const hit = new Set(), dive = new Set(), ran = new Set();
+  const run = (speed, from) => { const { w, me } = begin(7), C = w.car, L = w.people.list; while (L.length < 24) L.push({ ...L[0], id: 900 + L.length }); L.length = 24; w.people.most = 0; L.forEach((p, i) => Object.assign(p, { x: AT[0] + (i % 3 - 1) * 0.8, y: OPEN.floor, z: AT[2] - from - Math.floor(i / 3) * 0.6, mood: MOOD.stand, t: 60, v: null, who: null, seen: 0, wake: 0 })); C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2] + 6); C.yaw = Math.PI; drainEvents(w); const hit = new Set(), dive = new Set(), ran = new Set();
     for (let i = 0; i < 60 * (from + 18) / speed; i++) { C.vel.set(0, 0, -speed); C.pos.x = AT[0]; go(w, 1 / 60, { aim: [0, 0, -1] }); for (const e of drainEvents(w)) if (e.type === 'person') (e.what === 'down' || e.what === 'dead' ? hit : e.what === 'dive' ? dive : e.what === 'run' ? ran : new Set()).add(e.id); } return [hit.size, dive.size, ran.size]; };
   const slow = run(10, 22), fast = run(38, 12); assert.ok(slow[0] <= 4, 'hit at 10 m/s: ' + slow); assert.ok(slow[2] > 12, 'ran: ' + slow); assert.ok(fast[0] >= 4, 'hit at 38 m/s: ' + fast); assert.ok(slow[1] + fast[1] > 0, 'some throw themselves aside: ' + slow + ' ' + fast);
 });

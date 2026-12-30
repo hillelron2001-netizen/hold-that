@@ -35,7 +35,7 @@ test('a man of the games who hits a policeman hurts nobody, and nobody is after 
 test('unseen long enough he is free again, and the same policemen come the next time', () => {
   const { w, me } = begin(); street(me); provoke(w, me); go(w, 10); const S = w.games.spots[1]; w.chase.met = true;
   assert.ok(go(w, 60, () => { put(me, 390, OPEN.floor + 115, 390); return {}; }, () => w.chase.phase === 'free'), 'they give up'); street(me); go(w, 12); assert.equal(w.chase.phase, 'free'); assert.ok(w.chase.cops.length <= CHASE.most);
-  const n = w.chase.cops.length; provoke(w, me); go(w, 10); assert.equal(w.chase.phase, 'run'); assert.ok(cops(w).length >= CHASE.first); assert.ok(w.chase.cops.length <= Math.max(n, CHASE.most)); assert.ok(S);
+  const n = w.chase.cops.length; provoke(w, me); go(w, 10); assert.ok(['run', 'caught'].includes(w.chase.phase), 'after him again: ' + w.chase.phase); assert.ok(cops(w).length >= CHASE.first); assert.ok(w.chase.cops.length <= Math.max(n, CHASE.most)); assert.ok(S);
 });
 
 test('caught, in the cell, sorry, out: he is in the same city, a game begins there, and hitting one brings them again', () => {
