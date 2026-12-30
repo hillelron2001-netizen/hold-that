@@ -101,7 +101,7 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 
 **The one rule.** A command is the only way anything touches the world, and events are the only way the world reports back. A person, an MCP agent and a bot all produce the same command object; `applyCommand` in `src/sim/world.js` applies it whoever sent it. A feature that needs a new input adds a field to the command (and to `sanitizeCommand`), never a side door.
 
-The game is `src/`, `server/`, `desktop/`, `public/` `index.html` and `duo.html`. Everything else we made round it is in `beside/`: `lab/` (the Bot Lab), `testroom/`, `agents/` (the MCP server), `shops/` (`itch/`, `web/`), `services/` (the Board, Tell us, What's new and the rest, which players do get). `src/` and `server/` reach the services through one door on each side, and import nothing else from it but the test room, in its own build (`test/beside.test.mjs`); `tools/` and `mise-tasks/` may.
+The game is `src/`, `server/`, `desktop/`, `public/` `index.html` and `duo.html`. Everything else we made round it is in `beside/`: `lab/` (the Bot Lab), `testroom/`, `agents/` (the MCP server), `shops/` (`itch/`, `web/`), `hub/` (pages and two test rooms on a Tailscale name of their own, for a guest to join from outside: a Docker folder that moves between machines, its README says how), `services/` (the Board, Tell us, What's new and the rest, which players do get). `src/` and `server/` reach the services through one door on each side, and import nothing else from it but the test room, in its own build (`test/beside.test.mjs`); `tools/` and `mise-tasks/` may.
 
 | Part | What it is | Rules |
 |---|---|---|

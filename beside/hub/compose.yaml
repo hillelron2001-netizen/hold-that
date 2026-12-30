@@ -1,0 +1,110 @@
+# The hub: pages to read, the owner's test room and a guest's test room, on a Tailscale name of its own. README.md says how to start and move it.
+# Everything it keeps is in this folder (data/, disks/, .env): copy the folder and it is the same hub on another machine.
+name: hold-that-hub
+
+x-shut: &shut
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
+
+# the walls of a room, set in the room's own network before the room starts. The room shares that network and has no right to change it
+x-fence: &fence
+  <<: *shut
+  image: tailscale/tailscale:v1.104.7   # for its iptables; Tailscale does not run here
+  user: root
+  cap_add: [NET_ADMIN]
+  entrypoint: ["/bin/sh", "/fence.sh"]
+  command: []
+  environment: { BLOCK_ALSO: "${BLOCK_ALSO:-}" }
+  volumes: ["./fence.sh:/fence.sh:ro"]
+  read_only: true
+  tmpfs: ["/run:size=1m"]
+  dns: [1.1.1.1, 9.9.9.9]   # never the host's own: it would answer with the names of the network the host is on
+  dns_search: ["."]
+  init: true
+  mem_limit: 32m
+  pids_limit: 20
+  healthcheck: { test: ["CMD", "test", "-e", "/run/fenced"], interval: 2s, timeout: 2s, retries: 15 }
+
+x-room: &room
+  <<: *shut
+  build: ./room
+  image: hold-that-hub-room
+  init: true
+  read_only: true
+  tmpfs: ["/tmp:size=1g,mode=1777"]
+
+services:
+  # the only thing here that is on the tailnet. In user space: it needs no right on the host, and nothing behind it can go out through it
+  tailscale:
+    <<: *shut
+    image: tailscale/tailscale:v1.104.7
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
+      TS_HOSTNAME: ${HUB_HOSTNAME:-hold-that-hub}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_EXTRA_ARGS: ${HUB_TS_ARGS:-}
+      TS_SERVE_CONFIG: /serve/serve.json
+    volumes:
+      - { type: bind, source: ./data/tailscale, target: /var/lib/tailscale, bind: { create_host_path: false } }
+      - ./serve:/serve:ro
+    networks: [out, pages, owner, guest]
+    dns: [1.1.1.1, 9.9.9.9]
+    dns_search: ["."]
+    mem_limit: 256m
+    pids_limit: 100
+
+  pages:
+    <<: *shut
+    image: caddy:2.10.2-alpine
+    user: "1000:1000"
+    cap_add: [NET_BIND_SERVICE]   # Caddy's binary will not start without it
+    command: [caddy, file-server, --root, /srv, --listen, ":8897", --browse]
+    environment: { XDG_DATA_HOME: /tmp, XDG_CONFIG_HOME: /tmp }
+    volumes:
+      - { type: bind, source: ./data/pages, target: /srv, read_only: true, bind: { create_host_path: false } }
+    networks: [pages]
+    read_only: true
+    tmpfs: ["/tmp:size=8m"]
+    mem_limit: 128m
+    pids_limit: 50
+
+  owner-net: { <<: *fence, networks: [owner] }
+  owner:
+    <<: *room
+    network_mode: service:owner-net
+    depends_on: { owner-net: { condition: service_healthy, restart: true } }
+    environment: { ROOM: owner, PORT: 5175, BRANCH: "${OWNER_BRANCH:-features}", REPO: "${REPO:-https://github.com/omershachar/hold-that.git}", NAMES: "${HUB_NAMES:-}" }
+    volumes:
+      - { type: bind, source: ./data/owner, target: /home/room, bind: { create_host_path: false } }
+    cpus: 3
+    mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 400
+
+  # the guest's: other people's code is built and run here, and they have a shell here
+  guest-net: { <<: *fence, networks: [guest] }
+  guest:
+    <<: *room
+    network_mode: service:guest-net
+    depends_on: { guest-net: { condition: service_healthy, restart: true } }
+    environment: { ROOM: guest, PORT: 5176, SSH: "1", BRANCH: "${GUEST_BRANCH:-features}", REPO: "${REPO:-https://github.com/omershachar/hold-that.git}", NAMES: "${HUB_NAMES:-}" }
+    volumes:
+      - { type: bind, source: ./data/guest, target: /home/room, bind: { create_host_path: false } }
+      - { type: bind, source: ./data/keys, target: /etc/hub-keys, read_only: true, bind: { create_host_path: false } }
+    cpus: 3
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 600
+
+networks:
+  # the bridges' names must stay and begin with br-hub-: the machine's own firewall knows the hub by them, and one named otherwise has no second wall
+  # (README.md, "The machine's own wall"). No IPv6 on any: the walls are written for IPv4
+  out: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-out } }
+  pages: { internal: true, enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-pages } }
+  owner: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-owner } }
+  guest: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-guest } }

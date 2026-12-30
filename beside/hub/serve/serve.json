@@ -1,0 +1,6 @@
+{ "TCP": {
+  "22": { "TCPForward": "guest-net:2222" },
+  "5175": { "TCPForward": "owner-net:5175" },
+  "5176": { "TCPForward": "guest-net:5176" },
+  "8897": { "TCPForward": "pages:8897" }
+} }
