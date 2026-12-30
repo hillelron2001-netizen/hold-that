@@ -35,7 +35,8 @@ export const holdFires = (w, s) => w.fireRate > 1 && !!s && s.hand === 'gun';
 export const scopeEase = (k, want, dt, ease = SCOPE.ease) => { const to = want ? 1 : 0, n = k + (to - k) * (1 - Math.exp(-dt * ease)); return Math.abs(to - n) < 0.004 ? to : n; };
 // the field of view (degrees) and the look's speed, k of the way in. The look slows as the picture grows, so a turn of the hand moves the picture as far as it did
 const half = fov => Math.tan(fov * Math.PI / 360);
-const grown = (k, a, z = SIGHTS.zoom) => (1 + (SCOPE.zoom - 1) * Math.max(0, Math.min(1, k))) * (1 + (z - 1) * Math.max(0, Math.min(1, a))); // (k of the way into the scope, a of the way to the sights)
+const sc = k => k > SCOPE.ring ? SCOPE.zoom : 1 + 0.35 * Math.max(0, Math.min(1, k / SCOPE.ring));
+const grown = (k, a, z = SIGHTS.zoom) => sc(k) * (1 + (z - 1) * Math.max(0, Math.min(1, a))); // (k of the way into the scope, a of the way to the sights)
 export const scopeFov = (fov, k, a = 0, z = SIGHTS.zoom) => k <= 0 && a <= 0 ? fov : Math.atan(half(fov) / grown(k, a, z)) * 360 / Math.PI;
 export const scopeLook = (k, a = 0, z = SIGHTS.zoom) => 1 / grown(k, a, z);
 // the bolt: how much of the M24's wait is left, 0 (ready) to 1 (just fired)
