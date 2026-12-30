@@ -1272,7 +1272,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
     if (s.hand === 'blade') { _tl.set(-0.1, 0.3, 0.5); _tr.set(0.07, 0.31, 0.49); } else { /* a rifle or gun: both hands keep their rest places on it (REST_GUN, REST_SUPPORT), closed */ } // (the left hand's place is inside an arm's length of its shoulder: ARM.upper + ARM.fore, 0.61 m)
     gL = gR = 1;
   }
-  else if (!s.contact && s.wantGrab && !(s.anim && s.anim.ground && s.anim.ground.W && s.anim.ground.mode === 'air')) { _tl.set(-0.62, 0.62, 0.12); if (!(s.anim && s.anim.gunOn)) _tr.set(0.62, 0.62, 0.12); gL = 0; if (s.hand !== 'gun' && s.hand !== 'm24' && s.hand !== 'grenade' && s.hand !== 'pistol') gR = 0; } // arms out, reaching, hands wide open (a hand that aims a gun stays on it)
+  else if (!s.contact && s.wantGrab && !(s.anim && s.anim.ground && s.anim.ground.W && s.anim.ground.mode === 'air')) { _tl.set(-0.62, 0.62, 0.12); if (!(s.anim && s.anim.gunOn)) _tr.set(0.62, 0.62, 0.12); gL = 0; if (s.hand !== 'shotgun' && s.hand !== 'gun' && s.hand !== 'm24' && s.hand !== 'grenade' && s.hand !== 'pistol') gR = 0; } // arms out, reaching, hands wide open (a hand that aims a gun stays on it)
   else if (legs.handTo) { _tl.copy(SHOULDER[0]).addScaledVector(mirX(_v.copy(legs.handTo), m), 0.6); if (s.hand !== 'gun' && s.hand !== 'm24' && s.hand !== 'grenade' && s.hand !== 'pistol') _tr.copy(SHOULDER[1]).addScaledVector(_v, 0.6); } // head first at a surface: a hand goes out ahead of it
   else if (s.contact && (s.grab || s.crawl || s.absorb) && (s.contact.n.dot(s.up) > 0.6 || s.anim && s.anim.atWall)) { // on its feet: no hand is on the room. The sword stays ready, the free arm swings against the leg on its side; a gun is held as it is
     const st = s.crawl ? legs.stride || 0 : 0, sw1 = (m ? -st : st) * GAIT.arm, armed = !!s.blade && s.hand === 'blade';
@@ -1303,7 +1303,7 @@ function poseHands(s, now, dt, legs, sw, limp = false, qd = s.q) {
   // on his feet in the City (groundpose.js): the arms swing against the legs, the sword is carried low at his side until he uses it; a gun is carried the same way in one hand (figGun), and the other arm swings
   { const GP = s.anim && s.anim.ground; if (GP && !s.hold && !s.heldBy && !s.zombie && !(legs.prone > 0.5)) { const bl = !!s.blade && s.hand === 'blade', w = groundLow(GP); const gn = s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol'; if (!s.carry && (free || bl || gn)) _tl.lerp(mirX(groundHand(GP, G0, bl && !other, _v), m), bl && !other || gn ? crossOf(s.anim, s) > 0.6 ? 0 : w : GP.k); if (free || bl) _tr.lerp(mirX(groundHand(GP, G1, other, _v), m), other ? w : GP.k); } }
   // running along a wall, kicking off it, hanging from a rope (flowpose.js): the near hand brushes the wall, an empty hand balances, a weapon is carried
-  { const FL = s.anim && s.anim.flow; if (FL && FL.mode) { _qi.copy(qd).invert(); const bl = !!s.blade && s.hand === 'blade', gn = s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol'; if (!s.carry && (free || bl || gn || s.hand === 'grenade' && FL.mode === 'ledge') && !busyHands(s, now)) { if (flowHand(FL, G0, _qi, FL.gap, bl && !other, _v)) { _tl.copy(mirX(_v, m)); if (!(bl && !other)) gL = 0.15; if (FL.mode === 'ledge') { snap = true; if (FL.E.hold[G0] > 0.3) { gL = 0.45; r.on = true; mirX(r.into.set(0, -1, 0).applyQuaternion(_qi), m); } } } if ((free || bl) && flowHand(FL, G1, _qi, FL.gap, other, _v)) { _tr.copy(mirX(_v, m)); if (!other) gR = 0.15; if (FL.mode === 'ledge') { snapR = true; if (FL.E.hold[G1] > 0.3) gR = 0.55; } } } } }
+  { const FL = s.anim && s.anim.flow; if (FL && FL.mode) { _qi.copy(qd).invert(); const bl = !!s.blade && s.hand === 'blade', gn = s.hand === 'shotgun' ||  s.hand === 'gun' || s.hand === 'm24' || s.hand === 'pistol'; if (!s.carry && (free || bl || gn || s.hand === 'grenade' && FL.mode === 'ledge') && !busyHands(s, now)) { if (flowHand(FL, G0, _qi, FL.gap, bl && !other, _v)) { _tl.copy(mirX(_v, m)); if (!(bl && !other)) gL = 0.15; if (FL.mode === 'ledge') { snap = true; if (FL.E.hold[G0] > 0.3) { gL = 0.45; r.on = true; mirX(r.into.set(0, -1, 0).applyQuaternion(_qi), m); } } } if ((free || bl) && flowHand(FL, G1, _qi, FL.gap, other, _v)) { _tr.copy(mirX(_v, m)); if (!other) gR = 0.15; if (FL.mode === 'ledge') { snapR = true; if (FL.E.hold[G1] > 0.3) gR = 0.55; } } } } }
   if (s.anim && s.blade && s.hand === 'blade' && !s.carry && !s.zombie && !s.arc) { const w = ledgeArms(s.anim); if (w > 0) { ledgeSword(other ? 1 : -1, _v, null); (other ? _tr : _tl).lerp(_v, w); } } // (the sword up off the wall: ledgepose.js)
   // an edge just before him: the hand that goes on it sets out before the climb begins (edgeAhead)
   { const P = s.anim && s.anim.reach, FL = s.anim && s.anim.flow; if (P && P.k > 0 && !(FL && FL.mode === 'ledge') && !s.carry && !s.hold && !s.zombie && !busyHands(s, now)) { _qi.copy(qd).invert(); const one = free ? -1 : edgeArm(s, r.gh, swordArm(s, other)); for (let a = 0; a < 2; a++) { if (one >= 0 && a !== one) continue; const k = m ? 1 - a : a;
@@ -1426,7 +1426,7 @@ function sheathed(i, pos, qh, sc, m) { mirX(_v3.copy(SHEATH.at).addScaledVector(
 // a gun that is not in the hand hangs across the pack, muzzle down
 const _gp = V3(), _gm = V3(), _gdir = V3(), _gbut = V3(), _grq = new THREE.Quaternion(), _gwq = new THREE.Quaternion(), GRIP_AXIS = V3(0, 0.98, -0.2), PORT_Q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(-0.62, 0.72, 0.3).normalize()), PORT_P = V3(0.2, 0.2, 0.3), LOW_Q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(0.05, -0.25, 0.97).normalize());
 // a gun of kind k with its grip at p and turned q, both in the frame of a chest at (pos, qc)
-function gunAtGrip(k, p, q, qc, pos, sc) { _gwq.multiplyQuaternions(qc, q); _v3.copy(GUN[k].at).applyQuaternion(q).add(p).multiplyScalar(sc).applyQuaternion(qc).add(pos); farGuns[k].setMatrixAt(farN[k]++, _m4.compose(_v3, _gwq, _s.setScalar(FAR_SIZE * sc))); }
+function gunAtGrip(k, p, q, qc, pos, sc) { if (!farGuns[k]) return;  _gwq.multiplyQuaternions(qc, q); _v3.copy(GUN[k].at).applyQuaternion(q).add(p).multiplyScalar(sc).applyQuaternion(qc).add(pos); farGuns[k].setMatrixAt(farN[k]++, _m4.compose(_v3, _gwq, _s.setScalar(FAR_SIZE * sc))); }
 /* the gun, or the grenade, of a figure this frame, worked out before his arms (gunhold.js): rig.G says which, where its grip is and how it is turned in the chest's frame, and how far each hand is on it. near: metres
    from the eye. A barrel comes up out of the way of a body or a wall in front of it; through a kick with both feet it is held in across the chest */
 function figGun(s, A, rig, q, pos, sc, now, dt, aimed, list, near) {
@@ -1573,7 +1573,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   const list = world.soldiers, n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
   drawTick = world.tick;
   const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, writes other meshes: every hidden suit is written once more) */ if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
-  farN.gun = farN.m24 = farN.pistol = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
+  farN.gun = farN.m24 = farN.pistol = farN.shotgun = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
   for (const k of ALL) partMeshes[k].count = n;
   const spin = now / 700, ease = 1 - Math.exp(-dt * 14), g = world.gravity || 0; drawFrame++;
   const frost = (m) => { if (!bd && fi < frostMesh.instanceMatrix.count) { _m4.decompose(_v3, _bq, _s); _s.multiplyScalar(1.14); _m4.compose(_v3, _bq, _s); frostMesh.setMatrixAt(fi++, _m4); } };
@@ -1947,7 +1947,7 @@ export function magLeft(s, kind, n, l, mine) {
 }
 // the models are here: they take the boxes' place in your hands, on the other soldiers, loose in the room and as magazines. What was drawn of boxes stays if they cannot be had
 let vmBoltZ = 0.14; // where the M24's bolt rests: on the model it is further forward
-const farGuns = { gun: null, m24: null, pistol: null }, farN = { gun: 0, m24: 0, pistol: 0 };
+const farGuns = { gun: null, m24: null, pistol: null, shotgun: null }, farN = { gun: 0, m24: 0, pistol: 0 , shotgun: 0};
 /* Loaded once the title's battle is on the screen (startGuns, from main.js), or when play begins if it never is: building their reflections draws some thirty times into the renderer, and done as the page
    loads it came before the menu was painted (e2e-flow's showreel check) */
 let gunsAsked = false; export function startGuns() { if (gunsAsked) return; gunsAsked = true; loadGrenade().then(g => { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35, emissive: 0x10161a });
@@ -1959,6 +1959,7 @@ let gunsAsked = false; export function startGuns() { if (gunsAsked) return; guns
     for (const c of parent.children) if (c.name !== 'mag' && c.name !== 'count' && c !== vmLamp && c !== vmBolt) c.visible = false;
     const m = new THREE.Mesh(G[kind].gun, G[kind].mat); m.name = 'model'; parent.add(m);
     const far = G[kind].far.clone().rotateY(Math.PI); farGuns[kind] = instanced(G[kind].mat, MAX_SOLDIERS, far); }
+  { const sf = G.gun.far.clone().rotateY(Math.PI); sf.scale(1.25, 1.15, 0.82); farGuns.shotgun = instanced(G.gun.mat, MAX_SOLDIERS, sf); }
   vmBoltZ = 0.0; vmBolt.position.set(0.004, 0.022, vmBoltZ); vmBolt.scale.setScalar(0.75); vmLamp.scale.setScalar(0.5); vmLamp.position.set(0, 0.049, -0.572);
   for (const g of magsMade) { if (!G[g.userData.kind] || !G[g.userData.kind].mag) continue; for (const b of g.userData.boxes) g.remove(b); g.add(new THREE.Mesh(G[g.userData.kind].mag, G[g.userData.kind].mat)); }
   for (const k of looseKinds) { for (const g of loosePool[k]) scene.remove(g); loosePool[k].length = 0; }
