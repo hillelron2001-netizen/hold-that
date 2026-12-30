@@ -35,6 +35,7 @@ export { RIVER, riverOn, underWater } from './river.js';
 export { DRIVE, SEATS, HANG, seatOf, seatFor, carInReach } from './car.js';
 export { GAMES, flagsOn } from './games.js';
 export { REST } from './far.js';
+export { PEOPLE, MOOD } from './people.js';
 export { CHASE, PAIR, POLICE, CAR, ARREST, TAKE, WARDEN } from './chase.js';
 export { COPS, CALL, copsNow, wantedNow, mayCall } from './police.js';
 export { gridOf } from './grid.js';

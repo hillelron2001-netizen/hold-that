@@ -21,6 +21,7 @@ import { rooftopsLayout } from './rooftops.js';
 import { openLayout } from './opencity.js';
 import { riverOn, riverStep } from './river.js';
 import { carOn, startCar, carSeat, carStep, carMix } from './car.js';
+import { startPeople, peopleStep, peopleMix } from './people.js';
 import { restsOn, restStep } from './far.js';
 import { gamesOn, startGames, gamesStep, gamesMix } from './games.js';
 import { startChase, chaseStep, chaseMix } from './chase.js';
@@ -205,7 +206,7 @@ function deploy(w, a, ai, n, training) {
 // In a drill with no pilot a mind for side 0 also gives it a commander, so bots fight bots. Unset: every battle is as it was
 // mind: 'new' or 'old', how both sides' bots choose where `minds` does not say, and nothing else (no commander for side 0). The game asks for 'new' by name (index.js GAME_MIND); a world that does not say has the old one, so every recording made before plays on as it was
 // targets: the Command Range only (battle 'command'): how many target suits stand in it, 1 to COMMAND_RANGE.most (COMMAND_RANGE.targets when unset)
-export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, footwork = false, blade } = {}) {
+export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, people = false, footwork = false, blade } = {}) {
   const def = battleDef(battle); if (typeof map !== 'string' || !(Object.hasOwn(MAPS, map) || Object.hasOwn(DEV_MAPS, map) && (DOJO_BATTLES.includes(battle) || isArenaRoom(map)))) map = DEFAULT_MAP;
   if (battle === 'survival' && isArenaRoom(map)) map = DEFAULT_MAP; // the Drift's fort and vents are made for the first four rooms
   if ((map === 'city' || map === 'playground' || map === 'rooftops' || map === 'opencity') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
@@ -262,6 +263,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
     for (const side of seats) addPilot(w, side, { atGate: arena !== 'survival' });
     castStar(w, star);
     if ((car === true || car === 'shared') && carOn(map) && w.gravity > 0) startCar(w, car === 'shared'); // the police's flying car stands there empty, for a player to drive (car.js); a world that does not ask has none
+    if (people === true && map === 'opencity' && w.gravity > 0) startPeople(w, wl.boxes); // people walk its streets (people.js); a world that does not ask has none
     if (games === true && gamesOn(map) && w.gravity > 0) startGames(w); // a game waits on a roof (games.js); a world that does not ask has none of it
     physicsStep(0);
     return w;
@@ -748,6 +750,7 @@ export function step(w, dt = STEP) {
   arcsStep(dt);
   if (w.guns) gunsStep(dt);
   if (w.car && !w.still) carStep(dt);
+  if (w.people && !w.still) peopleStep(dt); // (the people in the streets: people.js)
   if (w.chase && !w.still) chaseStep(dt); if ((w.police || w.call) && !w.still) policeStep(dt);
   for (const s of w.soldiers) if (!s.held) soldierThink(s, dt);
   if (!w.still) for (const a of w.armies) if (a.commander === 'ai' && !a.inert) commanderStep(a, dt);
@@ -798,6 +801,7 @@ export function stateHash(w) {
   if (w.chase) chaseMix(w, mix);
   if (w.games) gamesMix(w, mix);
   if (w.car) carMix(w, mix);
+  if (w.people) peopleMix(w, mix);
   if (w.still) for (const s of w.soldiers) if (s.held) { mix(s.held.v.x); mix(s.held.v.y); mix(s.held.v.z); } // (everyone stopped: what each will go on with)
   for (const b of w.blocks) { mix(b.L.x); mix(b.L.y); mix(b.L.z); }
   if (w.botTune) for (const side of [0, 1]) { const o = w.botTune[side]; if (!o) continue; mix(side + 1); for (const key of Object.keys(o).sort()) { mix(key.length); for (const v of [].concat(o[key])) mix(+v || 0); } } // (a side's own bot numbers, gravitybot.tuneOf: only where some are set)
