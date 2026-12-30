@@ -2141,7 +2141,7 @@ function updateRounds(s) {
   // (a phone has no panel: its Reload button carries the count)
   const b = $('tReload'); b.hidden = !A || !isActive(s); b.classList.toggle('on', !!A && (s.rl > 0 || !!s.topping)); if (A) txt(b.lastChild, `${A.in} | ${world.ammo == null ? '\u221e' : A.sp.join(' \u00b7 ') || '0'}`);
 }
-const magDraw = (f, tone, cap, n = null) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u>${n != null ? `<b>${n}</b>` : ''}</i>`, shellDraw = () => '<i class="shell"></i>';
+const magDraw = (f, tone, cap) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u></i>`, shellDraw = () => '<i class="shell"></i>';
 
 // aiming aids: who is under the crosshair and which part you would hit; where a push or a drift ends
 const _eye = V3(), _aim = V3(), _hitP = V3(), _pv = V3();
