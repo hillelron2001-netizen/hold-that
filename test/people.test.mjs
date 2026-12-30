@@ -70,6 +70,14 @@ test('they run from a fight, away from it, and walk again after', () => {
   const { w, me } = begin(), p = one(w, AT[0] + 1, AT[2] - 4); p.mood = MOOD.stand; let i = 0; go(w, 1, () => ({ aim: [0, 0, -1], slash: i++ === 5 })); assert.equal(p.mood, MOOD.run); const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); go(w, 1); assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) > d + 2); go(w, 6); assert.ok(p.mood < MOOD.down);
 });
 
+test('a blast of the shotgun puts one of them down once, stops at him, and does nothing past its range', () => {
+  for (const [far, falls] of [[6, true], [22, false]]) {
+    const w = playScene({ ...SCENE.opencity, world: { ...SCENE.opencity.world, arms: 'all' } }, [], { seed: 11, tick: 120 }), me = w.pilots[0].soldier; me.pos.set(...AT); me.vel.set(0, 0, 0); me.contact = null; go(w, 3); const p = one(w, AT[0], me.pos.z - far), got = [];
+    const aim = () => { const v = [p.x - me.pos.x, p.y + 1 - me.pos.y - 0.5, p.z - me.pos.z], l = Math.hypot(...v); return v.map(x => x / l); }; go(w, 1, () => ({ slot: 6, aim: aim() })); assert.equal(me.hand, 'shotgun'); drainEvents(w); let i = 0; go(w, 0.5, () => ({ aim: aim(), fire: i++ === 2 }), () => { got.push(...drainEvents(w)); });
+    assert.equal(got.filter(e => e.type === 'shot').length, 9); assert.equal(got.filter(e => e.type === 'person' && e.what === 'down').length, falls ? 1 : 0, far + ' m'); assert.equal(got.some(e => e.type === 'shot' && e.person === p.id), falls); if (falls) assert.ok(go(w, 6, {}, () => p.mood === MOOD.angry), 'up again, and angry');
+  }
+});
+
 test('from a car that comes down the street they run aside and never along it, those who see one hit before them too, and nobody runs back into it', () => {
   for (const speed of [15, 27]) { const { w, me } = begin(7), C = w.car, L = w.people.list; while (L.length < 13) L.push({ ...L[0], id: 900 + L.length }); L.length = 13; w.people.most = 0;
     // one near enough to be hit, the rest over the width of the road behind him

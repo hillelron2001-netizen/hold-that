@@ -52,6 +52,16 @@ export function hitPerson(p, who, v, dead) {
 function stumble(p, who, v, mad) { if (mad) { p.who = who; p.mad = true; } p.mood = MOOD.stumble; p.t = PEOPLE.reel; p.sore = W.time + PEOPLE.sore; p.v = { x: v.x, y: 0, z: v.z }; emit('person', { what: 'stumble', id: p.id, by: who, pos: [p.x, p.y, p.z] }); }
 // a cut or a kick: he stumbles, and the last of so many puts him down
 function blow(p, who, v) { p.blows = W.time - (p.blowT ?? -1e9) < PEOPLE.heal ? p.blows + 1 : 1; p.blowT = W.time; if (p.blows >= PEOPLE.blows) { p.blows = 0; hitPerson(p, who, v, false); return; } scare(p.x, p.z, EYES.fight, p); stumble(p, who, v, true); if (W.chase) crime(p, who); }
+// the nearest of them along a shot, nearer than `most` metres: { p, t } or null. One lying down is under it, but for the pellets of the blast that put him there (blast: who it met)
+export function personAlong(o, d, most, blast = null) {
+  let best = null; for (const p of W.people.list) {
+    if ((p.mood === MOOD.dead || p.mood === MOOD.down) && !(blast && blast.has('p' + p.id))) continue; const x = o.x - p.x, z = o.z - p.z, a = d.x * d.x + d.z * d.z, b = x * d.x + z * d.z, c = x * x + z * z - PEOPLE.wide * PEOPLE.wide, k = b * b - a * c; if (a < 1e-9 || k < 0) continue;
+    const t = (-b - Math.sqrt(k)) / a, y = o.y + d.y * t - p.y; if (t < 0 || t >= most || y < 0 || y > PEOPLE.tall) continue; if (!best || t < best.t) best = { p, t };
+  }
+  return best;
+}
+// a shot is a hard hit: it puts him down, and he gets up angry
+export function shootPerson(p, who, d, blast = null) { if (blast) { if (blast.has('p' + p.id)) return; blast.set('p' + p.id, 'took'); } hitPerson(p, who, { x: d.x * 4, z: d.z * 4 }, false); }
 const calm = p => p.mood === MOOD.walk || p.mood === MOOD.stand;
 // he runs, that way; and on, for a while of his own
 const runs = (p, x, z) => { p.wall = false; const l = Math.sqrt(x * x + z * z) || 1, [a, b] = EYES.away; p.mood = MOOD.run; p.t = a + W.people.rng() * (b - a); p.rx = x / l; p.rz = z / l; p.seen = 0; emit('person', { what: 'run', id: p.id, pos: [p.x, p.y, p.z] }); };
