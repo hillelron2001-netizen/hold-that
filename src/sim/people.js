@@ -6,7 +6,7 @@
    They walk on the ground and nowhere else: `walks` is a map of its squares with nothing on them, made once from the room's boxes. Dice of their own, so a crowd changes no other dice in the world */
 import { V3, R, mulberry, dsin, dcos } from './constants.js';
 import { W, emit } from './ctx.js';
-import { crime } from './chase.js';
+import { crime, inHands } from './chase.js';
 import { OPEN, wetAt } from './opencity.js';
 
 // most: how many of the living at once, and apart: metres from everybody else one comes in at, and room: metres he keeps from the others as he walks. near: metres round a player they come in at, [least, most]; gone: farther than this from every player and one is no more. high: metres over the ground a player may be for the streets under him to have people. a: how many squares are tried for a new one each tick
@@ -85,7 +85,7 @@ function sees(P, p, dt) {
 function running(P, p, dt) { p.t -= dt; const k = EYES.run * dt; p.yaw = Math.atan2(p.rx, p.rz); if (p.wall && !mayWalk(P, p.x + p.rx * 0.6, p.z + p.rz * 0.6)) { p.mood = MOOD.stand; return; } if (!step2(P, p, p.x + p.rx * k, p.z + p.rz * k)) { const [a, b] = WAYS[0 | (P.rng() * 4)]; if (a * p.rx + b * p.rz > -0.5) { p.rx = a; p.rz = b; } } if (p.t <= 0) { p.mood = MOOD.walk; turn(P, p); } }
 const step2 = (P, p, x, z) => { if (mayWalk(P, x, z)) { p.x = x; p.z = z; return true; } if (mayWalk(P, x, p.z)) { p.x = x; return true; } if (mayWalk(P, p.x, z)) { p.z = z; return true; } return false; };
 function angry(P, p, dt) {
-  const s = W.soldiers[p.who]; p.t -= dt; const d2 = s && !s.gone && !s.full && !(W.chase && (W.chase.phase === 'caught' || W.chase.phase === 'jail')) ? flat2(p, s) : Infinity; if (p.t <= 0 || d2 > PEOPLE.lose * PEOPLE.lose) { p.mood = MOOD.walk; p.who = null; turn(P, p); emit('person', { what: 'calm', id: p.id, pos: [p.x, p.y, p.z] }); return; }
+  const s = W.soldiers[p.who]; p.t -= dt; const d2 = s && !s.gone && !s.full && !inHands(s) ? flat2(p, s) : Infinity; if (p.t <= 0 || d2 > PEOPLE.lose * PEOPLE.lose) { p.mood = MOOD.walk; p.who = null; turn(P, p); emit('person', { what: 'calm', id: p.id, pos: [p.x, p.y, p.z] }); return; }
   const d = Math.sqrt(d2), dx = (s.pos.x - p.x) / (d || 1), dz = (s.pos.z - p.z) / (d || 1); p.yaw = Math.atan2(dx, dz); const inCar = s.drives, there = inCar ? W.tick - (p.onCar ?? -9) < 3 : d <= PEOPLE.reach * 0.85; /* (at the car, wherever he meets it) */ p.wait = Math.max(0, (p.wait || 0) - dt);
   if (!there) { const k = PEOPLE.run * dt; step2(P, p, p.x + dx * k, p.z + dz * k); return; } const up = s.pos.y - R - p.y; if (Math.abs(up) > 1.6 || p.wait > 0) return; p.wait = PEOPLE.every;
   if (!inCar) { s.vel.x += dx * PEOPLE.shove; s.vel.z += dz * PEOPLE.shove; s.vel.y += 1; s.stunT = Math.max(s.stunT, W.tick + Math.round(PEOPLE.stun * 60)); } emit('person', { what: inCar ? 'bang' : 'blow', id: p.id, on: s.id, pos: [p.x, p.y, p.z] });

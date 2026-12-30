@@ -19,7 +19,7 @@ export function wheelThink(s, dt) {
   const C = W.car, c = s.ai.cmd, T = TOURS[W.map] || []; c.move[0] = c.move[1] = 0; c.charge = 0; c.tuck = c.sprint = c.fire = c.slash = c.guard = c.grab = c.use = false; c.line = 0; c.push = null;
   const look = (turn, slew = WHEEL.slew) => { const a = s.aim, dot = clamp(a.dot(turn), -1, 1), off = Math.acos(dot), most = slew * dt; if (off > most) turn.sub(_r.copy(a).multiplyScalar(dot)).normalize().multiplyScalar(Math.sin(most)).addScaledVector(a, Math.cos(most)).normalize(); c.aim[0] = turn.x; c.aim[1] = turn.y; c.aim[2] = turn.z; return off; };
   if (C.mate != null || C.top != null || W.pilots.some(p => p.soldier && towed(p.soldier))) { // (or hangs from it on a rope)
-    C.waitT += dt; if (C.waitT < WHEEL.ready || !T.length) return; let P = T[C.lap % T.length]; if (C.pos.distanceTo(_t.fromArray(P)) < WHEEL.near) { C.lap = (C.lap + 1) % T.length; P = T[C.lap]; }
+    C.rider = C.top ?? C.mate ?? W.pilots.find(p => p.soldier && towed(p.soldier)).soldier.id; C.waitT += dt; if (C.waitT < WHEEL.ready || !T.length) return; let P = T[C.lap % T.length]; if (C.pos.distanceTo(_t.fromArray(P)) < WHEEL.near) { C.lap = (C.lap + 1) % T.length; P = T[C.lap]; }
     const N = T[(C.lap + 1) % T.length]; _t.fromArray(P); _d.subVectors(_t, C.pos); const far = _d.length(); _d.divideScalar(far || 1); _r.fromArray(N).sub(_t).normalize(); const bend = _r.dot(_d), S = WHEEL, way = C.lap % 2 ? 1 : -1;
     // to shake him off: a small swerve, a moment straight on, and a hard one the other way. Only with room on both sides, and never into a turn
     if (C.top == null) C.shake = 0;
@@ -28,7 +28,7 @@ export function wheelThink(s, dt) {
     const off = look(_d);
     c.move[1] = off > 1.2 ? 0.35 : off > 0.5 ? 0.6 : 1; c.sprint = off < 0.25 && !(far < WHEEL.before && bend < WHEEL.tight); if (C.vel.lengthSq() > 25 && !clearAhead(C, _d.copy(C.vel).normalize(), Math.min(far, C.vel.length() * WHEEL.brake))) { c.charge = 0.5; c.sprint = false; c.move[1] = 0.4; } return;
   }
-  C.waitT = 0; const p = W.pilots[0], me = p && p.soldier; if (!me || me.full) return;
+  C.waitT = 0; const last = C.rider == null ? null : W.soldiers[C.rider], well = s => !!s && s.pilot != null && !s.gone && !s.full, one = W.pilots[0] && W.pilots[0].soldier, me = well(last) ? last : well(one) ? one : W.pilots.map(p => p.soldier).find(well); /* (of two players the one who rode with it last) */ if (!me) return;
   _d.subVectors(me.pos, C.pos); const side = me.swim ? 1.5 : WHEEL.side, flat = Math.sqrt(_d.x * _d.x + _d.z * _d.z), up = _d.y; if (flat < side + 1.5) { if (up < -1.5 && clearAhead(C, _r.set(0, -1, 0).clone(), 2.2)) c.tuck = true; else if (up > 2.5) c.charge = 0.5; return; }
   _d.y = 0; _d.divideScalar(flat); const wall = !clearAhead(C, _d, Math.min(WHEEL.ahead, flat - 1)); if (flat > 14 && (wall || up > -WHEEL.over)) c.charge = 0.5; else if (flat < 14 && up > 1.5) c.charge = 0.5;
   _t.copy(_d); const off = look(_t); if (!wall && off < 0.6) { c.move[1] = clamp((flat - side) * WHEEL.close, 0.12, 1); }
