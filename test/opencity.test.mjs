@@ -39,3 +39,8 @@ const me0 = w => w.pilots[0].soldier;
 test('the same seed and the same commands give the same battle, swum or not', () => {
   const play = () => { const { w, me } = begin(5); put(me, -156, -60, 40); go(w, 5, { move: [0.3, 1] }); return stateHash(w); }; assert.equal(play(), play());
 });
+
+test('the police run him down in it, and the way ends in the same cell', () => {
+  const base = SCENE.chase, w = playScene({ ...base, world: { ...base.world, map: 'opencity' } }, [], { seed: 11, tick: 90 }); const s = w.pilots[0].soldier; go(w, 75, {}, () => w.chase.phase === 'jail'); go(w, 3);
+  assert.equal(w.chase.phase, 'jail'); const { x, z } = PLAY.jail; assert.ok(s.pos.x > x[0] && s.pos.x < x[1] && s.pos.z > z[0] && s.pos.z < z[1], String(s.pos.toArray()));
+});

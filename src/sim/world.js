@@ -249,7 +249,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   else w.stars = w.round
     ? (map === 'deep' ? deepLayout : sphereLayout)(def.stars, def.seed).map(([x, y, z, s], i) => { const c = V3(x, y, z), h = V3(s, s, s); return { i, c, h, min: c.clone().sub(h), max: c.clone().add(h), s, minor: s < MINOR_STAR }; })
     : (wl ? wl.boxes : (map === 'dojo' ? dojoLayout : map === 'cube' ? cubeLayout : isArenaRoom(map) ? () => ARENAS[map].pieces : starLayout)(def.stars, def.seed)).map(([x, y, z, sx, sy, sz, part], i) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; if (part) st.part = part; if (part === 'ground') st.minor = true; return st; });
-  if (chase && map === 'playground' && w.gravity > 0) startChase(w, chase, seats.length); // the police are after the player (chase.js); a world that does not ask has none of it
+  if (chase && (map === 'playground' || map === 'opencity') && w.gravity > 0) startChase(w, chase, seats.length); // the police are after the player (chase.js); a world that does not ask has none of it
   w.cover = w.stars.filter(st => !st.minor); // what an army can hold; the rest are handholds
   if (map === 'hull' && HULL.guns.length) w.guns = makeGuns(HULL.guns); // the machine guns (mg.js): only a map that places some has the list
   else if (w.sandbox && Array.isArray(guns)) { const l = guns.slice(0, 4).filter(g => g && [g.pos, g.up].every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)) && Math.hypot(...g.up) > 0.1); if (l.length) w.guns = makeGuns(l); } // (a staged battle puts its own where it likes)

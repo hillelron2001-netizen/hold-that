@@ -31,7 +31,7 @@ export function makeFx(scene) {
     P.set([p.x, p.y, p.z, v ? v.x : 0, v ? v.y : 0, v ? v.z : 0, a ? a.x : 0, a ? a.y : 0, a ? a.z : 0, o.w, o.w1 ?? o.w, o.h ?? o.w, o.h1 ?? o.w1 ?? o.h ?? o.w, o.turn ?? Math.random() * 6.283, o.spin || 0, o.f, kind + Math.min(0.97, solid), r, g, b, 0, o.life], k); al[i] = alpha; dr[i] = o.drag || 0; }
   function write(j, x, y, z, w, h, turn, f, ax, ay, az, kind, r, g, b, a) { iPos.array.set([x, y, z], j * 3); iBox.array.set([w, h, turn, f], j * 4); iAxis.array.set([ax, ay, az, kind], j * 4); iCol.array.set([r, g, b, a], j * 4); }
   const _d = new THREE.Vector3(), _m = new THREE.Vector3(), _v = new THREE.Vector3(), _p = new THREE.Vector3(), WHITE = new THREE.Color(1, 1, 1), _c = new THREE.Color();
-  const api = { mesh, ink, get alive() { return n; },
+  const api = { mesh, ink, add, get alive() { return n; },
     clear() { n = 0; geo.instanceCount = 0; },
     begin() { m = 0; },
     // a line drawn this frame only (a beam that lives in somebody's list)

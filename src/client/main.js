@@ -2792,7 +2792,7 @@ function enterScene(scene, soon = true, seat = false) {
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
-  const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250) spectateOwn(true); // a scene that holds your seat out of the way is watched
+  const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250 && !(cityRoom(world.map) && s.pos.lengthSq() < 600 * 600)) spectateOwn(true); // a scene that holds your seat out of the way is watched
 }
 // a test moment that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
 function faceScene(scene, s) {
