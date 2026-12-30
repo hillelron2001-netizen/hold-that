@@ -7,7 +7,7 @@
 #   hub page <folder> [name]   put a folder with an index.html on the pages
 #   hub key <file>             the guest's public ssh key (a .pub file, or - to paste it)
 #   hub login                  the link that lets the hub into the tailnet, once, before the first up
-#   hub mail                   the other agent's messages. Also: mail done <number>, send <to> "<subject>" [answers] < text, wait [minutes], who, all
+#   hub mail                   the other agent's messages. Also: mail done <number>, all [after which number], send <to> "<subject>" [answers] < text, wait [minutes], who
 #   hub prove                  from inside the guest's room: what it reaches and what it does not
 set -euo pipefail
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
@@ -30,16 +30,18 @@ disk() { # name, size: an ext4 file as the room's home, so a full room is only i
   grep -qF "$img $at " /etc/fstab || echo "$img $at ext4 loop,nosuid,nodev,nofail 0 0 $MARK" | sudo tee -a /etc/fstab >/dev/null
 }
 # a command in a room, and what it says made safe for this terminal: letters of any language, but no control, escape or direction characters; not for
-# ever and not without end, and it says so when something is missing. HUB_MAX is the most bytes shown
+# ever and not without end, and it says so when something is missing. $1 is the most bytes shown, $2 how to see more
 clean() { python3 -I -c 'import sys, unicodedata as u
 m = int(sys.argv[1]); b = sys.stdin.buffer.read(m + 1); sys.stdout.reconfigure(encoding="utf-8")
 print("".join(c for c in b[:m].decode("utf-8", "ignore") if c in "\n\t" or u.category(c)[0] != "C" and u.category(c) not in ("Zl", "Zp")).rstrip("\n"))
-if len(b) > m: print("hub: CUT after %d bytes, there is more: HUB_MAX=%d and the same again (a report: with --all)" % (m, m * 10))' "$1"; }
+if len(b) > m: print("hub: CUT after %d bytes, there is more%s" % (m, sys.argv[2]))' "$1" "${2:-}"; }
 inside() { local r=$1 max=${HUB_MAX:-200000} st; shift; [[ "$max" =~ ^[0-9]+$ ]] || die "HUB_MAX is a number"
-  set +e; timeout -k 2 20 docker compose exec -T "$r" "$@" 2>&1 </dev/null | clean "$max"
+  set +e; timeout -k 2 20 docker compose exec -T "$r" "$@" 2>&1 </dev/null | clean "$max" ": HUB_MAX=$((max * 10)) and the same again (a report: with --all)"
   st=${PIPESTATUS[0]}; set -e; [ "$st" != 124 ] || echo "hub: the room took more than 20 s, and what is above may not be all"; }
-# the mail, asked from inside its own container. 3: nothing new
-mail() { timeout -k 2 70 docker compose exec -T mail node cli.mjs "$@" 2>&1 | clean 400000; return "${PIPESTATUS[0]}"; }
+# the mail, asked from inside its own container. 3: nothing new. A page of mail always fits in what is shown (pageBytes in mail/box.mjs). Only a message to send
+# comes from the input: under timeout docker is in the background, and the terminal stops whoever reads it from there
+mail() { if [ "${*: -1}" = - ]; then mail_ask "$@"; else mail_ask "$@" </dev/null; fi; }
+mail_ask() { timeout -k 2 70 docker compose exec -T mail node cli.mjs "$@" 2>&1 | clean 400000; return "${PIPESTATUS[0]}"; }
 mail_wait() { # minutes. 0: mail came, 1: none did, 2: the mail does not answer. Each ask is 50 s at most, so a restart of the mail does not end it
   local end=$((SECONDS + $1 * 60)) down=0 o r
   while [ $SECONDS -lt $end ]; do o=$(mail mail_wait); r=$?; case $r in 0) printf '%s\n' "$o"; return 0 ;; 3) down=0 ;; *) down=$((down + 1)); [ $down -lt 20 ] || { printf '%s\n' "$o"; return 2; }; sleep 6 ;; esac; done
@@ -55,14 +57,14 @@ own() { # Tailscale's state and the mail are of the user inside (1000); the rest
 # The machine's own Tailscale stands in front of three ports, and starts again with it: the mail over https, with the caller's login in a header (that
 # is how the mail knows who is calling), the guest's page and ssh as they are. Only these three are ever set or taken away, and only while they are ours
 FRONT="8791:https:http://127.0.0.1:8791 5176:tcp:127.0.0.1:5176 2222:tcp:127.0.0.1:2222"
-fronted() { tailscale serve status --json | python3 -I -c 'import json, sys
+fronted() { timeout 20 tailscale serve status --json | python3 -I -c 'import json, sys
 c, p = json.load(sys.stdin) or {}, sys.argv[1]; web = [h.get("Proxy") for k, w in (c.get("Web") or {}).items() if k.endswith(":" + p) for h in (w.get("Handlers") or {}).values()]
 t = ((c.get("TCP") or {}).get(p) or {}).get("TCPForward"); print(" ".join(x or "other" for x in web + ([t] if t else [])))' "$1"; }
-front() { local e port kind to now; command -v tailscale >/dev/null || { echo "hub: no Tailscale on this machine: the mail and the guest's room answer on the machine itself only"; return 0; }
-  for e in $FRONT; do port=${e%%:*}; e=${e#*:}; kind=${e%%:*}; to=${e#*:}; now=$(fronted "$port")
+front() { local e port kind to now bad=0; command -v tailscale >/dev/null || { echo "hub: no Tailscale on this machine: the mail and the guest's room answer on the machine itself only"; return 0; }
+  for e in $FRONT; do port=${e%%:*}; e=${e#*:}; kind=${e%%:*}; to=${e#*:}; now=$(fronted "$port" 2>/dev/null) || { echo "hub: Tailscale does not say what is on port $port, left as it is" >&2; bad=1; continue; }
     if [ "$1" = on ]; then [ "$now" != "$to" ] || continue; [ -z "$now" ] || { echo "hub: Tailscale's port $port is somebody else's ($now), left as it is" >&2; continue; }
       if [ "$kind" = tcp ]; then to="tcp://$to"; fi; timeout 20 tailscale serve --bg "--$kind=$port" "$to" >/dev/null || echo "hub: Tailscale would not pass on port $port" >&2
-    elif [ "$now" = "$to" ]; then tailscale serve "--$kind=$port" off >/dev/null || true; fi; done; }
+    elif [ "$now" = "$to" ]; then tailscale serve "--$kind=$port" off >/dev/null || true; fi; done; return $bad; }
 keys() { mkdir -p data/keys; [ -e data/keys/guest.pub ] || : > data/keys/guest.pub; chmod 755 data/keys; chmod 644 data/keys/guest.pub; }
 undisk() {
   local n; for n in owner guest; do if mountpoint -q "data/$n"; then sudo umount "data/$n"; fi; done
@@ -74,7 +76,7 @@ case "${1:-}" in
     own tailscale; own mail; keys; mkdir -p data/pages; chmod 755 data/pages; disk owner "$(get OWNER_DISK 10G)"; disk guest "$(get GUEST_DISK 20G)"
     case " ${*:2} " in "  "|*" tailscale "*) unlogin ;; esac
     docker compose up -d --build --remove-orphans "${@:2}"; front on ;;
-  down) front off; unlogin; docker compose down; undisk; echo "hub: stopped. To move it: sudo cp -a --sparse=always (or rsync -aS) the whole folder, then ./hub up there" ;;
+  down) front off || true; unlogin; docker compose down; undisk; echo "hub: stopped. To move it: sudo cp -a --sparse=always (or rsync -aS) the whole folder, then ./hub up there" ;;
   status) docker compose ps --format 'table {{.Service}}\t{{.Status}}'; docker compose exec -T tailscale tailscale status --json 2>/dev/null | grep -m1 -o '"BackendState": "[^"]*"' || true
     for r in owner guest; do echo "-- $r"; inside "$r" tail -n 3 /home/room/room.log; done ;;
   report) r=${2:?owner or guest}; case "$r" in owner|guest) ;; *) die "owner or guest" ;; esac
@@ -94,12 +96,12 @@ case "${1:-}" in
     for _ in $(seq 20); do l=$(docker logs $TS 2>&1 | grep -o 'https://login.tailscale.com/a/[^ ]*' | tail -1 || true); [ -n "$l" ] && break; sleep 1; done
     [ -n "${l:-}" ] && echo "$l" || { docker logs $TS 2>&1 | tail -5; exit 1; } ;;
   mail) set +e; case "${2:-}" in
-      "") mail mail_read ;; all) mail mail_read '{"since":0}' ;; who) mail mail_who ;;
+      "") mail mail_read ;; all) [[ "${3:-0}" =~ ^[0-9]+$ ]] || die "all after which number"; mail mail_read "{\"since\":${3:-0}}" ;; who) mail mail_who ;;
       done) [[ "${3:-}" =~ ^[0-9]+$ ]] || die "done with which number"; mail mail_read "{\"done\":$3}" ;;
       send) [ $# -ge 4 ] || die 'hub mail send <to> "<subject>" [the number it answers] < the text'
         python3 -I -c 'import json, sys; a = sys.argv[1:]; print(json.dumps({"to": a[0], "subject": a[1], "text": sys.stdin.read().rstrip("\n"), **({"answers": int(a[2])} if len(a) > 2 else {})}))' "${@:3}" | mail mail_send - ;;
       wait) [[ "${3:-720}" =~ ^[0-9]+$ ]] || die "wait how many minutes"; mail_wait "${3:-720}"; exit $? ;;
-      *) die "mail, or mail all, who, done <number>, send, wait [minutes]" ;; esac; r=$?; [ $r != 3 ] || r=0; exit $r ;;
+      *) die "mail, or mail all [after which number], who, done <number>, send, wait [minutes]" ;; esac; r=$?; [ $r != 3 ] || r=0; exit $r ;;
   prove) exec ./prove.sh ;;
   *) sed -n '3,12p' hub | cut -c5-; exit 2 ;;
 esac
