@@ -6,13 +6,14 @@
    They walk on the ground and nowhere else: `walks` is a map of its squares with nothing on them, made once from the room's boxes. Dice of their own, so a crowd changes no other dice in the world */
 import { V3, R, mulberry, dsin, dcos } from './constants.js';
 import { W, emit } from './ctx.js';
+import { crime } from './chase.js';
 import { OPEN, wetAt } from './opencity.js';
 
 // most: how many at once. near: metres round a player they come in at, [least, most]; gone: farther than this from every player and one is no more. high: metres over the ground a player may be for the streets under him to have people. a: how many squares are tried for a new one each tick
 // cell: metres a square of the ground is. walk: m/s, [least, most]; pause: seconds he stands now and then. run: m/s he comes at you; tall: metres; wide: half of him
 // low: m/s a car or a running man must have to put him down; hard: m/s of the car that kills. down: seconds he lies; cross: seconds he is after you, lose: metres at which he gives it up; reach, every, shove, stun: his blow: from how near, how often (s), m/s it moves you and how long your hands are gone
 // fall: m/s2, drag: share of his way a second one who is thrown loses. dead: how many of the dead lie there at most: the oldest goes first. cut: metres a blade or a foot reaches one, and how nearly he must be before it (the cosine). budget: ms a tick all of them together may cost, with the street full (test/people.test.mjs holds them to it)
-export const PEOPLE = { most: 60, near: [48, 105], gone: 125, high: 130, tries: 3, cell: 2, walk: [1, 1.7], pause: [1.5, 5], run: 5.2, tall: 1.75, wide: 0.35, low: 2.5, hard: 11, down: 2.2, cross: 16, lose: 55, reach: 1.25, every: 0.9, shove: 5, stun: 0.3, fall: 22, drag: 1.6, dead: 16, cut: [2.1, 0.45], budget: 0.3 };
+export const PEOPLE = { most: 60, near: [48, 105], gone: 125, high: 130, tries: 3, cell: 2, walk: [1, 1.7], pause: [1.5, 5], run: 5.2, tall: 1.75, wide: 0.35, low: 2.5, hard: 11, down: 2.2, cross: 16, lose: 55, reach: 1.25, every: 0.9, shove: 5, stun: 0.3, fall: 22, drag: 1.6, dead: 16, cut: [2.1, 0.45], budget: 0.1 };
 // ahead: seconds before the car would reach one that he can see it, wide: metres from its line inside which it is coming at him, slow: m/s under which nobody minds it, high: metres over the ground past which it flies over them. wake: seconds until he knows what he sees, [least, most].
 // jump: seconds left at which he throws himself aside and no longer runs, dive: m/s aside and up, lie: seconds he lies then. run: m/s, away: seconds he runs, [least, most]. fight, blade: metres round a fight and round a swung blade that they run from
 export const EYES = { ahead: 2.2, wide: 2.3, slow: 5, high: 3.4, wake: [0.25, 1.1], jump: 0.75, dive: [6.5, 2.6], lie: 0.9, run: 5.6, away: [2.5, 5], fight: 24, blade: 6 };
@@ -45,7 +46,7 @@ function comeIn(P, all) {
 }
 // put down (or killed) by who (a soldier's id), thrown at v
 export function hitPerson(p, who, v, dead) {
-  if (p.mood === MOOD.dead) return false; scare(p.x, p.z, EYES.fight, p); p.mood = dead ? MOOD.dead : MOOD.down; p.t = PEOPLE.down; p.who = who; p.v = { x: v.x, y: dead ? 3 + Math.min(6, Math.sqrt(v.x * v.x + v.z * v.z) * 0.2) : 1.5, z: v.z }; emit('person', { what: dead ? 'dead' : 'down', id: p.id, by: who, pos: [p.x, p.y, p.z] }); return true;
+  if (p.mood === MOOD.dead) return false; scare(p.x, p.z, EYES.fight, p); p.mood = dead ? MOOD.dead : MOOD.down; p.t = PEOPLE.down; p.who = who; p.v = { x: v.x, y: dead ? 3 + Math.min(6, Math.sqrt(v.x * v.x + v.z * v.z) * 0.2) : 1.5, z: v.z }; emit('person', { what: dead ? 'dead' : 'down', id: p.id, by: who, pos: [p.x, p.y, p.z] }); if (W.chase && who != null) crime(p, who); return true;
 }
 const calm = p => p.mood === MOOD.walk || p.mood === MOOD.stand;
 // he runs, that way; and on, for a while of his own

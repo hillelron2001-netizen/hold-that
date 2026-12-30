@@ -87,6 +87,7 @@ export function chaseEvent(e, mine = null) {
   }
   if (e.what === 'sorry') { SAID.sorry = e.n - 2; mouth = null; speak('sorry'); return; } if (e.what === 'agreed') { mouth = was && was.chase ? was.chase.guard : null; speak('agreed'); return; } if (e.what === 'taken') { Audio.slam(0.5, 0); Audio.thud(0.6, 0); return; }
   if (e.what === 'released') { unkeep(); broken = false; hurt = 0; Audio.slam(0.8, 0); Audio.whoosh(0.9); return; } if (e.what === 'landed') { Audio.thud(1, 0); Audio.hurt(0.8, 0, true); return; } if (e.what === 'out') { say('out'); return; } // (thrown out: nobody keeps him any more)
+  if (e.what === 'saw') { mouth = was && was.chase ? was.chase.cops.find(s => s.id === e.id) || null : null; Audio.whistle(1); speak('saw'); return; }
   if (e.what === 'again') { shown = ''; if (end) end.hidden = true; return; }
   if (e.what === 'say') { if (e.k === 'up' && performance.now() - saidT < 1500) return; /* (he has just been told he is under arrest) */ speak(e.k === 'threat' && e.n ? 'again' : e.k); return; } if (e.what === 'tackle') { Audio.slam(1, 0); Audio.hurt(1, 0, true); Audio.thud(1, 0); flash(); struck({ how: 'boot', legs: true, n: 1 }); speak('down'); return; }
   if (e.what === 'cuffs') { Audio.magIn ? Audio.clink(0.9, 0) : 0; Audio.slam(0.4, 0); speak('cuffs'); return; } if (e.what === 'broke') { Audio.whistle(0.9); Audio.whoosh(0.8); say('broke'); speak('broke'); return; }

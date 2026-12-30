@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playScene, SCENE } from '../src/sim/scenes.js';
 import { step, setCommand, stateHash, OPEN, PEOPLE, MOOD, PLAY, wetAt, drainEvents } from '../src/sim/index.js';
+import { peopleStep } from '../src/sim/people.js';
+import { bind } from '../src/sim/ctx.js';
 
 const AT = PLAY.stops[0].at, begin = (seed = 11, secs = 3) => { const w = playScene(SCENE.opencity, [], { seed, tick: 120 }), me = w.pilots[0].soldier; me.pos.set(...AT); me.vel.set(0, 0, 0); me.contact = null; go(w, secs); return { w, me, l: w.people.list }; };
 const go = (w, secs, cmd = {}, each) => { for (let i = 0; i < secs * 60; i++) { setCommand(w, 0, { move: [0, 0], ...(typeof cmd === 'function' ? cmd() : cmd) }); step(w); if (each && each()) return true; } return false; };
@@ -39,8 +41,8 @@ test('walked past slowly he only steps aside', () => {
 });
 
 test('a full street costs less than its budget a tick, and the same seed gives the same crowd', () => {
-  const t = []; const { w, l } = begin(); assert.equal(l.length, PEOPLE.most); const own = n => { const c = process.cpuUsage(); go(w, n); const u = process.cpuUsage(c); return (u.user + u.system) / 1000 / (n * 60); };
-  own(2); for (let i = 0; i < 5; i++) { const on = own(2), P = w.people; w.people = undefined; const off = own(2); w.people = P; t.push(on - off); } t.sort((a, b) => a - b); assert.ok(t[2] < PEOPLE.budget, `${t[2].toFixed(3)} ms a tick`);
+  const t = [], { w, l } = begin(); assert.equal(l.length, PEOPLE.most); bind(w); for (let i = 0; i < 5; i++) { const c = process.cpuUsage(); for (let k = 0; k < 2000; k++) peopleStep(1 / 60); const u = process.cpuUsage(c); drainEvents(w); t.push((u.user + u.system) / 1000 / 2000); }
+  t.sort((x, y) => x - y); assert.ok(t[2] < PEOPLE.budget, `${t[2].toFixed(3)} ms a tick`);
   const h = () => stateHash(begin(5, 4).w); assert.equal(h(), h());
 });
 

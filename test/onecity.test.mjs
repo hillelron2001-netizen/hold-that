@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { playScene, SCENE } from '../src/sim/scenes.js';
 import { step, setCommand, stateHash, OPEN, PLAY, CHASE, R, drainEvents } from '../src/sim/index.js';
 import { freezePart } from '../src/sim/combat.js';
+import { hitPerson } from '../src/sim/people.js';
 import { bind } from '../src/sim/ctx.js';
 
 const begin = (seed = 11) => { const w = playScene(SCENE.opencity, [], { seed, tick: 120 }); drainEvents(w); return { w, me: w.pilots[0].soldier }; };
@@ -64,4 +65,10 @@ test('policemen walk a beat in the streets round him, at a walk, and hitting one
   const { w, me } = begin(); street(me); go(w, 10); const walk = () => cops(w).filter(s => s.cop.beatWalk); assert.equal(walk().length, 4); assert.equal(cops(w).length, 6);
   const s = walk()[0]; let far = 0, last = s.pos.clone(); go(w, 5, {}, () => { far += s.pos.distanceTo(last); last = s.pos.clone(); }); assert.ok(far > 5 && far < 8.5, `${far} m in 5 s`); assert.ok(Math.abs(s.pos.y - (OPEN.floor + R)) < 0.1);
   provoke(w, me, s); assert.equal(w.chase.phase, 'run'); go(w, 5); assert.ok(cops(w).every(q => !q.cop.beatWalk)); assert.equal(w.chase.phase, 'run');
+});
+
+test('a policeman who sees him put somebody down comes for him; behind a wall, far off or behind his back nobody does', () => {
+  const at = (px, pz, dir) => { const { w, me } = begin(); street(me); go(w, 3); const p = w.people.list[0]; w.people.list.length = 1; w.people.most = 0; const s = cops(w).find(q => q.cop.beatWalk); for (const q of w.chase.cops) if (q !== s) q.dormant = true;
+    const [x, y, z] = PLAY.stops[0].at; put(s, x, OPEN.floor + R, z); s.vel.set(dir[0], 0, dir[1]); Object.assign(p, { x: x + px, y: OPEN.floor, z: z + pz, mood: 1, t: 60, v: null }); bind(w); hitPerson(p, me.id, { x: 0, y: 0, z: -1 }, false); return w.chase.phase; };
+  assert.equal(at(0, -15, [0, -1]), 'run', 'before his eyes'); assert.equal(at(0, -15, [0, 1]), 'free', 'behind his back'); assert.equal(at(0, 5, [0, -1]), 'run', 'right behind him'); assert.equal(at(300, 0, [1, 0]), 'free', 'far off');
 });

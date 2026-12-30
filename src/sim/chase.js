@@ -134,6 +134,13 @@ function rouse() {
   if (C.car && C.car.mode !== 'follow') C.car = null; if (K) K.ready = K.busy = false; for (const s of C.cops) if (!s.dormant) s.cop = newMind(s); emit('chase', { what: 'again' });
 }
 export function hitCop(s, by) { const C = W.chase; if (C && C.calm && C.phase === 'free' && C.t0 != null && s.cop && by && by.pilot != null) rouse(); }
+/* A player put somebody in the street down, or killed him (people.js hitPerson): one of them who can see the place comes for him, and the others with that one. Out of their sight, nothing.
+   see: metres one sees it from, back: the cosine behind which it is behind his back, near: metres inside which he turns round for it */
+export const WITNESS = { see: 60, back: -0.1, near: 8 };
+export function crime(p, id) {
+  const C = W.chase, by = W.soldiers[id]; if (!C || !C.calm || C.phase !== 'free' || C.t0 == null || !by || by.pilot == null) return; _a.set(p.x, p.y + 1.2, p.z);
+  for (const s of C.cops) { if (s.dormant || !isActive(s)) continue; _b.copy(s.pos); _b.y += EYE; _c.subVectors(_a, _b); const d = _c.length(); if (d > WITNESS.see) continue; if (d > WITNESS.near) { const v = s.cop.beatWalk ? s.vel : s.aim, l = Math.sqrt(v.x * v.x + v.z * v.z) || 1, f = Math.sqrt(_c.x * _c.x + _c.z * _c.z) || 1; if ((v.x * _c.x + v.z * _c.z) / (l * f) < WITNESS.back) continue; } if (!los(_b, _a)) continue; rouse(); emit('chase', { what: 'saw', id: s.id }); return; }
+}
 const unseen = (s, me) => { const d = s.pos.distanceTo(me.pos); if (d < UNSEEN) return false; _a.copy(me.pos); _a.y += EYE; return d > CHASE.see || !los(_a, s.pos); };
 /* On his beat (a city with people in its streets): BEAT.most of them walk about near him, as people do, at BEAT.walk m/s; those who lost him go on from where they are. Out of his way far enough, one is taken off and comes in again somewhere else */
 export const BEAT = { most: 4, walk: 1.4 };

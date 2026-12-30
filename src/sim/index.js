@@ -36,7 +36,7 @@ export { DRIVE, SEATS, HANG, seatOf, seatFor, carInReach } from './car.js';
 export { GAMES, flagsOn } from './games.js';
 export { REST } from './far.js';
 export { PEOPLE, EYES, MOOD } from './people.js';
-export { CHASE, PAIR, POLICE, CAR, ARREST, TAKE, WARDEN } from './chase.js';
+export { CHASE, WITNESS, PAIR, POLICE, CAR, ARREST, TAKE, WARDEN } from './chase.js';
 export { COPS, CALL, copsNow, wantedNow, mayCall } from './police.js';
 export { gridOf } from './grid.js';
 export { SHOWREEL, REEL, reelRun, reelScore, reelStars, reelClips } from './showreel.js';
