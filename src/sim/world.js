@@ -25,7 +25,7 @@ import { carOn, startCar, carSeat, carStep, carMix } from './car.js';
 import { startPeople, peopleStep, peopleMix } from './people.js';
 import { restsOn, restStep } from './far.js';
 import { gamesOn, startGames, gamesStep, gamesMix } from './games.js';
-import { startChase, chaseStep, chaseMix } from './chase.js';
+import { startChase, chaseStep, chaseMix, inHands } from './chase.js';
 import { policeStep } from './police.js';
 import { launch, leaveBlock } from './formation.js';
 import { W, bind, rand, emit, log } from './ctx.js';
@@ -477,7 +477,7 @@ function applyCommand(s, c, dt, p) {
   if (legs) sprintKey(s, c);
   if (W.gravity && W.mv.jump) jumpKey(s, c); // (moves.js, jump: he leaves on the press)
   if (W.car && carSeat(s, c, p)) return; // (at the wheel: car.js)
-  if (c.use && p && W.chase && W.chase.phase === 'jail') { W.chase.says = true; c.use = false; } // (in the cell Use is a word to the guard: chase.js sorryStep)
+  if (c.use && p && W.chase && W.chase.phase === 'jail' && inHands(s)) { W.chase.says = true; c.use = false; } // (in the cell Use is a word to the guard: chase.js sorryStep)
   if (W.prone) proneRule(s, c);
   // under gravity a stagger takes the legs and the blade for its moment
   if (W.gravity) { if (W.tick < s.stunT) { c.push = null; s.kickBuf = null; c.slash = c.throw = false; if (s.zombie || s.hand === 'blade') c.fire = false; } }
