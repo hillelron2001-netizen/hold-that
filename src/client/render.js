@@ -897,6 +897,8 @@ function vmRopeTo(me) {
 let vmDrawn = false;
 const VM_SIGHT_PISTOL = V3(0, -0.055 * 0.75, -0.36), VM_PISTOL_REST = [-0.22, 0.1]; // (the handgun's: the middle of its sight's frame; and how its muzzle is turned down and in at the hip, which the sights take out)
 const VM_SIGHT = V3(0, -0.108 * 0.75, -0.4); // where the rifle's grip goes for its sight line (0.108 up, the middle of the sight's window, in its own units, at 0.75 of their size) to be the middle of the view
+const VM_SIGHT_SHOTGUN = V3(0, -0.122 * 0.75, -0.36); // shotgun holo ring & dot center (y = 0.122)
+const VM_SIGHT_M24 = V3(0, -0.125 * 0.75, -0.28); // M24 scope tube & lens center (y = 0.125), pulled closer to the eye
 /* your own signs, in first person: the free hand does what your body does for the others (poseHands), so a sign is something you see your own arm do. The free hand is the left with a gun
    (the right holds it), the right with a blade in the left. It points out along the line to what is shown, pushes a palm at a star, beckons, sweeps, makes a fist; eased in fast, held, eased out
    before the light goes. vmSignW: how far it is in (0 to 1); vmSignG: the glove that signs, for the light to start from it */
@@ -1036,7 +1038,7 @@ export function updateViewModel(o, dt) {
   // o.scoped: the eye is at the scope, and the hands are out of the picture
   const hand = mover.shown || o.hand, mv = mover.out; if (!o.move || dr || o.frozen || o.zombie || o.out) mv.fill(0);
   // the sights at your eye (o.aim): the weapon's own lean is taken out and its sight line put on the middle of the view
-  const aimRaw = (hand === 'gun' || hand === 'pistol' || hand === 'shotgun' || hand === 'm24') && !mover.phase ? (o.aim || 0) : 0, aim = hand === 'm24' ? Math.min(1, aimRaw / 0.72) : aimRaw, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
+  const aimRaw = (hand === 'gun' || hand === 'pistol' || hand === 'shotgun' || hand === 'm24') && !mover.phase ? (o.aim || 0) : 0, aim = hand === 'm24' ? Math.min(1, aimRaw / 0.72) : aimRaw, am = aim * aim * (3 - 2 * aim), SG = hand === 'pistol' ? VM_SIGHT_PISTOL : hand === 'shotgun' ? VM_SIGHT_SHOTGUN : hand === 'm24' ? VM_SIGHT_M24 : VM_SIGHT; vmPistol.rotation.set(VM_PISTOL_REST[0] * (1 - am), VM_PISTOL_REST[1] * (1 - am), 0);
   if (hand === 'pistol' && bk > 0) { mv[0] -= 0.1 * bk * (1 - am); mv[1] += 0.12 * bk * (1 - am); } // (a handgun braced comes up and in, so the hand on its magazine is in the picture)
   { const g = vmGun.position; _me.set(mv[3] * (1 - 0.5 * am), mv[4], mv[5]); vmMove.quaternion.setFromEuler(_me); if (am > 0) { vmMove.quaternion.multiply(_mq2.identity().slerp(_mgq.copy(vmGun.quaternion).invert(), am)); mv[0] += (SG.x - g.x) * am; mv[1] += (SG.y - g.y) * am; mv[2] += (SG.z - g.z) * am; }
     mv[1] += VM_HAUL.lift * vmHaul * (1 - am);
