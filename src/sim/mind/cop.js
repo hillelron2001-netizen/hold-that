@@ -1,4 +1,5 @@
 // The mind of a man who fights on his feet: a policeman in a chase (chase.js), and the one who waits on a roof (games.js, roofThink). They share onFoot, how the fight itself goes. A policeman runs at the one he is after, over what is low, up a rope over what is high and off the edge of what he is on. Like every mind it writes a command and touches nothing else.
+import { carryPace } from '../run.js';
 import { R, EYE, V3, clamp } from '../constants.js';
 import { W } from '../ctx.js';
 import { los } from '../physics.js';
@@ -140,7 +141,7 @@ export function copThink(s, dt) {
   if (W.footwork && me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2) { s.ai.level = FOOT.cop; onFoot(s, me, m.go, null); return; }
   if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2 && !m.go) { look(s, c, _to.x, _to.y, _to.z); stand(c); c.move[1] = Math.max(-1, Math.min(1, (flat - COP.ring) * 1.5)); c.move[0] = m.side * COP.round; return; }
   if (me.blade && flat < COP.fight && Math.abs(me.pos.y - s.pos.y) < 2.2) { look(s, c, _to.x, _to.y, _to.z); stand(c); const my = Math.max(-0.5, Math.min(1, (flat - COP.step) * 1.5)); c.move[1] = my; c.sprint = flat > 3; s.ai.reach = 2.15; swingFight(s); if (!c.slash && !s.ai.keysOut) { c.move[0] = 0; c.move[1] = my; } return; }
-  if (walkWay(s, m, K.cost, me, C.cops, copPace())) return;
+  if (walkWay(s, m, K.cost, me, C.cops, copPace() * Math.max(1, carryPace(me)) / carryPace(s))) return; // (their pace is a share of his sprint as he runs it now: a man with free hands is run after faster, and a gun in his hands does not slow them)
   // his hands go out for him
   const dy = me.pos.y - s.pos.y; if (flat < 4 && Math.abs(dy) < 3) look(s, c, me.pos.x - s.pos.x, dy, me.pos.z - s.pos.z);
 }

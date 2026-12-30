@@ -6,13 +6,13 @@
 //   setCommand(w, pilotId, cmd);  // any time; edge actions are kept until the next step consumes them
 //   step(w);                      // advances STEP seconds; w.events holds what happened
 import * as THREE from 'three';
-import { AMMO, TAKE, MOVE_SPEED } from './constants.js';
+import { AMMO, TAKE } from './constants.js';
 import { GATE_Z, enemyGateZ, CORNERS, R, STEP, PUSH_MIN, PUSH_MAX, PILOT_CRAWL, CRAWL, HANDS, TRIM, FIRE_RATE, cleanFireRate, TAKEOVER_DELAY, TUNE, STAR, MASS, MAPS, DEFAULT_MAP, DEV_MAPS, BOX_MAPS, ARENAS, isArenaRoom, DUEL_START, GRAV, mapGravity, trimAccOf, mapGates, KICK_BUFFER, KICK_POWER, LINE, SWING, LEGS_THAW, ARMS, SPIN, HOLD, GUARD, H, V3, mulberry, quatFromUpFwd, dsin, dcos, dexp, sq, qAxisAngle, SBX, CROUCH, PRONE, STAB } from './constants.js';
 import { MOVES, giveMoves, gravityOf } from './moves.js';
 import { jumpKey, canJump, jumped, tooEarly } from './jump.js';
 import { edgeStep, pushOffLedge, edgeMix } from './ledge.js';
 import { gloveOn } from './gloves.js';
-import { sprintKey, legPace, legsHave, legsGo, notePace } from './run.js';
+import { sprintKey, legPace, legsHave, legsGo, notePace, carryPace } from './run.js';
 import { battleDef, COMMAND_RANGE, OUR_ARMY, RIVAL_ARMY, DIFF, starLayout, sphereLayout, deepLayout, hullLayout, HULL, dojoLayout, cubeLayout, DOJO_BATTLES, MINOR_STAR, WAIST_GAPS, cleanBotRespawn, BOT_RESPAWN } from './battles.js';
 import { LOADOUTS, STAR_LOADOUTS, GRAVITY_ARMS, DEFAULT_ARMS, WEAPONS, SLOTS, burstStep, issueLoadout, draw, stow, nextWeapon, lastWeapon, carries, grenadesOf, botHand, MIXED, isMixed, BARE } from './weapons.js';
 import { cityLayout } from './city.js';
@@ -461,12 +461,6 @@ const deny = (p, why) => { if (p) emit('deny', { pilot: p.id, why }); };
 // which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in, nor while he is Out: a frozen body keeps its arms where they froze, whoever has left it, and the change comes when he is back in play. The side his guard was held against last turns over with him
 const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc || s.full) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
 // a command, applied to a soldier: the one way into the world, whoever is behind it. p is the pilot if there is one, for its stats and its messages; nothing else here may care
-// a walk, a sprint and a climb go by what is in his hand (MOVE_SPEED), in a world made with `pace`. Empty hands are quicker on foot only: on a wall they already have their own (SWING.crawlFree). Where a body
-// has weight (moves.js, run) nothing is quicker than its own sprint, which the breath, the jumps and the police are measured against: there a gun slows him and empty hands give nothing
-function carryPace(s) {
-  if (!W.pace || s.zombie) return 1; const none = s.stowed || !s.hand, k = MOVE_SPEED[none ? 'none' : s.hand] ?? 1;
-  return k > 1 && (W.mv.run || !walking(s)) ? 1 : k;
-}
 function applyCommand(s, c, dt, p) {
   const legs = W.gravity > 0 && !!W.mv.run; if (legs) s.pace = s.paceK = 0;
   takeHand(s, p ? c.left : false);
