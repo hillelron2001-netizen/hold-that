@@ -75,7 +75,25 @@ async function duoChecks({ browser, url, check, watch, shots }) {
   const s = await p.evaluate(() => ({ h: __duo.state.seats.map(s => s.hash()), apart: __duo.state.apart, tick: __duo.state.tick })); check('duo: both halves are still the same battle', s.h[0] === s.h[1] && s.apart === 0, s);
   const again = await L.waitForFunction(() => __holdthat.world.chase.phase === 'run' && __holdthat.world.tick < 900, null, { timeout: 20000 }).then(() => true, () => false); check('duo: the next one begins by itself', again);
   check('duo: frames a second in each half', true, await Promise.all([L, R].map(f => f.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), k = () => { n++; if (performance.now() - t > 2000) r(+(n / 2).toFixed(0)); else requestAnimationFrame(k); }; requestAnimationFrame(k); })))));
-  await c.close(); await keysChecks({ browser, url, check, watch, shots }); await screenChecks({ browser, url, check, watch, shots }); await padChecks({ browser, url, check, watch, shots });
+  await c.close(); await keysChecks({ browser, url, check, watch, shots }); await screenChecks({ browser, url, check, watch, shots }); await padChecks({ browser, url, check, watch, shots }); await gamesChecks({ browser, url, check, watch, shots });
+}
+// any other battle for two: chosen on the card, one battle in both halves, each turned to the room from their own gate, an end that both see, and Play again
+async function gamesChecks({ browser, url, check, watch, shots }) {
+  const c = await browser.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage(); watch(p); const shot = n => shots ? p.screenshot({ path: shots + '/' + n + '.png' }) : null; await p.goto(new URL('duo.html', url).href); await ready(p); await p.keyboard.press('Digit2'); await p.keyboard.press('Digit4');
+  const is = id => p.evaluate(id => { const e = document.getElementById(id); return e && e.dataset.is; }, id), way = () => p.evaluate(() => { const b = document.querySelector('.ways [aria-pressed=true]'); return b && b.dataset.pick; });
+  await p.click('#duoGame .arr:last-child'); check('duo games: the arrow goes from the police to the sword duel, against each other', await is('duoGame') === 'sword' && await way() === 'way1'); await shot('g1-card');
+  await p.waitForFunction(() => !document.querySelector('#go').disabled); await p.keyboard.press('Enter'); await p.waitForFunction(() => __duo.state.tick > 20, null, { timeout: 60000 }); let L = half(p, 0), R = half(p, 1);
+  const see = f => f.evaluate(() => { const b = __holdthat, me = b.player, o = b.world.pilots.map(q => q.soldier).find(s => s !== me), d = o.pos.clone().sub(me.pos).normalize(); return { side: me.army.side, to: +d.dot(me.aim).toFixed(2), hash: b.stateHash(), n: b.world.soldiers.length }; });
+  let l = await see(L), r = await see(R); check('duo games: the duel is the two of them, on two sides, face to face', l.side === 0 && r.side === 1 && l.n === 2 && l.to > 0.8 && r.to > 0.8, [l, r]); await shot('g2-duel');
+  for (const f of [L, R]) await f.evaluate(() => { __holdthat.world.score[1] = 2; __holdthat.world.time = __holdthat.world.def.timeLimit + 1; });
+  const ended = f => f.waitForFunction(() => { const e = document.querySelector('#retryBtn'); return __holdthat.world.result && e && e.getClientRects().length > 0; }, null, { timeout: 40000 }).then(() => f.evaluate(() => __holdthat.state.result.result), () => 'no end'); const ends = [await ended(L), await ended(R)]; await shot('g3-end');
+  check('duo games: it ends in both halves, won in one and lost in the other', ends[0] === 'lose' && ends[1] === 'win' || ends[0] === 'loss' && ends[1] === 'win', ends);
+  await L.click('#retryBtn'); const again = await Promise.all([L, R].map(f => f.waitForFunction(() => !__holdthat.world.result && __holdthat.world.tick > 20, null, { timeout: 40000 }).then(() => true, () => false))); check('duo games: Play again begins the next one in both', again.every(Boolean), again);
+  // the biggest one there is, in a room picked on the card, and it is remembered
+  await p.reload(); await ready(p); check('duo games: the game is remembered', await is('duoGame') === 'sword'); for (let i = 0; i < 12 && await is('duoGame') !== 'army'; i++) await p.click('#duoGame .arr:last-child'); await p.click('#duoRoom .arr:last-child'); const room = await is('duoRoom'); check('duo games: two armies cannot be fought against each other', await way() === null);
+  await p.waitForFunction(() => !document.querySelector('#go').disabled); await p.keyboard.press('Enter'); await p.waitForFunction(() => __duo.state.tick > 240, null, { timeout: 90000 }); L = half(p, 0); R = half(p, 1); [l, r] = [await see(L), await see(R)]; await shot('g4-army');
+  const h = await p.evaluate(() => [__duo.state.seats.map(s => s.hash()), __duo.state.apart]); check('duo games: two armies of forty, both players in one, in the room picked', l.side === 0 && r.side === 0 && l.n === 80 && await L.evaluate(() => __holdthat.world.map) === room && h[0][0] === h[0][1] && h[1] === 0, [l, r, room, h]); await c.close();
 }
 module.exports = { duoChecks };
-if (require.main === module) run('duo', o => duoChecks({ ...o, shots: process.argv[3] }));
+// --games: only these last ones
+if (require.main === module) run('duo', o => (process.argv.includes('--games') ? gamesChecks : duoChecks)({ ...o, shots: process.argv.slice(3).find(a => !a.startsWith('--')) }));

@@ -154,7 +154,7 @@ const MB = makeMenuBack(scene); // the back of the menu, in a battle flown into 
 // the Bot Lab opened this page to put you into one of its soldiers (jumpin.js, in the test room's build only); null in the game itself
 const LAB_ASKS = import.meta.env.VITE_TRY ? (() => { try { return (location.hash === '#jump' && window.parent !== window && window.parent.__labJump) || null; } catch { return null; } })() : null; let JUMP = null;
 // time running backwards (timeback.js): tale is the story of a battle of your own from its first tick, B the past on screen, real the battle that waits, how: 'stop' or 'go' once you have chosen the second; wait: time stands until you do something
-const PAST = { tale: null, B: null, real: null, how: null, wait: false, cfg: null }, makeOwn = cfg => { PAST.cfg = cfg; return createWorld(cfg); };
+const PAST = { tale: null, B: null, real: null, how: null, wait: false, cfg: null }, makeOwn = cfg => { if (DUO && DUO.on) return createWorld(DUO.world(cfg)); /* (two on one machine: the left half's battle is the right one's too, whatever its own settings say) */ PAST.cfg = cfg; return createWorld(cfg); };
 // Try it (livetry.js): on, whose body (id), back: the paused battle put by while its copy is played, null from the title. third: seen from behind; Settings' own Third person stays as it is. T: tend's own
 const LT = { on: false, dock: false, arr: false, id: -1, back: null, third: true, still: false, over: false, T: {} };
 const NOBODY = Object.freeze({}); // who `mine` is with no pilot: equal to no soldier, and to no missing one either
@@ -215,10 +215,10 @@ function startBattle(n, opts = {}) {
     // opts.map names a development room, with a side's size, the arms and the ropes
     if (opts.world) { world = opts.world; state.field = null; } else {
     state.field = isArena(n) && !state.attract && roomOpt(opts.map) ? { map: opts.map, ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(Number.isInteger(opts.diff) ? { diff: opts.diff } : {}) } : null; // what Play again builds the same room with
-    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
-    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
+    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}), ...(opts.duo || {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
+    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}), ...(opts.duo || {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
     }
-    myPilot = 0; if (net && !opts.attract) leaveOnline();
+    myPilot = DUO && DUO.on && !opts.attract ? DUO.seat : 0; if (myPilot && world.pilots[myPilot]) state.side = world.pilots[myPilot].soldier.army.side; if (net && !opts.attract) leaveOnline();
   }
   // the title's showreel is on only for a battle reelShow started: any other battle, the title's own for another room too, ends it and drops the clip being made ready
   REEL.on = !!opts.attract && !!opts.world && Number.isInteger(opts.reel); REEL.next = null; REEL.shot = null; if (REEL.on) { REEL.i = opts.reel; REEL.start = world.tick; REEL.rig.fresh = true; } else reelLensOff();
@@ -310,13 +310,13 @@ function endBattle(how, byId) {
   const who = byId >= 0 ? world.soldiers[byId] : null, result = outcome(world, mySide());
   state.result = { result, how, who }; if (!state.watching) jn.finish(result === 'win' ? 'won' : result === 'draw' ? 'draw' : 'lost');
   dlog('end', { result, how, time: +world.time.toFixed(1), hash: stateHash(world), online: state.online });
-  const campaign = !JUMP && !state.late && !state.training && !state.online && typeof state.battle === 'number'; // (a battle out of the Bot Lab is nobody's record, nor one flown into from the title: Restart gives it fresh, and that one counts)
+  const campaign = !JUMP && !DUO && !state.late && !state.training && !state.online && typeof state.battle === 'number'; // (a battle out of the Bot Lab is nobody's record, nor one flown into from the title: Restart gives it fresh, and that one counts)
   if (campaign && result === 'win' && state.battle + 1 < BATTLES.length) { state.unlocked = Math.max(state.unlocked, state.battle + 2); store.set('unlocked', state.unlocked); }
   try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
   releaseTouch();
   state.score = state.watching ? null : world.arena ? arenaScore(result, how) : computeScore(result, how);
   if (campaign) saveStanding(state.battle, state.score, result, how);
-  if (world.arena && !state.online && !JUMP) saveArenaStanding(gravOn() ? `${state.battle}:${world.map}:nogiants` : state.battle, state.score, result); // a fight in a room with gravity keeps its own best, apart from the weightless arena's (the key's end is from when a room could hold giants: another would lose the bests kept)
+  if (world.arena && !state.online && !JUMP && !DUO) saveArenaStanding(gravOn() ? `${state.battle}:${world.map}:nogiants` : state.battle, state.score, result); // a fight in a room with gravity keeps its own best, apart from the weightless arena's (the key's end is from when a room could hold giants: another would lose the bests kept)
   if (state.watching) Music.setMode('end'); else { Music.sting(result === 'win'); Music.setMode(result === 'win' ? 'end' : 'low'); } // 'title' is the title alone: it has the far-away battle in it
   state.mode = 'outro'; state.outro = { t: 0, dur: 2.2, focus: (who || mySoldier() || world.soldiers[V.id] || world.soldiers[0]).pos.clone() };
   $('hud').classList.add('dim'); $('charge').classList.remove('on');
@@ -456,9 +456,9 @@ const debriefKind = () => [world.arena ? String(world.battle) : 'army', gravOn()
 function endDebrief() {
   const box = $('debrief'), s = mySoldier(); box.hidden = state.watching || state.training || !me(); if (box.hidden) return;
   if (!DB.done) {
-    const kept = store.get('debriefs', {}), all = kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}, kind = debriefKind(), past = Array.isArray(all[kind]) ? all[kind].filter(p => p && typeof p === 'object') : [], r = state.result && state.result.result;
+    const kept = store.get('debriefs', {}), all = kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}, kind = debriefKind(), past = !DUO && Array.isArray(all[kind]) ? all[kind].filter(p => p && typeof p === 'object') : [], r = state.result && state.result.result;
     const now = summarize(DB.T, ['me'], world.time, r === 'win' || r === 'draw' ? r : 'loss');
-    if (!world.sandbox) { all[kind] = remember(past, now); store.set('debriefs', all); }
+    if (!world.sandbox && !DUO) { all[kind] = remember(past, now); store.set('debriefs', all); }
     DB.done = { now, st: standing(past), n: past.length, grav: gravOn(), blade: !!s && (kitOf(s, world).includes('blade') || s.hand === 'blade' || !!s.blade), gun: !s || kitOf(s, world).some(k => k !== 'blade') };
   }
   const { now, st, n, grav, blade, gun } = DB.done, D = WORDS.debrief, name = id => (grav && D['grav' + id[0].toUpperCase() + id.slice(1)]) || D[id], num = (id, v) => id === 'acc' ? `${Math.round(v * 100)}%` : id === 'outs' || id === 'kills' ? (Math.round(v * 10) / 10).toString() : String(Math.round(v * 10) / 10);
@@ -472,7 +472,7 @@ function endDebrief() {
   $('dbTime').innerHTML = `<span class="db-t0">${fmtTime(0)}</span><div class="db-bar">${now.killAt.map((t, i) => `<i class="k" style="left:${at(t)}" title="${esc(D.killMark({ t: fmtTime(t), weapon: W[(now.killBy || [])[i]] || '' }))}"></i>`).join('')}${now.outAt.map((t, i) => `<i class="o" style="left:${at(t)}" title="${esc(D.outMark({ t: fmtTime(t), weapon: W[now.outBy[i]] || '' }))}"></i>`).join('')}</div><span class="db-t1">${fmtTime(now.time)}</span>`;
   $('dbTime').hidden = !now.killAt.length && !now.outAt.length;
   $('dbRead').innerHTML = insights(now, st, { blade, gun, grav }).map(l => `<li class="${l.tone}">${esc(l.text)}</li>`).join('');
-  $('dbKept').textContent = D.kept({ n });
+  $('dbKept').textContent = (DUO ? '' : D.kept({ n }));
 }
 // an army battle's best is still kept (and a battle won still says this player has flown: firstflight.js), though no screen shows it since the drills became one mode
 function saveStanding(b, sc, result, how) {
@@ -3043,7 +3043,7 @@ $('watchPlayers').addEventListener('click', e => { toggleWatchList(); e.target.b
 $('watchMenu').addEventListener('click', e => { togglePause(true); e.target.blur(); });
 // the training's end leads on to Modes, as it was last left; Play again starts the same battle at once
 $('nextBtn').addEventListener('click', () => { Audio.click(); openModes(); });
-$('retryBtn').addEventListener('click', () => { Audio.click(); if (sbxOn()) { restartOnSpot(); return; } if (state.online) { backToLobby(); return; } if (state.training) { startBattle('train', { practice: state.practice }); lockMouse(); } else if (isArena(state.battle)) { startBattle(state.battle, { side: state.side, ...(state.field || {}), ...(world.botRespawn != null ? { botRespawn: world.botRespawn } : {}), ...(state.nades ? { grenades: true } : {}), ...(state.mines ? { mines: true } : {}) }); lockMouse(); } else { startBattle(state.battle); lockMouse(); } });
+$('retryBtn').addEventListener('click', () => { Audio.click(); if (DUO) { DUO.again(); return; } if (sbxOn()) { restartOnSpot(); return; } if (state.online) { backToLobby(); return; } if (state.training) { startBattle('train', { practice: state.practice }); lockMouse(); } else if (isArena(state.battle)) { startBattle(state.battle, { side: state.side, ...(state.field || {}), ...(world.botRespawn != null ? { botRespawn: world.botRespawn } : {}), ...(state.nades ? { grenades: true } : {}), ...(state.mines ? { mines: true } : {}) }); lockMouse(); } else { startBattle(state.battle); lockMouse(); } });
 $('menuBtn').addEventListener('click', () => { Audio.click(); toTitle(); });
 const sideNames = mode => ARENA_SIDES[mode] || [OUR_ARMY.short, 'Condor'];
 
@@ -3654,7 +3654,7 @@ if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
 if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
   const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
-    start() { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ enterScene(SCENE[DUO.scene], true, true); SBX.rec = null; myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
+    start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two
 if (import.meta.env.VITE_TRY && !LAB_ASKS && !DUO) import('../../beside/testroom/tryroom.js').then(m => { TRY = m; FR = m.makeFrameLog(); m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }); });
