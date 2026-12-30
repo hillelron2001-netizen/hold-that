@@ -5,9 +5,11 @@ import { ROBOT, ROBOT_MOOD } from '../sim/index.js';
 import { scene } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
+import { SET } from './settings.js';
+import { sayAloud, hush, NOT_A_MAN } from './aloud.js';
 
 let rig = null, eyeMat = null, ringMat = null, finL = null, finR = null, el = null;
-let sayText = '', sayLeft = 0;
+let sayText = '', sayLeft = 0, talking = false; // talking: he has said something aloud in this world, to be cut short when he is gone
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _spin = new THREE.Euler();
 
 function make() {
@@ -64,9 +66,12 @@ function showLine(text) {
 
 export function robotEvent(e, eye) {
   const list = WORDS.robot[e.line];
-  if (list && list.length) showLine(list[e.idx % list.length]);
+  const text = list && list.length ? list[e.idx % list.length] : '';
+  if (text) showLine(text);
   const d = Math.hypot(e.pos[0] - eye.x, e.pos[1] - eye.y, e.pos[2] - eye.z);
   const near = Math.max(0.2, 1 - d / 45);
+  // and aloud: high and quick, no policeman; quieter the further off he is, as loud as Settings has the effects
+  if (text && !Audio.muted && sayAloud(text, { likes: NOT_A_MAN, pitch: 1.7, rate: 1.15, vol: near * SET.sfx / 100 })) talking = true;
   if (e.what === 'hit') {
     Audio.clink(0.7 * near);
     Audio.chirp('hit', 0.85 * near);
@@ -84,6 +89,7 @@ export function robotFrame(world, camera, now, dt) {
   if (!rb) {
     if (rig) rig.visible = false;
     if (el) el.hidden = true;
+    if (talking) { talking = false; hush(); }
     return;
   }
   if (!rig) make();

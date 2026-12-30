@@ -28,10 +28,12 @@ export class Box {
     const was = fs.fstatSync(fd).size;
     try {
       try { for (let i = 0; i < b.length;) { const n = fs.writeSync(fd, b, i); if (!n) throw new Error('nothing more could be written'); i += n; } fs.fsyncSync(fd); }
-      catch (e) { try { fs.ftruncateSync(fd, was); } catch { this.torn = true; } console.error(`mail: a message was not written: ${e.message}`); throw new Refused('not sent: the mail could not write it to its disk (is it full?). Try again later, and tell a person'); }
+      catch (e) { try { this.cut(was); } catch { this.torn = true; } console.error(`mail: a message was not written: ${e.message}`); throw new Refused('not sent: the mail could not write it to its disk (is it full?). Try again later, and tell a person'); }
     } finally { fs.closeSync(fd); }
     this.torn = false; this.size = was + b.length;
   }
+  // through a handle of its own: Windows does not let one opened to append make the file shorter
+  cut(n) { const fd = fs.openSync(this.file, 'r+'); try { fs.ftruncateSync(fd, n); } finally { fs.closeSync(fd); } }
   keep() { const t = this.placesFile + '.new'; fs.writeFileSync(t, JSON.stringify(this.places)); fs.renameSync(t, this.placesFile); }
   // when each was last here, to the minute
   seen(me) { const t = this.now(), p = this.places[me]; if (!p.seen || t - Date.parse(p.seen) >= 60e3) { p.seen = new Date(t).toISOString(); try { this.keep(); } catch (e) { console.error(`mail: could not note who was here: ${e.message}`); } } }

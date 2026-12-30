@@ -58,7 +58,7 @@ const turnOf = (s, foe, S) => { const d = s.pos.distanceTo(foe.pos); let n = 0; 
 function spread(s) { for (const m of W.soldiers) { if (m === s || m.army !== s.army || !isActive(m) || m.gone) continue; const x = s.pos.x - m.pos.x, z = s.pos.z - m.pos.z, d = Math.sqrt(x * x + z * z); if (d < TEAM.off && d > 1e-3) { const k = 0.7 * (1 - d / TEAM.off) / d; _go.x += x * k; _go.z += z * k; } } }
 // one who waits on a roof (games.js): at his mark until you step into the ring, then at a sword's distance for the count, then the fight
 export function roofThink(s) {
-  const c = s.ai.cmd, a = s.ai, G = W.games, S = s.gamer.spot, on = inGame(s), team = !!S.sides, me = gamePlayer(W);
+  const c = s.ai.cmd, a = s.ai, G = W.games, S = s.gamer.spot, on = inGame(s), team = !!S.sides, me = gamePlayer(W, s);
   blank(s); if (!me || !isActive(s)) return;
   if (a.gameT !== G.t) { a.gameT = G.t; a.restT = W.time + between(team ? TEAM.rest : FOOT.rest); } // (a breath as it starts)
   const fight = on && G.phase === 'fight', foe = !fight ? null : team ? pickFoe(s, S) : isActive(me) && onSpot(me, S) ? me : null; if (!fight) a.foe = null;

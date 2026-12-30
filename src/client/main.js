@@ -75,7 +75,7 @@ import { makeWrist } from './wrist.js'; import { makeApps, gridStep } from './wa
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
-import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
+import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE, isHeld } from './chaseplay.js';
 import { gameEvent, gameFrame, gamesAt } from './gameplay.js';
 import { DRV, carAt, clingAt, driveFrame, driverEye, driveEvent } from './driveplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
@@ -932,7 +932,7 @@ function handleEvents() {
     sfxMine = mine !== NOBODY && [e.id, e.by, e.hit, e.a, e.b, e.from].includes(mine.id);
     if (e.type === 'sbx' && e.ok) sandboxed(e); if (e.type === 'sbx' && e.op === 'cop' && !e.ok) flashStatus(e.why);
     if (e.type === 'person' && live) personEvent(e, camera.position); if (e.type === 'robot' && live) robotEvent(e, camera.position); if (e.type === 'splash' && live) riverEvent(e, camera.position); if (e.type === 'police' && live) policeEvent(e); if (e.type === 'game' && live) gameEvent(e, mySide()); if (e.type === 'car' && live && world.car) { const m = mySoldier(); driveEvent(e, m ? Math.max(0, 1 - m.pos.distanceTo(world.car.pos) / 60) : 0); }
-    if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
+    if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY && isHeld(world, myPilot)) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
     switch (e.type) {
       // your own beam leaves the muzzle of the gun you see, wherever the view model holds it: at the side, or in the middle between the knees of a frozen-leg shield
       case 'shot': {
@@ -1827,7 +1827,7 @@ function setPadMode(on) {
 const KEY_LOOKS = { lookL: 'left', lookR: 'right', lookU: 'up', lookD: 'down', lookSlow: 'slow' }, KEY_BUTTON = { fire: 0, kick: 1, blade: 2 }, ROPE_SIDE = { lineL: -1, lineR: 1 };
 // on when a ready keyboard was asked for and the key map still has keys to look with (never on a phone). The pointer is then never locked: P.dragLook says so to everything that waits for a click, and a mouse still turns the view by a drag and clicks as ever
 function noMouseOn() {
-  const was = KL.on; KL.on = !isTouch && !DUO && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
+  const was = KL.on; KL.on = !isTouch && (!DUO || DUO.far) && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
   input.noMouse = KL.on; settingWords(); if (KL.on === was) return;
   P.dragLook = KL.on; canvas.style.cursor = ''; if (KL.on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
   $('lockhint').textContent = 'Click to play'; $('lockhint').hidden = KL.on || state.mode !== 'play' || isTouch || input.pad || state.watching || !!document.pointerLockElement;
@@ -2450,7 +2450,7 @@ function thirdView(dt) {
     const yaw = -_tk.right / Math.max(0.3, Math.cos(P.pitch)); camera.quaternion.premultiply(_gcq.setFromAxisAngle(_tp, yaw)).multiply(_q.setFromAxisAngle(X_AXIS, _tk.up)); P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, yaw)); P.pitch = clamp(P.pitch + _tk.up, -1.9, 1.45); thirdAxes(); }
   TP.k = T.k; TP.aim = aim; TP.scope = scope; thirdOff(T, aim, scope, narrow); if (!TP.on) return;
   // while they have him the camera stands further off: the three round him are the picture, and the one behind him was in the lens
-  { const C = world.chase; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : C.stage === 'slam' || C.stage === 'pin' ? 0.35 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
+  { const C = isHeld(world, myPilot) ? world.chase : null; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : C.stage === 'slam' || C.stage === 'pin' ? 0.35 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
   _tq.copy(camera.position).lerp(TP.eye, thirdEase(T.k)); for (let i = 0; i < 6; i++) { thirdPlace(camera.position, _tq, TAX, T.off); if (thirdGap(camera.position) > 0.1) break; T.off.x *= 0.7; T.off.y *= 0.7; T.off.z *= 0.7; } // (the last word: never inside anything)
   s.eyeing = Math.max(aim, Math.min(1, scope)); NEAR.value.set(-T.off.x, -T.off.y, -T.off.z, 1 + Math.max(1 - thirdEase(T.k), Math.min(1, -Math.min(0, T.s)))); knees.forEach((k, i) => { k.visible = false; kneeShins[i].visible = false; });
 }
@@ -2481,7 +2481,7 @@ function footSounds() {
 const _stQ = new THREE.Quaternion(), _stV = new THREE.Vector3();
 const STARE = { k: 0, at: new THREE.Vector3(), lookT: 0, far: 0 }, LED = ['march', 'out', 'walk', 'open'];
 function stareView(dt) {
-  const play = state.mode === 'play' && !state.paused, C = world && world.chase, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
+  const play = state.mode === 'play' && !state.paused, C = isHeld(world, myPilot) ? world.chase : null, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
   // (dragged to his feet, he is turned the way they go; walked, softly, and only while he does not look about himself: he sees the station, the gate and the cell he is brought to)
   if (eye && TP.on) { const m = mySoldier().pos; _stV.set(eye.x - m.x, 0, eye.z - m.z).normalize().y = -0.2; } /* (from behind: along the floor to the one over him, or the camera, which is above that face, would look down on their heads) */ else if (eye) _stV.copy(eye).sub(camera.getWorldPosition(_v)); else _stV.set(C.dir.x, -0.05, C.dir.z); _stV.applyQuaternion(camera.getWorldQuaternion(_stQ).invert()); const f = Math.min(1, dt * (eye || C.stage === 'haul' ? 9 : 2.6)), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK, P.aimZ), yaw = Math.atan2(_stV.x, -_stV.z), pitch = Math.atan2(_stV.y, Math.hypot(_stV.x, _stV.z)); look(yaw * f / k, (SET.invert ? 1 : -1) * pitch * f / k); STARE.lookT = own;
 }
@@ -2568,7 +2568,7 @@ function handsView(s, dt, shv) {
   if (GH.on || DRV.inside) { updateViewModel({ worn: watchWorn(), watch: armUp(), mounted: false, draw: null, hand: null, blade: false, carry: false, flagSwing: 0, flagColor: null, zombie: false, frozen: false, out: false, grab: false, crawl: false, hold: false, free: true, guard: false, reach: GH.on && GH.hold ? 'on' : 'off', bolt: 0, grenades: 0, scoped: false, slashT: 0, throwT: 0, arc: null, me: s, shield: 0, aim: 0, move: null }, dt); return; }
   const cling = s.clings ? clingAt(world, s, camera.getWorldDirection(_v)) : null; // (on top of the car: a hand on its roof)
   updateViewModel({ worn: watchWorn(), watch: armUp() && P.scopeK <= SCOPE.ring, mounted: s.mount != null, draw, hand: s.hand, blade: s.blade, carry: !!s.carry, flagSwing: s.carry ? flagSwing(s, world.tick, performance.now()) : 0, flagColor: flag ? world.armies[flag.side].color : null, zombie: s.zombie, frozen: s.fr.arms, out: s.full,
-    cling, grab: !!cling || !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: world.chase && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : world.chase && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
+    cling, grab: !!cling || !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: isHeld(world, myPilot) && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : isHeld(world, myPilot) && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
 }
 /* weight in your own view (the motion setting off leaves none of it): a slight bank into a hard turn under gravity, a hit-pause of a couple of frames
    when a blade bites, and hands that lag a fast turn, bob with the walk, kick on a hit and pull in as a rope fires. None of it moves the aim, which is P's */
@@ -2794,7 +2794,7 @@ const sbxWorld = () => LK.real || world, sbxOn = () => !!SBX.scene && !!sbxWorld
 // A staged battle is a scene and the commands your seat was given in it: it is built, restarted and replayed by the rules' own replay, and this page never edits the world
 // seat: the player takes his seat even where the scene holds it out of the way (a page module's play(id, { seat: true }), extras.js); left out, such a scene is watched
 function enterScene(scene, soon = true, seat = false) {
-  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
+  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && (DUO ? DUO.caught(caughtAs()) : caughtAs()); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
@@ -3587,7 +3587,7 @@ TITLE.key = pickKey(); renderPlayLine(); showOnly('title'); const FM_BOOT = !LAB
 if (LAB_ASKS) startBattle(0, { attract: true }); else if (!FM_BOOT) reelBegin(); state.mode = 'title'; bootPaint(); if (FM_BOOT) firstMinuteBegin();
 requestAnimationFrame(frame);
 // (a clip being filmed is given up when the page is hidden: no pictures are drawn there while the recorder runs on, and the file would hold one picture for as long as the player was away)
-window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat)) togglePause(true); });
+window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat && !DUO.far)) togglePause(true); });
 // ?watch=CODE: straight into that room as a watcher. A room that is not there says so on the Multiplayer screen
 if (LINK.code) enterByLink();
 { const code = WATCH_LINK; if (code) openMp().then(connectOnce).then(() => { if (net) watchCode(code); }); }
@@ -3654,8 +3654,8 @@ if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump
   enter(w) { const s = w.pilots[0].soldier; startBattle(w.battle, { world: w, noIntro: true }); skipIntro(); onTakeover(s); if (isActive(s)) quatFromUpFwdCam(P.bodyQ, s.up, s.aim); if (w.pilots[0].ghost) { const v = LAB_ASKS.view; P.bodyQ.fromArray(v.q); ghostLeave(GH, v.p, [0, 0, 0], true); document.body.classList.add('ghost'); } lockMouse(); } });
   const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
-if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
-  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
+if (DUO) { window.__noDock = true; if (DUO.seat && !DUO.far) MUSIC_HERE.on = false;
+  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase && !(world.chase.calm && world.chase.phase === 'free') ? world.chase.phase : null, /* (a city at peace is not a chase that is over) */ keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
     start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two

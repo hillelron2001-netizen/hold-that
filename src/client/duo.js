@@ -7,11 +7,11 @@ import './duo.css';
 import { WORDS } from './words.js';
 import { keyName, MOUSE_ACTIONS } from './keys.js';
 import { store, SET } from './settings.js';
-import { MAPS, MODES } from '../sim/index.js';
-import { GAMES, canFight, roomsFor, cleanPlay, duoPlan, stepIn } from './duoplan.js';
+import { cleanPlay, duoPlan, SCENES_FOR_TWO } from './duoplan.js';
+import { el, playRow, ruleOf } from './duocard.js';
 import { CHOICES, layoutFor, codesOf, padOf, looking, isPad, padKey, padPressed, padLabel, assign, handsOf } from './duokeys.js';
 
-const STEP = 1 / 60, AGAIN = 7, CHECK = 120, W = WORDS.duo, el = (t, c, text) => { const e = document.createElement(t); if (c) e.className = c; if (text) e.textContent = text; return e; };
+const STEP = 1 / 60, AGAIN = 7, CHECK = 120, W = WORDS.duo;
 // picks: what was chosen (null: nothing yet); hands: what each plays with; mine: whose controller is which; pressed: the controllers a button was pressed on; down, since: the keys held, and since when each looks with them; lost: the player whose controller is gone
 // duo.html?ride: the two of them with the police's flying car in the Open City, nobody after them (the scene `ride`)
 const RIDE = new URLSearchParams(location.search).has('ride');
@@ -76,23 +76,12 @@ const card = el('div'), start = el('button', '', W.wait), back = el('button', 'b
 /* ---- the card ---- */
 const keysRow = (codes, says) => { const dt = el('dt'); for (const c of codes) dt.append(el('kbd', '', keyName(c))); return [dt, el('dd', '', says)]; }, list = rows => { const dl = el('dl'); for (const r of rows) dl.append(...r); return dl; }, B = W.does;
 // the same keys do other things where nothing falls: what they are called goes by the game picked
-const D = () => RIDE || S.play.game === 'police' || S.play.game === 'playground' ? B : { ...B, ...(S.play.game === 'sword' ? W.doesDojo : W.doesSpace) };
-const mouseRows = () => { const s = S.seats[0]; if (!s) return []; const k = s.keys(), on = (...a) => a.map(x => k[x]).filter(Boolean); return [[on('forward', 'back', 'left', 'right'), B.move], [on('grab'), D().run], [on('push'), D().jump], [on('lineL', 'lineR'), D().ropes], [on('tuck'), D().roll], [on('stow'), D().stow], ...(RIDE ? [[on('use'), B.use]] : [])].filter(r => r[0].length).map(r => keysRow(...r)); };
+const CAR = () => RIDE || ['city', 'roofs', 'ride'].includes(S.play.game), D = () => RIDE || SCENES_FOR_TWO[S.play.game] ? B : { ...B, ...(S.play.game === 'sword' ? W.doesDojo : W.doesSpace) };
+const mouseRows = () => { const s = S.seats[0]; if (!s) return []; const k = s.keys(), on = (...a) => a.map(x => k[x]).filter(Boolean); return [[on('forward', 'back', 'left', 'right'), B.move], [on('grab'), D().run], [on('push'), D().jump], [on('lineL', 'lineR'), D().ropes], [on('tuck'), D().roll], [on('stow'), D().stow], ...(CAR() ? [[on('use'), B.use]] : [])].filter(r => r[0].length).map(r => keysRow(...r)); };
 /* ---- what they play (duoplan.js): the game, its room where it has several, and one side or two ---- */
-const nameOf = g => W.games[g] || WORDS.modes.names[g] || MODES[g].name;
 function pick(more) { if (S.began) return; S.play = cleanPlay({ ...S.play, ...more }); store.set('duoPlay', S.play); drawCard(); }
-function stepper(id, says, list, cur, name, set) {
-  const box = el('div', 'step'), arrow = (d, t) => { const b = el('button', 'arr', d < 0 ? '\u2039' : '\u203a'); b.dataset.pick = id + (d < 0 ? '-' : '+'); b.setAttribute('aria-label', `${says}: ${t}`); b.onclick = () => set(stepIn(list, cur, d)); return b; };
-  const v = el('b', '', name(cur)); v.setAttribute('aria-live', 'polite'); box.append(el('small', '', says), arrow(-1, WORDS.title.prev), v, arrow(1, WORDS.title.next)); box.dataset.is = cur; box.id = id; return box;
-}
-function playRow() {
-  const row = el('div', 'play'), P = S.play, rooms = roomsFor(P.game); row.append(stepper('duoGame', WORDS.title.mode, GAMES, P.game, nameOf, game => pick({ game, versus: undefined })));
-  if (rooms.length > 1) row.append(stepper('duoRoom', WORDS.title.map, rooms, P.room, r => MAPS[r], room => pick({ room })));
-  if (canFight(P.game)) { const o = el('div', 'opts ways'); [false, true].forEach(v => { const b = el('button', 'pick', W.ways[+v]); b.dataset.pick = 'way' + +v; b.setAttribute('aria-pressed', P.versus === v); b.onclick = () => pick({ versus: v }); o.append(b); }); row.append(o); }
-  return row;
-}
 const place = () => S.screens !== 2 ? '' : opening ? W.allow : S.win && !full() ? W.place : '';
-const keyRows = L => { const of = (...n) => n.flatMap(n => Object.keys(L.buttons).filter(c => L.buttons[c] === n)); return [[L.move, B.move], [L.look, B.look], [of(4), D().run], [of(0), D().jump], [of(6, 7), D().hands], [of(2), D().roll], [of(10), D().stow], [of(5), D().rope], [of(11), B.kick], ...(RIDE ? [[of(1), B.use]] : [])].map(r => keysRow(...r)); };
+const keyRows = L => { const of = (...n) => n.flatMap(n => Object.keys(L.buttons).filter(c => L.buttons[c] === n)); return [[L.move, B.move], [L.look, B.look], [of(4), D().run], [of(0), D().jump], [of(6, 7), D().hands], [of(2), D().roll], [of(10), D().stow], [of(5), D().rope], [of(11), B.kick], ...(CAR() ? [[of(1), B.use]] : [])].map(r => keysRow(...r)); };
 const padLine = i => { const g = real().find(g => padKey(g) === S.mine[i]); return g ? W.found(padLabel(g.id)) + (g.mapping === 'standard' ? '' : ' ' + W.odd) : deaf ? W.deaf : W.press + (window.isSecureContext ? '' : ' ' + W.plain); };
 function choose(i, v) { if (S.began) return; S.picks[i] = v; store.set('duoHands', S.picks); S.mine[i] = null; plugs(); drawCard(); }
 function cardKey(e) { if (e.ctrlKey || e.altKey || e.metaKey) return false; const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code), all = CHOICES.flatMap((l, i) => l.map(v => [i, v])); if (n) { if (!e.repeat) { if (n[1] > 5) screens(n[1] - 5); else choose(...all[n[1] - 1]); } return true; } if (e.target && e.target.ownerDocument !== document) { if (e.code === 'Enter' && !e.repeat) go(); return true; } return false; }
@@ -106,8 +95,8 @@ function drawCard() {
     if (lines[i]) s.append(el('p', S.hands[i] === 'pad' && !S.mine[i] ? 'wait' : '', lines[i])); if (S.hands[i] === 'mouse') s.append(list(mouseRows())); else if (byKeys(i)) s.append(list(keyRows(layout(i)))); two.append(s);
   }
   const row = el('div', 'row'), ready = S.seats[0] && S.seats[1], shut2 = S.screens === 2 && !S.win; start.disabled = !shut2 && (!ready || [0, 1].some(i => S.hands[i] === 'pad' && !S.mine[i])); start.textContent = shut2 ? W.open : ready ? W.start : W.wait; row.append(start, back);
-  const scr = el('div', 'opts screens'); scr.setAttribute('role', 'group'); for (const v of [1, 2]) { const b = el('button', 'pick'); b.append(el('kbd', '', String(++n)), W.screens[v - 1]); b.dataset.pick = 's' + v; b.setAttribute('aria-pressed', String(S.screens === v)); b.onclick = () => screens(v); scr.append(b); }
-  card.replaceChildren(el('h1', '', RIDE ? WORDS.ride.title : W.title), ...(RIDE ? [] : [playRow()]), scr, two, ...(place() ? [el('p', 'rule wait', place())] : []), ...(S.hands.includes('pad') ? [] : [el('p', 'rule', W.own)]), el('p', 'rule', RIDE ? WORDS.ride.rule : (W.rules[S.play.game] || W.rules.any)[+S.play.versus]), row); const f = at && card.querySelector('[data-pick="' + at + '"]'); (f || start).focus();
+  const scr = el('div', 'opts screens'); scr.setAttribute('role', 'group'); for (const v of [1, 2]) { const b = el('button', 'pick'); b.append(el('kbd', '', String(++n)), W.screens[v - 1]); b.dataset.pick = 's' + v; b.setAttribute('aria-pressed', String(S.screens === v)); b.onclick = () => screens(v); scr.append(b); } { const b = el('button', 'pick', WORDS.pair.far); b.dataset.pick = 'far'; b.onclick = () => { shut(); location.href = 'pair.html'; }; scr.append(b); }
+  card.replaceChildren(el('h1', '', RIDE ? WORDS.ride.title : W.title), ...(RIDE ? [] : [playRow(S.play, pick)]), scr, two, ...(place() ? [el('p', 'rule wait', place())] : []), ...(S.hands.includes('pad') ? [] : [el('p', 'rule', W.own)]), el('p', 'rule', RIDE ? WORDS.ride.rule : ruleOf(S.play)), row); const f = at && card.querySelector('[data-pick="' + at + '"]'); (f || start).focus();
 }
 function go() { if (start.disabled || S.began) return; if (S.screens === 2 && !S.win) { openSecond(); return; } S.began = true; card.hidden = true; letGo(); window.__duo.again(); for (const i of [0, 1]) S.seats[i].says(byKeys(i)); }
 
