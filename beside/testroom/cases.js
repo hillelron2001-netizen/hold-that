@@ -32,6 +32,7 @@ export const CASES = [
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
   // the Rooftops (2026-12-30): a small city with a man waiting for a duel on a roof
+  { ...alone('roof-flag', 'Capture the Flag over the city', 'Your flag is before you, theirs is on the far tower. Bring it home.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true }, { at: [ROOFS.spots[2].at[0] - 12, ROOFS.spots[2].at[1], 0], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Rooftops' },
   { ...alone('roof-team', 'Team Deathmatch on a roof', 'Two teams wait on the next roof. Yours is one short.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true }, { at: [ROOFS.spots[0].at[0] + 10, ROOFS.spots[0].at[1], 0], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Rooftops' },
   { ...alone('roof-duel', 'A duel on a roof', 'He waits on the roof across the street.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true }, { at: ROOFS.start.at, vel: [0, 0, 0], face: ROOFS.start.face }, [0, 1]), room: 'The Rooftops' },
   // the cell (2026-12-27): the guard has had enough, and he does not come alone

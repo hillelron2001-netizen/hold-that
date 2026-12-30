@@ -1,9 +1,10 @@
 /* Games that begin where you are: a map has spots (rooftops.js ROOFS.spots), and in a world made with `games: true` men wait at each. Step into the ring there and there is a short count, then you fight, first to `to`; then you are free to go again, there or at another.
-   A duel is one man against you, the other side's first soldier; for teams your own men wait there too. One game is on at a time and the score is the world's own. Nobody can be hurt but the men of the game that is on, and nobody by his own side. Leave the roof for a few seconds and it is over; a man off its edge is a point for the others. Only this file says where they come back (modes.respawn asks gameHome) */
-import { V3 } from './constants.js';
+   A duel is one man against you, the other side's first soldier; for teams your own men wait there too. One game is on at a time and the score is the world's own. Nobody can be hurt but the men of the game that is on, and nobody by his own side. Leave the roof for a few seconds and it is over; a man off its edge is a point for the others. Capture the Flag has the whole city for its field: nobody is ever off it, and the flags are the rules' own (modes.js, W.flags), standing on their towers from the start. Only this file says where they come back (modes.respawn asks gameHome) */
+import { V3, R } from './constants.js';
 import { W, emit } from './ctx.js';
 import { ROOFS } from './rooftops.js';
-import { thaw } from './modes.js';
+import { thaw, newFlag, resetFlags } from './modes.js';
+import { wayTo } from './ways.js';
 import { isActive } from './combat.js';
 import { makeSoldier } from './world.js';
 import { issueLoadout } from './weapons.js';
@@ -21,9 +22,15 @@ export function startGames(w) {
   for (const S of spots) if (S.sides) for (const side of [0, 1]) for (let k = side ? 0 : 1; k < S.men; k++) { // (the first of yours is you)
     const a = armies[side], s = makeSoldier(w, a, 0, a.soldiers.length); issueLoadout(s, w); a.soldiers.push(s); a.toons[0].push(s); w.soldiers.push(s); s.gamer = { spot: S, k }; stand(s, S.sides[side][k], S);
   }
+  const F = spots.find(S => S.kind === 'ctf'); if (F) w.flags = F.homes.map((H, side) => newFlag(side, V3(H.at[0], H.at[1] - R + 0.92, H.at[2])));
   w.enemyCache.clear();
 }
 function stand(s, [x, z], S = s.gamer.spot) { s.pos.set(S.at[0] + x, S.at[1] + 0.02, S.at[2] + z); s.vel.set(0, 0, 0); s.contact = null; s.grab = true; }
+// the roof a man of a game waits on: the game's, or his side's own
+export const homeOf = s => { const S = s.gamer.spot; return S.homes ? S.homes[s.army.side] : S; };
+// is Capture the Flag being played? Its field is the city: nobody is off it. (In a floating room the flags are always in play)
+export const flagsOn = w => !w.games || w.games.spot.kind === 'ctf' && w.games.phase === 'fight';
+const wide = G => G.spot.kind === 'ctf';
 const away = (s, S, more = 0) => Math.abs(s.pos.x - S.at[0]) > S.half[0] + more || Math.abs(s.pos.z - S.at[2]) > S.half[1] + more;
 const fell = (s, S) => s.pos.y < S.at[1] - GAMES.fall;
 export const onSpot = (s, S) => !away(s, S) && Math.abs(s.pos.y - S.at[1]) < 2.5;
@@ -42,30 +49,38 @@ export function gameHome(s) {
   const o = s.gamer ? gamePlayer(W) : W.soldiers[G.foe], far = k => { const [x, z] = S.marks[k], dx = o ? o.pos.x - S.at[0] - x : k, dz = o ? o.pos.z - S.at[2] - z : 0; return dx * dx + dz * dz; };
   stand(s, S.marks[far(0) > far(1) ? 0 : 1], S); return true;
 }
-function phase(G, name, what) { G.phase = name; G.t = W.time; G.offT = 0; if (what) emit('game', { what, spot: G.spot.id, men: G.spot.men, score: [...W.score], to: G.spot.to }); }
+function phase(G, name, what) { G.phase = name; G.t = W.time; G.offT = 0; if (wide(G)) resetFlags(); if (what) emit('game', { what, spot: G.spot.id, men: G.spot.men, score: [...W.score], to: G.spot.to }); }
 const back = s => { thaw(s); s.vel.set(0, 0, 0); s.contact = null; gameHome(s); };
 
 const backAt = (s, S) => { if (s.outT == null) return s.respawnAt; return s.outT + (S.back || GAMES.back); };
 
+// the ways to the flags (ways.js), for the men who run for them (mind/runner.js): to each one's home, made once, and to one that is away, made again and again
+export const wayHome = side => 'home' + side, wayFlag = side => 'flag' + side;
+function flagWays(G) {
+  if (!W.flags) return; const T = W.ways && W.ways.to;
+  for (const f of W.flags) { const F = T && T[wayHome(f.side)]; if (!F || !F.ready) { wayTo(wayHome(f.side), f.home); return; } }
+  if (flagsOn(W)) for (const f of W.flags) if (f.state !== 'home') wayTo(wayFlag(f.side), f.pos);
+}
+
 export function gamesStep(dt) {
-  const G = W.games, me = gamePlayer(W); if (!me) return;
+  const G = W.games, me = gamePlayer(W); if (!me) return; flagWays(G);
   if (G.phase === 'wait') {
     G.spots.forEach((S, i) => { if (G.phase !== 'wait') return; if (!inRing(me, S)) G.ready[i] = true; else if (G.ready[i] && isActive(me)) { G.ready[i] = false; G.spot = S; G.n = 0; W.score[0] = W.score[1] = 0; phase(G, 'count', 'begin'); } });
   }
   const S = G.spot;
   // whoever waits and is off his roof is put back on it
-  for (const s of W.soldiers) { if (!s.gamer || s.gone) continue; if (s.respawnAt != null) s.respawnAt = backAt(s, s.gamer.spot); if (isActive(s) && (fell(s, s.gamer.spot) || away(s, s.gamer.spot, 1) && !inGame(s))) {
+  for (const s of W.soldiers) { if (!s.gamer || s.gone) continue; if (s.respawnAt != null) s.respawnAt = backAt(s, s.gamer.spot); if (isActive(s) && !(wide(G) && inGame(s)) && (fell(s, homeOf(s)) || away(s, homeOf(s), 1) && !inGame(s))) {
     back(s); if (G.phase === 'fight' && inGame(s)) W.score[1 - s.army.side]++; } } // (in the fight it is the others' point)
   if (G.phase === 'wait') return;
   if (me.respawnAt != null) me.respawnAt = backAt(me, S);
   if (G.phase === 'over') { if (W.time - G.t >= GAMES.over) { W.score[0] = W.score[1] = 0; phase(G, 'wait'); } return; }
   // among teams you fall as the others do: their point, and you are back. (On a rope you may be leaving, or on your way back up: then it is only the seconds that count)
-  if (S.sides && G.phase === 'fight' && isActive(me) && fell(me, S) && !away(me, S, GAMES.near) && !me.line && !me.line2) { back(me); W.score[1 - me.army.side]++; }
+  if (S.sides && !wide(G) && G.phase === 'fight' && isActive(me) && fell(me, S) && !away(me, S, GAMES.near) && !me.line && !me.line2) { back(me); W.score[1 - me.army.side]++; }
   // you went away
-  G.offT = isActive(me) && (away(me, S, GAMES.out) || fell(me, S)) ? G.offT + dt : 0;
+  G.offT = !wide(G) && isActive(me) && (away(me, S, GAMES.out) || fell(me, S)) ? G.offT + dt : 0;
   if (G.offT > GAMES.off) { phase(G, 'over', 'left'); return; }
   if (G.phase === 'count') { if (W.time - G.t >= GAMES.count) phase(G, 'fight', 'go'); return; }
   const [a, b] = W.score; if (a + b === G.n) return; G.n = a + b;
   if (Math.max(a, b) >= S.to && a !== b) phase(G, 'over', a > b ? 'won' : 'lost'); else emit('game', { what: 'point', spot: S.id, men: S.men, score: [a, b], to: S.to });
 }
-export function gamesMix(w, mix) { const G = w.games; mix(-23); mix(G.spots.indexOf(G.spot)); mix(['wait', 'count', 'fight', 'over'].indexOf(G.phase)); mix(G.t); for (const r of G.ready) mix(r ? 1 : 0); mix(G.offT); mix(G.n); }
+export function gamesMix(w, mix) { const G = w.games; mix(-23); mix(G.spots.indexOf(G.spot)); mix(['wait', 'count', 'fight', 'over'].indexOf(G.phase)); mix(G.t); for (const r of G.ready) mix(r ? 1 : 0); mix(G.offT); mix(G.n); if (w.flags) for (const f of w.flags) { mix(['home', 'carried', 'loose'].indexOf(f.state)); mix(f.carrier ? f.carrier.id : -1); mix(f.pos.x); mix(f.pos.y); mix(f.pos.z); } }

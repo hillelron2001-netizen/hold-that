@@ -18,7 +18,7 @@ function say(big, small, secs) {
 export function gameEvent(e, side = 0) {
   const T = WORDS.games, a = e.score[side], b = e.score[1 - side], score = `${a} – ${b}`;
   if (e.what === 'begin') { last = 0; beat = GAMES.count; Audio.tick(); say(T.name[e.spot], T.to(e.to), GAMES.count); }
-  else if (e.what === 'go') { Audio.horn(); say(T.go, '', 0.7); } else if (e.what === 'point') { if (e.men > 1) { if (a > last) Audio.tick(0.7); last = a; } else { Audio.chime(2); say(score, '', 1.3); } } // (among teams the board at the top says it)
+  else if (e.what === 'go') { Audio.horn(); say(T.go, '', 0.7); } else if (e.what === 'point' && e.spot === 'flag') say(score, '', 1.6); else if (e.what === 'point') { if (e.men > 1) { if (a > last) Audio.tick(0.7); last = a; } else { Audio.chime(2); say(score, '', 1.3); } } // (among teams the board at the top says it)
   else if (e.what === 'won') { Audio.fanfare(true); say(T.won, score, 3); } else if (e.what === 'lost') { Audio.fanfare(false); say(T.lost, score, 3); } else say(T.left, '', 2);
 }
 // every frame: live is false in a menu or a watched battle's end
@@ -29,4 +29,4 @@ export function gameFrame(world, dt, live) {
   if (el && !el.hidden) { since += dt; if (!live || !G || since > long) el.hidden = true; }
 }
 // where the games are, for the markers, while none is on: [{ pos, name }], none for one he stands near and sees
-export const gamesAt = (world, s) => { const G = world.games; if (!G || G.phase !== 'wait' || !s) return []; return G.spots.map(S => ({ pos: new THREE.Vector3(S.at[0], S.at[1] + 2, S.at[2]), name: WORDS.games.name[S.id] })).filter(g => g.pos.distanceTo(s.pos) > 18); };
+export const gamesAt = (world, s) => { const G = world.games; if (!G || G.phase !== 'wait' || !s) return []; return [...G.spots].map(S => ({ pos: new THREE.Vector3(S.at[0], S.at[1] + 2, S.at[2]), name: WORDS.games.name[S.id] })).filter(g => g.pos.distanceTo(s.pos) > 18); };

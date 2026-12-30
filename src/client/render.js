@@ -2229,11 +2229,11 @@ export function renderFlags(world, own = null) {
   if (!world.flags) return;
   const t = performance.now() / 1000;
   world.flags.forEach((f, i) => {
-    const v = flagVis[i], c = f.carrier;
+    const v = flagVis[i], c = f.carrier, big = world.games && f.state === 'home' ? 3 : 1; v.g.scale.setScalar(big); // (on its tower over a city it is seen from the other end of it)
     // (the lamp stays in the scene at no light at all: a lamp taken away changes the number of lamps, and every lit material would be built again at the pickup)
     const mine = f.state === 'carried' && !!c && c === own; v.pole.visible = v.cloth.visible = !mine; v.glow.intensity = mine ? 0 : FLAG_GLOW;
     if (f.state === 'carried' && c) { v.g.position.copy(c.handL || c.pos); v.g.quaternion.copy(c.rq || c.q); const a = flagSwing(c, world.tick, t * 1000); if (a) v.g.quaternion.multiply(_fs.setFromAxisAngle(X_AXIS, a)); }
-    else { v.g.position.copy(f.pos); if (f.state === 'home') v.g.quaternion.setFromAxisAngle(Y_AXIS, t * 0.6); else v.g.quaternion.setFromAxisAngle(_ax.set(0.3, 1, 0.2).normalize(), t * 2.2); }
+    else { v.g.position.copy(f.pos); if (big > 1) v.g.position.y += 0.9 * (big - 1); if (f.state === 'home' || world.games && f.vel.lengthSq() < 1) v.g.quaternion.setFromAxisAngle(Y_AXIS, t * 0.6); else v.g.quaternion.setFromAxisAngle(_ax.set(0.3, 1, 0.2).normalize(), t * 2.2); }
     // the cloth ripples, more the faster the flag moves
     const pos = v.cloth.geometry.attributes.position, a = pos.array, amp = 0.06 + Math.min(f.vel.length(), 12) * 0.01;
     for (let k = 0; k < a.length; k += 3) { const x = v.base[k]; a[k + 2] = Math.sin(x * 5 - t * 7 + i) * amp * x; }

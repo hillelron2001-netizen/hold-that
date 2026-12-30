@@ -1,14 +1,16 @@
 /* The Rooftops: a small city with the old games in it (games.js). Five blocks by five with streets between them: in the middle a wide flat roof where a man waits for a duel, beside it a wider one where two teams stand, and behind you, a little higher, the roof you start on, near enough to run and jump across.
-   Two flat towers face each other over it (for flags) and one block is an open yard: room kept, nothing in them yet. The rest are towers to swing between. Its boxes are the City's kinds (city.js); the seed changes how tall the towers are and nothing else */
+   Two flat towers face each other over it, a flag on each: Capture the Flag is played over the whole city, from one to the other. One block is an open yard: room kept, nothing in it yet. The rest are towers to swing between. Its boxes are the City's kinds (city.js); the seed changes how tall the towers are and nothing else */
 import { mulberry, R } from './constants.js';
 
 // size, tall, floor: as the City's. pitch: from one block's middle to the next; block: a block's side; n: blocks each way. duel, start: the two low roofs' heights, and near: how much nearer than its block the start roof stands, so a run and a jump take you over. team: the teams' roof, its height and its side. flag: the flat towers'. tower: [least, most]. terrace: how far a tower's upper part steps back. lip: how far a roof stands out, and how thick it is
 const P = { size: 256, tall: 140, floor: -70, pitch: 48, block: 32, n: 2, duel: 18, start: 24, near: 4, team: { h: 14, side: 40 }, flag: 44, tower: [40, 96], terrace: 4, lip: [0.7, 1] };
 const up = h => P.floor + h + R;
-// spots: where a game is, one row each (games.js reads them). at: the middle of its roof, a body's middle there. half: the roof's half sides. ring: how near its middle you step in. marks: where he stands and where you come back, from the middle; sides: for teams, the same for each side's men, side 0 first, yours the first of it. men: how many a side. back: seconds until one who is out is back, where it is not GAMES.back. to: points to win
+const FAR = [-1, 1].map(k => ({ at: [k * P.pitch * 2, up(P.flag), 0], half: [P.block / 2, P.block / 2] })); // (the flag towers)
+// spots: where a game is, one row each (games.js reads them). at: the middle of its roof, a body's middle there. half: the roof's half sides. ring: how near its middle you step in. marks: where he stands and where you come back, from the middle; sides: for teams, the same for each side's men, side 0 first, yours the first of it. men: how many a side. homes: where each side is at home, where that is not one place for both (then `at` is yours). back: seconds until one who is out is back, where it is not GAMES.back. to: points to win
 export const ROOFS = { ...P, start: { h: P.start, at: [0, up(P.start), P.pitch - 14.5], face: [0, 0, -1] },
   spots: [{ id: 'duel', kind: 'duel', at: [0, up(P.duel), 0], half: [P.block / 2, P.block / 2], ring: 8, marks: [[0, 7], [0, -7]], men: 1, to: 3 },
-    { id: 'team', kind: 'tdm', at: [P.pitch, up(P.team.h), 0], half: [P.team.side / 2, P.team.side / 2], ring: 7, sides: [1, -1].map(k => [-3, 3, -9, 9].map(x => [x, k * 14])), men: 4, to: 25, back: 4 }] };
+    { id: 'team', kind: 'tdm', at: [P.pitch, up(P.team.h), 0], half: [P.team.side / 2, P.team.side / 2], ring: 7, sides: [1, -1].map(k => [-3, 3, -9, 9].map(x => [x, k * 14])), men: 4, to: 25, back: 4 },
+    { id: 'flag', kind: 'ctf', at: FAR[0].at, half: FAR[0].half, homes: FAR, ring: 7, sides: [1, -1].map(k => [[0, 5], [3, -6], [3, 6], [-5, 0]].map(([x, z]) => [k * x + (k > 0 ? 0 : FAR[1].at[0] - FAR[0].at[0]), z])), men: 4, to: 3, back: 5 }] };
 
 // { boxes: [[x, y, z, sx, sy, sz, part]], starts, ground(x, z) }, as city.js gives them
 export function rooftopsLayout(seed) {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playScene, SCENE } from '../src/sim/scenes.js';
-import { step, setCommand, createWorld, stateHash, drainEvents, ROOFS, GAMES, rooftopsLayout, bind } from '../src/sim/index.js';
+import { canLine, step, setCommand, createWorld, stateHash, drainEvents, ROOFS, GAMES, rooftopsLayout, bind } from '../src/sim/index.js';
 import { freezePart } from '../src/sim/combat.js';
 
 const S = ROOFS.spots[0], begin = (seed = 11) => { const w = playScene(SCENE.rooftops, [], { seed, tick: 90 }); drainEvents(w); return { w, me: w.pilots[0].soldier, foe: w.soldiers[w.games.foe] }; };
@@ -76,4 +76,32 @@ test('after a team game everyone is back at his place, and the duel can begin', 
 test('among teams a fall off the edge is their point and you are back on the roof; far from it you have left', () => {
   const { w, me } = begin(); join(w, me); run(w, GAMES.count + 0.1); const was = w.score[1]; me.pos.set(T.at[0], T.at[1] - GAMES.fall - 1, T.at[2] + T.half[1] + 3); step(w); assert.ok(onTeam(me) && w.score[1] === was + 1 && w.games.phase === 'fight');
   assert.ok(run(w, GAMES.off + 0.3, () => { me.pos.set(T.at[0], T.at[1], T.at[2] + T.half[1] + 30); }).includes('left'));
+});
+
+/* ---- the flags ---- */
+const F = ROOFS.spots.find(s => s.id === 'flag'), runners = w => w.soldiers.filter(s => s.gamer && s.gamer.spot === F), toFlag = (w, me) => { me.pos.set(F.at[0], F.at[1] + 0.02, F.at[2] + 3); me.vel.set(0, 0, 0); };
+const begun = (seed, bot = false) => { const { w, me } = begin(seed); toFlag(w, me); if (bot) { me.pilot = null; me.gamer = { spot: F, k: 0 }; } run(w, GAMES.count + 0.1); return { w, me }; };
+
+test('a flag stands on each far tower with its side beside it, and nobody can take one until you step into your ring', () => {
+  const { w, me } = begin(); assert.deepEqual([0, 1].map(k => runners(w).filter(s => s.army.side === k).length), [F.men - 1, F.men]); run(w, 4); assert.equal(w.games.phase, 'wait');
+  for (const s of runners(w)) assert.ok(s.pos.distanceTo(w.flags[s.army.side].home) < 12, 'each at his own tower');
+  me.pos.copy(w.flags[1].home); run(w, 0.5); assert.equal(w.flags[1].state, 'home'); toFlag(w, me); assert.deepEqual(run(w, GAMES.count + 0.1), ['begin', 'go']); assert.equal(w.games.spot, F);
+});
+
+test('you carry their flag, a rope still works with it in your hands, and it scores at home; one frozen is no point, and drops it', () => {
+  const { w, me } = begun(3); me.pos.copy(w.flags[1].home); me.vel.set(0, 0, 0); step(w); assert.equal(me.carry, w.flags[1]); assert.ok(canLine(me));
+  me.pos.copy(w.flags[0].home); step(w); assert.deepEqual([...w.score], [1, 0]); assert.equal(w.flags[1].state, 'home'); assert.equal(me.carry, null);
+  const foe = runners(w).find(s => s.army.side === 1); foe.pos.copy(w.flags[0].home); step(w); assert.equal(foe.carry, w.flags[0]); foe.pos.set(0, ROOFS.floor + 4, 72); step(w); out(w, foe, me); assert.ok(foe.full); assert.deepEqual([...w.score], [1, 0]); assert.equal(w.flags[0].state, 'loose');
+  for (const s of runners(w)) s.pos.set(80, ROOFS.floor + 1, 90); run(w, 1.5); assert.ok(w.flags[0].pos.y < ROOFS.floor + 1.5 && w.flags[0].vel.length() < 1.5, 'it falls and lies there');
+});
+
+test('bots alone play it over the whole city: both sides capture, and nobody stands still for long', () => {
+  let caps = [0, 0], worst = 0; for (const seed of [1, 7]) { const { w } = begun(seed, true), at = new Map();
+    for (let i = 0; i < 60 * 130 && w.games.phase === 'fight'; i++) { step(w); for (const e of drainEvents(w)) if (e.type === 'flag' && e.what === 'captured') caps[1 - e.side]++;
+      for (const s of runners(w)) { const o = at.get(s.id); if (!o || s.full || s.pos.distanceTo(o.p) > 4) at.set(s.id, { p: s.pos.clone(), i }); else if (s.gamer.k < F.men - 1) worst = Math.max(worst, (i - o.i) / 60); } } }
+  assert.ok(caps[0] && caps[1], `${caps}`); assert.ok(worst < 14, `${worst} s in one place`);
+});
+
+test('Capture the Flag steps to the same hash twice, and running away does not end it', () => {
+  const [a, b] = [0, 1].map(() => { const { w, me } = begun(5); me.pos.set(0, ROOFS.floor + 1, 100); run(w, 12); return w; }); assert.equal(a.games.phase, 'fight'); assert.equal(stateHash(a), stateHash(b));
 });
