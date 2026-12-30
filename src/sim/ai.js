@@ -99,7 +99,7 @@ function think(s, dt) {
 }
 // a tick of a bot's mind. Its dice are its own, so whoever else is thinking, or whether anyone is, changes nothing for it, and nothing for the rules' dice
 export function soldierThink(s, dt) {
-  if (s.pilot != null || s.army.inert || s.puppet) return; // (a sandbox puppet does only what its ops say: sandbox.js)
+  if (s.pilot != null || s.army.inert || s.puppet || s.far) return; // (a sandbox puppet does only what its ops say: sandbox.js)
   if (s.drives && W.car && W.car.bot === s.id) { wheelThink(s, dt); return; }
   const c = s.ai.cmd;
   if (s.nabbed || s.full || (W.gravity && s.dormant)) { c.fire = false; c.slash = false; if (s.nabbed && s.police && W.call) { const o = W.soldiers[W.call.id].pos, x = o.x - s.pos.x, y = o.y - s.pos.y, z = o.z - s.pos.z, l = Math.sqrt(x * x + y * y + z * z) || 1; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; c.slash = W.tick - (s.swingAt ?? -99) < 3; } s.ai.coil = null; c.charge = 0; c.grab = false; c.line = 0; noMove(c); return; }

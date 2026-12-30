@@ -458,7 +458,7 @@ export function physicsStep(dt) {
   blockStep(dt);
   for (let i = 0; i < n; i++) {
     const s = list[i];
-    if (s.dormant || s.drives) continue; // (at the wheel, the car says where he is: car.js)
+    if (s.dormant || s.drives || s.rest) continue; // (at the wheel, the car says where he is: car.js)
     _from.copy(s.pos);
     if (W.gravity) settleImpacts(s);
     if (s.full) { if (!s.heldBy) tumble(s, dt); } else liveSpin(s, dt);
@@ -529,7 +529,7 @@ export function physicsStep(dt) {
   for (let i = 0; i < n; i++) { const s = list[i], p = s.pos; _bx[i] = p.x; _by[i] = p.y; _bz[i] = p.z; if (s.clearOf) parted = true; }
   for (let i = 0; i < n; i++) { const a = list[i]; if (a.dormant || a.drives) continue; let ax = _bx[i], ay = _by[i], az = _bz[i]; for (let j = i + 1; j < n; j++) {
     if (!parted) { const x = _bx[j] - ax, y = _by[j] - ay, z = _bz[j] - az; if (x * x + y * y + z * z >= near2) continue; }
-    const b = list[j]; if (b.dormant || b.drives || a.hold === b || b.hold === a || (a.block && a.block === b.block)) continue;
+    const b = list[j]; if (b.dormant || b.drives || a.rest && b.rest || a.hold === b || b.hold === a || (a.block && a.block === b.block)) continue;
     const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dy * dy + dz * dz;
     // two just out of a grip are closer than the bump's round size (a hand's reach, the drawn suits clear of each other): they are not thrown apart for it, only once clear of it do they bump again
     if (a.clearOf === b || b.clearOf === a) { if (d2 >= 4 * BODY_R * BODY_R) { if (a.clearOf === b) a.clearOf = null; if (b.clearOf === a) b.clearOf = null; } else if (W.crouch) { clinchApart(a, b); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z; } continue; }

@@ -137,7 +137,7 @@ const unseen = (s, me) => { const d = s.pos.distanceTo(me.pos); if (d < UNSEEN) 
 function peaceStep(dt, me) {
   const C = W.chase; for (const s of C.cops) { if (s.dormant || C.posts.includes(s)) continue; const i = isActive(s) ? C.posts.indexOf(null) : -1; if (i >= 0 && s === C.guard) C.posts[i] = s; else if (isActive(s) && unseen(s, me)) { still(s); s.vel.set(0, 0, 0); s.dormant = true; } }
   C.posts.forEach((s, i) => { _c.set(PLAY.east.x + POSTS[i][0], FOOT, DZ + POSTS[i][1]);
-    if (s && isActive(s) && !s.dormant) { walkTo(s, _c, ARREST.walk, dt); return; }
+    if (s && isActive(s) && !s.dormant) { _b.subVectors(s.pos, _c).setY(0); if (_b.lengthSq() > 0.04) walkTo(s, _c, ARREST.walk, dt); return; }
     if (s) C.posts[i] = null; if (C.shown && !unseen({ pos: _c }, me)) return; s = C.cops.find(o => o.dormant && isActive(o) && !C.posts.includes(o)); if (s) { still(s); s.pos.copy(_c); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); } else if (C.cops.length < CHASE.most) s = post(_c.x, _c.z); else return; s.cop.walk = null; C.posts[i] = s; });
   C.shown = true;
 }
