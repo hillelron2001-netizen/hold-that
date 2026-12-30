@@ -50,6 +50,8 @@ export const WORDS = {
   // name: the game's name, in the two words the wordmark colours apart; joined by a space, it is the page's title. This is the one place it is written for the game's own screens
   // the games that wait on a roof (gameplay.js): the name by its marker and as it begins, what it is played to, and how it ends
   games: { name: { duel: 'Duel', team: 'Team Deathmatch', flag: 'Capture the Flag' }, to: n => 'First to ' + n, go: 'Fight', won: 'You won', lost: 'You lost', left: 'You left' },
+  // the police's car, driven by you (driveplay.js)
+  car: { take: all(() => `${kbd('use')} Drive`), keys: all(() => `${kbd('push')} up · ${kbd('tuck')} down · ${kbd('use')} out`) },
   chase: { held: 'They have you', hidden: 'Out of sight', end: { caught: ['Caught', ''], broke: ['Run', 'Your hands are cuffed.'], jail: ['Jail', ''], still: ['Jail', 'You are still here.'], hands: ['Your hands', 'He broke them. No more ropes.'], out: ['Out', ''], free: ['Free', 'They gave up. For now.'], cuffed: ['Cuffed', 'Your friend can still free you.'], mate: ['Your friend is cuffed', 'Stand close to free them.'], loose: ['Free again', ''], lost: ['Both caught', 'Again in a moment.'], pair: ['You both got away', 'Again in a moment.'] },
     you: 'you', after: 'Police after', wanted: 'Wanted',
     call: { ring: ['Calling the police', w => w], come: ['Police on the way', w => 'For ' + w], hunt: ['Police after', w => w], held: ['Arrested', w => w], jail: ['In jail for good', w => w], you: ['Police after you', () => ''] },

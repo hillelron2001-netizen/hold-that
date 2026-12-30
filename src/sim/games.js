@@ -5,6 +5,7 @@ import { W, emit } from './ctx.js';
 import { ROOFS } from './rooftops.js';
 import { thaw, newFlag, resetFlags } from './modes.js';
 import { wayTo } from './ways.js';
+import { getOut } from './car.js';
 import { isActive } from './combat.js';
 import { makeSoldier } from './world.js';
 import { issueLoadout } from './weapons.js';
@@ -25,7 +26,7 @@ export function startGames(w) {
   const F = spots.find(S => S.kind === 'ctf'); if (F) w.flags = F.homes.map((H, side) => newFlag(side, V3(H.at[0], H.at[1] - R + 0.92, H.at[2])));
   w.enemyCache.clear();
 }
-function stand(s, [x, z], S = s.gamer.spot) { s.pos.set(S.at[0] + x, S.at[1] + 0.02, S.at[2] + z); s.vel.set(0, 0, 0); s.contact = null; s.grab = true; }
+function stand(s, [x, z], S = s.gamer.spot) { if (s.drives) getOut(W, s); s.pos.set(S.at[0] + x, S.at[1] + 0.02, S.at[2] + z); s.vel.set(0, 0, 0); s.contact = null; s.grab = true; }
 // the roof a man of a game waits on: the game's, or his side's own
 export const homeOf = s => { const S = s.gamer.spot; return S.homes ? S.homes[s.army.side] : S; };
 // is Capture the Flag being played? Its field is the city: nobody is off it. (In a floating room the flags are always in play)
@@ -34,7 +35,7 @@ const wide = G => G.spot.kind === 'ctf';
 const away = (s, S, more = 0) => Math.abs(s.pos.x - S.at[0]) > S.half[0] + more || Math.abs(s.pos.z - S.at[2]) > S.half[1] + more;
 const fell = (s, S) => s.pos.y < S.at[1] - GAMES.fall;
 export const onSpot = (s, S) => !away(s, S) && Math.abs(s.pos.y - S.at[1]) < 2.5;
-const inRing = (s, S) => { _d.set(s.pos.x - S.at[0], 0, s.pos.z - S.at[2]); return _d.lengthSq() < S.ring * S.ring && Math.abs(s.pos.y - S.at[1]) < 1.5; };
+const inRing = (s, S) => { if (s.drives) return false; _d.set(s.pos.x - S.at[0], 0, s.pos.z - S.at[2]); return _d.lengthSq() < S.ring * S.ring && Math.abs(s.pos.y - S.at[1]) < 1.5; };
 export const gamePlayer = w => { const p = w.pilots.find(q => q && q.soldier && !q.soldier.gone); return p ? p.soldier : null; };
 // the mark a man of a game goes back to: a duel's man the far one, a team's his own
 export const markOf = s => { const S = s.gamer.spot; return S.sides ? S.sides[s.army.side][s.gamer.k] : S.marks[1]; };

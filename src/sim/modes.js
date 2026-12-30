@@ -219,7 +219,7 @@ function ctfStep(dt) {
     // touch: the owners send a loose flag home; anyone else picks it up. An owner beside a flag at home does nothing, and does not stand in a taker's way
     // (it used to end the loop, so a defender guarded his flag only when his side came first in W.soldiers: side 0's did, side 1's did not)
     for (const s of W.soldiers) {
-      if (!isActive(s) || s.carry || s.mount != null || W.games && !inGame(s) || s.pos.distanceToSquared(f.pos) > sq(FLAG.touch + 0.3)) continue;
+      if (!isActive(s) || s.carry || s.mount != null || W.games && (!inGame(s) || s.drives) || s.pos.distanceToSquared(f.pos) > sq(FLAG.touch + 0.3)) continue;
       if (s.army.side === f.side) { if (f.state !== 'loose') continue; homeFlag(f, 'returned', s); const ps = pilotStats(s); if (ps) ps.returns++; break; }
       if (s.id === f.noCatch && W.time < f.noCatchT) continue;
       takeFlag(f, s); break;
