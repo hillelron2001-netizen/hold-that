@@ -7,7 +7,7 @@
 // look, scale and hp ride in a snapshot's `xs` only for the soldiers that have one, and a mirror copies them back.
 import { W, bind } from './ctx.js';
 import { AMMO, LINE, GRAV, MINE } from './constants.js';
-import { AMMO_KINDS, ammoOn, sparesOf } from './ammo.js';
+import { AMMO_KINDS, clipsOn, freshAmmo } from './ammo.js';
 
 export const LOOK_ID = /^[a-z0-9]{1,24}$/, EXTRA_SCALE = [0.1, 12], SHAPE_MAX = 4;
 const point = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= SHAPE_MAX);
@@ -27,6 +27,6 @@ export const extraOf = (w, id) => { const m = w.soldiers[id]; return m ? { look:
 export function resupply(w, id) {
   const m = w.soldiers[id]; if (!m || m.zombie) return false; bind(w);
   m.lines = LINE.budget; m.gas = GRAV.gas; if (m.grenades > 0 || w.grenadesOn) m.grenades = Math.max(m.grenades, 4); if (w.minesOn) m.mines = MINE.carry;
-  if (ammoOn(w) && m.am) for (const k of AMMO_KINDS) { const A = m.am[k]; if (A) { A.in = AMMO[k].mag; A.no = false; A.sp = Array(sparesOf(w, k)).fill(AMMO[k].mag); } }
+  if (clipsOn(w) && m.am) for (const k of AMMO_KINDS) { const A = m.am[k]; if (A) { A.no = false; Object.assign(A, freshAmmo(w, k)); } }
   return true;
 }

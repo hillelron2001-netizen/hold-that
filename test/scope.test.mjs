@@ -64,8 +64,8 @@ test('the scope narrows the view by its zoom, and the look slows by the same', (
 });
 
 test('the scope comes in and goes out in a fraction of a second, and lands exactly on its ends', () => {
-  let k = 0; for (let i = 0; i < 30; i++) k = scopeEase(k, true, 1 / 60); assert.equal(k, 1);
-  for (let i = 0; i < 30; i++) k = scopeEase(k, false, 1 / 60); assert.equal(k, 0);
+  let k = 0; for (let i = 0; i < 48; i++) k = scopeEase(k, true, 1 / 60); assert.equal(k, 1);
+  for (let i = 0; i < 48; i++) k = scopeEase(k, false, 1 / 60); assert.equal(k, 0);
   assert.ok(scopeEase(0, true, 1 / 60) > 0 && scopeEase(0, true, 1 / 60) < 1);
 });
 

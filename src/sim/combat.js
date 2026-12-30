@@ -2,7 +2,7 @@
 import { shock } from './chase.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
-import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, STAR, BRACE, dcos, dacos } from './constants.js';
+import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, SHOTGUN, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
 import { W, emit, gauss } from './ctx.js';
 import { braceK } from './brace.js';
 import { rayEnv, raySphere, applyImpulse, capSpin, anchored } from './physics.js';
@@ -101,8 +101,8 @@ function capsuleAt(origin, d, s) {
 }
 // nearest soldier along a ray before the environment (you shoot past a shield you are carrying; a live enemy in your grip can be hit)
 // `through` (an M24's beam): a list to fill. Suits frozen whole do not stop the ray then: the ones it passed before it ended are put in the list, nearest first
-export function castShot(shooter, origin, d, through = null) {
-  let t = rayEnv(origin, d), hit = null;
+export function castShot(shooter, origin, d, through = null, maxDist = Infinity) {
+  let t = Math.min(rayEnv(origin, d), maxDist), hit = null;
   for (const s of W.soldiers) { if (s === shooter || s.dormant || (through && s.full) || (shooter && s === shooter.hold && (s.full || s.orb || s.army.side === shooter.army.side))) continue; const ts = shotAt(origin, d, s); if (ts > 0 && ts < t) { t = ts; hit = s; } }
   if (through) { const at = []; for (const s of W.soldiers) { if (!s.full || s === shooter || s.dormant || (shooter && s === shooter.hold)) continue; const ts = rayHits(origin, d, s); if (ts > 0 && ts < t) at.push([ts, s]); }
     at.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id); for (const [, s] of at) through.push(s); }
@@ -117,29 +117,33 @@ export function pilotStats(s) { return s && s.pilot != null ? W.pilots[s.pilot].
 // m24: the beam is an M24's. It goes through suits frozen whole, and the first live soldier it meets is locked whole, whatever part it lands on: a frozen part absorbs nothing
 // (the lock is a torso's freeze, so the spawn grace, a chest plate and an orb answer it as they answer a shot). Its event says so, and names the frozen suits it passed
 // tag: another weapon's name for the shot's event (a machine gun's 'mg'): a flash shot in every other way
-export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = false, tag = null) {
+// countShot: false for all but the first pellet of a shotgun, which is one shot. blast: what the pellets of one pull share (a Map, by who is hit): a guard that stopped one stops them all, and is met once; a chest plate, or a pool of hits, loses one to them all
+export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = false, tag = null, countShot = true, blast = null) {
   const d = _d.copy(dir).normalize();
-  const through = m24 ? [] : null, c = cast || castShot(shooter, origin, d, through);
+  const most = W.ranges && RANGE[m24 ? 'm24' : tag || 'gun'] || Infinity; // (a world made with `ranges`: the shot ends there. The machine gun has none)
+  const through = m24 ? [] : null, c = cast || castShot(shooter, origin, d, through, most);
   // a mine before anything else along the shot (mine.js): the shot ends on it, and it goes off, whoever's it is
   const mn = W.mines && W.mines.length ? mineAlong(origin, d, c.t) : null;
   if (mn && through) { for (let i = through.length - 1; i >= 0; i--) if (rayHits(origin, d, through[i]) > mn.t) through.splice(i, 1); }
-  const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, 400));
-  shooter.shots++;
-  const ps = pilotStats(shooter); if (ps) ps.shots++;
+  const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, 400, most));
+  if (countShot) shooter.shots++;
+  const ps = pilotStats(shooter); if (ps && countShot) ps.shots++;
   if (mn) { emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, mine: mn.m.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null) }); setOff(mn.m, shooter, 'shot'); return { hit: null, part: null, absorbed: false, full: false, end, mine: mn.m.id }; }
   const result = { hit: null, part: null, absorbed: false, full: false, end }, more = m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null;
   // a flash beam gives the shooter away: whoever it hits, or passes close to, knows where it came from
   alert(shooter, c.hit, origin, d, c.t);
   // a blade held up in the way stops it. In the guard's first moment it goes back out along the guard's own look, once: a shot already sent back is not sent back again
-  if (c.hit && !sentBack && stops(c.hit, d, end)) {
+  const met = blast && c.hit ? blast.get(c.hit.id) : null;
+  if (c.hit && !sentBack && (met === 'guard' || stops(c.hit, d, end))) {
     const g = c.hit; result.hit = g; result.absorbed = result.guarded = true; if (ps) ps.absorbed++; kick(g, d, end, m24, tag);
     emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: g.id, part: null, absorbed: true, full: false, guarded: true, ...more });
-    if (guardStops(g, shooter, 'shot', end)) result.back = fireRay(g, end, _aim.copy(g.aim), null, true, m24, tag);
+    if (blast) { blast.set(g.id, 'guard'); if (met === 'guard') return result; }
+    if (guardStops(g, shooter, 'shot', end)) result.back = fireRay(g, end, _aim.copy(g.aim), null, true, m24, tag, countShot);
     return result;
   }
   if (c.hit) {
     const part = zoneAlong(c.hit, end, d); result.hit = c.hit; result.part = part;
-    result.absorbed = !freezePart(c.hit, m24 ? 'torso' : part, shooter); result.full = c.hit.full;
+    const plate = c.hit.armor > 0, pool = c.hit.hp > 0; result.absorbed = met === 'took' || !freezePart(c.hit, m24 ? 'torso' : part, shooter); if (blast && (pool || plate && !(c.hit.armor > 0))) blast.set(c.hit.id, 'took'); result.full = c.hit.full;
     kick(c.hit, d, end, m24, tag);
     if (ps) { ps.hits++; if (c.hit.army === shooter.army) ps.friendly++; if (!result.absorbed) ps.parts[part]++; else ps.absorbed++; }
   }
@@ -151,7 +155,7 @@ export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = fals
 // in a grip, held or holding, it moves the pair as one body through its middle, both at the same speed, so it pulls nothing apart and turns nothing in the hand: a shot never tears a grip
 // open (a holder's own shot point blank into the one he holds, or another's into the body he carries as a shield). A pair held to the room by a hand on it takes none
 function kick(o, d, at, m24, tag) {
-  const mg = tag === 'mg', J = _aim.copy(d).multiplyScalar((m24 ? SHOT.m24 : mg ? SHOT.mg : SHOT.kick) * MASS * o.mass / (o.mass + o.load)), p = o.heldBy || o.hold;
+  const mg = tag === 'mg', J = _aim.copy(d).multiplyScalar((m24 ? SHOT.m24 : mg ? SHOT.mg : SHOT.kick * (tag === 'shotgun' ? 1 / SHOTGUN.pellets : 1)) * MASS * o.mass / (o.mass + o.load)), p = o.heldBy || o.hold;
   if (mg) J.multiplyScalar(Math.min(1, Math.max(0, 1 - o.vel.dot(d) / MG.top)));
   if (p) { if (anchored(o) || anchored(p)) return; const M = o.mass + p.mass; applyImpulse(o, _l.copy(J).multiplyScalar(o.mass / M), null); applyImpulse(p, J.multiplyScalar(p.mass / M), null); return; }
   applyImpulse(o, J, _l.subVectors(at, o.pos).multiplyScalar(mg ? SHOT.mgSpin : SHOT.spin));

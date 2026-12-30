@@ -111,7 +111,7 @@ export const ARMS = { thaw: 4 };
 // home) and t (the weapon fires again). keep puts the old one back on the belt, drop lets it go in the room and is quicker. top: seconds to move one round between two magazines, while reload is held;
 // spares: the most spare magazines this weapon is ever issued, whatever the world asks (the M24: one, so ten shots a life). hold: seconds reload is held before rounds start to move.
 // spare: what a world is made with where nobody chose (the menus' default); most: the most a world can be asked for
-export const AMMO = { gun: { mag: 20, keep: { out: 0.5, in: 1.9, t: 2.4 }, drop: { out: 0.35, in: 1.35, t: 1.8 }, top: 0.25 }, m24: { mag: 5, keep: { out: 0.6, in: 2.5, t: 3.2 }, drop: { out: 0.45, in: 1.9, t: 2.6 }, top: 0.6, spares: 1 }, pistol: { mag: 18, keep: { out: 0.35, in: 1.2, t: 1.6 }, drop: { out: 0.25, in: 0.9, t: 1.25 }, top: 0.25 }, hold: 0.3, spare: 2, most: 4 };
+export const AMMO = { gun: { mag: 20, keep: { out: 0.5, in: 1.9, t: 2.4 }, drop: { out: 0.35, in: 1.35, t: 1.8 }, top: 0.25 }, m24: { mag: 5, keep: { out: 0.6, in: 2.5, t: 3.2 }, drop: { out: 0.45, in: 1.9, t: 2.6 }, top: 0.6, spares: 1 }, pistol: { mag: 18, keep: { out: 0.35, in: 1.2, t: 1.6 }, drop: { out: 0.25, in: 0.9, t: 1.25 }, top: 0.25 }, shotgun: { mag: 2, keep: { out: 0.45, in: 1.7, t: 2.1 }, drop: { out: 0.45, in: 1.7, t: 2.1 }, top: 0.6, spares: 6, shells: true, open: 0.45, shell: 1.25, close: 0.4 }, hold: 0.3, spare: 2, most: 4 };
 // A magazine dropped with rounds in it is a thing in the room, like a loose weapon (LOOSE), for anyone with Grab in reach who can use it. speed: m/s it leaves the weapon with (ammo.magThrow);
 // scatter: m/s of random speed on top; r: m it is round; life: s it floats; max: in the room at once, the oldest gone first (a cap of its own, so magazines never push weapons out of LOOSE.max);
 // mine: s before the one who dropped it takes it back, so a hand already on Grab does not undo the drop
@@ -169,7 +169,7 @@ export const FIRE_CD = 0.22;
 export const FIRE_RATE = { rates: [0.5, 1, 1.5, 2], carry: 0.05 };
 export const cleanFireRate = x => (FIRE_RATE.rates.includes(x) ? x : 1);
 // seconds between two shots of a gun in world `w` ('gun', 'm24' or 'mg'). Normal's waits are the numbers in the data, met on whole ticks (0.22 s is 14 ticks); another rate divides what Normal really waits
-const GUN_CD = { gun: () => FIRE_CD, m24: () => M24.cd, mg: () => MG.cd, pistol: () => PISTOL.cd };
+const GUN_CD = { gun: () => FIRE_CD, m24: () => M24.cd, mg: () => MG.cd, pistol: () => PISTOL.cd, shotgun: () => SHOTGUN.cd };
 export const gunGap = (w, kind) => { const cd = GUN_CD[kind](), r = w && w.fireRate; return !r ? cd : kind === 'mg' ? cd / r : Math.ceil(cd / STEP - 1e-6) * STEP / r; };
 // a hand gun's wait: is it over, and the next one, begun by a shot
 export const gunReady = (w, s) => (w.fireRate ? s.fireCd <= 1e-9 : !(s.fireCd > 0));
@@ -243,7 +243,7 @@ export const STAB = { wind: 7, quick: 2, ticks: 6, out: 0.8, back: 0.05, follow:
 // speed: the most m/s a set op's vel may give. hands: what a set op may put in a suit's hand. keep: the most ids a clear op may keep.
 // clear: a spawn named beyond a wall is put inside the room, this far (m) from the wall: a weapon (a suit: its radius, R)
 // box: a box op's ball, at most r m; a laid box's sides, [least, most] m; the most boxes one op takes out; the most a world may be given in all; what a laid box may be.
-export const SBX = { most: 8, far: 1000, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol'], keep: 16, clear: { weapon: 0.3 },
+export const SBX = { most: 8, far: 1000, lying: ['blade'], rule: 1e5, speed: 60, hands: ['blade', 'gun', 'm24', 'grenade', 'pistol', 'shotgun'], keep: 16, clear: { weapon: 0.3 },
   box: { r: 16, size: [0.2, 40], most: 256, added: 4000, parts: ['rock', 'log', 'wall', 'bridge'] } };
 // ARC.chainFrom: a press from this share of a swing on is remembered and starts the next the moment this one ends; an earlier press is remembered only if the swing goes on to land. ARC.grace: seconds after a swing lands in which a press still starts the next of the chain with no wait. ARC.chainRec: seconds added to the wait after a chain, for each swing chained
 // the grid the boxes of a world are found by (grid.js): metres a cell, square, over x and z. off: every question asks every star, as before there was a grid (for the test that compares the two).
@@ -267,8 +267,14 @@ export const KICK = { windup: [0.2, 0.42], reach: [1.6, 1.75], speed: [8, 14], s
 // hold: braced (brace.js: Grab in free flight, the other hand on its magazine) the burst climbs that much less, on top of the brace's own steadier first round (BRACE.spread)
 // Only a bot's, and only in a world made with `handgun`. stand: how far from an enemy it likes the star it hunts from, nearer than a rifle's (goals.js HUNT.stand; a bot with a star or a flag to keep stays there and fires from it).
 // pause: times a rifle's wait between two of its pulls (ai.js), with the enemy nearer than `far` metres and past it: three rounds a pull, so without it a bot froze a fifth more with this than with a flash gun
-export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, far: 35, stand: 12, pause: [1.5, 3] };
+export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, sights: { spread: 1.6, climb: 3.0, hold: 0.45, down: 0.65 }, far: 35, stand: 12, pause: [1.5, 3] };
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
+// the weapons as Hillel remade them (2026-12-29), each its own option of createWorld, all asked for by everything the game makes: the shotgun in All weapons; a most range for every firearm (RANGE, m); the pace of a walk and a sprint by what is in the hand (MOVE_SPEED);
+// a sight at the eye that makes the shot tighter (the command's `sight`); a magazine in every firearm, and a reload, where the spares never end (`clips`). A world that does not ask has none of them, so every recording made before plays on
+export const GAME_GUNS = { shotgun: true, ranges: true, pace: true, sights: true, clips: true };
+export const RANGE = { shotgun: 15, pistol: 35, gun: 65, m24: 120 };
+export const MOVE_SPEED = { none: 1.22, pistol: 1.0, blade: 1.0, gun: 0.8, shotgun: 0.8, m24: 0.58 };
+export const SHOTGUN = { cd: 0.75, pellets: 9, spread: 9, aimSpread: 4.2, recoil: 0.6 };
 // The brace, a draft (brace.js; a world made with `brace`, off everywhere unless chosen): in free flight with nothing in reach, holding Grab brings the other hand to what is in the hands.
 // settle: seconds it takes to take hold (everything below grows from nothing to its full size over it: bracing late is no better than not bracing), release: seconds after letting go before a hand can close on a body.
 // A rifle or flash gun: spread, a share of what it was; recoil, a share of the M24's kick. A blade held in both hands: reach, metres more on the cut; fly, the share of ARC.fly (m/s the cutter must close at to freeze, else the body only reels) it needs;

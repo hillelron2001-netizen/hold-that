@@ -27,5 +27,5 @@ test('a shared key held does not do what its press did not mean', () => {
 });
 
 test('an action whose key everyone\'s default gave to another gets a free one, and is never left on it unheard', () => {
-  assert.equal(plainMap().cops, 'Digit6'); takeEveryone({ holdThat: 'settings', name: 'host', game: '0.83.0', settings: { fov: 70 }, keys: { restart: 'Digit6' } }); const m = plainMap(); assert.equal(m.restart, 'Digit6'); assert.ok(m.cops && m.cops !== 'Digit6', m.cops); assert.ok(!Object.keys(m).some(id => id !== 'cops' && m[id] === m.cops)); takeEveryone(null);
+  assert.equal(plainMap().cops, 'Digit7'); takeEveryone({ holdThat: 'settings', name: 'host', game: '0.83.0', settings: { fov: 70 }, keys: { restart: 'Digit7' } }); const m = plainMap(); assert.equal(m.restart, 'Digit7'); assert.ok(m.cops && m.cops !== 'Digit7', m.cops); assert.ok(!Object.keys(m).some(id => id !== 'cops' && m[id] === m.cops)); takeEveryone(null);
 });
