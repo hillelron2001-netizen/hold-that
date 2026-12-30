@@ -9,6 +9,7 @@ import { gridOf, gridOfList, near, alongRay, coversAll } from './grid.js';
 import { freeHanded } from './twohand.js';
 import { blockStep, noteHit, noteBump, contactInvMass } from './formation.js';
 import { landing, settleImpacts, ropePull, ropeLength, payLanding, refillRate, anchorOf, fixedRope } from './gravity.js';
+import { towed } from './tow.js';
 import { edgeMove } from './ledge.js';
 import { gloveMove } from './gloves.js';
 import { inJump } from './jump.js';
@@ -481,11 +482,12 @@ export function physicsStep(dt) {
     if (W.gravity && !s.block && !(s.absorb && !(s.absorb.soft && s.absorb.n.y < GRAV.footing)) && !((s.grab || s.crawl) && s.contact && !s.full)) { const G = s.run && runsWalls(); s.vel.y -= (G && s.run.t < G.time ? W.gravity * (G.over ? G.light + (1 - G.light) * s.run.t / G.time : G.light) : W.gravity) * dt; if (s.vel.y < -GRAV.terminal) s.vel.y = -GRAV.terminal; }
     // under gravity the rope comes before the room: its pull with gravity, its length after the move, and once more after the collision, where it may no longer move a body the room has just put back
     if (W.gravity) { const v2 = s.vel.lengthSq(); if (s.line) { ropePull(s, dt); ropeDrag(s, dt); } else s.pulling = 0; capSpeed(s); e += (s.vel.lengthSq() - v2) / 2; }
+    const V = W.car && !W.still && towed(s) ? W.car.vel : null, ec = V ? e - s.vel.dot(V) - W.gravity * dt * V.y + V.lengthSq() / 2 + W.gravity * dt * V.y : e; // (the same energy as the car sees it, for a rope on it: against its speed, with the height it gains in the tick)
     s.pos.addScaledVector(s.vel, dt);
     if (s.swing) swingStep(s);
-    if (W.gravity && s.line) ropeLength(s, false, e);
+    if (W.gravity && s.line) ropeLength(s, false, e, ec);
     _c.copy(s.pos); collide(s);
-    if (W.gravity) { if (s.line) ropeLength(s, _c.distanceToSquared(s.pos) > 1e-12, e); capSpeed(s); }
+    if (W.gravity) { if (s.line) ropeLength(s, _c.distanceToSquared(s.pos) > 1e-12, e, ec); capSpeed(s); }
     if (s.swing && s.line && W.gravity && W.mv.rope.swing && s.pos.distanceTo(s.swing.at) > s.swing.r + W.mv.rope.swing.slack) endSwing(s); // (a rope to swing on that has carried him out of the arm's reach has won: the hand opens there, or it would snatch him back all the way once the rope ran out)
     noteHit(s);
     let res = nearestSurface(s.pos, tmpN, R);

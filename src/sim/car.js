@@ -10,6 +10,7 @@ import { W, emit } from './ctx.js';
 import { nearestSurface, rayEnv } from './physics.js';
 import { lowerGuard } from './combat.js';
 import { releaseLine, canLine } from './line.js';
+import { towed } from './tow.js';
 import { hitCop } from './chase.js';
 import { ROOFS } from './rooftops.js';
 import { OPEN } from './opencity.js';
@@ -21,8 +22,8 @@ export const DRIVE = { reach: 3.6, round: 4.6, tall: 2.6, speed: 27, sprint: 40,
 /* the places in it. at: where the middle of the one there is, in its own frame (its nose is +z); door: the side he leaves by, 0 over the top */
 export const SEATS = { wheel: { at: DRIVE.seat, door: 1 }, mate: { at: [-0.46, 0.35, 0.3], door: -1 }, top: { at: [0, 2.05, -0.5], door: 0 } };
 /* on top. hold: m/s2 of turning or stopping (not of getting faster) his two hands take for as long as it lasts, and one: with a hand on a weapon, for busy seconds after it. slip: m/s beyond that until he is thrown, and rest: the share of it he has back a second. crash: m/s into a wall that throws him at once. jump: m/s up off it, off: m/s up when thrown, stun: seconds he then has no hands
-   land: [half its width, half its length] of the roof he may come down on, and low, high: how far over its middle he then is; wait: seconds after leaving it before it catches him again */
-export const HANG = { hold: 34, one: 22, busy: 0.6, slip: 12, rest: 0.9, crash: 12, jump: 6.5, off: 4, stun: 0.5, land: [1.2, 2], low: 1.7, high: 2.9, wait: 0.8 };
+   land: [half its width, half its length] of the roof he may come down on, and low, high: how far over its middle he then is; wait: seconds after leaving it before it catches him again; rope: metres from his place on it at which one who winds himself up to it by his rope has hold of it (tow.js), and up: the share of the way there still left after each tick */
+export const HANG = { hold: 34, one: 22, busy: 0.6, slip: 12, rest: 0.9, crash: 12, jump: 6.5, off: 4, stun: 0.5, land: [1.2, 2], low: 1.7, high: 2.9, wait: 0.8, rope: 2.5, up: 0.82 };
 // where it stands, and which way its nose is
 const PARK = { rooftops: { at: [ROOFS.start.at[0] - 5.2, ROOFS.start.at[1] - R + DRIVE.hover, ROOFS.start.at[2] - 3.6], yaw: Math.PI / 2 }, opencity: OPEN.car };
 export const carOn = map => Object.hasOwn(PARK, map);
@@ -42,7 +43,7 @@ export const seatOf = (C, s) => !C || !s.drives ? null : C.by === s.id ? 'wheel'
 function freeSeat(C, s) { if (!shared(C)) return C.by == null ? 'wheel' : null; let best = null, bd = 1e9; for (const k in SEATS) { if (holder(C, k) != null) continue; const d = place(C, SEATS[k].at, _p).distanceToSquared(s.pos); if (d < bd) { bd = d; best = k; } } return best; }
 const place = (C, [x, y, z], out) => { const s = dsin(C.yaw), c = dcos(C.yaw); return out.set(C.pos.x + x * c + z * s, C.pos.y + y, C.pos.z - x * s + z * c); };
 const take = (C, k, id) => { if (k === 'wheel') C.by = id; else C[k] = id; if (k === 'top') C.hang = 0; };
-function sit(C, s, k = 'wheel') { place(C, SEATS[k].at, s.pos); s.vel.copy(C.vel); s.spin.set(0, 0, 0); }
+function sit(C, s, k = 'wheel') { place(C, SEATS[k].at, s.pos); if (k === 'top' && C.off) { const o = C.off; for (let i = 0; i < 3; i++) o[i] *= HANG.up; s.pos.set(s.pos.x + o[0], s.pos.y + o[1], s.pos.z + o[2]); if (Math.abs(o[0]) + Math.abs(o[1]) + Math.abs(o[2]) < 0.02) C.off = null; } s.vel.copy(C.vel); s.spin.set(0, 0, 0); }
 function getIn(C, s, k = 'wheel') {
   for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l);
   lowerGuard(s); s.arc = null; s.windT = -1; s.cutT = -1; s.cutAim = null; s.kickBuf = null; s.charge = 0; s.contact = s.absorb = s.run = s.swing = s.crawl = s.roll = s.ledge = s.kerb = s.glove = null; s.grab = s.wantGrab = s.tucked = s.crouched = s.prone = false;
@@ -54,7 +55,7 @@ export function getOut(w, s) {
   for (const [x, y] of [[d, 0], [-d, 0], [0, 2.9]]) { place(C, [x, y, 0.3], s.pos); if (y || nearestSurface(s.pos, _n, R).d > R * 0.9) break; } emit('car', { what: 'out', id: s.id });
 }
 // off the top of it, upward at up m/s with the speed v: jumped, let go for a rope, or thrown
-function offTop(C, s, up, v, thrown = false) { C.top = null; C.hang = 0; s.drives = false; s.carT = W.time + HANG.wait; s.pos.y += 0.5; s.vel.copy(v); s.vel.y += up; if (thrown) s.stunT = Math.max(s.stunT, W.tick + Math.round(HANG.stun * 60)); emit('car', { what: thrown ? 'thrown' : 'off', id: s.id }); }
+function offTop(C, s, up, v, thrown = false) { C.top = C.off = null; C.hang = 0; s.drives = false; s.carT = W.time + HANG.wait; s.pos.y += 0.5; s.vel.copy(v); s.vel.y += up; if (thrown) s.stunT = Math.max(s.stunT, W.tick + Math.round(HANG.stun * 60)); emit('car', { what: thrown ? 'thrown' : 'off', id: s.id }); }
 const move = (C, s, from, to) => { take(C, from, null); take(C, to, s.id); sit(C, s, to); emit('car', { what: 'move', id: s.id, seat: to }); };
 /* beside the driver or on top: true, the command has been used; false, the rest of it is his (what his hands do) */
 function rides(C, s, c, k) {
@@ -82,7 +83,7 @@ export function carSeat(s, c, p) {
 function topStep(C, hard, dt) {
   if (C.mate != null) sit(C, W.soldiers[C.mate], 'mate'); const v = C.vel, was = _w.copy(C.was); C.was.copy(v);
   if (C.top == null) { C.hang = 0;
-    for (const s of W.soldiers) { if (s.pilot == null || s.drives || !able(s) || W.time < (s.carT ?? -1) || s.line || s.line2 || s.vel.y > v.y + 0.5) continue; _o.subVectors(s.pos, C.pos); if (_o.y < HANG.low || _o.y > HANG.high) continue; const sn = dsin(C.yaw), cs = dcos(C.yaw); if (Math.abs(_o.x * cs - _o.z * sn) < HANG.land[0] && Math.abs(_o.x * sn + _o.z * cs) < HANG.land[1]) { s.rideKey = true; getIn(C, s, 'top'); break; } }
+    for (const s of W.soldiers) { if (s.pilot == null || s.drives || !able(s) || W.time < (s.carT ?? -1) || (s.line || s.line2) && !towed(s)) continue; if (s.reel > 0 && towed(s) && place(C, SEATS.top.at, _p).distanceTo(s.pos) < HANG.rope) { s.rideKey = true; C.off = [s.pos.x - _p.x, s.pos.y - _p.y, s.pos.z - _p.z]; getIn(C, s, 'top'); break; } if (s.vel.y > v.y + 0.5) continue; _o.subVectors(s.pos, C.pos); if (_o.y < HANG.low || _o.y > HANG.high) continue; const sn = dsin(C.yaw), cs = dcos(C.yaw); if (Math.abs(_o.x * cs - _o.z * sn) < HANG.land[0] && Math.abs(_o.x * sn + _o.z * cs) < HANG.land[1]) { s.rideKey = true; getIn(C, s, 'top'); break; } }
     return; }
   const s = W.soldiers[C.top]; sit(C, s, 'top'); if (hard > HANG.crash || nearestSurface(s.pos, _n, R * 0.5).d < R * 0.5) { offTop(C, s, HANG.off, hard > HANG.crash ? was : v, true); return; }
   // (what pulls at him is the change of its speed; what only makes it faster presses him to it)
@@ -114,7 +115,7 @@ export function carStep(dt) {
     const x = _o.x * cs - _o.z * sn, z = _o.x * sn + _o.z * cs, r = R * 0.7, ox = hx + r - Math.abs(x), oz = hz + r - Math.abs(z); if (ox <= 0 || oz <= 0) continue;
     if (ox < oz) _w.set(Math.sign(x || 1) * cs, 0, -Math.sign(x || 1) * sn); else _w.set(Math.sign(z || 1) * sn, 0, Math.sign(z || 1) * cs); s.pos.addScaledVector(_w, Math.min(ox, oz));
     const rel = _o.copy(v).sub(s.vel).dot(_w); if (rel <= 0) continue; s.vel.addScaledVector(_w, rel);
-    if (rel > DRIVE.hit) { for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); s.vel.y = Math.max(s.vel.y, DRIVE.up); s.contact = s.crawl = s.absorb = s.run = s.ledge = null; s.grab = false; s.stunT = Math.max(s.stunT, W.tick + Math.round(DRIVE.stun * 60)); emit('car', { what: 'hit', id: s.id, by: C.by ?? -1, speed: rel }); if (W.chase && by) hitCop(s, by); }
+    if (rel > DRIVE.hit && !towed(s)) { for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); s.vel.y = Math.max(s.vel.y, DRIVE.up); s.contact = s.crawl = s.absorb = s.run = s.ledge = null; s.grab = false; s.stunT = Math.max(s.stunT, W.tick + Math.round(DRIVE.stun * 60)); emit('car', { what: 'hit', id: s.id, by: C.by ?? -1, speed: rel }); if (W.chase && by) hitCop(s, by); }
   }
 }
 export function carMix(w, mix) { const C = w.car; mix(-29); mix(C.by ?? -1); mix(C.yaw); for (const v of [C.pos, C.vel]) { mix(v.x); mix(v.y); mix(v.z); } if (shared(C)) { mix(C.mate ?? -1); mix(C.top ?? -1); mix(C.hang); } }

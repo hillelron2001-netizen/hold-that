@@ -27,6 +27,7 @@ export function driveFrame(world, me, dt, third) {
   if (one) DRV.at.copy(one.rpos || one.pos).sub(_s.set(...SEATS[seatOf(C, one)].at).applyAxisAngle(UP, C.yaw)); else DRV.at.copy(C.pos);
   car.g.position.copy(DRV.at); if (!one && C.vel.lengthSq() < 0.01) car.g.position.y += Math.sin(now / 500) * 0.04; car.g.rotation.set(DRV.on && DRV.eyes ? 0 : tip, yaw, DRV.on && DRV.eyes ? 0 : roll); // (level under your own eyes, on it as in it)
   car.man.visible = !!by && !(inEyes && DRV.seat === 'wheel'); car.mate.visible = C.mate != null && !(inEyes && DRV.seat === 'mate'); car.glass.visible = !inEyes;
+  for (const s of world.soldiers) for (const l of [s.line, s.line2]) if (l && l.car) carAt(l.car, l.rat || (l.rat = new THREE.Vector3())); // (a rope on it ends on the car as it is drawn: render.js, ropeEnd)
   const beat = Math.floor(now / 170) % 2; car.red.material.color.setRGB(beat ? 4 : 0.5, 0.05, 0.05); car.blue.material.color.setRGB(0.05, beat ? 0.1 : 0.5, beat ? 0.6 : 4); const f = (by ? 2.4 : 1.1) + 0.4 * Math.sin(now / 60); for (const p of car.pads) p.material.color.setRGB(0.4 * f, 0.9 * f, f);
   return DRV;
 }
@@ -36,6 +37,8 @@ export function clingAt(world, s, dir) {
   const C = world.car; if (!C || C.top !== s.id || world.time < C.busyT || s.arc) return null; const l = Math.hypot(dir.x, dir.z) || 1, fx = dir.x / l, fz = dir.z / l, h = s.lefty ? 1 : -1;
   clingD.set(fx * 0.85 - fz * h * 0.3, 0, fz * 0.85 + fx * h * 0.3).applyAxisAngle(UP, -yaw); clingP.fromArray(SEATS.top.at).add(clingD); clingP.set(Math.max(-ROOF[0], Math.min(ROOF[0], clingP.x)), ROOF[3], Math.max(ROOF[1], Math.min(ROOF[2], clingP.z))); return clingP.applyAxisAngle(UP, yaw).add(DRV.at);
 }
+// a place on it (sim/tow.js, l.car) as it is drawn
+export const carAt = (at, out) => out.fromArray(at).applyAxisAngle(UP, yaw).add(DRV.at);
 export const driverEye = out => out.set(...EYE_AT[DRV.seat]).applyAxisAngle(UP, yaw).add(DRV.at);
 // what the rules say of it: a door, a wall met, somebody hit. near: 0 to 1, how close it is to you
 export function driveEvent(e, near) { if (e.what === 'thrown') Audio.bump(0.8 * near); else if (e.what === 'in' || e.what === 'out' || e.what === 'move' || e.what === 'off') Audio.thud(0.5 * near); else if (e.what === 'bump') Audio.bump(Math.min(1, e.speed / 20) * near); else if (e.what === 'hit') Audio.thud(Math.min(1, e.speed / 20) * near); }

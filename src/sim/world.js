@@ -20,6 +20,7 @@ import { playgroundLayout } from './playground.js';
 import { rooftopsLayout } from './rooftops.js';
 import { openLayout } from './opencity.js';
 import { riverOn, riverStep } from './river.js';
+import { towStep } from './tow.js';
 import { carOn, startCar, carSeat, carStep, carMix } from './car.js';
 import { startPeople, peopleStep, peopleMix } from './people.js';
 import { restsOn, restStep } from './far.js';
@@ -740,6 +741,7 @@ export function step(w, dt = STEP) {
   if (w.still) stillBefore(dt); // (everyone else stopped: stop.js)
   windupsStep(); // (delayed actions: windup.js)
   if (riverOn(w.map)) riverStep(dt); // (the water: river.js)
+  if (w.car) towStep(dt, true); // (the ropes on the car go with it: tow.js)
   physicsStep(dt);
   if (w.still) stillAfter();
   if (w.sandbox || w.own) sandboxStep(); // (what the sandbox holds still stays where it is held)
@@ -749,7 +751,7 @@ export function step(w, dt = STEP) {
   if (!w.gravity) looseStep(dt); // (weapons loose in the room, and taken: loose.js)
   arcsStep(dt);
   if (w.guns) gunsStep(dt);
-  if (w.car && !w.still) carStep(dt);
+  if (w.car && !w.still) { carStep(dt); towStep(dt, false); }
   if (w.people && !w.still) peopleStep(dt); // (the people in the streets: people.js)
   if (w.chase && !w.still) chaseStep(dt); if ((w.police || w.call) && !w.still) policeStep(dt);
   for (const s of w.soldiers) if (!s.held) soldierThink(s, dt);
@@ -794,7 +796,7 @@ export function stateHash(w) {
     // the swing: folded in only while a blade is in the air, so a hash recorded before the swing still holds
     if (s.guard) { mix(s.guardG[0]); mix(s.guardG[1]); } if (s.twoT >= 0) mix(s.twoT); // (both hands on the sword: only while they are)
     const a = s.arc; if (a) { if (a.heavy) mix(2); if (a.kind > 1) mix(a.kind); mix(a.t0); mix(a.th); mix(a.n); mix(a.q ? 1 : 0); for (let i = 0; i < 3; i++) { mix(a.a[i]); mix(a.d[i]); } } }
-  if (w.reelRope || w.moves || w.mv.rope.swing) for (const s of w.soldiers) for (const l of [s.line, s.line2]) if (l) { mix(l.r); mix(l.u); if (w.tick - l.pay <= 1) mix(l.pay); } // (a rope running out behind him: only while it does) (the rope that winds: its length and its reel, only in a world that asked for its moves by name, or whose row has a rope to swing on)
+  if (w.reelRope || w.moves || w.mv.rope.swing) for (const s of w.soldiers) for (const l of [s.line, s.line2]) if (l) { mix(l.r); mix(l.u); if (l.car) { mix(l.car[0]); mix(l.car[1]); mix(l.car[2]); } if (w.tick - l.pay <= 1) mix(l.pay); } // (a rope running out behind him: only while it does) (the rope that winds: its length and its reel, only in a world that asked for its moves by name, or whose row has a rope to swing on)
   for (const s of w.soldiers) if (s.lefty) { mix(-19); mix(s.id); } // (a left-hander: only while there is one)
   for (const s of w.soldiers) if (s.windup) { mix(s.id + 1); mix(1 + ACT_NAMES.indexOf(s.windup.act)); mix(s.windup.t); } // (a delayed action on its way: only while one is, so a world without hashes as it did)
   if (w.wind) for (const s of w.soldiers) if (s.wind < 1) { mix(s.wind); mix(s.windT); mix(s.winded ? 1 : 0); }

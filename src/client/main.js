@@ -76,7 +76,7 @@ import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
 import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
 import { gameEvent, gameFrame, gamesAt } from './gameplay.js';
-import { DRV, clingAt, driveFrame, driverEye, driveEvent } from './driveplay.js';
+import { DRV, carAt, clingAt, driveFrame, driverEye, driveEvent } from './driveplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
@@ -2731,7 +2731,7 @@ function frameBody(now) {
   if (LT.on) liveFrame(dt);
   MB.show(state.late && GH.on && state.mode === 'play' && !state.online && !state.watching);
   ghostHud();
-  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.up ? lowered(a.at, camera.position, Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(_mk).y))) + camera.fov * Math.PI / 360, MARK_AT[i]) : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
+  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.car ? carAt(a.car, MARK_AT[i]) : a.up ? lowered(a.at, camera.position, Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(_mk).y))) + camera.fov * Math.PI / 360, MARK_AT[i]) : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
     renderAimMark(at || null, at ? markSize(camera.position.distanceTo(at)) * (world.mv && world.mv.rope.swing ? MARK.pair : 1) : 0, i); }
   drawHandCue(HC, hcOn, camera, performance.now() / 1000);
   if (FR) FR.mark('hud');

@@ -32,6 +32,7 @@ export { PLAY, playgroundLayout } from './playground.js';
 export { ROOFS, rooftopsLayout } from './rooftops.js';
 export { OPEN, openLayout, wetAt } from './opencity.js';
 export { RIVER, riverOn, underWater } from './river.js';
+export { TOW } from './tow.js';
 export { DRIVE, SEATS, HANG, seatOf, seatFor, carInReach } from './car.js';
 export { GAMES, flagsOn } from './games.js';
 export { REST } from './far.js';
