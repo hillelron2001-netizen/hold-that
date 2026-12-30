@@ -88,7 +88,10 @@ services:
     pids_limit: 400
 
   # the guest's: other people's code is built and run here, and they have a shell here
-  guest-net: { <<: *fence, networks: [guest] }
+  guest-net:
+    <<: *fence
+    networks: [guest]
+    ports: ["127.0.0.1:5176:5176", "127.0.0.1:2222:2222"]   # on the machine itself only: ./hub up has the machine's Tailscale pass them on
   guest:
     <<: *room
     network_mode: service:guest-net
@@ -102,9 +105,33 @@ services:
     memswap_limit: 4g
     pids_limit: 600
 
+  # the agents' mail (mail/server.mjs). It answers who comes in and calls nobody: its walls close the internet too
+  mail-net:
+    <<: *fence
+    environment: { ONLY_ANSWER: "1" }
+    networks: [mail]
+    ports: ["127.0.0.1:8791:8791"]   # never on another address: whoever comes past Tailscale could write any login in the header
+  mail:
+    <<: *shut
+    build: ./mail
+    image: hold-that-hub-mail
+    init: true
+    user: "1000:1000"
+    network_mode: service:mail-net
+    depends_on: { mail-net: { condition: service_healthy, restart: true } }
+    environment: { MAIL_PEOPLE: "${MAIL_PEOPLE:-}", MAIL_HOSTS: "${MAIL_HOSTS:-}", MAIL_OWN: "${MAIL_OWN:-orchestrator}" }
+    volumes:
+      - { type: bind, source: ./data/mail, target: /mail, bind: { create_host_path: false } }
+    read_only: true
+    cpus: 1
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 60
+
 networks:
   # the bridges' names must stay and begin with br-hub-: the machine's own firewall knows the hub by them, and one named otherwise has no second wall
   # (README.md, "The machine's own wall"). No IPv6 on any: the walls are written for IPv4
+  mail: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-mail } }
   out: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-out } }
   pages: { internal: true, enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-pages } }
   owner: { enable_ipv6: false, driver_opts: { com.docker.network.bridge.name: br-hub-owner } }
