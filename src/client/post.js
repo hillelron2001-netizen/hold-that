@@ -37,19 +37,20 @@ const FINAL = {
    difference is nothing inside a face and jumps at an outline or a crease: that is the ink. Grey parts go through a four-step ladder from ink to paper; what has a colour (an army, ice, a lamp) keeps it, stronger */
 const COMIC = `#include <tonemapping_pars_fragment>
   uniform sampler2D tScene, tDepth; uniform vec2 px; uniform float dotPx; varying vec2 vUv;
-  vec3 toned(vec2 uv){ return sRGBTransferOETF(vec4(ACESFilmicToneMapping(texture2D(tScene, uv).rgb), 1.)).rgb; }
+  vec3 toned(){ return sRGBTransferOETF(vec4(ACESFilmicToneMapping(texelFetch(tScene, ivec2(gl_FragCoord.xy), 0).rgb), 1.)).rgb; }
   ${COLD}
   float dep(vec2 o){ return texture2D(tDepth, vUv + o * px).r; }
-  vec3 ladder(float l){ vec3 c = vec3(.035,.05,.075); c = mix(c, vec3(.09,.25,.29), step(.13, l)); c = mix(c, vec3(.25,.50,.50), step(.30, l)); c = mix(c, vec3(.56,.78,.70), step(.52, l)); return mix(c, vec3(.96,.93,.80), step(.78, l)); }
+  vec3 ladder(float l){ return l < .30 ? l < .13 ? vec3(.035,.05,.075) : vec3(.09,.25,.29) : l < .52 ? vec3(.25,.50,.50) : l < .78 ? vec3(.56,.78,.70) : vec3(.96,.93,.80); }
   void main(){
     float w = max(1., dotPx / 4.), d = dep(vec2(0.)), far = max(1. - d, 1e-5);
     float e = max(abs(dep(vec2(w,0.)) + dep(vec2(-w,0.)) - 2. * d), abs(dep(vec2(0.,w)) + dep(vec2(0.,-w)) - 2. * d)) / far;
     float ink = d >= 1. ? 0. : smoothstep(.03, .09, e);
-    vec3 c = toned(vUv); float l = dot(c, vec3(.2126,.7152,.0722)), hi = max(c.r, max(c.g, c.b)), sat = hi > .02 ? (hi - min(c.r, min(c.g, c.b))) / hi : 0.;
-    l = pow(l, .8) * 1.12;
+    vec3 c = toned(); float l = dot(c, vec3(.2126,.7152,.0722)), hi = max(c.r, max(c.g, c.b)), sat = hi > .02 ? (hi - min(c.r, min(c.g, c.b))) / hi : 0.;
+    // (a point is grey or has a colour, hardly ever between: only the half that shows is worked out)
+    float k = max(smoothstep(.5, .72, sat) * step(.12, hi), smoothstep(.2, .34, sat) * smoothstep(.5, .6, hi)); vec3 col = vec3(0.);
     vec2 q = mat2(.7071, -.7071, .7071, .7071) * gl_FragCoord.xy / dotPx; float dots = (.5 - length(fract(q) - .5)) * .16 - .04;
-    vec3 grey = ladder(l + dots), hue = c / max(hi, .02); hue = clamp(mix(vec3(dot(hue, vec3(.333))), hue, 1.25), 0., 1.);
-    float lv = floor((hi + dots) * 4. + .5) / 4.; vec3 col = mix(grey, hue * lv, max(smoothstep(.5, .72, sat) * step(.12, hi), smoothstep(.2, .34, sat) * smoothstep(.5, .6, hi)));
+    if (k < 1.) col = ladder(pow(l, .8) * 1.12 + dots) * (1. - k);
+    if (k > 0.) { vec3 hue = c / max(hi, .02); col += clamp(mix(vec3(dot(hue, vec3(.333))), hue, 1.25), 0., 1.) * floor((hi + dots) * 4. + .5) * .25 * k; }
     gl_FragColor = vec4(mix(cold(col), vec3(.02,.028,.045), ink), 1.);
   }`;
 export function makePost(renderer, scene, camera, samples) {
