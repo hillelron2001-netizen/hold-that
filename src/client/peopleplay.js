@@ -18,9 +18,9 @@ export function peopleFrame(world, eye, now, dt) {
   const P = world && world.people; if (!P) { if (meshes) for (const m of meshes) m.count = 0; return; } if (!meshes) make(); let n = 0, near = null, nd = HEAR * HEAR; if (kept.size > PEOPLE.most * 3) kept.clear();
   for (const p of P.list) {
     if (n >= PEOPLE.most) break; let k = kept.get(p.id); if (!k) kept.set(p.id, k = { x: p.x, z: p.z, yaw: p.yaw, lie: 0, step: p.id }); const s = Math.min(1, dt * 14), dx = p.x - k.x, dz = p.z - k.z; if (dx * dx + dz * dz > 25) { k.x = p.x; k.z = p.z; } else { k.x += dx * s; k.z += dz * s; k.step += Math.sqrt(dx * dx + dz * dz) * s * 2.6; }
-    let t = p.yaw - k.yaw; t -= Math.round(t / (2 * Math.PI)) * 2 * Math.PI; k.yaw += t * Math.min(1, dt * 7); const flat = p.mood === MOOD.dead || p.mood === MOOD.down && (p.v || p.t > 0.7); k.lie += ((flat ? 1 : 0) - k.lie) * Math.min(1, dt * (flat ? 11 : 4)); const d2 = (p.x - eye.x) ** 2 + (p.y + 1 - eye.y) ** 2 + (p.z - eye.z) ** 2, live = d2 < FAR * FAR, mad = p.mood === MOOD.angry;
+    let t = p.yaw - k.yaw; t -= Math.round(t / (2 * Math.PI)) * 2 * Math.PI; k.yaw += t * Math.min(1, dt * 7); const flat = p.mood === MOOD.dead || p.mood === MOOD.dive || p.mood === MOOD.down && (p.v || p.t > 0.7); k.lie += ((flat ? 1 : 0) - k.lie) * Math.min(1, dt * (flat ? 11 : 4)); const d2 = (p.x - eye.x) ** 2 + (p.y + 1 - eye.y) ** 2 + (p.z - eye.z) ** 2, live = d2 < FAR * FAR, mad = p.mood === MOOD.angry;
     if (d2 < nd && p.mood < MOOD.down) { nd = d2; near = p; }
-    _e.set(-k.lie * Math.PI / 2, k.yaw, 0); _b.compose(_p.set(k.x, p.y + k.lie * 0.16, k.z), _q.setFromEuler(_e), _one); const swing = live && !flat && p.mood !== MOOD.stand ? Math.sin(k.step) * (mad ? 0.9 : 0.5) : 0;
+    _e.set(-k.lie * Math.PI / 2, k.yaw, 0); _b.compose(_p.set(k.x, p.y + k.lie * 0.16, k.z), _q.setFromEuler(_e), _one); const swing = live && !flat && p.mood !== MOOD.stand ? Math.sin(k.step) * (mad || p.mood === MOOD.run ? 0.9 : 0.5) : 0;
     for (let i = 0; i < PARTS.length; i++) { const Q = PARTS[i], a = Q.leg ? swing * Q.leg : Q.arm ? (mad && Q.arm > 0 ? -2.5 + Math.sin(now / 70) * 0.35 : -swing * Q.arm) : 0, out = Q.arm ? Q.arm * (0.08 + k.lie * 0.9) : Q.leg ? Q.leg * k.lie * 0.25 : 0; _m.compose(_p.set(...Q.at), _q.setFromEuler(_e.set(a, 0, out)), _one).premultiply(_b); meshes[i].setMatrixAt(n, _m); meshes[i].setColorAt(n, _c.set(wear(p, Q.wear))); }
     n++;
   }
@@ -30,5 +30,5 @@ export function peopleFrame(world, eye, now, dt) {
 // what the rules say of one: a bump, a shout, a fist. eye: where it is heard from
 export function personEvent(e, eye) {
   const d = Math.hypot(e.pos[0] - eye.x, e.pos[1] - eye.y, e.pos[2] - eye.z), near = Math.max(0, 1 - d / 70); if (near <= 0) return;
-  if (e.what === 'down' || e.what === 'dead') { Audio.thud(near); if (e.what === 'down') Audio.mumble(0.8 * near, e.id * 37, 2); } else if (e.what === 'angry') Audio.mumble(near, e.id * 37, 1); else if (e.what === 'blow') Audio.thud(0.9 * near); else if (e.what === 'bang') Audio.bump(0.4 * near);
+  if (e.what === 'down' || e.what === 'dead') { Audio.thud(near); if (e.what === 'down') Audio.mumble(0.8 * near, e.id * 37, 2); } else if (e.what === 'angry') Audio.mumble(near, e.id * 37, 1); else if (e.what === 'dive' || e.what === 'run' && e.id % 3 === 0) Audio.mumble(0.8 * near, e.id * 37 + 1, 1); else if (e.what === 'blow') Audio.thud(0.9 * near); else if (e.what === 'bang') Audio.bump(0.4 * near);
 }

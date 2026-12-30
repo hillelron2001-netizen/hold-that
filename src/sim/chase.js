@@ -21,7 +21,7 @@ import { releaseLine } from './line.js';
 import { knockBlade } from './blade.js';
 import { PLAY } from './playground.js';
 import { getOut } from './car.js';
-import { beatPlace, beatOn, onStreet, PEOPLE } from './people.js';
+import { beatPlace, beatOn, onStreet, scare, PEOPLE, EYES } from './people.js';
 import { waysStep, cellAt, cellPos, topAround, N } from './ways.js';
 
 /* first, most, every: how many come at once, how many there are at most, and seconds between one more. begin: seconds before the first are there. near, far: metres over the ground from him that one comes in at, out of his sight.
@@ -117,6 +117,7 @@ export function shock(o, by) {
   const C = W.chase, man = C.men && C.men[o.pilot]; if (o.full || o.cop || o.inmate || C.phase !== 'run' || W.games && o.pilot == null || man && (man.cuffed || W.time < man.graceT)) return false; _a.subVectors(o.pos, by.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize();
   const had = !!o.blade; lowerGuard(o); if (had) knockBlade(o, _a);
   o.staggerT = Math.max(o.staggerT, W.time + CHASE.reel); o.slashCd = Math.max(o.slashCd, CHASE.reel); o.vel.addScaledVector(_a, 3); (man || C).shockT = W.time + CHASE.slow;
+  if (W.people) scare(o.pos.x, o.pos.z, EYES.fight);
   emit('chase', { what: 'shock', id: o.id, by: by.id, disarmed: had, at: o.pos.toArray() }); return false;
 }
 /* One more, asked for by a player (police.js, the sandbox's op 'cop'): beside however many the chase sends by itself (C.extra), near him, at once, or as soon as the ways are known (C.owed). Free of them, he is after them again;

@@ -1,6 +1,7 @@
 /* The people in the streets of the Open City (a world made with `people: true`): they walk about, and mind their own business until somebody runs into them.
    A slow bump, by the police's car or by a man at a run, and one is down; he gets up angry, comes after whoever it was and hits him, until he has had enough or has lost him. A hard hit by the car and he is dead, and stays where he lies. No blood.
    A blade or a kick puts him down as a slow bump does; it kills nobody. While the police have hold of whoever he is after, he leaves him to them
+   They see the car coming, each after a moment of his own (EYES): with time enough he runs out of its way, with little he throws himself aside, and whoever is late is hit. They run from a fight too: from somebody put down, frozen or struck with a rod (scare), and from a blade swung beside them
    They are no soldiers: a person is a place, a way, a mood and a clock, so a crowd costs next to nothing and what a snapshot must carry of one is small. There are only ever people near a player (PEOPLE.near): farther off nobody is there, thinks or is drawn, and they come in where they are small in the distance.
    They walk on the ground and nowhere else: `walks` is a map of its squares with nothing on them, made once from the room's boxes. Dice of their own, so a crowd changes no other dice in the world */
 import { V3, R, mulberry, dsin, dcos } from './constants.js';
@@ -12,7 +13,10 @@ import { OPEN, wetAt } from './opencity.js';
 // low: m/s a car or a running man must have to put him down; hard: m/s of the car that kills. down: seconds he lies; cross: seconds he is after you, lose: metres at which he gives it up; reach, every, shove, stun: his blow: from how near, how often (s), m/s it moves you and how long your hands are gone
 // fall: m/s2, drag: share of his way a second one who is thrown loses. dead: how many of the dead lie there at most: the oldest goes first. cut: metres a blade or a foot reaches one, and how nearly he must be before it (the cosine). budget: ms a tick all of them together may cost, with the street full (test/people.test.mjs holds them to it)
 export const PEOPLE = { most: 60, near: [48, 105], gone: 125, high: 130, tries: 3, cell: 2, walk: [1, 1.7], pause: [1.5, 5], run: 5.2, tall: 1.75, wide: 0.35, low: 2.5, hard: 11, down: 2.2, cross: 16, lose: 55, reach: 1.25, every: 0.9, shove: 5, stun: 0.3, fall: 22, drag: 1.6, dead: 16, cut: [2.1, 0.45], budget: 0.3 };
-export const MOOD = { walk: 0, stand: 1, down: 2, angry: 3, dead: 4 };
+// ahead: seconds before the car would reach one that he can see it, wide: metres from its line inside which it is coming at him, slow: m/s under which nobody minds it, high: metres over the ground past which it flies over them. wake: seconds until he knows what he sees, [least, most].
+// jump: seconds left at which he throws himself aside and no longer runs, dive: m/s aside and up, lie: seconds he lies then. run: m/s, away: seconds he runs, [least, most]. fight, blade: metres round a fight and round a swung blade that they run from
+export const EYES = { ahead: 2.2, wide: 2.3, slow: 5, high: 3.4, wake: [0.25, 1.1], jump: 0.75, dive: [6.5, 2.6], lie: 0.9, run: 5.6, away: [2.5, 5], fight: 24, blade: 6 };
+export const MOOD = { walk: 0, stand: 1, down: 2, angry: 3, dead: 4, run: 5, dive: 6 };
 const G = OPEN.floor, HALF = OPEN.size / 2, N = OPEN.size / PEOPLE.cell, _d = V3(), WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const at = (x, z) => { const i = Math.floor((x + HALF) / PEOPLE.cell), j = Math.floor((z + HALF) / PEOPLE.cell); return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i; };
 export const mayWalk = (P, x, z) => { const k = at(x, z); return k >= 0 && P.walks[k] === 1; };
@@ -41,8 +45,24 @@ function comeIn(P, all) {
 }
 // put down (or killed) by who (a soldier's id), thrown at v
 export function hitPerson(p, who, v, dead) {
-  if (p.mood === MOOD.dead) return false; p.mood = dead ? MOOD.dead : MOOD.down; p.t = PEOPLE.down; p.who = who; p.v = { x: v.x, y: dead ? 3 + Math.min(6, Math.sqrt(v.x * v.x + v.z * v.z) * 0.2) : 1.5, z: v.z }; emit('person', { what: dead ? 'dead' : 'down', id: p.id, by: who, pos: [p.x, p.y, p.z] }); return true;
+  if (p.mood === MOOD.dead) return false; scare(p.x, p.z, EYES.fight, p); p.mood = dead ? MOOD.dead : MOOD.down; p.t = PEOPLE.down; p.who = who; p.v = { x: v.x, y: dead ? 3 + Math.min(6, Math.sqrt(v.x * v.x + v.z * v.z) * 0.2) : 1.5, z: v.z }; emit('person', { what: dead ? 'dead' : 'down', id: p.id, by: who, pos: [p.x, p.y, p.z] }); return true;
 }
+const calm = p => p.mood === MOOD.walk || p.mood === MOOD.stand;
+// he runs, that way; and on, for a while of his own
+const runs = (p, x, z) => { const l = Math.sqrt(x * x + z * z) || 1, [a, b] = EYES.away; p.mood = MOOD.run; p.t = a + W.people.rng() * (b - a); p.rx = x / l; p.rz = z / l; p.seen = 0; emit('person', { what: 'run', id: p.id, pos: [p.x, p.y, p.z] }); };
+// a fight at a place: whoever is about there and minds his own business runs from it
+export function scare(x, z, r, but = null) { const P = W.people; if (!P) return; for (const p of P.list) { if (p === but || !calm(p)) continue; const a = p.x - x, b = p.z - z; if (a * a + b * b < r * r) runs(p, a || 0.1, b); } }
+// the car: is it coming at him, and does he see it in time
+function sees(P, p, dt) {
+  const C = W.car, v = C && C.vel, sp = C ? Math.sqrt(v.x * v.x + v.z * v.z) : 0; if (!C || sp < EYES.slow || C.pos.y - G > EYES.high) { p.seen = 0; return; }
+  const x = p.x - C.pos.x, z = p.z - C.pos.z, along = (x * v.x + z * v.z) / sp - 2.9, off = (x * v.z - z * v.x) / sp, t = along / sp; if (along < -1 || t > EYES.ahead || Math.abs(off) > EYES.wide) { if (p.mood !== MOOD.run) p.seen = 0; return; }
+  if (!p.wake) p.wake = EYES.wake[0] + P.rng() * (EYES.wake[1] - EYES.wake[0]); p.seen = (p.seen || 0) + dt; if (p.seen < p.wake) return;
+  // (aside, to the side of its line he is on already; where that is a wall, the other)
+  let s = off >= 0 ? 1 : -1, ax = v.z / sp * s, az = -v.x / sp * s; if (!mayWalk(P, p.x + ax * 2, p.z + az * 2)) { ax = -ax; az = -az; }
+  if (t < EYES.jump) { p.mood = MOOD.dive; p.t = EYES.lie; p.yaw = Math.atan2(ax, az); p.v = { x: ax * EYES.dive[0], y: EYES.dive[1], z: az * EYES.dive[0] }; p.rx = ax; p.rz = az; p.seen = 0; emit('person', { what: 'dive', id: p.id, pos: [p.x, p.y, p.z] }); } else if (p.mood !== MOOD.run || p.rx * ax + p.rz * az < 0.5) runs(p, ax, az);
+}
+// away, along the walls where there are any
+function running(P, p, dt) { p.t -= dt; const k = EYES.run * dt; p.yaw = Math.atan2(p.rx, p.rz); if (!step2(P, p, p.x + p.rx * k, p.z + p.rz * k)) { const [a, b] = WAYS[0 | (P.rng() * 4)]; if (a * p.rx + b * p.rz > -0.5) { p.rx = a; p.rz = b; } } if (p.t <= 0) { p.mood = MOOD.walk; turn(P, p); } }
 const step2 = (P, p, x, z) => { if (mayWalk(P, x, z)) { p.x = x; p.z = z; return true; } if (mayWalk(P, x, p.z)) { p.x = x; return true; } if (mayWalk(P, p.x, z)) { p.z = z; return true; } return false; };
 function angry(P, p, dt) {
   const s = W.soldiers[p.who]; p.t -= dt; const d2 = s && !s.gone && !s.full && !(W.chase && (W.chase.phase === 'caught' || W.chase.phase === 'jail')) ? flat2(p, s) : Infinity; if (p.t <= 0 || d2 > PEOPLE.lose * PEOPLE.lose) { p.mood = MOOD.walk; p.who = null; turn(P, p); emit('person', { what: 'calm', id: p.id, pos: [p.x, p.y, p.z] }); return; }
@@ -53,21 +73,24 @@ function angry(P, p, dt) {
 // the car, or a man at a run, against them. box: half its width and length for the car
 function struck(p, all) {
   const C = W.car; if (C) { const x = p.x - C.pos.x, z = p.z - C.pos.z, y = C.pos.y - G; if (y < PEOPLE.tall + 0.6 && x * x + z * z < 14) { const s = dsin(C.yaw), c = dcos(C.yaw), sx = x * c - z * s, sz = x * s + z * c, sp = Math.sqrt(C.vel.x * C.vel.x + C.vel.z * C.vel.z); if (Math.abs(sx) < 1.15 + PEOPLE.wide && Math.abs(sz) < 2.9 + PEOPLE.wide) {
-    const into = sp > 0.1 ? (C.vel.x * x + C.vel.z * z) / Math.max(0.5, Math.sqrt(x * x + z * z)) : 0, who = C.by ?? C.top ?? C.mate; if (into > 0 && sp > PEOPLE.low && p.mood !== MOOD.down) hitPerson(p, who, _d.copy(C.vel).multiplyScalar(sp > PEOPLE.hard ? 0.8 : 1), sp > PEOPLE.hard); else if (p.mood < MOOD.down || p.mood === MOOD.angry) { const o = 1.15 + PEOPLE.wide - Math.abs(sx), m = Math.sign(sx || 1) * o; p.x += c * m; p.z -= s * m; } } } }
-  if (p.mood === MOOD.down || p.mood === MOOD.dead) return;
+    const into = sp > 0.1 ? (C.vel.x * x + C.vel.z * z) / Math.max(0.5, Math.sqrt(x * x + z * z)) : 0, who = C.by ?? C.top ?? C.mate; if (into > 0 && sp > PEOPLE.low && p.mood !== MOOD.down) hitPerson(p, who, _d.copy(C.vel).multiplyScalar(sp > PEOPLE.hard ? 0.8 : 1), sp > PEOPLE.hard); else if (p.mood < MOOD.down || p.mood === MOOD.angry || p.mood === MOOD.run) { const o = 1.15 + PEOPLE.wide - Math.abs(sx), m = Math.sign(sx || 1) * o; p.x += c * m; p.z -= s * m; } } } }
+  if (p.mood === MOOD.down || p.mood === MOOD.dead || p.mood === MOOD.dive) return;
   for (const s of all) { if (s.drives && !s.arc || !(s.arc && W.tick >= s.arc.t0 && s.arc.th > -0.4) && !W.people.kicks[s.id]) continue; const x = p.x - s.pos.x, z = p.z - s.pos.z, d = Math.sqrt(x * x + z * z) || 0.01, l = Math.sqrt(s.aim.x * s.aim.x + s.aim.z * s.aim.z) || 1; if (d > PEOPLE.cut[0] || Math.abs(s.pos.y - R - p.y) > 1.6 || (x * s.aim.x + z * s.aim.z) / (d * l) < PEOPLE.cut[1]) continue; hitPerson(p, s.id, _d.set(x / d * 3, 0, z / d * 3), false); return; }
   for (const s of all) { if (s.drives || s.full) continue; const x = p.x - s.pos.x, z = p.z - s.pos.z, r = R * 0.6 + PEOPLE.wide, d2 = x * x + z * z; if (d2 > r * r || Math.abs(s.pos.y - R - p.y) > 1.5) continue; const d = Math.sqrt(d2) || 0.01, nx = x / d, nz = z / d, into = s.vel.x * nx + s.vel.z * nz; if (into > PEOPLE.low * 2 && p.mood !== MOOD.angry) hitPerson(p, s.id, _d.set(nx * into * 0.8, 0, nz * into * 0.8), false); else { const o = r - d; p.x += nx * o; p.z += nz * o; } }
 }
 export function peopleStep(dt) {
   const P = W.people, all = heads(), far = PEOPLE.gone * PEOPLE.gone; if (P.list.length < P.most) comeIn(P, all); else P.full = true; let dead = 0;
+  for (const s of all) if (s.arc) scare(s.pos.x, s.pos.z, EYES.blade);
   for (const s of all) { P.kicks[s.id] = P.was !== undefined && s.kickT > (P.was[s.id] ?? -1); } P.was = []; for (const s of all) P.was[s.id] = s.kickT ?? -1;
   for (let i = P.list.length - 1; i >= 0; i--) {
     const p = P.list[i]; if (!all.some(s => flat2(p, s) < far) || p.mood === MOOD.dead && ++dead > PEOPLE.dead) { P.list.splice(i, 1); continue; }
-    struck(p, all);
+    if (calm(p) || p.mood === MOOD.run) sees(P, p, dt); struck(p, all);
     if (p.v) { const v = p.v; v.y -= PEOPLE.fall * dt; p.y = Math.max(G, p.y + v.y * dt); const k = Math.max(0, 1 - PEOPLE.drag * dt * (p.y > G ? 0.3 : 3)); if (!step2(P, p, p.x + v.x * dt, p.z + v.z * dt)) v.x = v.z = 0; v.x *= k; v.z *= k; if (p.y <= G && v.y < 0) { v.y = 0; if (v.x * v.x + v.z * v.z < 0.05) p.v = null; } }
     if (p.mood === MOOD.walk) { const [a, b] = WAYS[p.way], k = p.pace * dt, c = PEOPLE.cell; p.t -= dt; if (p.t <= 0) { if (P.rng() < 0.3) { p.mood = MOOD.stand; p.t = PEOPLE.pause[0] + P.rng() * (PEOPLE.pause[1] - PEOPLE.pause[0]); } else turn(P, p); } else if (mayWalk(P, p.x + a * c, p.z + b * c)) { p.x += a * k; p.z += b * k; } else turn(P, p); }
     else if (p.mood === MOOD.stand) { p.t -= dt; if (p.t <= 0) { p.mood = MOOD.walk; turn(P, p); } }
     else if (p.mood === MOOD.down) { p.t -= dt; if (p.t <= 0 && !p.v) { if (p.who != null) { p.mood = MOOD.angry; p.t = PEOPLE.cross; p.wait = 0.3; emit('person', { what: 'angry', id: p.id, at: p.who, pos: [p.x, p.y, p.z] }); } else { p.mood = MOOD.walk; turn(P, p); } } }
+    else if (p.mood === MOOD.run) running(P, p, dt);
+    else if (p.mood === MOOD.dive) { if (!p.v || p.y <= G) p.t -= dt; if (p.t <= 0 && !p.v) runs(p, p.rx, p.rz); }
     else if (p.mood === MOOD.angry) angry(P, p, dt);
   }
 }

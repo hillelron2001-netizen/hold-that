@@ -1,5 +1,6 @@
 // Flash guns: hit zones, per-part freezing, shots for pilots and the AI.
 import { shock, hitCop } from './chase.js';
+import { scare, EYES } from './people.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
 import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, MASS, GATE_Z, GUARD, GRAV, M24, STAR, BRACE, dcos, dacos } from './constants.js';
@@ -211,6 +212,7 @@ export function freezePart(s, part, shooter) {
     for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); if (s.carry) dropFlag(s); } }
   if (s.fr.legs) s.grab = s.grab && !!s.contact;
   const wasOut = s.outT != null; if ((s.full || s.disabled) && !wasOut) s.outT = W.time;
+  if (W.people && shooter && shooter !== s) scare(s.pos.x, s.pos.z, EYES.fight);
   emit('freeze', { id: s.id, part, full: s.full, by: shooter ? shooter.id : -1, at: s.pos.toArray() });
   if (s.outT != null && !wasOut) { emit('out', { id: s.id, by: shooter ? shooter.id : -1, full: s.full }); if (W.arena) arenaOut(s, shooter); } // once, when it stops counting
   return true;

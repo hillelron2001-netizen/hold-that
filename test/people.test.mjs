@@ -18,7 +18,7 @@ test('far behind him nobody is left, and round him there are people again', () =
   const { w, me, l } = begin(); const ids = new Set(l.map(p => p.id)); me.pos.set(OPEN.start.at[0], OPEN.start.at[1], OPEN.start.at[2]); me.vel.set(0, 0, 0); go(w, 8); assert.ok(l.length > 20); for (const p of l) assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) < PEOPLE.gone + 1); assert.ok(l.some(p => !ids.has(p.id)));
 });
 
-const drive = (w, me, speed) => { const C = w.car, p = one(w, AT[0], AT[2] + 9); C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2]); C.yaw = 0; C.vel.set(0, 0, speed); return p; };
+const drive = (w, me, speed) => { const C = w.car, p = one(w, AT[0], AT[2] + 9); p.wake = 99; C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2]); C.yaw = 0; C.vel.set(0, 0, speed); return p; };
 
 test('a slow bump with the car puts him down; he gets up angry and comes at the one who did it', () => {
   const { w, me } = begin(), p = drive(w, me, 6); assert.ok(go(w, 3, () => { if (p.mood === MOOD.stand) w.car.vel.set(0, 0, 6); return {}; }, () => p.mood === MOOD.down)); drainEvents(w); assert.ok(go(w, 6, {}, () => p.mood === MOOD.angry)); assert.equal(p.who, me.id); w.car.vel.set(0, 0, 0);
@@ -42,4 +42,14 @@ test('a full street costs less than its budget a tick, and the same seed gives t
   const t = []; const { w, l } = begin(); assert.equal(l.length, PEOPLE.most); const own = n => { const c = process.cpuUsage(); go(w, n); const u = process.cpuUsage(c); return (u.user + u.system) / 1000 / (n * 60); };
   own(2); for (let i = 0; i < 5; i++) { const on = own(2), P = w.people; w.people = undefined; const off = own(2); w.people = P; t.push(on - off); } t.sort((a, b) => a - b); assert.ok(t[2] < PEOPLE.budget, `${t[2].toFixed(3)} ms a tick`);
   const h = () => stateHash(begin(5, 4).w); assert.equal(h(), h());
+});
+
+test('they see the car coming: at a fair speed most are out of its way, and at full speed out of nowhere some are hit', () => {
+  const run = (speed, from) => { const { w, me } = begin(7), C = w.car, L = w.people.list; L.length = 24; w.people.most = 0; L.forEach((p, i) => Object.assign(p, { x: AT[0] + (i % 3 - 1) * 0.8, y: OPEN.floor, z: AT[2] - from - Math.floor(i / 3) * 0.6, mood: MOOD.stand, t: 60, v: null, who: null, seen: 0, wake: 0 })); C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2] + 6); C.yaw = Math.PI; drainEvents(w); const hit = new Set(), dive = new Set(), ran = new Set();
+    for (let i = 0; i < 60 * (from + 18) / speed; i++) { C.vel.set(0, 0, -speed); C.pos.x = AT[0]; go(w, 1 / 60, { aim: [0, 0, -1] }); for (const e of drainEvents(w)) if (e.type === 'person') (e.what === 'down' || e.what === 'dead' ? hit : e.what === 'dive' ? dive : e.what === 'run' ? ran : new Set()).add(e.id); } return [hit.size, dive.size, ran.size]; };
+  const slow = run(10, 22), fast = run(38, 12); assert.ok(slow[0] <= 4, 'hit at 10 m/s: ' + slow); assert.ok(slow[2] > 12, 'ran: ' + slow); assert.ok(fast[0] >= 4, 'hit at 38 m/s: ' + fast); assert.ok(slow[1] + fast[1] > 0, 'some throw themselves aside: ' + slow + ' ' + fast);
+});
+
+test('they run from a fight, away from it, and walk again after', () => {
+  const { w, me } = begin(), p = one(w, AT[0] + 1, AT[2] - 4); p.mood = MOOD.stand; let i = 0; go(w, 1, () => ({ aim: [0, 0, -1], slash: i++ === 5 })); assert.equal(p.mood, MOOD.run); const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); go(w, 1); assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) > d + 2); go(w, 6); assert.ok(p.mood < MOOD.down);
 });
