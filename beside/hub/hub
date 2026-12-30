@@ -28,8 +28,14 @@ disk() { # name, size: an ext4 file as the room's home, so a full room is only i
   # back by itself after a restart of the machine; nofail: the machine starts without it
   grep -qF "$img $at " /etc/fstab || echo "$img $at ext4 loop,nosuid,nodev,nofail 0 0 $MARK" | sudo tee -a /etc/fstab >/dev/null
 }
-# a command in a room, and what it says made safe for this terminal: plain letters only, not for ever and not without end
-inside() { local r=$1; shift; timeout -k 2 20 docker compose exec -T "$r" "$@" 2>&1 </dev/null | head -c 20000 | LC_ALL=C tr -cd '\11\12\40-\176' || true; }
+# a command in a room, and what it says made safe for this terminal: letters of any language, but no control, escape or direction characters; not for
+# ever and not without end, and it says so when something is missing. HUB_MAX is the most bytes shown
+inside() { local r=$1 max=${HUB_MAX:-200000} st; shift; [[ "$max" =~ ^[0-9]+$ ]] || die "HUB_MAX is a number"
+  set +e; timeout -k 2 20 docker compose exec -T "$r" "$@" 2>&1 </dev/null | python3 -I -c 'import sys, unicodedata as u
+m = int(sys.argv[1]); b = sys.stdin.buffer.read(m + 1); sys.stdout.reconfigure(encoding="utf-8")
+print("".join(c for c in b[:m].decode("utf-8", "ignore") if c in "\n\t" or u.category(c)[0] != "C" and u.category(c) not in ("Zl", "Zp")).rstrip("\n"))
+if len(b) > m: print("hub: CUT after %d bytes, there is more: HUB_MAX=%d and the same again (a report: with --all)" % (m, m * 10))' "$max"
+  st=${PIPESTATUS[0]}; set -e; [ "$st" != 124 ] || echo "hub: the room took more than 20 s, and what is above may not be all"; }
 # the login's container and the service have one name, so Docker itself never lets both run on the same Tailscale state
 TS=hold-that-hub-tailscale
 unlogin() { if [ "$(docker inspect -f '{{index .Config.Labels "hub"}}' $TS 2>/dev/null)" = login ]; then docker rm -f $TS >/dev/null; fi; }

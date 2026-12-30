@@ -23,7 +23,7 @@ Pages to read, the owner's test room and a guest's test room, on a Tailscale nam
 
 It builds its branch of the public repository, as GitHub has it, and looks again every minute. The branch is in `.env`, or on the first line of `~/branch` in the room. The branch must hold everything on `main`, or it is not built; `~/room.log` says why, and the last good build stays up. Verdicts are in `data/owner/try` and `data/guest/try`: read them with `./hub report owner` or `./hub report guest`, which asks inside the room.
 
-Never read, write or run anything in `data/owner` or `data/guest` from the machine itself, and never as root: what is in there is the room's, and a link in it can lead anywhere on the machine.
+Never read, write or run anything in `data/owner` or `data/guest` from the machine itself, and never as root: what is in there is the room's, and a link in it can lead anywhere on the machine. The same for what a room prints: `docker compose logs guest` shows the guest's own text as it is, escape codes and all, so a terminal can be made to lie. `./hub status` and `./hub report` clean it.
 
 ## What keeps a guest in
 
