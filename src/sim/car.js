@@ -32,7 +32,7 @@ const DOWN = V3(0, -1, 0), _n = V3(), _p = V3(), _w = V3(), _o = V3();
 
 // w.car: pos, vel, yaw (0: its nose at +z), by: the driver's id or null, ctl: what he asks for this tick
 // seats: who is where in one that is shared; hang: 0 to 1, how near the one on top is to losing it; busyT: until when he has one hand for it
-export function startCar(w, shared = false) { const P = PARK[w.map]; w.car = { pos: V3().fromArray(P.at), vel: V3(), yaw: P.yaw, by: null, ctl: { x: 0, y: 0, z: 0, face: null } }; if (shared) Object.assign(w.car, { mate: null, top: null, hang: 0, busyT: -1, was: V3(), bot: null, lap: 0, waitT: 0 }); }
+export function startCar(w, shared = false) { const P = PARK[w.map]; w.car = { pos: V3().fromArray(P.at), vel: V3(), yaw: P.yaw, by: null, ctl: { x: 0, y: 0, z: 0, face: null } }; if (shared) Object.assign(w.car, { mate: null, top: null, hang: 0, busyT: -1, was: V3(), bot: null, lap: 0, waitT: 0, shake: 0 }); }
 const able = s => s.pilot != null && !s.full && !s.fr.arms && !s.carry && !s.hold && !s.heldBy && !s.block && !s.noHands && !s.zombie && s.mount == null && !(W.chase && (W.chase.phase === 'caught' || W.chase.phase === 'jail'));
 const near = (C, s) => { const x = s.pos.x - C.pos.x, z = s.pos.z - C.pos.z; const m = shared(C) ? DRIVE.round : DRIVE.reach; return x * x + z * z < m * m && Math.abs(s.pos.y - C.pos.y) < DRIVE.tall; };
 // may he get in now? (the page's word for the key asks it too)
