@@ -69,3 +69,12 @@ test('they see the car coming: at a fair speed most are out of its way, and at f
 test('they run from a fight, away from it, and walk again after', () => {
   const { w, me } = begin(), p = one(w, AT[0] + 1, AT[2] - 4); p.mood = MOOD.stand; let i = 0; go(w, 1, () => ({ aim: [0, 0, -1], slash: i++ === 5 })); assert.equal(p.mood, MOOD.run); const d = Math.hypot(p.x - me.pos.x, p.z - me.pos.z); go(w, 1); assert.ok(Math.hypot(p.x - me.pos.x, p.z - me.pos.z) > d + 2); go(w, 6); assert.ok(p.mood < MOOD.down);
 });
+
+test('from a car that comes down the street they run aside and never along it, those who see one hit before them too, and nobody runs back into it', () => {
+  for (const speed of [15, 27]) { const { w, me } = begin(7), C = w.car, L = w.people.list; while (L.length < 13) L.push({ ...L[0], id: 900 + L.length }); L.length = 13; w.people.most = 0;
+    // one near enough to be hit, the rest over the width of the road behind him
+    L.forEach((p, i) => Object.assign(p, { x: AT[0] + (i ? (i % 5 - 2) * 1.5 : 0), y: OPEN.floor, z: AT[2] - (i ? 14 + i * 1.3 : 7), mood: MOOD.stand, t: 60, v: null, who: null, seen: 0, wake: i ? 0 : 9 })); C.by = me.id; me.drives = true; C.pos.set(AT[0], OPEN.floor + 1.2, AT[2] + 2); C.yaw = Math.PI; drainEvents(w); const hit = new Set(), ran = new Set(), along = new Set(), off = new Set(), back = new Set();
+    for (let i = 0; i < 60 * 50 / speed; i++) { C.vel.set(0, 0, -speed); C.pos.x = AT[0]; const was = L.map(p => [p.x, p.z]); go(w, 1 / 60, { aim: [0, 0, -1] }); for (const e of drainEvents(w)) if (e.type === 'person' && (e.what === 'down' || e.what === 'dead')) hit.add(e.id);
+      L.forEach((p, k) => { const o = Math.abs(p.x - AT[0]), dx = Math.abs(p.x - was[k][0]), dz = Math.abs(p.z - was[k][1]); if (p.mood !== MOOD.run || p.z > C.pos.z) return; ran.add(p.id); if (dz > 0.03 && dz > dx * 1.5) along.add(p.id); if (o > 3) off.add(p.id); else if (off.has(p.id) && o < 2.4) back.add(p.id); }); }
+    assert.ok(hit.has(L[0].id), 'the first was hit'); assert.ok(ran.size >= 8, `${ran.size} ran at ${speed}`); assert.equal(along.size, 0, `${along.size} ran along the road at ${speed} m/s`); assert.equal(back.size, 0, `${back.size} ran back into it at ${speed}`); }
+});
