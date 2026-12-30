@@ -100,9 +100,9 @@ export const WEAPONS = {
     has: () => true,
     trigger(s, aim) {
       if (!gunReady(W, s) || !spend(s, 'shotgun')) return false;
-      s.fireCd = SHOTGUN.cd; eyeOf(s, _o); const mv = Math.min(1, s.vel.length() / 4), sp = s.sight ? SHOTGUN.aimSpread + 2.2 * mv : SHOTGUN.spread + 1.5 * mv;
+      s.fireCd = gunWait(W, s, 'shotgun'); eyeOf(s, _o); const mv = Math.min(1, s.vel.length() / 4), k = braceK(W, s), sp = (s.sight ? SHOTGUN.aimSpread + 1.2 * mv : SHOTGUN.spread + 1.8 * mv) * (1 - 0.15 * k);
       for (let i = 0; i < SHOTGUN.pellets; i++) fireRay(s, _o, spreadDir(_a.copy(aim), sp, _d), null, false, false, 'shotgun', i === 0);
-      if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil);
+      if (!anchored(s)) s.vel.addScaledVector(aim, -SHOTGUN.recoil * (1 - (1 - BRACE.recoil) * k));
       return true;
     },
   },
@@ -111,7 +111,7 @@ export const WEAPONS = {
 // one round of a handgun's burst, the n-th after the first: wider each time
 function pistolRound(s, n) {
   const k = braceK(W, s), steady = W.brace ? 1 : 1 - (1 - BRACE.spread) * k; // (in a world with the brace draft pilotSpread has it already)
-  fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(s.burstAim), pilotSpread(s) * steady * (PISTOL.spread + PISTOL.climb * n * (1 - PISTOL.hold * k)), _d), null, false, false, 'pistol');
+  fireRay(s, eyeOf(s, _o), spreadDir(_a.copy(s.burstAim), pilotSpread(s) * (s.sight ? 0.65 : 1) * steady * (PISTOL.spread + PISTOL.climb * n * (1 - PISTOL.hold * k)), _d), null, false, false, 'pistol');
 }
 // the rest of a burst, once a tick for every soldier (world.applyCommand): the next round when its time has come. The handgun out of the hand, frozen arms or an empty magazine end it
 export function burstStep(s, dt) {
