@@ -9,12 +9,12 @@ import { bind } from '../src/sim/ctx.js';
 const begin = (seed = 11) => { const w = playScene(SCENE.opencity, [], { seed, tick: 120 }); drainEvents(w); return { w, me: w.pilots[0].soldier }; };
 const go = (w, secs, cmd = {}, each) => { for (let i = 0; i < secs * 60; i++) { setCommand(w, 0, { move: [0, 0], ...(typeof cmd === 'function' ? cmd() : cmd) }); step(w); if (each && each()) return true; } return false; };
 const put = (s, x, y, z) => { s.pos.set(x, y, z); s.vel.set(0, 0, 0); s.contact = null; s.grab = false; };
-const cops = w => w.chase.cops.filter(s => !s.dormant), street = me => put(me, PLAY.stops[0].at[0], PLAY.stops[0].at[1], PLAY.stops[0].at[2]);
+const cops = w => w.chase.cops.filter(s => !s.dormant), posted = w => cops(w).filter(s => !s.cop.beatWalk), street = me => put(me, PLAY.stops[0].at[0], PLAY.stops[0].at[1], PLAY.stops[0].at[2]);
 const provoke = (w, me, s = cops(w)[0]) => { bind(w); freezePart(s, 'legs', me); };
 
 test('nobody is after him in the city at peace: two policemen stand at the station and the games wait', () => {
-  const { w, me } = begin(); street(me); go(w, 20); assert.equal(w.chase.phase, 'free'); assert.equal(cops(w).length, 2); assert.equal(w.games.phase, 'wait');
-  for (const s of cops(w)) assert.ok(Math.abs(s.pos.x - PLAY.east.x) < 3, String(s.pos.toArray()));
+  const { w, me } = begin(); street(me); go(w, 20); assert.equal(w.chase.phase, 'free'); assert.equal(posted(w).length, 2); assert.equal(w.games.phase, 'wait');
+  for (const s of posted(w)) assert.ok(Math.abs(s.pos.x - PLAY.east.x) < 3, String(s.pos.toArray()));
 });
 
 test('a duel is fought to a point with the police in the same world, and a policeman who goes down is no point in it', () => {
@@ -41,7 +41,7 @@ test('caught, in the cell, sorry, out: he is in the same city, a game begins the
   const { w, me } = begin(); street(me); provoke(w, me); assert.ok(go(w, 100, {}, () => w.chase.phase === 'jail'), 'he is in the cell'); go(w, 3);
   let i = 0; assert.ok(go(w, 60, () => ({ use: i++ % 80 === 0 }), () => w.chase.phase === 'free'), 'he is out: ' + w.chase.sorry + ' ' + w.chase.out);
   go(w, 5); assert.ok(!me.noHands && me.blade); const S = w.games.spots[0]; put(me, S.at[0], S.at[1] + 0.02, S.at[2]); go(w, 3); assert.equal(w.games.phase, 'fight');
-  street(me); go(w, 12); assert.equal(w.games.phase, 'wait'); assert.equal(cops(w).length, 2); provoke(w, me); go(w, 3); assert.equal(w.chase.phase, 'run');
+  street(me); go(w, 12); assert.equal(w.games.phase, 'wait'); assert.equal(posted(w).length, 2); provoke(w, me); go(w, 3); assert.equal(w.chase.phase, 'run');
 });
 
 test('an arrest in the middle of a game ends the game', () => {
@@ -58,4 +58,10 @@ test('he drives off in the car: the ones it throws are after him, no hand reache
 
 test('the same seed and the same commands give the same city', () => {
   const play = () => { const { w, me } = begin(5); street(me); provoke(w, me); go(w, 8, { move: [0.3, 1], sprint: true }); return stateHash(w); }; assert.equal(play(), play());
+});
+
+test('policemen walk a beat in the streets round him, at a walk, and hitting one of those brings them all', () => {
+  const { w, me } = begin(); street(me); go(w, 10); const walk = () => cops(w).filter(s => s.cop.beatWalk); assert.equal(walk().length, 4); assert.equal(cops(w).length, 6);
+  const s = walk()[0]; let far = 0, last = s.pos.clone(); go(w, 5, {}, () => { far += s.pos.distanceTo(last); last = s.pos.clone(); }); assert.ok(far > 5 && far < 8.5, `${far} m in 5 s`); assert.ok(Math.abs(s.pos.y - (OPEN.floor + R)) < 0.1);
+  provoke(w, me, s); assert.equal(w.chase.phase, 'run'); go(w, 5); assert.ok(cops(w).every(q => !q.cop.beatWalk)); assert.equal(w.chase.phase, 'run');
 });

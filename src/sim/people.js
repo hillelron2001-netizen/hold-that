@@ -28,6 +28,10 @@ export function startPeople(w, boxes) { w.people = { list: [], next: 0, rng: mul
 const heads = () => W.pilots.map(p => p.soldier).filter(s => s && !s.gone);
 const flat2 = (p, s) => { const x = s.pos.x - p.x, z = s.pos.z - p.z; return x * x + z * z; };
 function turn(P, p) { const f = 0 | (P.rng() * 4), c = PEOPLE.cell; for (let k = 0; k < 4; k++) { const n = (f + k) % 4; if (k < 3 && n === (p.way + 2) % 4) continue; const [a, b] = WAYS[n]; if (mayWalk(P, p.x + a * c, p.z + b * c) && mayWalk(P, p.x + a * c * 2, p.z + b * c * 2)) { p.way = n; p.yaw = n === 0 ? Math.PI / 2 : n === 1 ? 0 : n === 2 ? -Math.PI / 2 : Math.PI; p.t = 6 + P.rng() * 16; return; } } p.way = (p.way + 2) % 4; p.mood = MOOD.stand; p.t = 1; }
+// a policeman on his beat walks the same squares (chase.js, beat). A place for one: in the distance, where people come in; null when none was found this time. b: { way, t }, his way and the seconds left of it. Where he goes next, a step ahead of him
+export function beatPlace(all, out) { const P = W.people, s = all[0], [lo, hi] = PEOPLE.near; if (!s || s.pos.y - G > PEOPLE.high) return null; for (let k = 0; k < PEOPLE.tries; k++) { const a = P.rng() * Math.PI * 2, d = lo + P.rng() * (hi - lo), x = s.pos.x + dsin(a) * d, z = s.pos.z + dcos(a) * d; if (mayWalk(P, x, z)) return out.set(x, G + R, z); } return null; }
+export const onStreet = pos => pos.y < G + R + 0.4 && mayWalk(W.people, pos.x, pos.z);
+export function beatOn(b, pos, dt, out) { const P = W.people, c = PEOPLE.cell; b.x = pos.x; b.z = pos.z; b.t -= dt; for (let k = 0; k < 2; k++) { const [i, j] = WAYS[b.way]; if (b.t > 0 && mayWalk(P, pos.x + i * c, pos.z + j * c)) return out.set(pos.x + i * c, G + R, pos.z + j * c); turn(P, b); } return out.copy(pos); }
 function comeIn(P, all) {
   const near = all.filter(s => s.pos.y - G < PEOPLE.high); if (!near.length) return; const s = near[0 | (P.rng() * near.length)], [lo, hi] = PEOPLE.near, first = !P.full;
   for (let k = 0; k < PEOPLE.tries; k++) {

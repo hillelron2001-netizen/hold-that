@@ -21,6 +21,7 @@ import { releaseLine } from './line.js';
 import { knockBlade } from './blade.js';
 import { PLAY } from './playground.js';
 import { getOut } from './car.js';
+import { beatPlace, beatOn, onStreet, PEOPLE } from './people.js';
 import { waysStep, cellAt, cellPos, topAround, N } from './ways.js';
 
 /* first, most, every: how many come at once, how many there are at most, and seconds between one more. begin: seconds before the first are there. near, far: metres over the ground from him that one comes in at, out of his sight.
@@ -133,13 +134,21 @@ function rouse() {
 }
 export function hitCop(s, by) { const C = W.chase; if (C && C.calm && C.phase === 'free' && C.t0 != null && s.cop && by && by.pilot != null) rouse(); }
 const unseen = (s, me) => { const d = s.pos.distanceTo(me.pos); if (d < UNSEEN) return false; _a.copy(me.pos); _a.y += EYE; return d > CHASE.see || !los(_a, s.pos); };
+/* On his beat (a city with people in its streets): BEAT.most of them walk about near him, as people do, at BEAT.walk m/s; those who lost him go on from where they are. Out of his way far enough, one is taken off and comes in again somewhere else */
+export const BEAT = { most: 4, walk: 1.4 };
+function beat(dt, me) {
+  const C = W.chase, on = C.cops.filter(s => !s.dormant && s.cop.beatWalk && isActive(s)); let n = on.length;
+  for (const s of on) { if (s.pos.distanceTo(me.pos) > PEOPLE.gone && unseen(s, me)) { still(s); s.vel.set(0, 0, 0); s.dormant = true; s.cop.beatWalk = null; n--; continue; } beatOn(s.cop.beatWalk, s.pos, dt, _c); walkTo(s, _c, BEAT.walk, dt); s.pos.addScaledVector(s.vel, -dt); /* (his speed is what moves him: walkTo has done it already) */ }
+  for (const s of C.cops) if (n < BEAT.most && !s.dormant && !s.cop.beatWalk && isActive(s) && !C.posts.includes(s) && s !== C.guard && onStreet(s.pos)) { s.cop.beatWalk = { way: 0, t: 0 }; n++; }
+  if (n >= BEAT.most || !beatPlace([me], _c)) return; if (_c.distanceTo(me.pos) < UNSEEN) return; let s = C.cops.find(o => o.dormant && isActive(o) && !C.posts.includes(o)); if (!s) { if (C.cops.length >= CHASE.most) return; s = post(_c.x, _c.z); } still(s); s.pos.copy(_c); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); s.cop.beatWalk = { way: 0, t: 0 };
+}
 // two at the station's door; the others stay where they lost him until he does not see them, and are gone
 function peaceStep(dt, me) {
-  const C = W.chase; for (const s of C.cops) { if (s.dormant || C.posts.includes(s)) continue; const i = isActive(s) ? C.posts.indexOf(null) : -1; if (i >= 0 && s === C.guard) C.posts[i] = s; else if (isActive(s) && unseen(s, me)) { still(s); s.vel.set(0, 0, 0); s.dormant = true; } }
+  const C = W.chase; for (const s of C.cops) { if (s.dormant || s.cop.beatWalk || C.posts.includes(s)) continue; const i = isActive(s) ? C.posts.indexOf(null) : -1; if (i >= 0 && s === C.guard) C.posts[i] = s; else if (isActive(s) && unseen(s, me)) { still(s); s.vel.set(0, 0, 0); s.dormant = true; } }
   C.posts.forEach((s, i) => { _c.set(PLAY.east.x + POSTS[i][0], FOOT, DZ + POSTS[i][1]);
     if (s && isActive(s) && !s.dormant) { _b.subVectors(s.pos, _c).setY(0); if (_b.lengthSq() > 0.04) walkTo(s, _c, ARREST.walk, dt); return; }
     if (s) C.posts[i] = null; if (C.shown && !unseen({ pos: _c }, me)) return; s = C.cops.find(o => o.dormant && isActive(o) && !C.posts.includes(o)); if (s) { still(s); s.pos.copy(_c); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); } else if (C.cops.length < CHASE.most) s = post(_c.x, _c.z); else return; s.cop.walk = null; C.posts[i] = s; });
-  C.shown = true;
+  C.shown = true; if (W.people) beat(dt, me);
 }
 function owed() {
   const C = W.chase; if (!C.owed || C.t0 == null) return;
