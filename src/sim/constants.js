@@ -267,7 +267,7 @@ export const KICK = { windup: [0.2, 0.42], reach: [1.6, 1.75], speed: [8, 14], s
 // hold: braced (brace.js: Grab in free flight, the other hand on its magazine) the burst climbs that much less, on top of the brace's own steadier first round (BRACE.spread)
 // Only a bot's, and only in a world made with `handgun`. stand: how far from an enemy it likes the star it hunts from, nearer than a rifle's (goals.js HUNT.stand; a bot with a star or a flag to keep stays there and fires from it).
 // pause: times a rifle's wait between two of its pulls (ai.js), with the enemy nearer than `far` metres and past it: three rounds a pull, so without it a bot froze a fifth more with this than with a flash gun
-export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9, hold: 0.7, far: 35, stand: 12, pause: [1.5, 3] };
+export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 1.6, climb: 3.0, hold: 0.45, far: 35, stand: 12, pause: [1.5, 3] };
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
 export const RANGE = { shotgun: 15, pistol: 35, gun: 65, m24: 120 };
 export const MOVE_SPEED = { none: 1.22, pistol: 1.0, blade: 1.0, gun: 0.8, shotgun: 0.8, m24: 0.58 };
