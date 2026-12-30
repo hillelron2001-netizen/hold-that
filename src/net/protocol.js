@@ -42,6 +42,10 @@ const FLAG_STATES = ['home', 'carried', 'loose'], BLADE_STATES = ['fly', 'stuck'
 export const STRIDE = 15;               // numbers per soldier in a snapshot
 // a soldier named by the wire: only a whole-number index of the list itself, so a key like '__proto__' or 'constructor' from a hostile snapshot finds nobody and nothing is written onto a prototype
 const soldierAt = (w, i) => typeof i === 'number' && Object.prototype.hasOwnProperty.call(w.soldiers, i) ? w.soldiers[i] : undefined;
+// An event from the wire, let in or not. The page, the bots' narration and the last-kill film all look things up by these fields (`world.soldiers[e.id].fxKick = ...`), so each is a number or absent:
+// '__proto__' there, or ['__proto__'], would write on every array the page has. Only a shot's line and whom a burst reached are places and a list (nobody looks anything up by those). A new field that names somebody gets a place here
+const NAMES = ['id', 'by', 'a', 'b', 'off', 'to', 'from', 'hit', 'body', 'into', 'after', 'owner', 'star', 'gun', 'side', 'army', 'p'], LISTS = { shot: ['from', 'to'], burst: ['hit'] };
+const eventFits = e => !!e && typeof e === 'object' && typeof e.type === 'string' && NAMES.every(k => e[k] == null || typeof e[k] === 'number' || !!(Object.hasOwn(LISTS, e.type) && LISTS[e.type].includes(k)));
 const r3 = v => Math.round(v * 1000) / 1000;
 const r4 = v => Math.round(v * 10000) / 10000;
 
@@ -160,7 +164,7 @@ export function applySnapshot(w, snap, nowSec) {
   const prev = new Map(w.blades.map(b => [b.id, b]));
   w.blades = (snap.blades || []).map(([id, st, x, y, z, dx, dy, dz, army, host, part]) => {
     const b = prev.get(id) || { id, pos: V3(), vel: V3(), dir: V3(), army, netT: nowSec };
-    if (st === 4) { const h = w.soldiers[host]; if (h) { b.state = 'in'; b.army = army; b.in = h; b.part = PARTS[part]; b.off = (b.off || V3()).set(x, y, z); b.ldir = (b.ldir || V3()).set(dx, dy, dz); b.netPos = null; seatBlade(b); return b; } } b.in = null;
+    if (st === 4) { const h = soldierAt(w, host); if (h) { b.state = 'in'; b.army = army; b.in = h; b.part = PARTS[part]; b.off = (b.off || V3()).set(x, y, z); b.ldir = (b.ldir || V3()).set(dx, dy, dz); b.netPos = null; seatBlade(b); return b; } } b.in = null;
     b.state = BLADE_STATES[st]; b.hung = hung.has(id); b.army = army; b.netPos = (b.netPos || V3()).set(x, y, z); b.netT = nowSec;
     if (st === 1) { b.vel.set(0, 0, 0); b.dir.set(dx, dy, dz); b.pos.set(x, y, z); } else { b.vel.set(dx, dy, dz); b.dir.copy(b.vel).normalize(); if (!prev.has(id)) b.pos.set(x, y, z); }
     return b;
@@ -221,7 +225,7 @@ export function applySnapshot(w, snap, nowSec) {
   snap.mop.forEach((id, i) => { const a = w.armies[i]; a.mopUp = id >= 0 ? { enemy: w.soldiers[id], star: null } : null; });
   w.time = snap.time; w.tick = snap.tick; w.result = snap.result; w.called = snap.called;
   if (Array.isArray(snap.ed)) applyEdits(w, snap.ed[0], snap.ed[1]); // (the room's world reshaped: the same boxes here, sim/sandbox.js)
-  for (const e of snap.ev || []) w.events.push(e);
+  for (const e of snap.ev || []) if (eventFits(e)) w.events.push(e);
 }
 
 // the fold crosses the wire as one bit, and a kick out of it needs what the sim keeps (see pushExit): how hard you landed and how far through it you are. Both come from the last snapshot
