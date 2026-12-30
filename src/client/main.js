@@ -2132,7 +2132,8 @@ function updateRounds(s) {
     const word = v.word ? say(W.stage[v.word]) : '', sig = `${k}${v.n}|${v.f}|${v.mags.map(m => m.n)}|${word}|${inHand}`;
     if (el.dataset.t !== sig) { el.dataset.t = sig; cls(el, `hud-box ${k} ${v.tone}${inHand ? '' : ' away'}${at != null ? ' change' : ''}`); txt($('rdN'), v.n ?? 0); $('rdGun').innerHTML = weaponIcon(k); $('rdWord').innerHTML = word;
       $('rdCur').innerHTML = magDraw(v.f, v.n == null ? 'out' : v.tone, v.cap); $('rdMags').innerHTML = k === 'shotgun' ? v.mags.map(() => shellDraw()).join('') : v.mags.map(m => magDraw(m.f, m.tone, v.cap)).join(''); txt($('rdTotal'), k === 'shotgun' ? `${v.total} ${v.total === 1 ? 'shell' : 'shells'}` : W.spare({ n: v.total, mags: v.mags.length })); }
-    $('rdBar').style.transform = `scaleX(${v.u.toFixed(3)})`; }
+    const sgU = k === 'shotgun' && inHand && s.rlK === 'shotgun' && s.rl > 0 ? Math.max(0, Math.min(1, 1 - s.rl / ((s.sgStage === 'open' ? SIM_C.AMMO.shotgun.open : s.sgStage === 'shell' ? SIM_C.AMMO.shotgun.shell : SIM_C.AMMO.shotgun.close) || 1))) : null;
+           $('rdBar').style.transform = `scaleX(${(sgU != null ? sgU : v.u).toFixed(3)})`; }
   // (a phone has no panel: its Reload button carries the count)
   const b = $('tReload'); b.hidden = !A || !isActive(s); b.classList.toggle('on', !!A && (s.rl > 0 || !!s.topping)); if (A) txt(b.lastChild, `${A.in} | ${A.sp.join(' \u00b7 ') || '0'}`);
 }
