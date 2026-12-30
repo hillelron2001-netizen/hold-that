@@ -4,7 +4,7 @@
 // zoom: how many times narrower the view is, fully in. ease: how fast it comes in and goes out (1/s). ring: from how far in the ring is drawn and the hands are hidden
 export const SCOPE = { zoom: 4, ease: 7.5, ring: 0.95, aimEase: 12 };
 // the rifle's sights: held, the blade button brings them to your eye, and the view narrows a little. tap: a press shorter than this (s) is the cut it always was. The client's alone, as the scope is: a shot flies as it did
-export const SIGHTS = { zoom: 1.4, tap: 0.24 };
+export const SIGHTS = { zoom: 1.7, tap: 0.24 };
 // a suit that can put its eye to the scope: the M24 in a hand that works
 export const canScope = s => !!s && s.hand === 'm24' && !s.zombie && !s.carry && !s.full && !s.dormant && !(s.fr && s.fr.arms);
 // What the blade button (right mouse button, the pad's left trigger) does when it goes down:
