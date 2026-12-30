@@ -2,6 +2,7 @@
 // (s.windup, which the renderer draws and a snapshot carries) and nothing calls it off but what stops the arms (can, below). A windup of 0 is the action at once, as it always was.
 // A slow action is a weaker one without a new rule: whoever sees it coming has the wind-up to get out of reach, guard or strike first.
 // To delay another action: an entry in ACTS (its tuning, what it does, what it needs to go on) and its input sent through startAct.
+import { hitCop } from './chase.js';
 import { V3, FLAG_STRIKE, BLADE, KICK, STEP, swordOf } from './constants.js';
 import { W, emit, bind } from './ctx.js';
 import { applyImpulse, anchored, releaseBody, sweepEnv } from './physics.js';
@@ -72,7 +73,7 @@ function landKick(s, P) {
     if (s.hold) releaseBody(s); if (o.heldBy) releaseBody(o.heldBy); if (o.hold === s) releaseBody(o); o.grab = false; o.crawl = null; o.absorb = null; o.run = null; o.swing = null;
     const firm = anchored(s) || (s.contact && s.contact.n.dot(_a) > 0.3), m = firm ? o.mass : s.mass * o.mass / (s.mass + o.mass); _J.copy(_a).multiplyScalar(v * m); speed = v * m / o.mass;
     applyImpulse(o, _J, _r.fromArray(P.at)); if (!firm) { s.grab = false; s.crawl = null; s.swing = null; s.absorb = null; s.run = null; applyImpulse(s, _J.negate(), null); }
-    if (!o.full && !o.orb) { o.staggerT = Math.max(o.staggerT ?? 0, W.time + KICK.stagger[n]); emit('stagger', { id: o.id, by: s.id, t: KICK.stagger[n] }); } noteBump(o);
+    if (!o.full && !o.orb) { o.staggerT = Math.max(o.staggerT ?? 0, W.time + KICK.stagger[n]); emit('stagger', { id: o.id, by: s.id, t: KICK.stagger[n] }); } noteBump(o); if (W.chase) hitCop(o, s);
   } else if (P.wall && !anchored(s)) { const back = -s.vel.dot(_a); speed = KICK.bounce[n]; if (back < speed) s.vel.addScaledVector(_a, back - speed); s.crawl = null; s.absorb = null; s.run = null; s.swing = null; }
   const ps = s.pilot != null ? W.pilots[s.pilot] : null; if (ps && (o || P.wall)) ps.stats.kicks++;
   emit('kick', { id: s.id, feet: n + 1, off: o ? o.id : -1, wall: !!P.wall, speed, dir: P.aim.slice() }); return { hit: o };

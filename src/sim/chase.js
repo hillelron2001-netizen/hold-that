@@ -6,6 +6,7 @@
                lobby to his cell; 'open' its gate; 'thrown' in. He can pull against them all the way (any key): it drags them about and slows them, and on the way to the car it may tear him loose: he runs again, in cuffs, with no rope and no weapon, and one of them is enough to bring him down again. In the station a rod answers
      'jail'    in his cell, which he shares, behind a gate the rules keep shut. The other cells have their inmates; a guard walks the corridor. A rope on the guard and he may come in and break his hands: no rope after that
      'free'    nobody has seen him for CHASE.lose seconds: they give up, and this one ends here
+   In a city at peace (chase: 'calm', or any chase in a world that has games too: C.calm) it begins in 'free' and comes back to it: two of them stand by the station's door, and nobody is after him until he hits one (hitCop). Then it is all of the above, the same policemen again, and out of the cell he is in the same city
    chase: 'jail' or 'hurt' makes a world that begins in the cell (hurt: already beaten, his hands broken and he on the floor): somebody caught stays caught (the page keeps that, chaseplay.js).
    They find their way on one map of the room (ways.js) and move as he does, by commands alone (mind/cop.js), but where they have a hold of him or walk the station: there the rules move them. Nothing here touches a world without a chase */
 import { R, EYE, V3, dcos, dsin, KICK, HX } from './constants.js';
@@ -19,6 +20,7 @@ import { los, rayEnv } from './physics.js';
 import { releaseLine } from './line.js';
 import { knockBlade } from './blade.js';
 import { PLAY } from './playground.js';
+import { getOut } from './car.js';
 import { waysStep, cellAt, cellPos, topAround, N } from './ways.js';
 
 /* first, most, every: how many come at once, how many there are at most, and seconds between one more. begin: seconds before the first are there. near, far: metres over the ground from him that one comes in at, out of his sight.
@@ -46,8 +48,8 @@ export const CAR = { at: 12, ring: 16, over: 13, speed: 32, haul: 40, climb: 26,
 // mid: metres from the walls he is kept while they beat him (they stand round him: he is never in a corner). low: the share of a blow's throw that moves a man who is down. boot: once he is down, every which blow is a boot and not a rod.
 // last: seconds the guard draws back the one that ends it. arc: the angle between two of them as he sees them (rad), over: metres further off they stand once he is down. film, round: metres from him the one who films walks at, from side to side behind them, and how fast (rad/s)
 /* The way out of the cell (a world made with `rough`): he says he is sorry, SORRY.lines sentences, one a press of Use (C.sorry counts them). At the first the guard comes to the gate; after the last he agrees with him, opens, takes hold of him, walks him out the way he was brought in and throws him into the street. A free man: his weapons and his hands are his again.
-   gap: seconds a sentence takes. nod: from the last one to the guard's answer, yes: from that to the gate. grip: metres from him the guard takes hold. pace: m/s. back: metres the guard is behind him. out: metres he flies, how high, and in how many seconds. down: seconds he lies there before he is on his feet */
-export const SORRY = { lines: 3, gap: 0.9, nod: 1.2, yes: 1.4, grip: 1.15, pace: 3.4, back: 0.85, out: [5.5, 0.9, 0.7], down: 1.3 };
+   gap: seconds a sentence takes. nod: from the last one to the guard's answer, yes: from that to the gate. grip: metres from him the guard takes hold, stuck: seconds after which he does it from the gateway. pace: m/s. back: metres the guard is behind him. out: metres he flies, how high, and in how many seconds. down: seconds he lies there before he is on his feet */
+export const SORRY = { lines: 3, gap: 0.9, nod: 1.2, yes: 1.4, grip: 1.15, stuck: 1.5, pace: 3.4, back: 0.85, out: [5.5, 0.9, 0.7], down: 1.3 };
 export const WARDEN = { pace: 1.2, angry: 3.4, grip: 1.9, chance: 0.5, gang: 3, run: 4.4, ring: 1.25, reach: 2.3, every: 0.36, wind: 0.4, shove: 3.4, lift: 1.6, legs: 4, step: [0.22, 0.3], stoop: [5, 2.1], all: 7, most: 16, mid: 2.2, low: 0.4, boot: 3, last: 0.75, film: 2.5, round: 0.9, arc: 0.85, over: 0.15 };
 export const POLICE = { ...RIVAL_ARMY, name: 'Police', short: 'Police', color: 0x2f6bff }, INMATES = { ...RIVAL_ARMY, name: 'Inmates', short: 'Inmates', color: 0xff7a1a };
 const _a = V3(), _b = V3(), _c = V3(), J = PLAY.jail, FOOT = PLAY.floor + R, GX = (J.gate[0] + J.gate[1]) / 2, HZ = (J.hall.z[0] + J.hall.z[1]) / 2, DZ = (J.door.z[0] + J.door.z[1]) / 2;
@@ -57,7 +59,7 @@ const STAGES = ['slam', 'pin', 'haul', 'beat', 'hold', 'march', 'load', 'fly', '
    A friend beside him for PAIR.cut seconds has him out of them, with a sword in his hand again and PAIR.grace seconds in which no hand is laid on him. All of them cuffed: lost ('lost'). Free: nobody has seen any of them for CHASE.lose seconds, with nobody in cuffs. There is no way to the cell
    near: metres from him a friend works at the cuffs. keep: a policeman changes the man he is after only for one this share as near */
 export const PAIR = { cut: 1.6, near: 2.4, grace: 3, keep: 0.7 };
-export function startChase(w, mode = true, pilots = 1) { w.chase = { men: pilots > 1 ? Array.from({ length: pilots }, () => ({ grip: 0, on: 0, shockT: -1, cuffed: false, cut: 0, graceT: -1, at: null })) : null, mode, phase: 'run', stage: null, stT: 0, t0: null, hidden: 0, seen: false, met: false, grip: 0, on: 0, next: 0, shockT: -1, cops: [], inmates: [], n: 0, car: null, caughtT: 0, at: null, door: null, dir: V3(1, 0, 0), tug: V3(), strain: 0, zapT: -1, path: null, pi: 0, in: false, holders: [], gate: false, guard: null, angry: null, hands: true }; }
+export function startChase(w, mode = true, pilots = 1, games = false) { const calm = mode === 'calm'; w.chase = { calm: calm || !!games, posts: [null, null], men: pilots > 1 ? Array.from({ length: pilots }, () => ({ grip: 0, on: 0, shockT: -1, cuffed: false, cut: 0, graceT: -1, at: null })) : null, mode, phase: calm ? 'free' : 'run', stage: null, stT: 0, t0: null, hidden: 0, seen: false, met: false, grip: 0, on: 0, next: 0, shockT: -1, cops: [], inmates: [], n: 0, car: null, caughtT: 0, at: null, door: null, dir: V3(1, 0, 0), tug: V3(), strain: 0, zapT: -1, path: null, pi: 0, in: false, holders: [], gate: false, guard: null, angry: null, hands: true }; }
 export const runner = w => { const p = w.pilots[0]; return p ? p.soldier : null; };
 const manOf = i => { const p = W.pilots[i]; return p ? p.soldier : null; };
 // the one a policeman is after: the only one there is, or of several the one pairStep gave him
@@ -111,7 +113,7 @@ function inmatesStep(dt) {
 }
 // a rod's blow (combat.freezePart sends it here): the sword out of his hand, his hands gone for a moment, a shove. It freezes nothing
 export function shock(o, by) {
-  const C = W.chase, man = C.men && C.men[o.pilot]; if (o.full || o.cop || o.inmate || C.phase !== 'run' || man && (man.cuffed || W.time < man.graceT)) return false; _a.subVectors(o.pos, by.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize();
+  const C = W.chase, man = C.men && C.men[o.pilot]; if (o.full || o.cop || o.inmate || C.phase !== 'run' || W.games && o.pilot == null || man && (man.cuffed || W.time < man.graceT)) return false; _a.subVectors(o.pos, by.pos).setY(0); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize();
   const had = !!o.blade; lowerGuard(o); if (had) knockBlade(o, _a);
   o.staggerT = Math.max(o.staggerT, W.time + CHASE.reel); o.slashCd = Math.max(o.slashCd, CHASE.reel); o.vel.addScaledVector(_a, 3); (man || C).shockT = W.time + CHASE.slow;
   emit('chase', { what: 'shock', id: o.id, by: by.id, disarmed: had, at: o.pos.toArray() }); return false;
@@ -120,8 +122,24 @@ export function shock(o, by) {
    in the cell the one more stands at his gate. Returns why not, or null */
 export function chaseMore(who = 0) {
   const C = W.chase; C.owed = (C.owed || 0) + 1; C.asker = who;
-  if (C.phase === 'free') { C.phase = 'run'; C.hidden = 0; C.met = false; C.grip = 0; emit('chase', { what: 'again' }); }
+  if (C.phase === 'free' && C.calm) rouse(); else if (C.phase === 'free') { C.phase = 'run'; C.hidden = 0; C.met = false; C.grip = 0; emit('chase', { what: 'again' }); }
   return null;
+}
+/* The city at peace. rouse: they are after him, from the beginning, whatever there was before. hitCop: a player hit one of them (a blade, a shot, a kick, the car) */
+const POSTS = [[-1.6, 2.8], [-1.6, -2.8]], UNSEEN = 30;
+function rouse() {
+  const C = W.chase, K = W.ways; Object.assign(C, { phase: 'run', stage: null, t0: W.time, next: W.time + CHASE.begin, hidden: 0, seen: false, met: false, grip: 0, on: 0, shockT: -1, graceT: -1, strain: 0, breaks: 0, worn: 1, blows: 0, extra: 0, cuffed: false, holders: [], guard: null, angry: null, due: null, fling: null, posts: [null, null] });
+  if (C.car && C.car.mode !== 'follow') C.car = null; if (K) K.ready = K.busy = false; for (const s of C.cops) if (!s.dormant) s.cop = newMind(s); emit('chase', { what: 'again' });
+}
+export function hitCop(s, by) { const C = W.chase; if (C && C.calm && C.phase === 'free' && C.t0 != null && s.cop && by && by.pilot != null) rouse(); }
+const unseen = (s, me) => { const d = s.pos.distanceTo(me.pos); if (d < UNSEEN) return false; _a.copy(me.pos); _a.y += EYE; return d > CHASE.see || !los(_a, s.pos); };
+// two at the station's door; the others stay where they lost him until he does not see them, and are gone
+function peaceStep(dt, me) {
+  const C = W.chase; for (const s of C.cops) { if (s.dormant || C.posts.includes(s)) continue; const i = isActive(s) ? C.posts.indexOf(null) : -1; if (i >= 0 && s === C.guard) C.posts[i] = s; else if (isActive(s) && unseen(s, me)) { still(s); s.vel.set(0, 0, 0); s.dormant = true; } }
+  C.posts.forEach((s, i) => { _c.set(PLAY.east.x + POSTS[i][0], FOOT, DZ + POSTS[i][1]);
+    if (s && isActive(s) && !s.dormant) { walkTo(s, _c, ARREST.walk, dt); return; }
+    if (s) C.posts[i] = null; if (C.shown && !unseen({ pos: _c }, me)) return; s = C.cops.find(o => o.dormant && isActive(o) && !C.posts.includes(o)); if (s) { still(s); s.pos.copy(_c); s.vel.set(0, 0, 0); s.dormant = false; s.cop = newMind(s); } else if (C.cops.length < CHASE.most) s = post(_c.x, _c.z); else return; s.cop.walk = null; C.posts[i] = s; });
+  C.shown = true;
 }
 function owed() {
   const C = W.chase; if (!C.owed || C.t0 == null) return;
@@ -132,18 +150,18 @@ function owed() {
 // (before the soldiers think)
 export function chaseStep(dt) {
   const C = W.chase, me = runner(W); if (!me) return;
-  if (C.t0 == null) { if (W.tick < 62) return; C.t0 = W.time; C.next = W.time + CHASE.begin; populate(); if (C.mode !== true) { jail(me, true); if (C.mode === 'hurt') { C.hands = false; me.noHands = true; me.fr.legs = true; me.hitT = W.time; me.prone = true; } /* (as the beating left him: on the floor, his hands gone, his legs for a while yet) */ if (C.mode === 'beat') enrage(C.guard); } }
-  inmatesStep(dt); owed(); if (C.phase === 'jail') { jailStep(dt, me); return; } if (C.phase === 'free' || C.phase === 'lost') return;
+  if (C.t0 == null) { if (W.tick < 62) return; C.t0 = W.time; C.next = W.time + CHASE.begin; populate(); if (C.mode !== true && C.mode !== 'calm') { jail(me, true); if (C.mode === 'hurt') { C.hands = false; me.noHands = true; me.fr.legs = true; me.hitT = W.time; me.prone = true; } /* (as the beating left him: on the floor, his hands gone, his legs for a while yet) */ if (C.mode === 'beat') enrage(C.guard); } }
+  inmatesStep(dt); owed(); if (C.phase === 'jail') { if (C.calm && C.car && C.car.mode === 'lift') carStep(dt, me); /* (it leaves: he comes out where it stood) */ jailStep(dt, me); return; } if (C.phase === 'free' && C.calm) { peaceStep(dt, me); return; } if (C.phase === 'free' || C.phase === 'lost') return;
   if (C.men) { pairStep(dt); return; }
   waysStep(me.pos); if (W.ways.ready) carStep(dt, me); if (C.phase === 'caught') { taken(dt, me); return; }
-  if (C.cops.length - (C.extra || 0) < CHASE.most && W.time >= C.next && recruit()) C.next = W.time + (C.cops.length < CHASE.first ? 0.3 : CHASE.every);
-  let seen = false, on = 0; const free = isActive(me), bare = !me.blade;
+  { const n = C.calm ? C.cops.reduce((k, s) => k + (s.dormant ? 0 : 1), 0) : C.cops.length; if (n - (C.extra || 0) < CHASE.most && W.time >= C.next && (C.calm && C.cops.some(s => s.dormant) ? comeIn(C.cops.find(s => s.dormant)) : recruit())) C.next = W.time + (n + (C.calm ? 1 : 0) < CHASE.first ? 0.3 : CHASE.every); }
+  let seen = false, on = 0; const flies = me.drives && W.car.vel.lengthSq() > 9; /* (no hand reaches into the car while it goes) */ const free = isActive(me), bare = !me.blade;
   for (const s of C.cops) if (s.cop.downT) { s.prone = W.time < s.cop.downT && isActive(s) && !!s.contact; const c = s.ai.cmd; c.move[0] = c.move[1] = 0; c.sprint = c.grab = false; c.push = null; c.line = 0; if (W.time >= s.cop.downT) s.cop.downT = 0; } // (thrown off him: on the ground, until they are up)
   for (const s of C.cops) {
     if (s.respawns && s.respawns !== s.cop.back) { const n = s.respawns; if (comeIn(s)) s.cop.back = n; } // (up again after a cut: he comes in from somewhere else)
     if (!isActive(s) || s.dormant) continue;
     const d = s.pos.distanceTo(me.pos); if (d < CHASE.see) { _a.copy(s.pos); _a.y += EYE; if (los(_a, me.pos)) seen = true; }
-    if (bare && d < CHASE.reach && !(W.time < C.graceT) && W.time >= s.staggerT && W.tick >= s.stunT) on++;
+    if (bare && !flies && d < CHASE.reach && !(W.time < C.graceT) && W.time >= s.staggerT && W.tick >= s.stunT) on++;
     if (W.time - s.cop.bestT > CHASE.stuck && d > 25) comeIn(s);
   }
   turns();
@@ -201,7 +219,7 @@ function landAt(me, out) {
   if (bs === Infinity) out.set(me.pos.x, feet + CAR.hover + 6, me.pos.z); return out;
 }
 function catchHim(me) {
-  const C = W.chase; C.phase = 'caught'; C.caughtT = W.time; still(me); lowerGuard(me); me.arc = null; me.vel.set(0, 0, 0); C.at = me.pos.clone(); C.strain = 0; C.tug.set(0, 0, 0); disarm(me); for (let i = W.blades.length - 1; i >= 0; i--) if (W.blades[i].owner === me.id) W.blades.splice(i, 1); // (they keep his things, his sword where it lay too)
+  const C = W.chase; if (me.drives) getOut(W, me); C.phase = 'caught'; C.caughtT = W.time; still(me); lowerGuard(me); me.arc = null; me.vel.set(0, 0, 0); C.at = me.pos.clone(); C.strain = 0; C.tug.set(0, 0, 0); disarm(me); for (let i = W.blades.length - 1; i >= 0; i--) if (W.blades[i].owner === me.id) W.blades.splice(i, 1); // (they keep his things, his sword where it lay too)
   if (!C.car) C.car = { pos: V3(me.pos.x, me.pos.y + 45, me.pos.z), vel: V3(), mode: 'land', spot: V3(), cap: CAR.speed }; const car = C.car; car.mode = 'land'; car.cap = CAR.speed; landAt(me, car.spot);
   C.dir.set(car.spot.x - C.at.x, 0, car.spot.z - C.at.z).normalize(); C.door = car.spot.clone().addScaledVector(C.dir, -CAR.door); C.door.y = Math.max(C.at.y, car.spot.y - CAR.hover + R); C.path = [C.door]; C.pi = 0; C.in = false;
   // the three who have him: one at each arm, one behind
@@ -360,7 +378,7 @@ function sorryStep(dt, me) {
   if (!C.out || C.out === 'hear' || C.out === 'yes') { const there = walkTo(g, _b.set(GX, FOOT, HZ), WARDEN.angry, dt); if (there) { _b.subVectors(me.pos, g.pos); face(g, _b.x, _b.z); }
     if (C.out === 'hear' && there && t > S.nod) { emit('chase', { what: 'agreed', id: g.id }); go('yes'); } else if (C.out === 'yes' && t > S.yes) { gate(true); go('in'); } return true; }
   if (C.out === 'in') { const inside = g.pos.z < J.z[1] - 0.2; _b.copy(me.pos); _b.y = FOOT; if (!inside) _b.set(GX, FOOT, J.z[1] - 0.6); walkTo(g, _b, WARDEN.angry, dt); _b.sub(g.pos);
-    if (inside && g.pos.distanceTo(me.pos) < S.grip) { me.prone = false; me.fr.legs = false; C.fling = null; C.at = me.pos.clone(); C.at.y = FOOT; C.path = [P3(GX, J.z[1] - 0.8), P3(GX, HZ), P3(GX, DZ), P3(PLAY.east.x - 0.9, DZ)]; C.pi = 0; C.dir.set(0, 0, 1); emit('chase', { what: 'taken', by: g.id }); go('drag'); } return true; }
+    if ((inside || t > S.stuck) && g.pos.distanceTo(me.pos) < S.grip) { /* (stuck: he stands in the gateway itself, and the guard comes no further in) */ me.prone = false; me.fr.legs = false; C.fling = null; C.at = me.pos.clone(); C.at.y = FOOT; C.path = [P3(GX, J.z[1] - 0.8), P3(GX, HZ), P3(GX, DZ), P3(PLAY.east.x - 0.9, DZ)]; C.pi = 0; C.dir.set(0, 0, 1); emit('chase', { what: 'taken', by: g.id }); go('drag'); } return true; }
   // by the collar, all the way to the station's door
   const to = C.path[C.pi]; _a.subVectors(to, C.at).setY(0); const d = _a.length(), st = Math.min(d, S.pace * dt); if (d > 1e-6) { C.at.addScaledVector(_a, st / d); me.vel.copy(_a).multiplyScalar(st / d / dt); C.dir.lerp(_a.divideScalar(d), Math.min(1, 6 * dt)).normalize(); } if (d <= 0.05) C.pi++;
   still(me); me.stunT = W.tick + 3; me.pos.copy(C.at); walkTo(g, _b.copy(C.at).addScaledVector(C.dir, -S.back), 9, dt); face(g, C.dir.x, C.dir.z);
@@ -371,7 +389,7 @@ function sorryStep(dt, me) {
 function thrownOut(me) {
   const C = W.chase, S = SORRY, g = C.guard, t = W.time - C.outT, k = Math.min(1, t / S.out[2]), was = me.pos.x; still(g); g.vel.set(0, 0, 0); me.stunT = W.tick + 3;
   if (!C.landed) { still(me); me.pos.set(C.at.x - S.out[0] * k, FOOT + S.out[1] * 4 * k * (1 - k), C.at.z); me.vel.set((me.pos.x - was) * 60, 0, 0); } /* (down, the ground has him: he slides to a stop on it) */ if (k === 1 && !C.landed) { C.landed = true; me.hitT = W.time; emit('chase', { what: 'landed', id: me.id }); }
-  if (t < S.out[2] + S.down) return; me.vel.set(0, 0, 0); me.prone = me.noHands = false; C.hands = true; if (W.ownArms) delete W.ownArms[me.id]; issueLoadout(me, W); gate(false); C.phase = 'free'; C.out = null; C.sorry = 0; C.landed = C.met = false; emit('chase', { what: 'out', id: me.id });
+  if (t < S.out[2] + S.down) return; me.vel.set(0, 0, 0); me.prone = me.noHands = false; C.hands = true; if (W.ownArms) delete W.ownArms[me.id]; issueLoadout(me, W); gate(false); C.phase = 'free'; C.out = null; C.sorry = 0; C.landed = C.met = false; if (C.calm) C.car = null; if (C.calm) for (const s of C.cops) if (s !== g && isActive(s)) { still(s); s.dormant = true; } emit('chase', { what: 'out', id: me.id });
 }
 // in the cell: the gate keeps him, the guard walks, and a rope on the guard has its answer
 function jailStep(dt, me) {

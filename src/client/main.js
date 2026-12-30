@@ -2484,7 +2484,7 @@ function stareView(dt) {
 }
 // in their car the view turns with it, as in any car: put in, he is set down looking over its nose, and from then on he looks where he likes
 function rideView(dt) {
-  driveFrame(world, mySoldier(), state.paused ? 0 : dt, thirdOn()); if (world.car) return; // (the car you drive yourself: driveplay.js. It never turns the view)
+  driveFrame(world, mySoldier(), state.paused ? 0 : dt, thirdOn()); if (DRV.on) return; // (the car you drive yourself: driveplay.js. It never turns the view)
   const D = rideFrame(world, state.paused ? 0 : dt, thirdOn()); if (!D.on) return; P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, D.turn)); if (D.in > 0.9) return;
   noseAt(_stV).applyQuaternion(_stQ.copy(P.bodyQ).invert()); P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, -Math.atan2(_stV.x, -_stV.z) * Math.min(1, dt * 8))); P.pitch += (-0.04 - P.pitch) * Math.min(1, dt * 8);
 }
@@ -2789,7 +2789,7 @@ const sbxWorld = () => LK.real || world, sbxOn = () => !!SBX.scene && !!sbxWorld
 // A staged battle is a scene and the commands your seat was given in it: it is built, restarted and replayed by the rules' own replay, and this page never edits the world
 // seat: the player takes his seat even where the scene holds it out of the way (a page module's play(id, { seat: true }), extras.js); left out, such a scene is watched
 function enterScene(scene, soon = true, seat = false) {
-  { const k = scene.world && scene.world.chase === true && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
+  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();

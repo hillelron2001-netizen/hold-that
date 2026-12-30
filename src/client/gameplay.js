@@ -29,4 +29,4 @@ export function gameFrame(world, dt, live) {
   if (el && !el.hidden) { since += dt; if (!live || !G || since > long) el.hidden = true; }
 }
 // where the games are, for the markers, while none is on: [{ pos, name }], none for one he stands near and sees
-export const gamesAt = (world, s) => { const G = world.games; if (!G || G.phase !== 'wait' || !s) return []; return [...G.spots].map(S => ({ pos: new THREE.Vector3(S.at[0], S.at[1] + 2, S.at[2]), name: WORDS.games.name[S.id] })).filter(g => g.pos.distanceTo(s.pos) > 18); };
+export const gamesAt = (world, s) => { const G = world.games; if (!G || G.phase !== 'wait' || !s || world.chase && world.chase.phase !== 'free') return []; return [...G.spots].map(S => ({ pos: new THREE.Vector3(S.at[0], S.at[1] + 2, S.at[2]), name: WORDS.games.name[S.id] })).filter(g => g.pos.distanceTo(s.pos) > 18); };

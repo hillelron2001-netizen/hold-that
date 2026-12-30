@@ -43,8 +43,8 @@ export const gamePlayer = w => { const p = w.pilots.find(q => q && q.soldier && 
 export const markOf = s => { const S = s.gamer.spot; return S.sides ? S.sides[s.army.side][s.gamer.k] : S.marks[1]; };
 // is this one in the game that is on?
 export const inGame = s => W.games.phase !== 'wait' && (s.pilot != null || !!s.gamer && s.gamer.spot === W.games.spot);
-// nobody is hurt but in a fight, and not by his own side (combat.freezePart)
-export const spared = (s, by) => W.games.phase !== 'fight' || !inGame(s) || !!by && by !== s && by.army.side === s.army.side;
+// nobody is hurt but in a fight, and not by his own side (combat.freezePart). A policeman is in no game: a player can hit him at any time, and nobody else does
+export const spared = (s, by) => s.cop || s.inmate ? !!by && by.pilot == null : W.games.phase !== 'fight' || !inGame(s) || !!by && by !== s && by.army.side === s.army.side;
 // where one of them comes back in a game: in a duel the mark farther from the other, in a team his own. False: not in a game
 export function gameHome(s) {
   const G = W.games; if (!G || s.pilot == null && !s.gamer) return false; if (G.phase === 'wait' && !s.gamer) return false; const S = s.gamer ? s.gamer.spot : G.spot;
@@ -65,9 +65,12 @@ function flagWays(G) {
   if (flagsOn(W)) for (const f of W.flags) if (f.state !== 'home') wayTo(wayFlag(f.side), f.pos, FIELD);
 }
 
+// the police have him, or are after him: no game begins, and one that is on ends with his arrest
+const wanted = () => !!W.chase && W.chase.phase !== 'free', taken = () => wanted() && W.chase.phase !== 'run';
+
 export function gamesStep(dt) {
   const G = W.games, me = gamePlayer(W); if (!me) return; flagWays(G);
-  if (G.phase === 'wait') {
+  if (G.phase === 'wait' && !wanted()) {
     G.spots.forEach((S, i) => { if (G.phase !== 'wait') return; if (!inRing(me, S)) G.ready[i] = true; else if (G.ready[i] && isActive(me)) { G.ready[i] = false; G.spot = S; G.n = 0; W.score[0] = W.score[1] = 0; phase(G, 'count', 'begin'); } });
   }
   const S = G.spot;
@@ -75,6 +78,7 @@ export function gamesStep(dt) {
   for (const s of W.soldiers) { if (!s.gamer || s.gone) continue; if (s.respawnAt != null) s.respawnAt = backAt(s, s.gamer.spot); if (isActive(s) && !(wide(G) && inGame(s)) && (fell(s, homeOf(s)) || away(s, homeOf(s), 1) && !inGame(s))) {
     back(s); if (G.phase === 'fight' && inGame(s)) W.score[1 - s.army.side]++; } } // (in the fight it is the others' point)
   if (G.phase === 'wait') return;
+  if (G.phase !== 'over' && taken()) { phase(G, 'over', 'left'); return; }
   if (me.respawnAt != null) me.respawnAt = backAt(me, S);
   if (G.phase === 'over') { if (W.time - G.t >= GAMES.over) { W.score[0] = W.score[1] = 0; phase(G, 'wait'); } return; }
   // among teams you fall as the others do: their point, and you are back. (On a rope you may be leaving, or on your way back up: then it is only the seconds that count)
