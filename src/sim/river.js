@@ -12,6 +12,9 @@ export const riverOn = map => map === 'opencity';
 // metres his middle is under the water's surface, or null: he is not in it
 export function underWater(w, p) { if (!riverOn(w.map) || p.y - TOP > RIVER.high || !wetAt(p.x, p.z)) return null; return TOP - p.y; }
 
+// metres p is over the water (less than none: under it), or Infinity where there is none
+export const overWater = (w, p) => riverOn(w.map) && wetAt(p.x, p.z) ? p.y - TOP : Infinity;
+
 // before the bodies move, once a tick: what the water does to every one who is in it
 export function riverStep(dt) {
   for (const s of W.soldiers) {

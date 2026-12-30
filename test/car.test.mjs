@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { playScene, SCENE } from '../src/sim/scenes.js';
-import { step, setCommand, createWorld, stateHash, drainEvents, ROOFS, DRIVE, carInReach, seatOf, HANG, nearestSurface } from '../src/sim/index.js';
+import { step, setCommand, createWorld, stateHash, drainEvents, ROOFS, DRIVE, carInReach, seatOf, HANG, nearestSurface, OPEN } from '../src/sim/index.js';
 import * as THREE from 'three';
 
 const start = (seed = 11) => { const w = playScene(SCENE.rooftops, [], { seed, tick: 90 }), me = w.pilots[0].soldier; drainEvents(w); return { w, me, C: w.car }; };
@@ -83,4 +83,9 @@ test('two in it step to the same hash twice', () => {
 
 test('from before its nose, where its turning puts whoever stands by it, he still gets in', () => {
   const { w, a, b, C } = two(); both(w, 0.05, { use: true }); assert.ok(a.drives); both(w, 1); assert.ok(!b.drives); both(w, 0.05, {}, { use: true }); assert.ok(b.drives, `${b.pos.distanceTo(C.pos)}`);
+});
+
+test('left empty over the river it waits on the water with whoever is on it or in it dry, and one left under the water brings them up', () => {
+  const Q = OPEN.river[0], X = (Q[0] + Q[1]) / 2, Z = (Q[2] + Q[3]) / 2, top = OPEN.floor - OPEN.water;
+  for (const seat of ['top', 'mate']) for (const up of [12, 1.2, -2]) { const o = two(5, SCENE.ride), { w, a, C } = o; C.by = null; C[seat] = a.id; a.drives = true; C.pos.set(X, top + up, Z); C.vel.set(0, 0, 0); both(w, 4, {}); assert.equal(seatOf(C, a), seat); assert.ok(C.pos.y > top + 0.8 && C.pos.y < top + 1.6, `${seat} ${up}: ${(C.pos.y - top).toFixed(2)} m over the water`); assert.ok(a.pos.y > top + 1, 'dry'); assert.ok(C.vel.length() < 0.1, 'still'); }
 });

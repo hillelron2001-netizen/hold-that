@@ -1,6 +1,6 @@
 /* The police's flying car, driven by a player: in a world made with `car: true` one stands empty where its map has room for it (PARK). Walk up to it and Use is in; Use again is out, wherever it is, with the speed it has.
    It flies: the games are on the roofs, and a car that kept to the road would never reach them. It goes where he looks, up and down too: ahead and back with the forward key, sideways with the others, up with the jump key and down with the crouch, quicker with the sprint.
-   Its nose comes round after his look; nothing here ever turns him. It is a body in the world: it stops at walls, sets down on roofs, stands in the way of whoever walks into it, and throws whoever it runs into. Left alone it comes down where it is and waits.
+   Its nose comes round after his look; nothing here ever turns him. It is a body in the world: it stops at walls, sets down on roofs, stands in the way of whoever walks into it, and throws whoever it runs into. Left alone it comes down where it is and waits; over the river it waits on the water, as it does on a street, and one left under the water comes up.
    With `car: 'shared'` it has three places (SEATS): the wheel, the seat beside it, and on top. Use gets you into the free one nearest you; whoever comes down on its roof has hold of it. Beside the driver, the jump key climbs out on top, and the forward key takes a wheel nobody is at.
    On top he hangs on with his hands (HANG): he can shoot and cut, with one hand then, jump off, rope off, or let go; a hard turn or a hard stop strains his grip until he is thrown, and a crash or a low bridge throws him at once, with the speed the car had.
    A bot may have the wheel (the op `wheel`, mind/wheel.js): it waits for a passenger and flies him round.
@@ -11,6 +11,7 @@ import { nearestSurface, rayEnv } from './physics.js';
 import { lowerGuard } from './combat.js';
 import { releaseLine, canLine } from './line.js';
 import { towed, straight } from './tow.js';
+import { overWater } from './river.js';
 import { hitCop } from './chase.js';
 import { ROOFS } from './rooftops.js';
 import { OPEN } from './opencity.js';
@@ -93,8 +94,8 @@ function topStep(C, hard, dt) {
 // the car itself, once a tick after the bodies have moved
 export function carStep(dt) {
   const C = W.car, d = C.by == null ? null : W.soldiers[C.by], T = C.ctl, v = C.vel; if (d && (d.full || d.gone || d.dormant || d.pilot == null && C.bot !== d.id)) getOut(W, d); const by = C.by == null ? null : d;
-  const under = rayEnv(C.pos, DOWN);
-  if (!by) { T.x = T.z = 0; T.y = under > DRIVE.hover + 0.02 ? -Math.min(DRIVE.sink, (under - DRIVE.hover) * 3) : 0; T.face = null; }
+  const wet = overWater(W, C.pos), under = Math.min(rayEnv(C.pos, DOWN), wet);
+  if (!by) { T.x = T.z = 0; T.y = under > DRIVE.hover + 0.02 ? -Math.min(DRIVE.sink, (under - DRIVE.hover) * 3) : wet < DRIVE.hover - 0.02 ? Math.min(DRIVE.sink, (DRIVE.hover - wet) * 3) : 0; T.face = null; }
   const going = T.x * T.x + T.y * T.y + T.z * T.z > 0.01, k = Math.min(1, (going ? DRIVE.gain : DRIVE.ease) * dt);
   v.x += (T.x - v.x) * k; v.z += (T.z - v.z) * k; v.y += (T.y - v.y) * Math.min(1, k * 1.5); if (!going && v.lengthSq() < 0.0025) v.set(0, 0, 0);
   if (T.face) { // (round to his look, the short way, no faster than it can)
