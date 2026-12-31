@@ -7,6 +7,7 @@
 //   { op: 'cop', call: id }                                             the police are called on that suit: they come for him, take him to jail, and he is out of the battle for good
 //     cuff: true                                                       (what the game sends) he is cuffed and held by both arms on the way; without it they are as they were in 0.84.0, for its recordings
 //   { op: 'cop', after: id | null }                                     they all go after that suit from now on; null: after the player who asks
+//     brawl: true (bot and cop)                                        in a city where games wait (games.js) nobody is hurt but in a game: this lets who is put in this way, and the player against him, fight all the same
 //   { op: 'weapon', at, kind: 'blade' }                                 a sword lying loose, for anyone with a free hand to pick up
 //   { op: 'remove', id }                                                a suit (not a pilot's) taken out of the room
 //   { op: 'set', id, frozen, level, weapon, at,                         frozen: held still where it is, its brain off;
@@ -17,6 +18,7 @@
 //   { op: 'box', at: [x, y, z], r }                                    every box that meets the ball of radius r round `at` taken out: ropes on it break, whoever stands on it or holds it lets go,
 //   { op: 'box', add: [x, y, z, sx, sy, sz], part }                     a box put in, its middle and its sides, part 'rock' | 'log' | 'wall' | 'bridge' (rock when left out): solid and anchorable, a handhold, no cover an army holds
 //   { op: 'clear', keep: [ids] }                                        every suit out of the room but these and the pilots' (as remove takes one out)
+//     all: true                                                        the men of a city's games too, and the people in its streets: no game waits there any more, and nobody comes in again. Without it both stay, as they did in every recording made before it
 //   { op: 'still', on }                                                 everyone but the pilots stops, or goes on (stop.js)
 //   { op: 'ghost', into } | { op: 'hand', id, to }                       a player who is Out leaves his body, enters another, or moves one from afar (ghost.js)
 //   { op: 'kit', arms, grenades, mines, mags }                          what everyone carries from now on, issued at once: a loadout, grenades for all, mines for all, spare magazines (-1: guns that never run out), each left as it is when left out
@@ -42,7 +44,7 @@ import { giveMoves } from './moves.js';
 import { makeSoldier, makeArmy, rearm, attach } from './world.js';
 import { faceBody, initOrders, botCommand } from './ai.js';
 import { gridOf, near, changeBox, appendBox } from './grid.js';
-import { sleep, thaw } from './modes.js';
+import { sleep, thaw, resetFlags } from './modes.js';
 import { mount, dismount } from './mg.js';
 import { releaseBody } from './physics.js';
 import { releaseLine } from './line.js';
@@ -67,8 +69,8 @@ const keys = c => { if (!c || typeof c !== 'object') return null; const out = {}
   for (const k of ['guard', 'grab']) if (typeof c[k] === 'boolean') out[k] = c[k]; if (c.line === 0 || c.line === 1 || c.line === -1 || c.line === 2) out.line = c.line;
   for (const k of ['fire', 'slash', 'throw']) if (c[k] === true) out[k] = true; const at = place(c.at); if (at) out.at = at; return Object.keys(out).length ? out : null; };
 const OPS = {
-  cop: o => o.off === true ? { op: 'cop', off: true } : int(o.call, 0, 1e6) != null ? { op: 'cop', call: o.call, ...(o.cuff === true ? { cuff: true } : {}) } : o.after === null || int(o.after, 0, 1e6) != null ? { op: 'cop', after: o.after } : { op: 'cop' },
-  bot: o => { const at = place(o.at); if (!at) return null; return { op: 'bot', at, side: o.side === 0 ? 0 : 1, level: int(o.level, 0, 2) }; },
+  cop: o => ({ ...(o.off === true ? { op: 'cop', off: true } : int(o.call, 0, 1e6) != null ? { op: 'cop', call: o.call, ...(o.cuff === true ? { cuff: true } : {}) } : o.after === null || int(o.after, 0, 1e6) != null ? { op: 'cop', after: o.after } : { op: 'cop' }), ...(o.brawl === true ? { brawl: true } : {}) }),
+  bot: o => { const at = place(o.at); if (!at) return null; return { op: 'bot', at, side: o.side === 0 ? 0 : 1, level: int(o.level, 0, 2), ...(o.brawl === true ? { brawl: true } : {}) }; },
   weapon: o => { const at = place(o.at); return at && SBX.lying.includes(o.kind) ? { op: 'weapon', at, kind: o.kind } : null; },
   remove: o => { const id = int(o.id, 0, 1e6); return id != null ? { op: 'remove', id } : null; },
   set: o => { const id = int(o.id, 0, 1e6), out = { op: 'set', id }; if (id == null) return null;
@@ -78,7 +80,7 @@ const OPS = {
     const at = place(o.at); if (at) out.at = at; const f = dir(o.face); if (f) out.face = f; const v = place(o.vel); if (v) out.vel = speed(v); const sp = place(o.spin); if (sp) out.spin = sp.map(x => clamp(x, -SPIN.max, SPIN.max));
     if (SBX.hands.includes(o.hand)) out.hand = o.hand; if (typeof o.puppet === 'boolean') out.puppet = o.puppet; if (o.whole === true) out.whole = true; if (['arms', 'legs', 'torso'].includes(o.ice)) out.ice = o.ice; const gun = int(o.gun, 0, 3); if (gun != null) out.gun = gun; const c = keys(o.cmd); if (c) out.cmd = c;
     return Object.keys(out).length > 2 ? out : null; },
-  clear: o => Array.isArray(o.keep) ? { op: 'clear', keep: o.keep.slice(0, SBX.keep).map(v => int(v, 0, 1e6)).filter(v => v != null) } : o.keep == null ? { op: 'clear', keep: [] } : null,
+  clear: o => Array.isArray(o.keep) ? { op: 'clear', keep: o.keep.slice(0, SBX.keep).map(v => int(v, 0, 1e6)).filter(v => v != null), ...(o.all === true ? { all: true } : {}) } : o.keep == null ? { op: 'clear', keep: [], ...(o.all === true ? { all: true } : {}) } : null,
   ghost: o => o.into === null ? { op: 'ghost', into: null } : int(o.into, 0, 1e6) != null ? { op: 'ghost', into: o.into } : null,
   hand: o => { const id = int(o.id, 0, 1e6), to = place(o.to); return id != null && to ? { op: 'hand', id, to } : null; },
   prone: o => typeof o.on === 'boolean' ? { op: 'prone', on: o.on } : null,
@@ -235,7 +237,7 @@ export function takeOut(s) {
   sleep(s); s.gone = true; s.pin = null; s.backAt = null; s.puppet = false; s.ai.think = 1e9;
 }
 function apply(p, o) {
-  const op = o.op;
+  const op = o.op; if (o.brawl && W.games) W.brawl = true;
   if (op === 'bot') { const s = addBot(o); return say(p, op, { id: s.id, side: o.side, level: o.level, at: s.pos.toArray() }); }
   if (op === 'cop') {
     if (o.call !== undefined) { const why = callOn(p, o.call, o.cuff); return why ? no(p, op, why) : say(p, op, { n: copsNow(W), call: o.call }); }
@@ -251,7 +253,9 @@ function apply(p, o) {
   if (op === 'set') {
     const s = suit(o.id); return s && !s.gone ? setSuit(p, o, s) : no(p, op, 'No such suit');
   }
-  if (op === 'clear') { const keep = new Set(o.keep); let n = 0; for (const s of W.soldiers) if (!s.gone && s.pilot == null && !s.gamer && !keep.has(s.id)) { takeOut(s); n++; } return say(p, op, { n }); }
+  if (op === 'clear') { const keep = new Set(o.keep); let n = 0; for (const s of W.soldiers) if (!s.gone && s.pilot == null && (!s.gamer || o.all) && !keep.has(s.id)) { takeOut(s); n++; }
+    if (o.all) { if (W.games) { if (W.flags) resetFlags(); for (const s of W.soldiers) delete s.gamer; W.games = W.flags = null; W.score[0] = W.score[1] = 0; } if (W.people) { W.people.list.length = 0; W.people.most = 0; } W.enemyCache.clear(); }
+    return say(p, op, { n }); }
   if (op === 'ghost') { const from = p.soldier.id, why = ghostOp(p, o.into, attach); return why ? no(p, op, why) : say(p, op, { into: o.into, from, home: p.home ?? null }); }
   if (op === 'hand') { const s = suit(o.id); return !s || s.gone || s.orb || s.dormant || s.pilot != null ? no(p, op, 'Nobody to take hold of') : handOp(s, o.to); } // (no word when it works: it is sent every tick)
   if (op === 'wheel') { if (!W.car || W.car.bot === undefined || W.car.by != null) return no(p, op, 'No car with a free wheel'); const s = addBot({ side: p.side, level: 0, at: W.car.pos.toArray() }); s.grab = false; takeWheel(s); return say(p, op, { id: s.id }); }
