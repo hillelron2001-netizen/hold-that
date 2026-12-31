@@ -22,7 +22,8 @@ const FINAL = {
   // `toned` is the finished picture at a point, so the sharpen reads its neighbours toned, as it did when it had a pass of its own
   fragmentShader: `#include <tonemapping_pars_fragment>
   uniform sampler2D tScene, tGlow; uniform vec2 px; varying vec2 vUv;
-  vec3 toned(vec2 uv){ vec4 g = texture2D(tGlow, uv); return sRGBTransferOETF(vec4(ACESFilmicToneMapping(texture2D(tScene, uv).rgb + g.rgb * g.a), 1.)).rgb; }
+  vec3 tone1(vec3 c){ return sRGBTransferOETF(vec4(ACESFilmicToneMapping(c), 1.)).rgb; }
+  vec3 toned(vec2 uv){ vec4 g = texture2D(tGlow, uv); return tone1(texture2D(tScene, uv).rgb + g.rgb * g.a); }
   ${COLD}
   ${GRADE_GLSL}
   void main(){
