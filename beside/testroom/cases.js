@@ -33,8 +33,30 @@ export const CASES = [
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
-  // the graphics upgrade (2026-12-31): Pack A (per-arena comic palettes, interior ink, distance fade, Standard room grades) + Pack B (glowing gun inlays, kinetic bolts, slash smears, cryo blasts, taut ropes & optical scope)
-  { ...fight('gfx-upgrade', 'Graphics upgrade', 'Per-arena comic palettes, interior ink, glowing gun inlays, kinetic bolts, slash smears, cryo blasts & scope.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '11:30', gfxUpgrade: true },
+  // Graphic material upgrade (Pack C + Pack D, 2026-12-31): sculpted suits, visors, crystal ice, zero-G puffs/contrails, OLED watch, plus sky/sea/dome atmosphere, gate light shafts, dust motes, Hull beacons & crisp HUD
+  { ...fight('gfx-materials', 'Graphic material upgrade', 'Sculpted suits, crystal ice, dome sheen, gate shafts, dust motes, sun-glint towers & crisp HUD.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '18:10', notes: [
+    { when: '2026-12-31 · 17:00', title: 'Pack C — Sculpted Suits, Visors, Crystal Ice & Zero-G Life',
+      what: 'Matte cloth undersuit, satin armor, glossy helmet, dark rubber, metallic accent trim, holographic visors with diagonal glint, faceted crystal ice with a 0.3 s sweeping freeze wave, bruised gravity armor, zero-G boot puffs, pack-vent charge glow, twin contrails past 14 m/s, metallic 1P forearm guards, and an OLED sapphire watch lens.',
+      how: 'Procedural PBR material contrast and screen-space crystal facets (dFdx/dFdy) in figuredraw.js, reused arc trail pool for contrails in render.js, and animated glass sheen in wristdraw.js — zero extra texture bloat.' },
+    { when: '2026-12-31 · 18:10', title: 'Pack D — World Atmosphere & HUD Polish',
+      what: 'Sun-glinting glass skyscrapers and animated sunlit ocean in City and Playground, rooftop contact shadows snapped under boots, glossy Police Cruiser and Police Station finishes, grounded Hull contact shading with blinking deck beacons, Sphere glass-dome sheen, volumetric team-colored gate light shafts, 160 drifting zero-G dust motes, dark-outlined crosshair, and a circular tactical radar bezel.',
+      how: 'Lightweight onBeforeCompile shaders in cityroom.js and hull.js, shared reflection finishes in copcar.js and station.js, additive Fresnel dome and gate shafts in sphere.js, GPU-animated dust motes in render.js, and CSS HUD polish in style.css.' },
+    { when: '2026-12-31 · 18:45', title: 'Always On Permanently',
+      what: 'Locked permanently ON for every player (automatically overriding older OFF saves) and removed redundant toggles from Settings → Display, the watch, and the Test Room.',
+      how: 'Locked defaults and startup state in settings.js and render.js.' },
+  ] },
+  // Pack A comic look + two-handed weapon grips & rope-swinging hands (2026-12-31; Pack B removed per director review)
+  { ...fight('gfx-upgrade', 'Pack A + two-handed grips', 'Per-arena comic palettes, interior ink, distance fade, two-handed grips on every firearm, and upgraded rope-swinging hands.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '15:30', notes: [
+    { when: '2026-12-31 · 11:30', title: 'Pack A — Per-Arena Comic Look & Distance Depth',
+      what: 'Distinct 5-band comic palettes for each arena (The Sphere, Steel Cube, The Hull, City, Dojo), finer colored interior ink lines, distance haze with far-ink fade, subtle edge vignette, and Standard-mode room color grades (Pack B effects removed after review).',
+      how: 'Single-pass post-processing shader in post.js driven by per-arena palette data in steellook.js at the same resolution — zero extra textures or geometry.' },
+    { when: '2026-12-31 · 15:30', title: 'Two-Handed Weapon Grips & Rope-Swinging Hands',
+      what: 'All 4 firearms (Rifle, Sniper, Shotgun, Handgun) held with both hands at hipfire and ADS in 1P and 3P with live shotgun pump tracking; upgraded rope-swinging hands with dynamic overhead reach, cast-to-catch finger snap, tension tremor, and swing inertia.',
+      how: 'Added anatomical fore, cup, and rope poses in handmodel.js, fixed ground-standing grab detection in main.js, locked the 1P support hand to each weapon frame in render.js, and added two-handed low-ready carry in gunhold.js.' },
+    { when: '2026-12-31 · 18:45', title: 'Always On Permanently (With Motion)',
+      what: 'Locked New look (Pack A) and Motion permanently ON for all players and removed their toggles from Settings → Display and the watch.',
+      how: 'Locked defaults and startup state in settings.js, render.js, and main.js.' },
+  ] },
   // the annoying robot companion (2026-12-30): floats beside you in space, photobombs your view, and comments on everything
   { ...alone('robot', 'The annoying robot', 'It follows you in space, gets in your face, and comments on everything. Shoot or slash it to swat it away.', 'Companion', { map: 'sphere', robot: true }, { at: [0, 0, 14], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'Companion' },
   // the Open City (2026-12-30): every one of those places in one, a river between them
