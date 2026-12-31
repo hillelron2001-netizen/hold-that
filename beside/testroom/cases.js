@@ -70,7 +70,7 @@ export const CASES = [
   // space is the main game (2026-12-22): its fights come first. The sword is tried in small rooms, where you are at each other at once
   white('sword-floor', 'Sword, standing', 'Hold the right button to block, then W and click: a stab. Your block is open until the sword is back.', { map: 'cube', secs: 5, first: [you([0, -12.95, 3], { hand: 'blade', vel: [0, 0, 0] })],
     men: () => [{ at: [0, -12.95, 0], hand: 'blade', cmd: { grab: true } }, { at: [-3, -12.95, -1], hand: 'blade', cmd: { grab: true } }, { at: [3, -11.5, -1], hand: 'blade' }] }),
-  { ...duel('new-sword', 'The new sword', 'Click to cut. Click again just as it ends: the next is faster. The end of the blade hits hardest. Clicking nonstop is slow.', 'cube'), day: '2026-12-31' },
+  { ...duel('new-sword', 'The new sword', 'Click to cut. Click again just as it ends: the next is faster. The end of the blade hits hardest. Clicking nonstop is slow.', 'cube'), day: '2026-12-31', time: '03:12' },
   duel('sword-small', 'Sword duel, small room', 'Right button blocks, the mouse turns the sword. Both hands across the cut hold; anything less is knocked aside.', 'cube'),
   duel('duel', 'Sword duel in space', 'Your sword and arm look right as you fly, turn and cut, and a cut lands when you are close enough.', 'steel'),
   duel('duel-sphere', 'Sword duel in the glass ball', 'The same sword, with stars to push off and nothing square around you.', 'sphere'),
@@ -97,10 +97,11 @@ const DAYS = { Companion: '2026-12-31', 'The Open City': '2026-12-30', 'The Roof
 export const dayOf = c => c.day || DAYS[c.room] || '';
 /* what is new and is no staged moment: it opens the game itself. `opens` is what the page does (tryroom.js): two, the card for two players; talk, a place to talk in; sandbox. Take one out when it is no longer new */
 export const NEW = [
-  { id: 'talk', day: '2026-12-31', name: 'Talk and hear yourself', look: 'Hold V, speak English, let go. The game says your words out loud.', opens: 'talk' },
-  { id: 'two', day: '2026-12-31', name: 'Two players', look: 'Send the link to your friend. Hold V to talk to each other.', opens: 'two' },
-  { id: 'sandbox', day: '2026-12-31', name: 'The sandbox, in order', look: 'Press B for the watch, then Sandbox: places, people, world, me, police.', opens: 'sandbox' },
+  { id: 'talk', day: '2026-12-31', time: '02:46', name: 'Talk and hear yourself', look: 'Hold V, speak English, let go. The game says your words out loud.', opens: 'talk' },
+  { id: 'two', day: '2026-12-31', time: '02:20', name: 'Two players', look: 'Send the link to your friend. Hold V to talk to each other.', opens: 'two' },
+  { id: 'sandbox', day: '2026-12-31', time: '01:30', name: 'The sandbox, in order', look: 'Press B for the watch, then Sandbox: places, people, world, me, police.', opens: 'sandbox' },
 ];
 /* the list by days, the newest first: [{ day, items }], what is new before the moments */
-export function byDay(cases = CASES, news = NEW) { const m = new Map(); for (const c of [...news, ...cases]) { const d = dayOf(c); if (!m.has(d)) m.set(d, []); m.get(d).push(c); } return [...m].sort(([a], [b]) => a < b ? 1 : -1).map(([day, items]) => ({ day, items })); }
+// in a day the newest stands first, by `time` (when it came to the test room); those with none come after, in the order they are written in
+export function byDay(cases = CASES, news = NEW) { const m = new Map(); for (const c of [...news, ...cases]) { const d = dayOf(c); if (!m.has(d)) m.set(d, []); m.get(d).push(c); } return [...m].sort(([a], [b]) => a < b ? 1 : -1).map(([day, items]) => ({ day, items: items.sort((a, b) => (b.time || '').localeCompare(a.time || '')) })); }
 export const caseById = id => CASES.find(c => c.id === id) || null;

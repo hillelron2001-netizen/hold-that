@@ -4,6 +4,8 @@
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
 import { CASES, caseById, NEW, byDay } from './cases.js';
+// a picture of each thing on the list, by its id (node tools/try-pics.cjs makes them)
+const PICS = Object.fromEntries(Object.entries(import.meta.glob('./pics/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, u]) => [p.slice(7, -5), u]));
 import { KEY } from '../../src/client/keys.js';
 import { store, SET, saveSettings, resetSettings } from '../../src/client/settings.js'; import { resetKeys } from '../../src/client/keys.js'; import { askEveryone } from '../../src/client/sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
@@ -66,12 +68,10 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   }
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
-    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
+    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note try-say">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
-      ${byDay().map(({ day, items }, i) => { const open = unfolded.has(day) || all || !!S.asked && items.includes(S.asked) || i === 0 && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span>${items.length} ${items.length === 1 ? 'thing' : 'things'}</span></summary><ol>${items.map(c => c.opens
-        ? `<li><button type="button" data-new="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i>Open</i></button></li>`
-        : `<li><button type="button" data-case="${c.id}" class="${c === next ? 'next' : ''}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i data-v="${v[c.id] || ''}">${v[c.id] === 'good' ? 'Good' : v[c.id] === 'bad' ? 'Bad' : 'Play'}</i></button></li>`).join('')}</ol></details>`; }).join('')}
+      ${byDay().map(({ day, items }, i) => { const open = unfolded.has(day) || all || !!S.asked && items.includes(S.asked) || i === 0 && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span class="peek">${items.filter(c => PICS[c.id]).slice(0, 9).map(c => `<img src="${PICS[c.id]}" alt="" width="57" height="32">`).join('')}</span><span>${items.length}</span></summary><ol>${items.map((c, n) => { const said = v[c.id] || '', pic = PICS[c.id]; return `<li><button type="button" ${c.opens ? `data-new="${c.id}"` : `data-case="${c.id}"`} class="${c === next ? 'next' : ''}" title="${esc(c.look)}"><span class="pic">${pic ? `<img src="${pic}" alt="" loading="lazy" width="320" height="180">` : ''}${i === 0 && n === 0 ? '<em>Newest</em>' : ''}${said === 'good' || said === 'bad' ? `<i data-v="${said}">${said === 'good' ? 'Good' : 'Bad'}</i>` : ''}</span><b>${esc(c.name)}</b><span class="look">${esc(c.look)}</span></button></li>`; }).join('')}</ol></details>`; }).join('')}
       <div class="try-foot"><button type="button" data-free>Play the whole game</button><span>While you play: ${keyLine(KEYS).map(k => k.join(' ')).join(', ')}</span><span>${done} of ${CASES.length} checked · version ${esc(S.state.build)}</span></div></div>`;
   }
   function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('details[open] button.next') || list.querySelector('details[open] button') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
