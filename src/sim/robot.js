@@ -77,7 +77,7 @@ function placeNear(rb, s) {
 export function startRobot(w) {
   const rng = mulberry((w.seed ^ 0x524f424f) >>> 0);
   const rb = {
-    pos: V3(1.5, 0.7, 1.6), vel: V3(), spin: V3(), yaw: 0, pitch: 0,
+    pos: V3(1.5, 0.7, 1.6), vel: V3(), spin: V3(),
     mood: ROBOT_MOOD.follow, t: 4.4, orbitA: 0.7, sayCd: 0.6, idleT: 0,
     hitKey: -1, lastKickT: -1, wasFull: false, wasLimbs: 0, hits: 0, blocks: 0,
     greeted: false, rng,
@@ -246,19 +246,13 @@ export function robotStep(dt) {
     rb.pos.addScaledVector(rb.vel, dt);
     keepInside(rb.pos, rb.vel, ROBOT.bounce);
   }
-
-  // face the player's eye smoothly (when not tumbling)
-  _d.subVectors(_e, rb.pos);
-  const hl = Math.hypot(_d.x, _d.z);
-  if (hl > 1e-4) {
-    rb.yaw = Math.atan2(_d.x, _d.z);
-    rb.pitch = Math.atan2(_d.y, hl);
-  }
 }
 
 export function robotMix(w, mix) {
   const rb = w.robot;
   mix(-37); mix(rb.pos.x); mix(rb.pos.y); mix(rb.pos.z);
   mix(rb.vel.x); mix(rb.vel.y); mix(rb.vel.z);
-  mix(rb.mood); mix(rb.t); mix(rb.hits); mix(rb.blocks);
+  mix(rb.mood); mix(rb.t); mix(rb.orbitA); mix(rb.sayCd); mix(rb.idleT);
+  mix(rb.hitKey); mix(rb.lastKickT); mix(rb.greeted ? 1 : 0); mix(rb.wasFull ? 1 : 0); mix(rb.wasLimbs);
+  mix(rb.hits); mix(rb.blocks);
 }
