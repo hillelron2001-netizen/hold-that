@@ -7,6 +7,11 @@ export const PARTS = { board: /\bboard\b|\bnotes?\b/i, watch: /\bwatch\b(?! (the
   arms: /\bguns?\b|\bswords?\b|\bblades?\b|\brifle\b|\bgrenades?\b|\bmagazines?\b|\bshots?\b|\bropes?\b/i, look: /\bcomic\b|\bsuits?\b|\bdressing\b|\bcolours?\b|\blooks?\b/i, menu: /\btitle\b|\bmenu\b|\bsettings\b|\bkeys?\b|\bkey card\b/i, friends: /\bfriends?\b|\bmultiplayer\b|\banother person\b/i };
 export function touches(n) { const text = n.items.join(' '), at = Object.entries(PARTS).map(([k, re]) => [k, text.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return at.slice(0, 4).map(([k]) => k); }
 export const NEWS = [
+  { v: '0.86.1', date: '2026-12-31', items: [
+    'A new look, made by Hillel: every room in its own colours, finer ink, glowing guns, a trail on every cut and streaks from every shot. Settings, New look.',
+    'An annoying robot, Hillel again: it follows you in your own battles, gets in your face and comments on everything. Shoot it and it comes back. Settings, Annoying robot.',
+    'The game draws faster: fewer things to draw in the cube, lighter hands, the same picture.',
+  ] },
   { v: '0.86.0', date: '2026-12-31', items: [
     'The sword is a longsword: a longer reach, both hands on it, and a full cut that lands. Click again just as a cut ends and the next one is faster.',
     'A stopped sword is thrown back as hard as it was swung.',
