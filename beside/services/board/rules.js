@@ -12,6 +12,12 @@ export const AREAS = ['draft', 'todo', 'doing', 'done'], BOARD = { text: 160, na
 export const CLOTH = { w: 412, h: 112, gap: 12, ymax: 100 }, SLOT = 0.2, FIRST = 0.05, NEAR = 0.002;
 const line = (s, n) => typeof s === 'string' ? s.replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '', at01 = v => Math.round(Math.max(0, Math.min(1, +v || 0)) * 1000) / 1000;
 const atY = v => Math.round(Math.max(0, Math.min(CLOTH.ymax, +v || 0)) * 1000) / 1000, isLane = s => typeof s === 'string' && /^l[a-z0-9]{4,12}$/.test(s);
+// who a note or an answer is for: a name after an @. An agent sleeps until its own is written (tools/board.mjs). Not a tag: an address (me@claude) or a longer name (@claude-mamanruben, how an agent signs)
+export const TAGS = ['omer', 'hillel', 'claude', 'gemini'];
+const TAG = new RegExp(`(?<![\\w@.-])@(${TAGS.join('|')})(?![\\w-])`, 'gi');
+export const tagsIn = t => [...new Set([...String(t || '').matchAll(TAG)].map(m => m[1].toLowerCase()))];
+// a text cut at its tags: plain strings, and { tag, text } for each tag
+export function tagParts(t) { const out = []; let i = 0; for (const m of t.matchAll(TAG)) { if (m.index > i) out.push(t.slice(i, m.index)); out.push({ tag: m[1].toLowerCase(), text: m[0] }); i = m.index + m[0].length; } if (i < t.length) out.push(t.slice(i)); return out; }
 const isId = s => typeof s === 'string' && /^[a-z0-9]{4,12}$/.test(s);
 export const isPic = s => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,40}\.(jpg|png|webp|webm|mp4)$/.test(s);
 export const isVoice = s => typeof s === 'string' && /^v[a-f0-9]{16}\.(webm|ogg|m4a)$/.test(s);
