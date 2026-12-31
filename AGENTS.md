@@ -58,6 +58,7 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | `npm run mcp` | The MCP server on stdio; `--http 8791` for Streamable HTTP |
 | `mise run clip [--serve]` | A clip of a bot battle at true speed, into `clips/`, with contact sheets to read; `--serve` serves `clips/` |
 | `node tools/moves-film.cjs <url> <out>` | A film of every move with every weapon: how to judge a change to the suit or to how a soldier moves |
+| `node tools/pose-rate.cjs <url>` | Is a soldier drawn the same at 30, 60 and 144 pictures a second: how far each hand and foot is off, and how much it trembles. After a change to how a body is drawn. About a minute |
 | `node tools/chase-movie.mjs <url>` | The whole chase, street to cell, as a film with its sound at true speed, from his eyes and from behind him. About ten minutes a view |
 | `node tools/arrest-film.mjs <url>` | The arrest, from the first hands on him to the cell, as sheets of pictures with the stage under each |
 | `node tools/cell-film.mjs` | The beating in the cell, filmed from his eyes and from outside him, as sheets: how to judge a change to the cell. Under a minute |

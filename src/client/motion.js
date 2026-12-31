@@ -1,7 +1,7 @@
 // How a body, a sword and the camera move with weight: springs, curves over time and the leans read off what a client can see of a soldier
 // (its velocity, its ropes, the events it has heard). Drawing only: nothing here changes a rule, where a body is, or when a swing lands.
 // No DOM and no renderer, so a test can run every curve; render.js and main.js call it, and nothing here allocates in a frame.
-import { clamp } from '../sim/index.js';
+import { clamp, swingAngle, STAB } from '../sim/index.js';
 
 const smooth = t => t * t * (3 - 2 * t);
 
@@ -47,6 +47,15 @@ export function glideOf(out, acc, vel, up) {
 }
 // legs in flight: how far they trail and spread with speed (m/s), 0 to 1
 export const flightSpread = speed => smooth(clamp((speed - 3) / 22, 0, 1));
+
+/* ---------- a blow that is stopped ---------- */
+// how hard a swing `a` was going when it was stopped at `tick`, about 1 for a plain cut met in its middle: the speed of the blade's end there (its turn on the rules' own curve) and how fast the two were closing (m/s).
+// What it is thrown back by, whatever stopped it: a cut that had only begun, or one of a row of hurried ones, hardly bounces; a well timed one out of a flight flies back
+export const BLOW = { arm: 1.5, plain: 42, least: 0.25, most: 1.4 };
+export function blowOf(a, tick, closing = 0) {
+  const e = Math.max(1, Math.min(tick - a.t0, a.ticks ?? 10)), turn = Math.max(0, swingAngle(a, e) - swingAngle(a, e - 1)) * 60;
+  const v = a.stab ? turn / (Math.PI / 2 * STAB.out / (a.ticks ?? STAB.ticks) * 60) * BLOW.plain : turn * BLOW.arm * (a.wt || 1); return clamp((v + Math.max(0, closing)) / BLOW.plain, BLOW.least, BLOW.most);
+}
 
 /* ---------- landing, stumbling, falling down ---------- */
 // how deep the knees fold for a landing at `speed` into the surface (m/s), 0 to 1, and for how long (ms): a hard one folds deeper and takes longer to come back
@@ -123,9 +132,9 @@ export const pushLean = t => PUSHLEAN.most * kick(t, PUSHLEAN.dur);
 export const LANDFOLD = 0.36;
 // a body at rest in the air is never quite still: a slow breath and a drift, different for each soldier. Radians of pitch and roll
 export function idleFloat(t, seed, out = { pitch: 0, roll: 0 }) { out.pitch = 0.04 * Math.sin(t * 1.7 + seed * 1.3); out.roll = 0.03 * Math.sin(t * 0.9 + seed * 2.1); return out; }
-// the hands are weights on the ends of the arms: they trail a turn or a shove and catch up a little past where they belong (an underdamped spring on each hand),
+// the hands are weights on the ends of the arms: they trail a turn or a shove and catch up at once, with next to nothing past where they belong (looser than this and they hang like a puppet's),
 // and the force a body feels (m/s², without gravity) pushes them the other way, never more than `most` metres
-export const HANDLAG = { omega: 15, zeta: 0.45, per: 0.006, most: 0.18 };
+export const HANDLAG = { omega: 24, zeta: 0.8, per: 0.003, most: 0.08 };
 export function handDrag(out, acc) {
   out.x = -acc.x * HANDLAG.per; out.y = -acc.y * HANDLAG.per; out.z = -acc.z * HANDLAG.per;
   const l = Math.hypot(out.x, out.y, out.z); if (l > HANDLAG.most) { const k = HANDLAG.most / l; out.x *= k; out.y *= k; out.z *= k; } return out;
