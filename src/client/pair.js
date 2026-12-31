@@ -10,7 +10,7 @@ import { el, playRow, ruleOf } from './duocard.js';
 
 const AGAIN = 7, W = WORDS.pair, D = WORDS.duo, root = document.getElementById('duo'), code = () => (/^#([a-z0-9]{16})$/.exec(location.hash) || [])[1] || '';
 // both: the other one is here; round: which battle this is, counted by seat 0; stopped, theirStop: a pause, here and there; caught: what seat 0 remembers of the police
-const S = { seat: null, both: false, api: null, began: false, round: 0, play: cleanPlay(store.get('duoPlay', null)), plan: {}, cfg: '', caught: null, over: null, apart: 0, stopped: false, theirStop: false, no: '', live: false, build: '', other: '' };
+const S = { seat: null, both: false, api: null, began: false, round: 0, play: cleanPlay(store.get('duoPlay', null)), plan: {}, cfg: '', caught: null, over: null, apart: 0, stopped: false, theirStop: false, no: '', live: false, build: '', other: '', talk: false, https: '' };
 const keyAt = c => 'hold-that.pair.' + c, kept = c => { try { return sessionStorage.getItem(keyAt(c)) || ''; } catch { return ''; } }, keep = (c, k) => { try { sessionStorage.setItem(keyAt(c), k); } catch { /* (a page that may keep nothing: a reload is then a stranger) */ } };
 let ws = null, tries = 0, frame = null;
 const say = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -24,7 +24,9 @@ window.__duo = {
   join(seat, api) { S.api = api; const s = frame.contentDocument.querySelector('script[type=module][src]'); S.build = s ? new URL(s.src).pathname : ''; hello(); draw(); },
   again() { if (S.seat === 0) begin(); else say({ t: 'go' }); }, leave() { if (ws) { ws.onclose = null; ws.close(); } location.href = './'; }, state: S, link,
   // (for the checks: the line cut, every game there is, and one of them begun)
-  games: GAMES, cut() { ws.close(); }, play(game) { S.play = cleanPlay({ game }); begin(); },
+  games: GAMES, cut() { ws.close(); },
+  // the two talk (pairtalk.js, in the frame): whether the server lets them, and the words
+  talk: () => S.both && S.talk, get https() { return S.https; }, tell(text) { say({ t: 'say', text }); }, play(game) { S.play = cleanPlay({ game }); begin(); },
 };
 
 /* ---- the battle ---- */
@@ -34,13 +36,14 @@ function enter(round) { S.round = round; S.over = null; S.began = true; S.theirS
 const hello = () => { if (S.api && S.both) { say({ t: 'hello', build: S.build, r: S.began ? S.round : -1 }); say({ t: 'play', play: S.play, by: S.seat }); } };
 const HEAR = {
   you(m) { S.seat = m.seat; keep(m.code, m.key); if (code() !== m.code) history.replaceState(null, '', '#' + m.code); link.seat = m.seat; if (!frame) up(); },
-  seats(m) { const was = S.both; S.both = m.both; if (m.both && !was) hello(); },
+  seats(m) { const was = S.both; S.both = m.both; S.talk = m.talk === true; S.https = typeof m.https === 'string' ? m.https : ''; if (m.both && !was) hello(); },
   no(m) { S.no = m.why; },
   // the other page is here, or back. In the same battle: each says what it still misses. Not in it: it was loaded again, and a new battle begins for both
   hello(m) { S.other = String(m.build || ''); if (S.build && S.other && S.other !== S.build) { S.no = 'version'; link.end(); S.began = false; return; } if (S.began && m.r === S.round) link.back(); else if (S.began && S.seat === 0) begin(); else if (S.began && m.r < 0) { S.began = false; link.end(); release(); } },
   play(m) { if (S.began || m.by === 1 && !m.picked) return; S.play = cleanPlay(m.play); }, // (as they meet, what seat 0 had chosen counts)
   go() { if (S.seat === 0) begin(); },
   start(m) { if (S.seat !== 1 || !S.api || !m.plan || typeof m.plan !== 'object') return; S.plan = m.plan; S.cfg = typeof m.cfg === 'string' ? m.cfg : ''; S.caught = m.caught === 'jail' || m.caught === 'hurt' ? m.caught : null; S.play = cleanPlay(m.play); enter(m.r); },
+  say(m) { if (S.api && S.began && S.both && S.talk) S.api.hear(m.text); },
   stop(m) { S.theirStop = m.on === true; },
 };
 function connect() {

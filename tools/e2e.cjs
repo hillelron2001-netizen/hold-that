@@ -615,6 +615,7 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   if (on('dock')) await require('./e2e-dock.cjs').dockChecks({ browser, url: URL_, check, watch });
   if (on('duo')) await require('./e2e-duo.cjs').duoChecks({ browser, url: URL_, check, watch });
   if (on('pair')) await require('./e2e-pair.cjs').pairChecks({ browser, url: URL_, check, watch });
+  if (on('pairtalk')) await require('./e2e-pairtalk.cjs').pairTalkChecks({ browser, check, watch });
   if (on('view')) await require('./e2e-view.cjs').viewChecks({ browser, url: URL_, check, watch });
 
   check('no console errors, page errors or failed requests across all of it', errors.length === 0, errors.slice(0, 5));

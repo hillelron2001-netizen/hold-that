@@ -31,6 +31,7 @@ const app = createGameServer({
   logDir: env.LOG_DIR || undefined, logMaxMb: +env.LOG_MAX_MB || 20, logStdout: flag(env.LOG_STDOUT, false), logsToken: env.LOGS_TOKEN || '',
   maxRooms: +env.MAX_ROOMS || 32, maxClients: +env.MAX_CLIENTS || 256, maxClientsPerIp: +env.MAX_CLIENTS_PER_IP || 24, maxRoomsPerIp: +env.MAX_ROOMS_PER_IP || 6, maxSoldiers: +env.MAX_SOLDIERS || 640, maxSoldiersPerIp: +env.MAX_SOLDIERS_PER_IP || 240,
   allowedOrigins: (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+  talkFor: env.TALK_FOR || '', // who may talk in a game for two on two computers: Tailscale logins, comma-separated (known.mjs); unset: nobody
   statusToken: env.STATUS_TOKEN || '', trustedProxies: parseProxies(env.TRUSTED_PROXIES),
   inbox: env.INBOX_DIR || '', // where players' reports (F5) land; unset: the game offers no report
   reportsMax: +env.REPORTS_MAX || undefined, reportsHourMax: +env.REPORTS_HOUR_MAX || undefined, reportsDayMax: +env.REPORTS_DAY_MAX || undefined, // notes (F5): an address a ten minutes, the whole server an hour and a day
