@@ -56,7 +56,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     : may === 'prompt' ? '<p class="try-note"><button type="button" data-ears>Let the watch hear you</button> Your browser asks once.</p>' : may === 'denied' ? '<p class="try-warn">Your browser blocks the microphone for this page. Allow it beside the address, then reload.</p>' : '';
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
-    list.innerHTML = `<div class="try-in"><h1>Test room</h1><p class="try-note">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
+    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
       ${ROOMS.map(room => `<h2>${esc(room)}</h2><ol>${CASES.filter(c => c.room === room).map(c => `<li><button type="button" data-case="${c.id}" class="${c === next ? 'next' : ''}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i data-v="${v[c.id] || ''}">${v[c.id] === 'good' ? 'Good' : v[c.id] === 'bad' ? 'Bad' : 'Play'}</i></button></li>`).join('')}</ol>`).join('')}
