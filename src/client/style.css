@@ -723,7 +723,7 @@ body.touch .iconbtn{width:46px;height:46px}
   padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:var(--gutter-l);padding-right:var(--gutter-r);
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:var(--sp-2);transition:opacity .5s}
 #hud.dim{opacity:0}
-.hud-box{background:var(--glass);border:1px solid var(--glass-line);padding:6px 10px;min-width:0;backdrop-filter:blur(2px)}
+.hud-box{background:linear-gradient(180deg,rgba(20,25,30,.82),rgba(11,14,18,.88));border:1px solid rgba(214,232,242,.15);box-shadow:inset 0 1px 0 rgba(214,232,242,.10),0 4px 14px rgba(0,0,0,.32);padding:6px 10px;min-width:0}
 /* ---------- top left: roster, objective ---------- */
 #left{grid-area:1/1;display:flex;flex-direction:column;gap:6px;align-self:start;justify-self:start;max-width:min(320px,100%)}
 #roster .army{font-family:var(--display);font-weight:700;font-size:var(--fs-d3);letter-spacing:var(--ls-4);text-transform:uppercase;color:var(--ours)}
@@ -743,7 +743,7 @@ body.touch .iconbtn{width:46px;height:46px}
 .toon.me.sel{box-shadow:var(--sel-ring),inset 0 -3px 0 var(--gold)}
 /* ---------- top middle: compass, clock, counts ---------- */
 #top{grid-area:1/2;justify-self:center;align-self:start;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);min-width:0}
-#compass{width:min(540px,44vw);height:34px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,var(--glass) 12%,var(--glass) 88%,transparent);border-bottom:1px solid var(--glass-line)}
+#compass{width:min(540px,44vw);height:34px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,var(--glass) 12%,var(--glass) 88%,transparent);border-bottom:1px solid var(--glass-line);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 /* the ticks are fixed to the room: main.js slides them by what you turn. Every label stands over its pip, on one of two rows, and none covers another (compass.js) */
 #compass .ticks{position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--dim),var(--dim)) 50% 0/1px 100% no-repeat;background-image:linear-gradient(90deg,transparent calc(50% - .5px),var(--dim) calc(50% - .5px),var(--dim) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:repeat-x}
 #compass .mk{position:absolute;left:0;top:1px;font-size:var(--fs-micro);line-height:12px;padding:0 3px;letter-spacing:.07em/* off-scale: main.js counts a label's width from it */;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 3px #000,0 0 2px #000}
@@ -953,7 +953,18 @@ body.touch #prompt .ctl button{min-height:40px;min-width:44px;padding:0 var(--sp
     linear-gradient(var(--text),var(--text)) center/76vmin 1px no-repeat,
     radial-gradient(circle at center,transparent 0,transparent 37.6vmin,rgba(221,228,232,.85) 37.8vmin,rgba(221,228,232,.85) 38.2vmin,#05080a 38.5vmin,#05080a 100%);
   opacity:.97}
+#scopeSvg{display:none}
 #scope[hidden]{display:none}
+/* upgraded optical sniper scope: smooth iris entry, cyan lens rim, crisp tactical mil-dot SVG reticle, and recoil dip */
+body.gfx-up #scope{background:radial-gradient(circle at center,transparent 0,transparent 33vmin,rgba(8,24,34,.22) 36.2vmin,rgba(127,214,242,.42) 37.7vmin,rgba(221,228,232,.92) 38.0vmin,#04070a 38.45vmin,#04070a 100%);opacity:var(--sk,1);transition:transform .09s ease-out}
+body.gfx-up #scope.kick{transform:translateY(10px) scale(1.03)}
+body.gfx-up #scopeSvg{display:block;position:absolute;left:50%;top:50%;width:77vmin;height:77vmin;transform:translate(-50%,-50%)}
+body.gfx-up #scopeSvg .s-ring{fill:none;stroke:rgba(127,214,242,.28);stroke-width:1.2}
+body.gfx-up #scopeSvg .s-hair{stroke:rgba(221,228,232,.78);stroke-width:.8}
+body.gfx-up #scopeSvg .s-post{stroke:rgba(10,14,18,.95);stroke-width:3.2;stroke-linecap:round}
+body.gfx-up #scopeSvg .s-tick{fill:none;stroke:rgba(221,228,232,.72);stroke-width:.9}
+body.gfx-up #scopeSvg .s-br{fill:none;stroke:var(--freeze);stroke-width:1.4;opacity:.85}
+body.gfx-up #scopeSvg .s-dot{fill:var(--freeze)}
 #charge.full{background:conic-gradient(#fff 1turn,#fff 0)}
 #blocked{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;rotate:45deg;background:linear-gradient(var(--warn),var(--warn)) center/10px 2px no-repeat,linear-gradient(var(--warn),var(--warn)) center/2px 10px no-repeat}
 #cross.enemy::before,#cross.enemy::after{background:var(--enemy)}

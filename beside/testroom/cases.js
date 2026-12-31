@@ -28,6 +28,8 @@ const staged = (id, look, room) => { const { title, world, tick, ops } = SCENE[i
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
+  // the graphics upgrade (2026-12-31): Pack A (per-arena comic palettes, interior ink, distance fade, Standard room grades) + Pack B (glowing gun inlays, kinetic bolts, slash smears, cryo blasts, taut ropes & optical scope)
+  { ...fight('gfx-upgrade', 'Graphics upgrade', 'Per-arena comic palettes, interior ink, glowing gun inlays, kinetic bolts, slash smears, cryo blasts & scope.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '11:30', gfxUpgrade: true },
   // the chase (2026-12-27): the police are after you
   { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
@@ -93,7 +95,7 @@ export const CASES = [
     first: [you([0, 0, 8], { hand: 'blade' })], again: [{ op: 'set', id: 0, at: [0, 0, 8], spin: [0, 0, 0] }], men: k => [{ at: [[-1.2, 0, 1.2][k % 3], 0, -12], vel: [[0.6, 0, -0.6][k % 3], 0, 11], hand: 'blade' }] }),
 ];
 // the day each came, for the list: the newest day stands first and open, the others are folded under it (tryroom.js). A room's day, or a moment's own `day`; every one has one (test/tryroom.test.mjs)
-const DAYS = { Companion: '2026-12-31', 'The Open City': '2026-12-30', 'The Rooftops': '2026-12-30', 'The chase': '2026-12-27', Playground: '2026-12-26', City: '2026-12-25', Handgun: '2026-12-24', 'The new suit': '2026-12-23', Battles: '2026-12-22', 'White room': '2026-12-22' };
+const DAYS = { Graphics: '2026-12-31', Companion: '2026-12-31', 'The Open City': '2026-12-30', 'The Rooftops': '2026-12-30', 'The chase': '2026-12-27', Playground: '2026-12-26', City: '2026-12-25', Handgun: '2026-12-24', 'The new suit': '2026-12-23', Battles: '2026-12-22', 'White room': '2026-12-22' };
 export const dayOf = c => c.day || DAYS[c.room] || '';
 /* what is new and is no staged moment: it opens the game itself. `opens` is what the page does (tryroom.js): two, the card for two players; talk, a place to talk in; sandbox. Take one out when it is no longer new */
 export const NEW = [

@@ -1,8 +1,24 @@
 // The police's flying car, built from code: one car for every view of it. From outside it is a car (a bonnet, doors, glass, lamps on the roof, four fans under it), and it has an inside: two of them in front behind the glass,
 // a cage, and the seat in the back, where the one they caught sits. Its nose is +z, its middle 0; chaseplay.js puts it where the rules have it. SEAT: where his eye is in it, in its own frame. BELT: the height of the doors
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const SEAT = [0, 1.06, -0.78], BELT = 0.5;
+// collapse static direct-child meshes that share a material into one draw call per material (skip: animated meshes or sub-groups)
+export function mergeStatic(group, skip = new Set()) {
+  const byMat = new Map();
+  for (const m of group.children) if (m.isMesh && !skip.has(m)) { const list = byMat.get(m.material) || []; list.push(m); byMat.set(m.material, list); }
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;
+    const geos = [];
+    for (const m of list) {
+      m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix);
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(mat.map && k === 'uv')) g.deleteAttribute(k);
+      geos.push(g); group.remove(m);
+    }
+    group.add(new THREE.Mesh(mergeGeometries(geos), mat));
+  }
+}
 const paint = c => new THREE.MeshLambertMaterial({ color: c }), glow = c => new THREE.MeshBasicMaterial({ color: c }), box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 // a side of the car cut out of a drawing of it (z, y) and drawn out to its width
 function cut(points, wide) { const s = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y))), g = new THREE.ExtrudeGeometry(s, { depth: wide - 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, steps: 1 }); g.translate(0, 0, -(wide - 0.12) / 2); g.rotateY(-Math.PI / 2); return g; }
@@ -18,7 +34,9 @@ export function officer(drives, stands = false) {
   for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.105, 10, 8), suit, s * 0.27, 0.74, 0); if (stands) { add(new THREE.CapsuleGeometry(0.066, 0.46, 3, 8), suit, s * 0.31, 0.46, 0.02).rotation.set(-0.08, 0, s * 0.12); add(new THREE.SphereGeometry(0.07, 8, 6), vest, s * 0.34, 0.16, 0.05); add(new THREE.CapsuleGeometry(0.088, 0.62, 3, 10), suit, s * 0.12, -0.16, 0); add(box(0.15, 0.16, 0.3), vest, s * 0.12, -0.6, 0.05); continue; } const a = add(new THREE.CapsuleGeometry(0.062, 0.36, 3, 8), suit, s * (drives ? 0.22 : 0.27), 0.6, 0.2); a.rotation.set(drives ? 1.15 : 0.85, 0, s * (drives ? 0.25 : 0)); add(new THREE.SphereGeometry(0.066, 8, 6), vest, s * (drives ? 0.16 : 0.27), 0.52 + (drives ? 0 : -0.04), 0.4); }
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); g.add(head); add(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 12), vest, 0, -0.02, 0, head); add(new THREE.SphereGeometry(0.17, 18, 14), shell, 0, 0.16, 0, head).scale.set(0.95, 1.06, 1.05);
   add(new THREE.SphereGeometry(0.165, 16, 10, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.32, Math.PI * 0.3), paint(0x0a101c), 0, 0.165, 0.018, head); for (const s of [-1, 1]) add(box(0.062, 0.018, 0.012), glow(0xff5a3c), s * 0.055, 0.185, 0.186, head).rotation.set(0, s * 0.3, s * 0.36); add(box(0.355, 0.035, 0.2), paint(0x1d49c8), 0, 0.27, -0.01, head);
-  if (stands) { for (const [z, turn] of [[0.175, 0], [-0.175, Math.PI]]) add(new THREE.PlaneGeometry(0.3, 0.075).rotateY(turn), new THREE.MeshBasicMaterial({ map: sign('POLICE'), transparent: true, depthWrite: false }), 0, 0.64, z); const all = new THREE.Group(); all.add(...g.children.slice()); all.position.y = 0.68; g.add(all); g.scale.setScalar(1.06); }
+  if (stands) { for (const [z, turn] of [[0.175, 0], [-0.175, Math.PI]]) add(new THREE.PlaneGeometry(0.3, 0.075).rotateY(turn), new THREE.MeshBasicMaterial({ map: sign('POLICE'), transparent: true, depthWrite: false }), 0, 0.64, z); }
+  mergeStatic(head); mergeStatic(g, new Set([head]));
+  if (stands) { const all = new THREE.Group(); all.add(...g.children.slice()); all.position.y = 0.68; g.add(all); g.scale.setScalar(1.06); }
   return { g, head };
 }
 export function makeCar() {
@@ -51,7 +69,8 @@ export function makeCar() {
   const tell = [add(box(0.5, 0.02, 0.07), glow(0xff2a1a), 0.42, TOP - 0.08, 0.35), add(box(0.5, 0.02, 0.07), glow(0x2a6bff), -0.42, TOP - 0.08, 0.35)];
   // the one in the back, as he is seen from outside: bent forward, his hands together before him
   const man = new THREE.Group(), suit = paint(0xf4efe2), blue2 = paint(0x7fb6dc); { const m = (geo, mat, x, y, z) => add(geo, mat, x, y, z, man); m(new THREE.CapsuleGeometry(0.19, 0.32, 4, 12), suit, 0, 0.5, 0).rotation.x = 0.3; m(box(0.36, 0.1, 0.33), blue2, 0, 0.52, 0.02).rotation.x = 0.3; m(new THREE.SphereGeometry(0.17, 18, 14), suit, 0, 0.98, 0.14); m(new THREE.SphereGeometry(0.165, 16, 10, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.36, Math.PI * 0.3), paint(0x0a101c), 0, 0.97, 0.16); for (const s of [-1, 1]) { const a = m(new THREE.CapsuleGeometry(0.058, 0.4, 3, 8), suit, s * 0.17, 0.42, 0.24); a.rotation.set(1.0, 0, s * 0.45); } m(box(0.2, 0.07, 0.07), rub, 0, 0.3, 0.44); }
-  man.position.set(0, 0.04, -0.95); body.add(man);
+  mergeStatic(man); man.position.set(0, 0.04, -0.95); body.add(man);
+  mergeStatic(glass); mergeStatic(body, new Set([red, blue, ...pads, ...tell, A.g, B.g, man]));
   const beam = new THREE.Mesh(new THREE.ConeGeometry(4.5, 1, 20, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = -0.5; g.add(beam);
   g.visible = false; g.rotation.order = 'YXZ'; return { g, body, glass, red, blue, pads, beam, tell, man, drives: A, other: B };
 }

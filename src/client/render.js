@@ -9,7 +9,7 @@ import { makeSlots } from './drawslots.js';
 import { carries, L, H, HX, HY, R, EYE, GATE_HALF, CORRIDOR, CORNERS, GATE_Z, MAX_SOLDIERS, V3, clamp, setRoomSize, ARC, GRAV, isArenaRoom, ARENAS, nearestSurface, BRACE, BLADE, GUARD, mainHand, swordSide, twoHands, bladeOf, LONG, handsFree, ropeOn, bind, bound, PLAY } from '../sim/index.js';
 import { pilotParts, pilotMaterials, scarfWind, streakOf, gasLeft, rangeMark, PILOT, SUIT as PILOT_SUIT } from './pilot.js';
 import { rayEnv, sweepEnv, guardLine, RECOIL, swingPose, swingAngle, arcAngle, GRENADE, HOLD, AMMO, MINE, changeAt, changePlan, magThrow, mineArmed } from '../sim/index.js';
-import { loadGuns, loadGrenade, loadMine } from './gunmodel.js';
+import { loadGuns, loadGrenade, loadMine, GUN_FX } from './gunmodel.js';
 import { changePose, newPose, litRounds, magTone, seatMag as seatMagAt } from './magpose.js';
 import { gripPoint, fpGrip } from './handgrip.js';
 import { makeWatch, WATCH_AT } from './wristdraw.js'; import { makeHand, handGeometry, POSES as HAND_POSES, GRIP as HAND_GRIP, WRIST as HAND_WRIST } from './handmodel.js'; import HAND_FILE from './models/hand.json';
@@ -68,6 +68,9 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
+let gfxUp = !!SET.gfxUpgrade, lookKeyNow = 'sphere', fxPulse = 0; composer.setUpgrade(gfxUp); if (typeof document !== 'undefined') document.body.classList.toggle('gfx-up', gfxUp);
+export const gfxUpgradeOn = () => gfxUp;
+export function pulseFx(k) { if (gfxUp && SET.motion) fxPulse = Math.max(fxPulse, Math.min(1, k)); }
 // res: the share of the level's own scale it is drawn at: 1, but for what auto quality took off (autoquality.js stepDown)
 export function applyQuality(level, why, res = 1) {
   level = clamp(level, 0, QUALITY.length - 1); const q = QUALITY[level], scale = q.scale * res; GFX.res = res; GFX.level = level; GFX.lastDraw = 0; // a new size clears the canvas: the calm title's next frame must draw
@@ -123,30 +126,33 @@ const roomPool = (() => { const p = room.geometry.attributes.position, q = new F
   });
   steelRoom.add(new THREE.Mesh(mergeGeometries(planes), new THREE.MeshStandardMaterial({ map: atlas, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })));
 }
-// light strips along the twelve edges: harsh institutional lighting (HDR colour so they bloom)
+// light strips along the twelve edges: harsh institutional lighting (HDR colour so they bloom), merged into one draw call
 {
-  const stripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.4, 2.6) });
-  const addStrip = (sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), stripMat); m.position.set(x, y, z); steelRoom.add(m); };
+  const stripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.4, 2.6) }), strips = [];
+  const addStrip = (sx, sy, sz, x, y, z) => strips.push(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z));
   for (const a of [-1, 1]) for (const b of [-1, 1]) {
     addStrip(L - 4, 0.5, 0.5, 0, a * (H - 0.4), b * (H - 0.4));
     addStrip(0.5, L - 4, 0.5, a * (H - 0.4), 0, b * (H - 0.4));
     addStrip(0.5, 0.5, L - 4, a * (H - 0.4), b * (H - 0.4), 0);
   }
+  steelRoom.add(new THREE.Mesh(mergeGeometries(strips), stripMat));
 }
 const gateVisuals = {};
 function makeGate(z, colorHex, key) {
   const g = new THREE.Group(); const dir = Math.sign(z);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x5c666f, roughness: 0.5, metalness: 0.6 });
   const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(2.2) });
-  const outer = GATE_HALF + 1.2, inner = GATE_HALF, d = 1.2;
+  const outer = GATE_HALF + 1.2, inner = GATE_HALF, d = 1.2, frames = [], glows = [];
   for (const [sx, sy, px, py] of [[outer * 2, outer - inner, 0, (outer + inner) / 2], [outer * 2, outer - inner, 0, -(outer + inner) / 2], [outer - inner, inner * 2, (outer + inner) / 2, 0], [outer - inner, inner * 2, -(outer + inner) / 2, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, d), frameMat); m.position.set(px, py, z - dir * d / 2 + dir * 0.6); g.add(m);
+    frames.push(new THREE.BoxGeometry(sx, sy, d).translate(px, py, z - dir * d / 2 + dir * 0.6));
   }
+  g.add(new THREE.Mesh(mergeGeometries(frames), frameMat));
   for (const [sx, sy, px, py] of [[inner * 2 + 0.3, 0.15, 0, inner + 0.08], [inner * 2 + 0.3, 0.15, 0, -inner - 0.08], [0.15, inner * 2, inner + 0.08, 0], [0.15, inner * 2, -inner - 0.08, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.2), glowMat); m.position.set(px, py, z - dir * 0.2); g.add(m);
+    glows.push(new THREE.BoxGeometry(sx, sy, 0.2).translate(px, py, z - dir * 0.2));
   }
   // chevrons on the wall around the gate so it reads from across the room
-  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(outer * 2 + 4 + i * 3, 0.25, 0.1), glowMat); m.position.set(0, (i % 2 ? -1 : 1) * (outer + 3 + Math.floor(i / 2) * 2), z - dir * 0.1); g.add(m); }
+  for (let i = 0; i < 4; i++) glows.push(new THREE.BoxGeometry(outer * 2 + 4 + i * 3, 0.25, 0.1).translate(0, (i % 2 ? -1 : 1) * (outer + 3 + Math.floor(i / 2) * 2), z - dir * 0.1));
+  g.add(new THREE.Mesh(mergeGeometries(glows), glowMat));
   const cor = new THREE.Mesh(new THREE.BoxGeometry(GATE_HALF * 2, GATE_HALF * 2, CORRIDOR), new THREE.MeshStandardMaterial({ color: 0x9aa4ac, map: starTex, roughness: 0.9, metalness: 0.2, side: THREE.BackSide }));
   cor.position.set(0, 0, z + dir * CORRIDOR / 2); g.add(cor);
   const endLight = new THREE.Mesh(new THREE.PlaneGeometry(GATE_HALF * 1.6, GATE_HALF * 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(2.5), side: THREE.DoubleSide }));
@@ -186,9 +192,9 @@ const ROOM_LOOK = {
   // the cube's grade (the look the owner chose as "Match"): sharpened, a little less colour, teal in the shadows and warm in the lights, a soft vignette and fine grain.
   // Its bloom only catches what glows (strips, lamps, gates), not a lit wall
   steel: { bg: 0x0b0d10, ambient: [0x8e9aa6, 1.0], sun: [0xfff3e2, 2.4], sun2: [0xcfe0f5, 1.3], hemi: 0.5, exposure: 1.1, bloom: [0.4, 1.0], grade: { sharpen: 0.6, sat: 0.88, con: 0.45, teal: 1.5, warm: 1.5, vig: 0.6, grain: 0.025 } },
-  sphere: { bg: 0x03040e, ambient: [0x71869f, 1.15], sun: [0xffeeda, 1.7], sun2: [0xbcd4f2, 1.0], hemi: 0.55, exposure: 1.08, bloom: [0.34, 0.86] },
+  sphere: { bg: 0x03040e, ambient: [0x71869f, 1.15], sun: [0xffeeda, 1.7], sun2: [0xbcd4f2, 1.0], hemi: 0.55, exposure: 1.08, bloom: [0.34, 0.86], upGrade: { sharpen: 0, sat: 1.08, con: 0.28, teal: 1.15, warm: 0.35, vig: 0.42, grain: 0.012 } },
   // the Hull: open space. A low amber sun rakes the ship from one side, a cold light comes back off the world under it, and the dark between them is deeper than the Sphere's
-  hull: { bg: 0x05030a, ambient: [0x8a8396, 0.85], sun: [0xffc48a, 3.0], sun2: [0x7fd0d8, 1.0], hemi: 0.42, exposure: 1.1, bloom: [0.4, 0.86] },
+  hull: { bg: 0x05030a, ambient: [0x8a8396, 0.85], sun: [0xffc48a, 3.0], sun2: [0x7fd0d8, 1.0], hemi: 0.42, exposure: 1.1, bloom: [0.4, 0.86], upGrade: { sharpen: 0.2, sat: 1.06, con: 0.38, teal: 1.1, warm: 1.45, vig: 0.52, grain: 0.016 } },
   // the City and the Playground: daylight. Their sky is a mesh of its own (cityroom.js). A warm low sun and a cool shade: the ambient is the sky's blue and weaker, the sky
   // light (hemi, turned to point up in setRoom) is blue above and the floor's colour below, so an underside reads as shade
   city: { bg: 0xcad9e2, ambient: [0xd6e1ec, 1.15], sun: [0xffe1b4, 2.6], sun2: [0xa9c4de, 0.45], hemi: 0.7, exposure: 1.0, bloom: [0, 1] },
@@ -216,9 +222,10 @@ function buildDojo() {
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: grid, color: DOJO_WALL, vertexColors: true, side: THREE.DoubleSide })));
-  // a gate is a dark outline round its opening, and nothing else
-  const dark = new THREE.MeshBasicMaterial({ color: 0x23282d }), w = 0.22;
-  for (const sg of [-1, 1]) for (const [sx, sy, px, py] of [[G * 2 + w * 2, w, 0, G + w / 2], [G * 2 + w * 2, w, 0, -G - w / 2], [w, G * 2, G + w / 2, 0], [w, G * 2, -G - w / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.08), dark); m.position.set(px, py, sg * (H - 0.04)); g.add(m); }
+  // a gate is a dark outline round its opening, merged into one mesh
+  const dark = new THREE.MeshBasicMaterial({ color: 0x23282d }), w = 0.22, trims = [];
+  for (const sg of [-1, 1]) for (const [sx, sy, px, py] of [[G * 2 + w * 2, w, 0, G + w / 2], [G * 2 + w * 2, w, 0, -G - w / 2], [w, G * 2, G + w / 2, 0], [w, G * 2, -G - w / 2, 0]]) trims.push(new THREE.BoxGeometry(sx, sy, 0.08).translate(px, py, sg * (H - 0.04)));
+  g.add(new THREE.Mesh(mergeGeometries(trims), dark));
   scene.add(g); return g;
 }
 const SKY_HAZE = 0xcad9e2, SKY_ZENITH = 0x5f93c9, SKY_LIGHT = new THREE.Color(0xc4daf0), CITY_SHADES = 64, CITY_SUN = new THREE.Vector3(50, 110, -35).normalize(), SUN_STEEL = new THREE.Vector3(30, 80, 20);
@@ -279,14 +286,14 @@ let roomMap = '';
 export function setRoom(map, beads = null) {
   roomMap = map;
   const rm = map === 'cube' || (isArenaRoom(map) && !ARENAS[map].round) ? 'steel' : cityRoom(map) ? 'city' : map; // (an arena is the Steel Cube's room drawn to its size: the same walls, gates and light, its own boxes)
-  const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', k = ROOM_LOOK[rm === 'hull' ? 'hull' : on ? 'sphere' : rm]; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null; [cityFog.near, cityFog.far] = HAZE[map] || [130, 760];
+  const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', lookKey = rm === 'hull' ? 'hull' : on ? 'sphere' : rm, k = ROOM_LOOK[lookKey]; lookKeyNow = lookKey; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null; [cityFog.near, cityFog.far] = HAZE[map] || [130, 760];
   for (const r of Object.values(roundRooms)) r.group.visible = false;
   round = null; if (on) { round = roundRooms[map] || (roundRooms[map] = buildSphereRoom(scene, hullOn)); round.group.visible = true; round.setBeads(beads); }
   steelRoom.visible = rm === 'steel'; steelRoom.scale.set(HX / 60, HY / 60, H / 60); if (dojoOn && !dojoRoom) dojoRoom = buildDojo(); if (dojoRoom) dojoRoom.visible = dojoOn;
   plainOn = isArenaRoom(map) && ARENAS[map].paint != null && !ARENAS[map].round; if (plainOn) arenaMat.color.setHex(ARENAS[map].paint); starMesh.material = plainOn ? arenaMat : dojoOn ? dojoStarMat : starMat; setInk(dojoOn || cityOn || plainOn);
   scene.background.setHex(k.bg); ambient.color.setHex(k.ambient[0]); ambient.intensity = k.ambient[1]; sun.color.setHex(k.sun[0]); sun.intensity = k.sun[1]; sun2.color.setHex(k.sun2[0]); sun2.intensity = k.sun2[1]; hemi.intensity = k.hemi;
   hemi.position.set(0, cityOn ? 1 : 0, cityOn ? 0 : 1); tintRooms(); // (a room with gravity is lit from its sky; the others along their axis, gate to gate)
-  renderer.toneMappingExposure = k.exposure; bloom.strength = k.bloom[0]; bloom.threshold = k.bloom[1]; composer.setGrade(k.grade);
+  renderer.toneMappingExposure = k.exposure; bloom.strength = k.bloom[0]; bloom.threshold = k.bloom[1]; composer.setGrade(k.grade || (gfxUp ? k.upGrade : null)); composer.setComicLook(lookKey);
   sun.position.copy(cityOn ? _sp.copy(CITY_SUN).multiplyScalar(100) : hullOn ? _sp.copy(HULL_SUN).multiplyScalar(100) : SUN_STEEL); if (hullShip) hullShip.group.visible = hullOn; speedLines.visible = false;
   starMesh.visible = !on && !cityOn; for (const m of octaMesh) m.visible = on;
 }
@@ -372,10 +379,12 @@ function pilotLook(on, lo) {
 const BACK_BODY = [V3(0.16, 0.72, BACK_Z), V3(0.1, 0.58, BACK_Z), V3(-0.14, -0.2, BACK_Z)]; // the sword on the back of a floating room's suit
 /* the suits of the weightless rooms (bodies.js): pieces that go together, chosen a soldier at a time by number-per-soldier buffers every mesh shares: iTwo and iThree
    (his second colour and his accent). Made the first time a room wants them. */
+let sharedEnv = null;
+function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return sharedEnv; }
 let bodyOn = false, BODY_LOOK = null; const bodyInst = { iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
 function bodyLook(on) {
   if (on === bodyOn) return; bodyOn = on; for (const k of ['head', 'torso', ...RIG]) if (!SUIT_LOOK[k]) SUIT_LOOK[k] = { geo: partMeshes[k].geometry, mat: partMeshes[k].material };
-  if (on && !BODY_LOOK) { const P = bodyParts(), pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture, mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; pm.dispose(); Object.values(mats).forEach(nearFade);
+  if (on && !BODY_LOOK) { const P = bodyParts(), env = getEnv(), mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; Object.values(mats).forEach(nearFade);
     for (const k in P) for (const a in bodyInst) P[k].setAttribute(a, bodyInst[a]); BODY_LOOK = {}; for (const k of ['head', 'torso', ...RIG]) BODY_LOOK[k] = { geo: P[k.replace(/[LR]$/, '')], mat: mats[k] || mats.limb }; }
   for (const k of ['head', 'torso', ...RIG]) { const m = partMeshes[k]; if (on) { m.geometry = BODY_LOOK[k].geo; m.material = BODY_LOOK[k].mat; } else { m.geometry = SUIT_LOOK[k].geo; m.material = SUIT_LOOK[k].mat; } }
   partMeshes.visor.visible = !on; vmPilot(false, on);
@@ -389,7 +398,19 @@ const figures = k => { if (!FIGS[k]) { bodyLook(true); FIGS[k] = makeBodies(FIG_
 function figHold(k, g) { _fd.subVectors(FJ.hd[k], FJ.el[k]).normalize(); holdGrip(g, _fd, FIG_POLE, FJ.hy[k], FJ.ht[k]); return gripAt(FJ, k, _fg); }
 function dress(s, i) { const u = suitOf(s); _sc2.setHex(u.second); bodyInst.iTwo.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); _sc2.setHex(u.accent); bodyInst.iThree.setXYZ(i, _sc2.r, _sc2.g, _sc2.b); bodyInst.iBuild.setXY(i, u.bulk || 1, u.big || 1); }
 const ICED = new THREE.Color(0.62, 0.86, 0.95).addScalar(ICE_MARK);
-const frostMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.5, 1.8), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_SOLDIERS * 14);
+const frostMatClassic = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 1.5, 1.8), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+const frostMatCrystal = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uInk: { value: 0 }, uHurt: { value: 0 } },
+  vertexShader: `varying vec3 vWPos, vEye; void main(){ vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.); vWPos = wp.xyz; vEye = cameraPosition - wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `uniform float uInk, uHurt; varying vec3 vWPos, vEye; void main(){
+    vec3 n = normalize(cross(dFdx(vWPos), dFdy(vWPos))), v = normalize(vEye);
+    float fres = pow(1. - clamp(abs(dot(n, v)), 0., 1.), 1.8), spec = pow(max(0., dot(n, normalize(vec3(.35, .85, .4)))), 6.);
+    vec3 iceC = mix(vec3(.28, .82, 1.1), vec3(1.5, 2.1, 2.4), clamp(fres * .85 + spec * .65, 0., 1.));
+    vec3 inkC = mix(vec3(.12, .42, .62), vec3(.75, .95, 1.), fres * .7 + spec * .4);
+    vec3 hurtC = vec3(.92, .90, .86) * (.55 + .45 * fres);
+    vec3 col = uHurt > .5 ? hurtC : mix(iceC, inkC, uInk);
+    float a = uHurt > .5 ? (.18 + .28 * fres) : mix(.22 + .52 * fres + .25 * spec, .18 + .42 * fres, uInk);
+    gl_FragColor = vec4(col, clamp(a, 0., .88)); }` });
+const frostMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 1), gfxUp ? frostMatCrystal : frostMatClassic, MAX_SOLDIERS * 14);
 frostMesh.count = 0; frostMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); frostMesh.frustumCulled = false; scene.add(frostMesh);
 export const FROZEN_COLOR = new THREE.Color(0xd2f3fb);
 
@@ -402,8 +423,18 @@ export const beams = [];
 const flare = { t: 1, k: 1, g: new THREE.Group() }; { const plane = (f, w, h) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, (f % 4 + u.getX(i) * 0.97 + 0.015) / 4, (3 - Math.floor(f / 4) + u.getY(i) * 0.97 + 0.015) / 4); return g; };
   const mat = () => new THREE.MeshBasicMaterial({ map: fx.mesh.material.uniforms.map.value, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); flare.flame = mat(); flare.star = mat();
   for (const turn of [0, Math.PI / 2]) { const m = new THREE.Mesh(plane(2, 0.26, 0.42).rotateX(-Math.PI / 2).translate(0, 0, -0.17).rotateZ(turn), flare.flame); flare.g.add(m); } flare.starM = new THREE.Mesh(plane(4, 0.5, 0.5), flare.star); flare.g.add(flare.starM); flare.g.visible = false; }
-export function vmFlare(color, k = 1) { flare.t = 0; flare.k = k; flare.g.visible = true; flare.flame.color.copy(color).lerp(WHITE_HOT_, 0.5).multiplyScalar(2.2); flare.star.color.copy(flare.flame.color); flare.base = flare.flame.color.clone(); flare.g.rotation.z = Math.random() * 6.28; if (flare.g.parent !== vmGun) vmGun.add(flare.g); flare.g.position.copy(vmLamp.position).setY(vmLamp.position.y * 0.6); }
+const VM_MUZZLE = { gun: null, m24: V3(0, 0.045, -1.12), pistol: V3(0, 0.032, -0.26), shotgun: V3(0, 0.052, -0.68) };
+export function vmMuzzleWorld(out, kind = 'gun') { vmGun.updateWorldMatrix(true, false); const m = VM_MUZZLE[kind]; if (m) return vmGun.localToWorld(out.copy(m)); vmLamp.updateWorldMatrix(true, false); return vmLamp.getWorldPosition(out); }
+export function vmFlare(color, k = 1, kind = 'gun') { flare.t = 0; flare.k = k; flare.g.visible = true; flare.flame.color.copy(color).lerp(WHITE_HOT_, 0.5).multiplyScalar(2.2); flare.star.color.copy(flare.flame.color); flare.base = flare.flame.color.clone(); flare.g.rotation.z = Math.random() * 6.28; if (flare.g.parent !== vmGun) vmGun.add(flare.g); const m = VM_MUZZLE[kind]; if (m) flare.g.position.copy(m); else flare.g.position.copy(vmLamp.position).setY(vmLamp.position.y * 0.6); if (gfxUp) GUN_FX.uHeat.value = Math.min(1, GUN_FX.uHeat.value + (kind === 'shotgun' || kind === 'm24' ? 0.8 : 0.4)); }
 const WHITE_HOT_ = new THREE.Color(1, 1, 1); function fadeFlare(dt) { if (!flare.g.visible) return; flare.t += dt; const u = flare.t / 0.06; if (u >= 1) { flare.g.visible = false; return; } flare.g.scale.setScalar(flare.k * (0.75 + 0.5 * u)); flare.flame.color.copy(flare.base).multiplyScalar(1 - u * u); flare.star.color.copy(flare.flame.color); }
+// fast traveling ballistic bolts (zero extra draw calls: drawn inside updateFx via fx.line)
+const bolts = [], MAX_BOLTS = 64, _ba = V3(), _bb = V3(), _bd = V3();
+export function addBolt(a, b, color, speed = 190, len = 8, w = 0.7) {
+  const dist = a.distanceTo(b); if (dist < 0.4) return;
+  if (bolts.length >= MAX_BOLTS) bolts.shift();
+  const life = clamp(dist / speed, 0.035, 0.14);
+  bolts.push({ a: a.clone(), b: b.clone(), dist, len: Math.min(len, dist * 0.75), t: 0, life, w, color: color.clone().multiplyScalar(1.9) });
+}
 // life: seconds it stays. w: how thick it is, against the flash gun's 1. The M24's (addRifleBeam) is thin, slow to go and its own colour, so a rifle shot reads from across the room
 export function addBeam(a, b, color, life = 0.14, w = 1) { if (beams.length >= MAX_BEAMS) beams.shift(); beams.push({ a: a.clone(), b: b.clone(), t: 0, life, w, color: color.clone().multiplyScalar(1.6) }); }
 export const RIFLE_BEAM = new THREE.Color(1.5, 1.05, 0.45), RIFLE_LIFE = 0.7; export const SHOTGUN_BEAM = new THREE.Color(1.6, 0.85, 0.3);
@@ -465,10 +496,16 @@ function drawSigns(now) {
 }
 export function updateFx(dt) {
   for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t += dt; if (b.t > b.life) beams.splice(i, 1); }
+  for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t > b.life) bolts.splice(i, 1); }
+  if (GUN_FX.uHeat.value > 0) GUN_FX.uHeat.value = Math.max(0, GUN_FX.uHeat.value - dt * 2.2);
+  if (fxPulse > 0) fxPulse = Math.max(0, fxPulse - dt * 8.5);
+  composer.setPulse(gfxUp && SET.motion ? fxPulse : 0);
   // a beam: a white core in a coloured glow, quick to thin
-  fx.begin(); for (const b of beams) { if (b.own && vmGun.visible && b.t < 0.09) { camera.updateMatrixWorld(); vmLamp.updateWorldMatrix(true, false); vmLamp.getWorldPosition(b.a); } const f = 1 - b.t / b.life, w = b.w; fx.line(b.a, b.b, (0.5 * f + 0.1) * w, b.color, 0.75 * f); fx.line(b.a, b.b, (0.13 * f + 0.03) * w, BEAM_CORE, f); }
+  fx.begin(); for (const b of beams) { if (b.own && vmGun.visible && b.t < 0.09) { camera.updateMatrixWorld(); vmMuzzleWorld(b.a, b.kind || 'gun'); } const f = 1 - b.t / b.life, w = b.w; fx.line(b.a, b.b, (0.5 * f + 0.1) * w, b.color, 0.75 * f); fx.line(b.a, b.b, (0.13 * f + 0.03) * w, BEAM_CORE, f); }
+  for (const b of bolts) { const u = b.t / b.life, head = Math.min(b.dist, u * (b.dist + b.len)), tail = Math.max(0, head - b.len); if (head - tail < 0.05) continue; _bd.subVectors(b.b, b.a).divideScalar(b.dist); _ba.copy(b.a).addScaledVector(_bd, tail); _bb.copy(b.a).addScaledVector(_bd, head); const f = 1 - u * 0.55; fx.line(_ba, _bb, 0.24 * b.w, b.color, 0.85 * f); fx.line(_ba, _bb, 0.065 * b.w, BEAM_CORE, f); }
   drawSigns(performance.now());
   fx.end(dt); fadeFlare(dt);
+  if (burstMatCryo) burstMatCryo.uniforms.uTime.value = performance.now() / 1000;
   // gate rims breathe
   const pulse = 1.9 + Math.sin(performance.now() / 600) * 0.4;
   for (const k in gateVisuals) { gateVisuals[k].glowMat.color.setHex(gateVisuals[k].color).multiplyScalar(pulse); if (round) round.gates[k].glowMat.color.setHex(round.gates[k].color).multiplyScalar(pulse); }
@@ -575,8 +612,8 @@ const NADE_LAMP = new THREE.Color(0.75, 1.9, 2.6), vmNadeLamp = new THREE.Mesh(n
   { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.3), dark); b.position.set(0, -0.01, -0.06); vmPistol.add(b); const g = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.07), dark); g.position.set(0, -0.11, 0.09); g.rotation.x = 0.25; vmPistol.add(g); } // the handgun, of boxes until its model is here
   vmRifle.visible = vmNade.visible = vmPistol.visible = false; vmGun.add(vmFlash, vmRifle, vmNade, vmPistol);
   vmGun.position.set(0.3, -0.27, -0.55); vmGun.rotation.set(0.05, -0.08, 0); vmGun.scale.setScalar(0.75); vmTurn.add(vmGun); vmMove.add(vmTurn); vmRig.add(vmMove);
-  { const sg = makeShotgunModel(false); vmShotgun.add(sg); vmShotgun.userData.hinge = sg.userData.hinge; vmShotgun.userData.pump = sg.userData.pump; const sh = new THREE.Group(), shR = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.45, metalness: 0.2, emissive: 0x260802 }), shB = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }); sh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.068, 12).rotateX(Math.PI / 2), shR)); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.02, 12).rotateX(Math.PI / 2), shB); cap.position.z = 0.028; sh.add(cap); sh.scale.setScalar(0.85); sh.visible = false; vmRig.add(sh); vmShotgun.userData.shell = sh; vmShotgun.visible = false; vmGun.add(vmShotgun); } }
-function makeShotgunModel(withShell = false) { const g = new THREE.Group(), ti = new THREE.MeshStandardMaterial({ color: 0x222931, roughness: 0.42, metalness: 0.65, emissive: 0x070a0d }), pl = new THREE.MeshStandardMaterial({ color: 0x4b5764, roughness: 0.36, metalness: 0.6, emissive: 0x0a0f14 }), cb = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: 0.68, metalness: 0.25 }), cy = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.55, 2.2) }); const addS = (geo, m, x, y, z, rx = 0, p = g) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.rotation.x = rx; p.add(k); return k; }; addS(new RoundedBoxGeometry(0.088, 0.112, 0.34, 3, 0.024), ti, 0, 0.02, -0.04); addS(new RoundedBoxGeometry(0.094, 0.044, 0.3, 3, 0.018), pl, 0, 0.072, -0.05); addS(new RoundedBoxGeometry(0.062, 0.105, 0.26, 3, 0.024), cb, 0, -0.03, 0.24, 0.14); addS(new RoundedBoxGeometry(0.056, 0.155, 0.08, 3, 0.022), cb, 0, -0.11, 0.11, 0.28); addS(new RoundedBoxGeometry(0.046, 0.012, 0.055, 2, 0.005), ti, 0, 0.098, -0.07); addS(new THREE.TorusGeometry(0.024, 0.0045, 10, 22), pl, 0, 0.122, -0.07); addS(new THREE.SphereGeometry(0.0055, 10, 10), cy, 0, 0.122, -0.07); const hinge = new THREE.Group(); hinge.position.set(0, 0.015, -0.18); g.add(hinge); g.userData.hinge = hinge; addS(new RoundedBoxGeometry(0.09, 0.06, 0.44, 3, 0.022), pl, 0, 0.033, -0.22, 0, hinge); addS(new RoundedBoxGeometry(0.102, 0.072, 0.075, 3, 0.02), ti, 0, 0.031, -0.45, 0, hinge); for (const sx of [-0.023, 0.023]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 16).rotateX(Math.PI / 2), cb); b.position.set(sx, 0.037, -0.24); hinge.add(b); } for (const sx of [-0.046, 0.046]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.32, 10).rotateX(Math.PI / 2), cy); c.position.set(sx, 0.04, -0.19); hinge.add(c); } g.userData.pump = addS(new RoundedBoxGeometry(0.096, 0.062, 0.22, 3, 0.024), cb, 0, -0.023, -0.08, 0, hinge); if (withShell) { const sh = new THREE.Group(), shR = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.45, metalness: 0.2, emissive: 0x260802 }), shB = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }); sh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.068, 12).rotateX(Math.PI / 2), shR)); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.02, 12).rotateX(Math.PI / 2), shB); cap.position.z = 0.028; sh.add(cap); sh.visible = false; g.add(sh); g.userData.shell = sh; } return g; }
+  { const sg = makeShotgunModel(false); vmShotgun.add(sg); vmShotgun.userData.hinge = sg.userData.hinge; vmShotgun.userData.pump = sg.userData.pump; vmShotgun.userData.cy = sg.userData.cy; const sh = new THREE.Group(), shR = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.45, metalness: 0.2, emissive: 0x260802 }), shB = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }); sh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.068, 12).rotateX(Math.PI / 2), shR)); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.02, 12).rotateX(Math.PI / 2), shB); cap.position.z = 0.028; sh.add(cap); sh.scale.setScalar(0.85); sh.visible = false; vmRig.add(sh); vmShotgun.userData.shell = sh; vmShotgun.visible = false; vmGun.add(vmShotgun); } }
+function makeShotgunModel(withShell = false) { const g = new THREE.Group(), ti = new THREE.MeshStandardMaterial({ color: 0x222931, roughness: 0.42, metalness: 0.65, emissive: 0x070a0d }), pl = new THREE.MeshStandardMaterial({ color: 0x4b5764, roughness: 0.36, metalness: 0.6, emissive: 0x0a0f14 }), cb = new THREE.MeshStandardMaterial({ color: 0x15191e, roughness: 0.68, metalness: 0.25 }), cy = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.55, 2.2) }); g.userData.cy = cy; const addS = (geo, m, x, y, z, rx = 0, p = g) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.rotation.x = rx; p.add(k); return k; }; addS(new RoundedBoxGeometry(0.088, 0.112, 0.34, 3, 0.024), ti, 0, 0.02, -0.04); addS(new RoundedBoxGeometry(0.094, 0.044, 0.3, 3, 0.018), pl, 0, 0.072, -0.05); addS(new RoundedBoxGeometry(0.062, 0.105, 0.26, 3, 0.024), cb, 0, -0.03, 0.24, 0.14); addS(new RoundedBoxGeometry(0.056, 0.155, 0.08, 3, 0.022), cb, 0, -0.11, 0.11, 0.28); addS(new RoundedBoxGeometry(0.046, 0.012, 0.055, 2, 0.005), ti, 0, 0.098, -0.07); addS(new THREE.TorusGeometry(0.024, 0.0045, 10, 22), pl, 0, 0.122, -0.07); addS(new THREE.SphereGeometry(0.0055, 10, 10), cy, 0, 0.122, -0.07); const hinge = new THREE.Group(); hinge.position.set(0, 0.015, -0.18); g.add(hinge); g.userData.hinge = hinge; addS(new RoundedBoxGeometry(0.09, 0.06, 0.44, 3, 0.022), pl, 0, 0.033, -0.22, 0, hinge); addS(new RoundedBoxGeometry(0.102, 0.072, 0.075, 3, 0.02), ti, 0, 0.031, -0.45, 0, hinge); for (const sx of [-0.023, 0.023]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 16).rotateX(Math.PI / 2), cb); b.position.set(sx, 0.037, -0.24); hinge.add(b); } for (const sx of [-0.046, 0.046]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.32, 10).rotateX(Math.PI / 2), cy); c.position.set(sx, 0.04, -0.19); hinge.add(c); } g.userData.pump = addS(new RoundedBoxGeometry(0.096, 0.062, 0.22, 3, 0.024), cb, 0, -0.023, -0.08, 0, hinge); if (withShell) { const sh = new THREE.Group(), shR = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.45, metalness: 0.2, emissive: 0x260802 }), shB = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.3, metalness: 0.85 }); sh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.068, 12).rotateX(Math.PI / 2), shR)); const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.02, 12).rotateX(Math.PI / 2), shB); cap.position.z = 0.028; sh.add(cap); sh.visible = false; g.add(sh); g.userData.shell = sh; } return g; }
 // gloves: the right one on the grip; the left arm carries the ice blade (or a flag, or holds on)
 // pale, so a hand reads against a dark room: a black glove on a black wall was no hand at all
 const GLOVE_VM = 0xa9a498, vmGloveMat = new THREE.MeshStandardMaterial({ color: GLOVE_VM, roughness: 0.8, metalness: 0.1, emissive: 0x2a2924 });
@@ -1059,7 +1096,8 @@ export function updateViewModel(o, dt) {
   vmGun.visible = !o.zombie && !o.out && !o.frozen && !o.scoped && o.hand !== 'blade' && (hand === 'shotgun' || hand === 'gun' || hand === 'm24' || hand === 'grenade' || hand === 'pistol');
   vmFlash.visible = hand === 'gun'; vmRifle.visible = hand === 'm24'; vmPistol.visible = hand === 'pistol'; vmShotgun.visible = hand === 'shotgun'; vmNade.visible = hand === 'grenade'; vmNadeOne.visible = !mover.let;
   if (vmRifle.visible) { const w = 1 - (o.bolt || 0), lift = w <= 0 || w >= 1 ? 0 : Math.min(1, w / 0.15, (1 - w) / 0.15), back = w < 0.2 || w > 0.8 ? 0 : Math.sin(Math.PI * (w - 0.2) / 0.6); vmBolt.rotation.z = lift * 1.1; vmBolt.position.z = vmBoltZ + back * 0.1; }
-  if (vmShotgun.visible && vmShotgun.userData.pump) { const cd = o.me ? Math.max(0, o.me.fireCd || 0) : 0, p = cd > 0 && cd < 0.55 ? Math.sin(Math.PI * cd / 0.55) : 0; vmShotgun.userData.pump.position.z = -0.08 + p * 0.11; } if (vmNade.visible) { vmNadeLamp.material.color.copy(NADE_LAMP).multiplyScalar(0.75 + 0.25 * Math.sin(t * 3)); }
+  if (vmShotgun.visible && vmShotgun.userData.pump) { const cd = o.me ? Math.max(0, o.me.fireCd || 0) : 0, p = cd > 0 && cd < 0.55 ? Math.sin(Math.PI * cd / 0.55) : 0; vmShotgun.userData.pump.position.z = -0.08 + p * 0.11; if (vmShotgun.userData.cy) { const h = gfxUp ? GUN_FX.uHeat.value : 0; vmShotgun.userData.cy.color.setRGB(0.55 + h * 1.4, 1.55 + h * 1.1, 2.2 + h * 0.9); } } if (vmNade.visible) { vmNadeLamp.material.color.copy(NADE_LAMP).multiplyScalar(0.75 + 0.25 * Math.sin(t * 3)); }
+  if (gfxUp && vmBlade.visible && o.me) { const now = performance.now(), hot = o.arc || (o.me.fxSlash && now - o.me.fxSlash < 260), par = (o.me.fxGuard && now - o.me.fxGuard < 220) || (o.me.fxClash && now - o.me.fxClash < 220); if (par) edgeMat.color.setRGB(3.1, 2.5, 1.15); else if (hot) edgeMat.color.setRGB(2.0, 3.1, 4.0); else edgeMat.color.copy(ink ? INK_EDGE : ICE_EDGE); } else if (!gfxUp) edgeMat.color.copy(ink ? INK_EDGE : ICE_EDGE);
   // on the machine gun none of this is drawn but the arm with the watch, while it is up
   if (o.mounted) vmGun.visible = vmRight.visible = vmBlade.visible = vmFlag.visible = false;
   // your other hand is under the gun's fore end, and goes where the gun goes, unless something else asks for it
@@ -1097,9 +1135,10 @@ const CANT = { gun: { p: V3(-0.13, 0.17, -0.1), r: V3(0.42, 0.3, -1.05) }, m24: 
 for (const k of MAG_KINDS) { vmMagHand[k].name = 'vmMagHand' + k; vmMagHand[k].scale.setScalar(0.75); vmMagHand[k].visible = false; vmRig.add(vmMagHand[k]); }
 const VM_FORE = { gun: V3(-0.01, -0.1, -0.2), m24: V3(-0.01, -0.09, -0.17), pistol: V3(-0.012, -0.15, -0.11), shotgun: V3(-0.01, -0.1, -0.2) }; // (the handgun's: round its magazine, and only while it is braced) // where the other glove sits, on the gun itself: under the fore end
 const vmDrop = { on: false, p: V3(), q: new THREE.Quaternion() }; // the sword hand's own pose, while the draw is laid over it
-let vmForeK = 0, vmGunUp = 0, vmHandOn = 0, vmFrom = 0, vmChanging = false, vmTopK = 0, vmOldN = 0, vmSgOpen = 0;
+let vmForeK = 0, vmGunUp = 0, vmHandOn = 0, vmFrom = 0, vmChanging = false, vmTopK = 0, vmOldN = 0, vmSgOpen = 0, vmSgWasStage = '';
+const SG_HULL_COL = new THREE.Color(1.45, 0.36, 0.18), _sgP = V3(), _sgR = V3(), _sgU = V3(), _sgF = V3();
 function poseMag(o, dt) {
-  const s = o.me, kind = o.hand === 'gun' || o.hand === 'm24' || o.hand === 'pistol' || o.hand === 'shotgun' ? o.hand : null, A = kind && s && s.am ? s.am[kind] : null, at = A && s.rlK === kind ? changeAt(s) : null, P = vmPose; if (kind === 'shotgun') { for (const m of MAG_KINDS) vmMagHand[m].visible = false; if (vmShotgun.userData.shell) vmShotgun.userData.shell.visible = false; const st = s && s.rlK === 'shotgun' ? (s.sgStage || '') : ''; const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = a => a * a * (3 - 2 * a); const tOpen = st === 'open' ? 1 - cl((s.rl || 0) / (AMMO.shotgun.open || 1), 0, 1) : st === 'shell' ? 1 : st === 'close' ? cl((s.rl || 0) / (AMMO.shotgun.close || 1), 0, 1) : 0; vmSgOpen += (tOpen - vmSgOpen) * (1 - Math.exp(-dt * (st ? 18 : 28))); if (vmSgOpen < 1e-3) vmSgOpen = 0; if (vmShotgun.userData.hinge) vmShotgun.userData.hinge.rotation.x = -0.68 * vmSgOpen; const C = CANT.shotgun, g = vmSgOpen * 0.78; _me.set(C.r.x * g, C.r.y * g, C.r.z * g); vmTurn.quaternion.setFromEuler(_me); vmTurn.position.copy(vmGun.position).applyQuaternion(vmTurn.quaternion).negate().add(vmGun.position).addScaledVector(C.p, g); if (st === 'shell' && vmGun.visible && !o.hold && !o.carry && vmShotgun.userData.shell) { const sh = vmShotgun.userData.shell, u = 1 - cl((s.rl || 0) / (AMMO.shotgun.shell || 1), 0, 1); _mp.set(0, 0.036, -0.15).multiplyScalar(0.75).applyQuaternion(vmGun.quaternion).add(vmGun.position).applyQuaternion(vmTurn.quaternion).add(vmTurn.position); _mgq.copy(vmGun.quaternion).premultiply(vmTurn.quaternion); if (u < 0.22) { const e = sm(u / 0.22); _mh.copy(_mp); _mh.z += 0.16; _mh.lerp(VM_BELT, e); _mh.y -= 0.04 * e; _mp.copy(_mh); _mgq.copy(vmBeltQ); sh.visible = u >= 0.14; } else if (u < 0.62) { const e = sm((u - 0.22) / 0.40); _mh.copy(_mp); _mh.z += 0.16; _mp.copy(VM_BELT).lerp(_mh, e); _mp.x -= 0.09 * Math.sin(Math.PI * e); _mp.y += 0.03 * Math.sin(Math.PI * e); _mgq.slerp(vmBeltQ, 1 - e); sh.visible = true; } else if (u < 0.90) { const e = sm((u - 0.62) / 0.28); _mp.z += 0.16 * (1 - e); sh.visible = true; } else { const e = sm((u - 0.90) / 0.10); _mh.copy(_mp); _mh.z += 0.14 * e; _mh.y -= 0.06 * e; _mp.copy(_mh); sh.visible = false; } if (sh.visible) { sh.position.copy(_mp); sh.quaternion.copy(_mgq); } const sl = vmSleeves[0]; _md.subVectors(_mp, VM_MAG_SHOULDER); const len = _md.length(); _md.divideScalar(len); _mh.copy(_mp).addScaledVector(_md, -0.05); _mq2.setFromUnitVectors(VM_FWD, _md).multiply(vmWristQ); vmLeft.position.lerp(_mh, 0.92); vmLeft.quaternion.slerp(_mq2, 0.92); const L = Math.min(1.1, Math.max(0.3, len / 0.75)); sl.scale.z += (L / VM_SL - sl.scale.z) * 0.92; sl.position.z = 0.05 + VM_SL / 2 * sl.scale.z; vmLeft.visible = true; vmLeftF.k = 0.85; vmBlade.visible = false; } return; } vmSgOpen += (0 - vmSgOpen) * (1 - Math.exp(-dt * 24)); if (vmSgOpen < 1e-3) vmSgOpen = 0; if (vmShotgun.userData.hinge) vmShotgun.userData.hinge.rotation.x = -0.68 * vmSgOpen;
+  const s = o.me, kind = o.hand === 'gun' || o.hand === 'm24' || o.hand === 'pistol' || o.hand === 'shotgun' ? o.hand : null, A = kind && s && s.am ? s.am[kind] : null, at = A && s.rlK === kind ? changeAt(s) : null, P = vmPose; if (kind === 'shotgun') { for (const m of MAG_KINDS) vmMagHand[m].visible = false; if (vmShotgun.userData.shell) vmShotgun.userData.shell.visible = false; const st = s && s.rlK === 'shotgun' ? (s.sgStage || '') : ''; if (gfxUp && vmGun.visible && st === 'open' && vmSgWasStage !== 'open') { vmGun.updateWorldMatrix(true, false); vmGun.localToWorld(_sgP.set(0, 0.05, -0.18)); _sgR.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(vmM); _sgU.setFromMatrixColumn(camera.matrixWorld, 1); _sgF.setFromMatrixColumn(camera.matrixWorld, 2).negate(); fx.breechSmoke(_sgP, _sgU); fx.shell(_sgP, _sgR, _sgU, _sgF, SG_HULL_COL, true); fx.shell(_sgP, _sgR, _sgU, _sgF, SG_HULL_COL, true); } vmSgWasStage = st; const cl = (v, a, b) => Math.max(a, Math.min(b, v)), sm = a => a * a * (3 - 2 * a); const tOpen = st === 'open' ? 1 - cl((s.rl || 0) / (AMMO.shotgun.open || 1), 0, 1) : st === 'shell' ? 1 : st === 'close' ? cl((s.rl || 0) / (AMMO.shotgun.close || 1), 0, 1) : 0; vmSgOpen += (tOpen - vmSgOpen) * (1 - Math.exp(-dt * (st ? 18 : 28))); if (vmSgOpen < 1e-3) vmSgOpen = 0; if (vmShotgun.userData.hinge) vmShotgun.userData.hinge.rotation.x = -0.68 * vmSgOpen; const C = CANT.shotgun, g = vmSgOpen * 0.78; _me.set(C.r.x * g, C.r.y * g, C.r.z * g); vmTurn.quaternion.setFromEuler(_me); vmTurn.position.copy(vmGun.position).applyQuaternion(vmTurn.quaternion).negate().add(vmGun.position).addScaledVector(C.p, g); if (st === 'shell' && vmGun.visible && !o.hold && !o.carry && vmShotgun.userData.shell) { const sh = vmShotgun.userData.shell, u = 1 - cl((s.rl || 0) / (AMMO.shotgun.shell || 1), 0, 1); _mp.set(0, 0.036, -0.15).multiplyScalar(0.75).applyQuaternion(vmGun.quaternion).add(vmGun.position).applyQuaternion(vmTurn.quaternion).add(vmTurn.position); _mgq.copy(vmGun.quaternion).premultiply(vmTurn.quaternion); if (u < 0.22) { const e = sm(u / 0.22); _mh.copy(_mp); _mh.z += 0.16; _mh.lerp(VM_BELT, e); _mh.y -= 0.04 * e; _mp.copy(_mh); _mgq.copy(vmBeltQ); sh.visible = u >= 0.14; } else if (u < 0.62) { const e = sm((u - 0.22) / 0.40); _mh.copy(_mp); _mh.z += 0.16; _mp.copy(VM_BELT).lerp(_mh, e); _mp.x -= 0.09 * Math.sin(Math.PI * e); _mp.y += 0.03 * Math.sin(Math.PI * e); _mgq.slerp(vmBeltQ, 1 - e); sh.visible = true; } else if (u < 0.90) { const e = sm((u - 0.62) / 0.28); _mp.z += 0.16 * (1 - e); sh.visible = true; } else { const e = sm((u - 0.90) / 0.10); _mh.copy(_mp); _mh.z += 0.14 * e; _mh.y -= 0.06 * e; _mp.copy(_mh); sh.visible = false; } if (sh.visible) { sh.position.copy(_mp); sh.quaternion.copy(_mgq); } const sl = vmSleeves[0]; _md.subVectors(_mp, VM_MAG_SHOULDER); const len = _md.length(); _md.divideScalar(len); _mh.copy(_mp).addScaledVector(_md, -0.05); _mq2.setFromUnitVectors(VM_FWD, _md).multiply(vmWristQ); vmLeft.position.lerp(_mh, 0.92); vmLeft.quaternion.slerp(_mq2, 0.92); const L = Math.min(1.1, Math.max(0.3, len / 0.75)); sl.scale.z += (L / VM_SL - sl.scale.z) * 0.92; sl.position.z = 0.05 + VM_SL / 2 * sl.scale.z; vmLeft.visible = true; vmLeftF.k = 0.85; vmBlade.visible = false; } return; } vmSgOpen += (0 - vmSgOpen) * (1 - Math.exp(-dt * 24)); if (vmSgOpen < 1e-3) vmSgOpen = 0; if (vmShotgun.userData.hinge) vmShotgun.userData.hinge.rotation.x = -0.68 * vmSgOpen;
   if (at != null && !vmChanging) { vmFrom = A.no ? at : 0; vmOldN = A.in; } vmChanging = at != null; if (at != null && !A.no && at < changePlan(kind, s.rlD).out) vmOldN = A.in;
   changePose(at, at != null ? changePlan(kind, s.rlD) : null, !!s && s.rlD, vmFrom, P); if (A && A.no && at == null) P.seated = false;
   // topping up: the weapon half up, the thumb at the magazine, once a round
@@ -1899,8 +1938,25 @@ export function renderBlades(world, dt) {
 const MAX_NADES = 24, MAX_BURSTS = 12, BURST_GROW = 0.16, BURST_LIFE = 0.75;
 const nadeBody = instanced(new THREE.MeshStandardMaterial({ color: 0xb4c0c6, roughness: 0.4, metalness: 0.5, emissive: 0x2a343a }), MAX_NADES, new THREE.IcosahedronGeometry(1, 1));
 const nadeLamp = instanced(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.8, 1.2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_NADES, new THREE.IcosahedronGeometry(1, 1));
-const burstShell = instanced(new THREE.MeshBasicMaterial({ ...ONE_PASS, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), MAX_BURSTS, new THREE.IcosahedronGeometry(1, 4));
+const burstMatClassic = new THREE.MeshBasicMaterial({ ...ONE_PASS, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const burstMatCryo = new THREE.ShaderMaterial({ ...ONE_PASS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uInk: { value: 0 }, uFade: { value: 1 } },
+  vertexShader: `varying vec3 vN, vV, vC; varying float vY; void main(){ vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = cameraPosition - wp.xyz; vY = position.y;
+    #ifdef USE_INSTANCING_COLOR
+      vC = instanceColor;
+    #else
+      vC = vec3(.32, .75, 1.);
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `uniform float uTime, uInk, uFade; varying vec3 vN, vV, vC; varying float vY; void main(){
+    float fres = pow(1. - clamp(abs(dot(normalize(vN), normalize(vV))), 0., 1.), 2.2);
+    float band = pow(.5 + .5 * sin(vY * 14. - uTime * 16.), 5.) * .55;
+    float edge = clamp(fres * 1.45 + band * fres, 0., 1.8);
+    vec3 col = mix(vC * 6.5 * (.45 + edge), vC * (.5 + .75 * fres), uInk);
+    float a = mix(clamp(edge * .75, 0., .92), clamp(edge * .65 * uFade, 0., .85), uInk);
+    gl_FragColor = vec4(col, a); }` });
+const burstShell = instanced(gfxUp ? burstMatCryo : burstMatClassic, MAX_BURSTS, new THREE.IcosahedronGeometry(1, 4));
 const bursts = [], BURST_ICE = new THREE.Color(0.32, 0.75, 1.0), BURST_INK = new THREE.Color(0.3, 0.66, 0.9), BURST_INK_EDGE = new THREE.Color(0.04, 0.3, 0.5), NADE_LAMP_LIT = new THREE.Color(0.25, 0.8, 1.2), NADE_LAMP_INK = new THREE.Color(0, 0.42, 0.8), _bc = new THREE.Color(), _nq = new THREE.Quaternion();
+burstShell.setColorAt(0, BURST_ICE); burstShell.instanceColor.needsUpdate = true;
 export function addBurst(at, r) { if (bursts.length >= MAX_BURSTS) bursts.shift(); bursts.push({ at: at.clone(), r, t: 0 }); fx.blast(at, r, ICE); }
 const WHITE_ICE = new THREE.Color(2.2, 2.6, 2.8);
 const nadeHeld = instanced(nadeBody.material, MAX_SOLDIERS, nadeBody.geometry); let nadeReal = false; const _ntq = new THREE.Quaternion(), _nax = V3(0.6, 0.3, 0.74).normalize();
@@ -1936,7 +1992,7 @@ export function renderGrenades(world, dt) {
   bursts.forEach((b, i) => { const grow = Math.min(1, b.t / BURST_GROW), fade = 1 - Math.max(0, (b.t - BURST_GROW) / (BURST_LIFE - BURST_GROW));
     _s.setScalar(Math.max(0.05, b.r * (1 - (1 - grow) * (1 - grow)))); _m4.compose(b.at, _nq, _s); burstShell.setMatrixAt(i, _m4);
     // in a dark room the light is added, and a burst fades by its colour; in a pale one (setInk) it is laid over the room in ink blue, and fades by the material, the newest burst's
-    if (ink) { burstShell.setColorAt(i, BURST_INK); if (i === bursts.length - 1) { burstShell.material.opacity = 0.34 * fade; } }
+    if (ink) { burstShell.setColorAt(i, BURST_INK); if (i === bursts.length - 1) { burstMatClassic.opacity = 0.34 * fade; burstMatCryo.uniforms.uFade.value = fade; } }
     else { burstShell.setColorAt(i, _bc.copy(BURST_ICE).multiplyScalar(0.14 * fade)); } });
   burstShell.count = bursts.length;
   for (const m of [burstShell]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -1992,7 +2048,7 @@ let gunsAsked = false; export function startGuns() { if (gunsAsked) return; guns
     { const m = vmNadeOne, r = 0.2; for (const c of m.children) c.visible = c === vmNadeLamp; m.add(new THREE.Mesh(g.clone().scale(r / 0.2 * 0.9, r / 0.2 * 0.9, r / 0.2 * 0.9), mat)); } vmNadeLamp.position.set(0, 0.075, 0.035); vmNadeLamp.scale.setScalar(0.5);
     nadeBody.geometry = g.clone().scale(9, 9, 9); nadeBody.material = mat; nadeReal = true; }, () => {});
   loadMine().then(g => { mineBody.geometry = g.clone().scale(2.45, 2.45, 2.45); mineBody.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.3, emissive: 0x10161a }); mineReal = true; }, () => {}); // (2.45: as tall as the rules' mine is wide)
-  loadGuns(renderer).then(G => {
+  loadGuns(renderer, getEnv()).then(G => {
   GUNS = G; for (const [kind, parent] of [['gun', vmFlash], ['m24', vmRifle], ['pistol', vmPistol]]) {
     for (const c of parent.children) if (c.name !== 'mag' && c.name !== 'count' && c !== vmLamp && c !== vmBolt) c.visible = false;
     const m = new THREE.Mesh(G[kind].gun, G[kind].mat); m.name = 'model'; parent.add(m);
@@ -2037,7 +2093,7 @@ export function renderLoose(world, dt) {
 const ROPE_LOOK = { r: 0.0115, px: 1.0, rim: 1.9, far: 60, tail: 26 }, ROPE_PTS = 6000, ropeA = {};
 const ropeGeo = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['aDir', 3], ['aAt', 3], ['aCol', 3]]) ropeGeo.setAttribute(k, ropeA[k] = new THREE.BufferAttribute(new Float32Array(ROPE_PTS * 2 * n), n).setUsage(THREE.DynamicDrawUsage));
 { const idx = new Uint16Array((ROPE_PTS - 1) * 6); for (let i = 0; i < ROPE_PTS - 1; i++) { const k = i * 2; idx.set([k, k + 1, k + 2, k + 2, k + 1, k + 3], i * 6); } ropeGeo.setIndex(new THREE.BufferAttribute(idx, 1)); ropeGeo.setDrawRange(0, 0); }
-const ropeMat = new THREE.ShaderMaterial({ ...ONE_PASS, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPx: { value: 0.002 }, uLook: { value: new THREE.Vector3(ROPE_LOOK.r, ROPE_LOOK.px, ROPE_LOOK.rim) } }]),
+const ropeMat = new THREE.ShaderMaterial({ ...ONE_PASS, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uPx: { value: 0.002 }, uTime: { value: 0 }, uUp: { value: gfxUp ? 1 : 0 }, uLook: { value: new THREE.Vector3(ROPE_LOOK.r, ROPE_LOOK.px, ROPE_LOOK.rim) } }]),
   vertexShader: `attribute vec3 aDir, aAt, aCol; uniform float uPx; uniform vec3 uLook; varying vec3 vCol, vSide, vEye; varying vec4 vAt;
     #include <fog_pars_vertex>
     void main(){
@@ -2047,14 +2103,17 @@ const ropeMat = new THREE.ShaderMaterial({ ...ONE_PASS, transparent: true, depth
       vec4 mvPosition = viewMatrix * vec4(position + sd * half_ * aAt.x, 1.); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `varying vec3 vCol, vSide, vEye; varying vec4 vAt;
+  fragmentShader: `uniform float uTime, uUp; varying vec3 vCol, vSide, vEye; varying vec4 vAt;
     #include <fog_pars_fragment>
     void main(){
       float a = abs(vAt.x), w = fwidth(vAt.x), x = clamp(vAt.x / vAt.z, -1., 1.), m = 1. - smoothstep(vAt.z - w * .3, vAt.z + w * .3, a);
       vec3 n = vSide * x + vEye * sqrt(max(0., 1. - x * x)); float lit = .58 + .42 * clamp(dot(n, vec3(.36, .87, .33)) * .75 + .35, 0., 1.);
       float s = vAt.y * 30. + asin(x) * .42, f = fract(s), near = smoothstep(2.2, 5., vAt.w), groove = mix(1., .45 + .55 * smoothstep(0., .24, min(f, 1. - f)), near);
       float strand = mix(.24, step(mod(floor(s), 3.), .5) * .62, near);
-      vec3 col = mix(vCol * .2 + vec3(.004, .006, .008), mix(vec3(.76, .74, .69), vCol, strand) * lit * groove, m); // (the dark rim is its side's colour: at a glance, whose rope it is)
+      float hiC = max(vCol.r, max(vCol.g, vCol.b)), pull = uUp * smoothstep(.98, 1.38, hiC);
+      vec3 baseC = vCol / max(1., hiC);
+      float sheen = pull * pow(.5 + .5 * sin(vAt.y * 7.5 - uTime * 26.), 4.) * .95;
+      vec3 col = mix(baseC * .2 + vec3(.004, .006, .008), (mix(vec3(.76, .74, .69), baseC, strand) * lit * groove + mix(baseC, vec3(1.), .55) * sheen), m); // (the dark rim is its side's colour: at a glance, whose rope it is)
       gl_FragColor = vec4(col, 1. - smoothstep(1. - w * .7, 1., a));
       #include <fog_fragment>
       #include <tonemapping_fragment>
@@ -2079,7 +2138,7 @@ function ropeStrip(p, n, sub, v0, thick, past = null) {
     for (let j = 1; j <= sub; j++) { const t = j / sub, t2 = t * t, t3 = t2 * t, w0 = -0.5 * t3 + t2 - 0.5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + 0.5 * t, w3 = 0.5 * t3 - 0.5 * t2; put(w0 * p[a] + w1 * p[b] + w2 * p[o] + w3 * p[d], w0 * p[a + 1] + w1 * p[b + 1] + w2 * p[o + 1] + w3 * p[d + 1], w0 * p[a + 2] + w1 * p[b + 2] + w2 * p[o + 2] + w3 * p[d + 2], !more && i === n - 1 && j === sub); } }
   for (let i = 0; i < more; i++) { const q = past[i]; put(q[0], q[1], q[2], i === more - 1); } // (the straight runs past the nearest bend, to what it holds)
 }
-const ropeColour = s => { const c = colorOf(s.army); _rc[0] = c.r; _rc[1] = c.g; _rc[2] = c.b; };
+const ropeColour = (s, taut = false) => { const c = colorOf(s.army), boost = gfxUp && taut ? 1.5 / Math.max(c.r, c.g, c.b, 0.2) : 1; _rc[0] = c.r * boost; _rc[1] = c.g * boost; _rc[2] = c.b * boost; };
 // a rope made fast to a wrist: two and a half turns of it round the arm at c, along ax, the last of them on the side the rope goes to (to), where it leaves. Into _coil, and that place into out
 const COIL = { n: 26, turns: 2.5, r: 0.056, wide: 0.06 }, _coil = new Float64Array(COIL.n * 3), _co = V3(), _cs = V3();
 function ropeCoil(c, ax, to, out) {
@@ -2094,7 +2153,7 @@ function ropeHand(s, l, own, out) {
   out.set(-l.side * ARM.shoulder, ARM.shoulderY, 0.02).applyQuaternion(s.rq || s.q).add(s.rpos || s.pos); return 0;
 }
 function heldRope(s, l, own, dt, g) {
-  const seat = ropeHand(s, l, own, _la), tail = seat === 1, end = ropeEnd(l), near = s === own || _la.distanceToSquared(_cw) < ROPE_LOOK.far * ROPE_LOOK.far; _la.toArray(_ha); _ha.length = 3; end.toArray(_en); ropeColour(s); if (seat === 2 && near) ropeStrip(_coil, COIL.n, 1, -3, 1);
+  const seat = ropeHand(s, l, own, _la), tail = seat === 1, end = ropeEnd(l), near = s === own || _la.distanceToSquared(_cw) < ROPE_LOOK.far * ROPE_LOOK.far; _la.toArray(_ha); _ha.length = 3; end.toArray(_en); ropeColour(s, !!s.pulling); if (seat === 2 && near) ropeStrip(_coil, COIL.n, 1, -3, 1);
   const key = s.id * 2 + (l.side > 0 ? 1 : 0); let S = ropeSlots.get(key); if (!S) ropeSlots.set(key, S = { r: ropeSpare.pop() || newRope(), tail: newTail(), on: false, near: false, seen: 0, at: V3(), body: null, vel: V3(), path: [], len: 0, s, eye: false });
   if (S.on && (S.body !== l.body || (!l.body && !(l.car && S.car === l.car) && S.at.distanceToSquared(l.at) > 2.25))) dropRope(S, g); // (that hand has thrown another)
   const fresh = !S.on; S.on = true; S.seen = ropeFrame; S.body = l.body; S.car = l.car; S.at.copy(l.at); S.vel.copy(s.vel); S.s = s; S.arm = tail && s !== own && !pilotOn ? _seat.arm : -1; const d = _la.distanceTo(end);
@@ -2127,7 +2186,7 @@ export function renderLines(world, own, dt = 0) {
   for (let i = ropeLoose.length - 1; i >= 0; i--) { const L = ropeLoose[i]; const d = L.fresh ? 0 : dt; L.fresh = false; /* (the frame it is let go in it is still in the hand: it springs away from there) */ if (!stepFree(L.r, d, ropeNear)) { ropeSpare.push(L.r); ropeLoose.splice(i, 1); continue; } _rc[0] = L.c[0]; _rc[1] = L.c[1]; _rc[2] = L.c[2]; ropeStrip(L.r.p, ROPE.n, 3, 0, L.r.thick); }
   if (was) bind(was);
   ropeMesh.visible = ropeN > 0; ropeGeo.setDrawRange(0, Math.max(0, ropeN - 1) * 6);
-  if (ropeN) { ropeMat.uniforms.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.getSize(_rs).y); for (const k in ropeA) { const a = ropeA[k]; a.clearUpdateRanges(); a.addUpdateRange(0, ropeN * 2 * a.itemSize); a.needsUpdate = true; } }
+  if (ropeN) { ropeMat.uniforms.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.getSize(_rs).y); ropeMat.uniforms.uTime.value = performance.now() / 1000; for (const k in ropeA) { const a = ropeA[k]; a.clearUpdateRanges(); a.addUpdateRange(0, ropeN * 2 * a.itemSize); a.needsUpdate = true; } }
   return n;
 }
 const WHITE = new THREE.Color(1, 1, 1);
@@ -2155,22 +2214,37 @@ export function renderAimMark(at, size, i = 0) {
 let ink = false; const _inkC = new THREE.Color(), INK_EDGE = new THREE.Color(0x0e2f4c), INK_TRAIL = new THREE.Color(0x2a6f9e), INK_AIM = new THREE.Color(0.05, 0.3, 0.45), FROZEN_PALE = 0xd2f3fb, FROZEN_INK = 0x9fd3e6;
 function setInk(on) {
   ink = on; const blend = on ? THREE.NormalBlending : THREE.AdditiveBlending;
-  for (const m of [frostMesh, arcTrail, flashMesh]) m.material.blending = blend;
-  for (const m of [nadeLamp, burstShell, mineLamp]) { m.material.blending = blend; m.material.opacity = 1; }
+  for (const m of [arcTrail, flashMesh]) m.material.blending = blend;
+  frostMatClassic.blending = frostMatCrystal.blending = blend; frostMatCrystal.uniforms.uInk.value = on ? 1 : 0;
+  burstMatClassic.blending = burstMatCryo.blending = blend; burstMatClassic.opacity = 1; burstMatCryo.uniforms.uInk.value = on ? 1 : 0;
+  for (const m of [nadeLamp, mineLamp]) { m.material.blending = blend; m.material.opacity = 1; }
   nadeLamp.material.color.copy(on ? NADE_LAMP_INK : NADE_LAMP_LIT); nadeLamp.material.opacity = on ? 0.9 : 0.85; nadeBody.material.color.setHex(on ? 0x3d4a52 : 0xb4c0c6);
   pMat.uniforms.uInk.value = on ? 1 : 0; fx.ink.on = on;
   edgeMat.color.copy(on ? INK_EDGE : ICE_EDGE); arcTrail.material.opacity = on ? 0.85 : 0.8;
-  if (on) { frostMesh.material.color.setRGB(0.2, 0.5, 0.66); frostMesh.material.opacity = 0.3; }
-  else { frostMesh.material.color.setRGB(0.9, 1.5, 1.8); frostMesh.material.opacity = 0.35; }
+  if (on) { frostMatClassic.color.setRGB(0.2, 0.5, 0.66); frostMatClassic.opacity = 0.3; }
+  else { frostMatClassic.color.setRGB(0.9, 1.5, 1.8); frostMatClassic.opacity = 0.35; }
   FROZEN_COLOR.setHex(on ? FROZEN_INK : FROZEN_PALE);
+}
+export function setGfxUpgrade(on) {
+  gfxUp = !!on; SET.gfxUpgrade = gfxUp ? 1 : 0;
+  composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow);
+  const k = ROOM_LOOK[lookKeyNow] || ROOM_LOOK.sphere;
+  composer.setGrade(k.grade || (gfxUp ? k.upGrade : null));
+  GUN_FX.uUp.value = gfxUp ? 1 : 0;
+  ropeMat.uniforms.uUp.value = gfxUp ? 1 : 0;
+  burstShell.material = gfxUp ? burstMatCryo : burstMatClassic;
+  frostMesh.material = gfxUp ? frostMatCrystal : frostMatClassic;
+  if (!gfxUp) { fxPulse = 0; composer.setPulse(0); edgeMat.color.copy(ink ? INK_EDGE : ICE_EDGE); }
+  if (typeof document !== 'undefined') document.body.classList.toggle('gfx-up', gfxUp);
+  return gfxUp;
 }
 /* hurt: in a room with gravity a hit is not ice. A hurt limb is its suit's colour gone dull and dark (a bruise) under a faint pale shell, the burst off a hit (and every spray
    the game draws in ice) is a short spray of warm dust, and a suit that is down slumps: knees bent, arms hanging, leaning forward (poseLegs in rig.js,
    poseHands, renderSoldiers). Called after setRoom, whose ink it overrides; with it off the room's ink stands as setRoom left it */
 const ICE_PALE = ICE.clone(), DUST = new THREE.Color(3.6, 2.3, 1.1), HURT_RED = 0x57524f, BRUISE = new THREE.Color(0x4e4a4c), _bruise = new THREE.Color(), HURT_VISOR = new THREE.Color(2.2, 0.45, 0.3), HURT_LEAN = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), 0.34), _lean = new THREE.Quaternion();
 export function setHurtLook(on) {
-  hurt = on; ICE.copy(on ? DUST : ICE_PALE); FROZEN_COLOR_VM.setHex(on ? HURT_RED : FROZEN_PALE);
-  if (on) { FROZEN_COLOR.setHex(HURT_RED); frostMesh.material.color.setRGB(0.97, 0.96, 0.92); frostMesh.material.opacity = 0.3; /* a faint pale shell: it reads on either army, on the ground and on a wall */ }
+  hurt = on; ICE.copy(on ? DUST : ICE_PALE); FROZEN_COLOR_VM.setHex(on ? HURT_RED : FROZEN_PALE); frostMatCrystal.uniforms.uHurt.value = on ? 1 : 0;
+  if (on) { FROZEN_COLOR.setHex(HURT_RED); frostMatClassic.color.setRGB(0.97, 0.96, 0.92); frostMatClassic.opacity = 0.3; /* a faint pale shell: it reads on either army, on the ground and on a wall */ }
 }
 
 /* The showreel's star: a hairline halo round its helmet, turned to the camera, and a thin light it trails, both in its army's colour. Only the title's reel marks a suit (main.js reelCamera):
