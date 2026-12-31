@@ -71,8 +71,8 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
 let sharedEnv = null;
-function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return sharedEnv; }
-let gfxUp = true, gfxMat = true, lookKeyNow = 'sphere'; composer.setUpgrade(true); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1; setCarMatUp(true, getEnv()); setStationMatUp(true, getEnv()); if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
+function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); setCarMatUp(true, sharedEnv); setStationMatUp(true, sharedEnv); } return sharedEnv; } // (making it draws, so never while the files load: the title's menu comes first. The car and the station get it when it is there)
+let gfxUp = true, gfxMat = true, lookKeyNow = 'sphere'; composer.setUpgrade(true); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1; setCarMatUp(true); setStationMatUp(true); if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
 export const gfxUpgradeOn = () => true;
 export const gfxMaterialsOn = () => true;
 export function setGfxUpgrade() {
