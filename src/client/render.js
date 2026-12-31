@@ -31,7 +31,7 @@ import { poolAt, lampOf, POOLS, STENCILS, wallAxes } from './steellook.js';
 import { steelMaps, hazardMap, crateMaps, stencilAtlas } from './steelpaint.js';
 import { makeFx } from './fx.js';
 import { SIGN_LOOK, signAlpha, signHand } from './signfx.js';
-import { HIPJ, newJoints, shoulderAt, holdGrip, restHand, restFoot, gripAt, SHEATH } from './figure.js'; import { makeBodies } from './figuredraw.js'; import { nearFade } from './nearfade.js'; import FIGURE_FILE from './models/figure.json'; import BOSS_FILE from './models/boss.json';
+import { HIPJ, newJoints, shoulderAt, holdGrip, restHand, restFoot, gripAt, SHEATH } from './figure.js'; import { makeBodies, FIG_MAT } from './figuredraw.js'; import { nearFade } from './nearfade.js'; import FIGURE_FILE from './models/figure.json'; import BOSS_FILE from './models/boss.json';
 import { SUITS, bodyParts, bodyMaterial, bodyFrame, ICE_MARK } from './bodies.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { soldierLook, CITY_BODY, BACK_Z } from './kitlook.js';
@@ -68,14 +68,23 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
-let gfxUp = !!SET.gfxUpgrade, lookKeyNow = 'sphere'; composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow);
+let gfxUp = !!SET.gfxUpgrade, gfxMat = !!SET.gfxMaterials, lookKeyNow = 'sphere'; composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = gfxMat ? 1 : 0;
 export const gfxUpgradeOn = () => gfxUp;
+export const gfxMaterialsOn = () => gfxMat;
 export function setGfxUpgrade(on) {
   gfxUp = !!on; SET.gfxUpgrade = gfxUp ? 1 : 0;
   composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow);
   const k = ROOM_LOOK[lookKeyNow] || ROOM_LOOK.sphere;
   composer.setGrade(k.grade || (gfxUp ? k.upGrade : null));
   return gfxUp;
+}
+export function setGfxMaterials(on) {
+  gfxMat = !!on; SET.gfxMaterials = gfxMat ? 1 : 0;
+  FIG_MAT.uUp.value = gfxMat ? 1 : 0;
+  vmGuardMat.roughness = gfxMat ? 0.3 : 0.55; vmGuardMat.metalness = gfxMat ? 0.58 : 0.35;
+  vmLeatherMat.roughness = gfxMat ? 0.9 : 0.85;
+  wristWatch.setMatUp(gfxMat);
+  return gfxMat;
 }
 // res: the share of the level's own scale it is drawn at: 1, but for what auto quality took off (autoquality.js stepDown)
 export function applyQuality(level, why, res = 1) {
@@ -691,7 +700,7 @@ function vmBone(m, a, b) { _vAp.subVectors(b, a); const len = _vAp.length(); m.p
 /* the watch, on the left wrist. Raised (updateViewModel's o.watch) the forearm comes up and lies across the lower left of the view, the screen to your eye, and what the hand holds dips out of the way.
    vmWatchK: how far up it is, 0 to 1. A cut, a throw or a swing has the arm first: it goes at once (in about 50 ms, a fifth of the cut), and the watch comes back after it. The arm's own place is kept aside (vmWatchWas) and given back
    before the next frame's easing, so the raise is laid over every pose and changes none */
-export const wristWatch = makeWatch(); vmLeftHand.add(wristWatch.group); // (on the glove's cuff: it goes with the hand)
+export const wristWatch = makeWatch(); wristWatch.setMatUp(gfxMat); vmLeftHand.add(wristWatch.group); // (on the glove's cuff: it goes with the hand)
 // tall: how much of the view's height its dial takes, right and up: its middle from the middle of the view, in half heights, whatever the angle of view
 const WATCH_UP = { tall: 0.42, right: -1.05, up: -0.55, near: 0.12, along: V3(0.955, 0.1, -0.24), out: V3(0.16, 0.16, 1), secs: 0.26, sleeve: 8, dip: -1.25 }, vmWatchQ = new THREE.Quaternion(), vmWatchP = V3(), vmWatchO = V3(), vmWatchWas = { on: false, p: V3(), q: new THREE.Quaternion(), s: 1, z: 0.2 }; let vmWatchK = 0;
 { const z = WATCH_UP.along.clone().normalize().negate(), y = WATCH_UP.out.clone(); y.addScaledVector(z, -y.dot(z)).normalize(); vmWatchQ.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3().crossVectors(y, z), y, z));
@@ -1639,6 +1648,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   if (!suited.has(world)) { suited.add(world); for (const s of world.soldiers) for (const k of SUIT_KEYS) if (s[k] === undefined) s[k] = undefined; }
   swW = world; mg3 = 0; camera.getWorldPosition(_camB); looksBegin(scene, dt, world);
   const list = SLOTS.pick(world.soldiers, _camB, hide || me), n = list.length, now = performance.now(), slate = world.round; let fi = 0, bi = 0, od = 0, ol = 0, mi = 0; ai = 0;
+  FIG_MAT.uTime.value = now / 1000; wristWatch.tickGlass(now / 1000);
   drawTick = world.tick;
   const lookNow = soldierLook(roomMap, world.gravity, slate), city = CITY_BODY(roomMap), pl = lookNow === 'pilot', bd = lookNow === 'body'; /* (kitlook.js soldierLook: the City's soldiers are the regular soldier, the suit of the floating rooms, not the pilot) */ if (!bd) bodyLook(false); pilotLook(pl, GFX.level === 0); if (bd) bodyLook(true); const look = (pl ? 1 : 0) + (bd ? 2 : 0); if (hidWorld !== world || hidN !== n || hidLook !== look) { hidWorld = world; hidN = n; hidLook = look; HID.length = 0; } /* (another look, gravity or not, writes other meshes: every hidden suit is written once more) */ if (pl || city) { PM.uTime.value = now / 1000; camera.getWorldPosition(_camW); camera.getWorldQuaternion(_camQ); } // a room with gravity: the pilots (pilot.js)
   farN.gun = farN.m24 = farN.pistol = farN.shotgun = farSgN = 0; nadesHeld = 0; for (const k in FIGS) FIGS[k].begin();
@@ -1874,8 +1884,16 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
     }
     if (mr) for (const k of ARM_JOINTS) { const J = FJ[k], a = J[0]; if (k === 'curl') { J[0] = J[1]; J[1] = a; } else { _v.copy(a); mirX(a.copy(J[1]), true); mirX(J[1].copy(_v), true); } } // (the pose turned back over, on to the body)
     // looking down you see your chest, belt and legs; the head is the eye, and an arm the view model draws is not drawn twice: the other one hangs at your side as it does for the others
-    if (fig) { if (!own && !s.zombie) slungGuns(s, world, rig, pos, q, sc, suitOf(s).fig === 'boss' ? 0.09 : 0); for (const k of FIG_OFF) partMeshes[k].setMatrixAt(i, HIDE); const u = suitOf(s), F = FIG_HID; F.head = own ? 2 : s.fr.head ? 1 : 0; F.torso = own && (KP || (CL && CL.k > 0.01)) ? 4 : s.fr.torso ? 1 : 0; F.legs = s.fr.legs ? 1 : 0; F.arms = own ? vmArmSets[0].fore.visible ? 2 : s.lefty ? 3.4 : 3 : s.fr.arms ? 1 : 0; if (s.cop || s.police) { (s.headAt || (s.headAt = V3())).set(0, 0.62, 0).multiplyScalar(FJ.s).applyQuaternion(FJ.qU).add(FJ.p); (s.headQ || (s.headQ = new THREE.Quaternion())).copy(FJ.qN); (s.chestAt || (s.chestAt = V3())).copy(FJ.p); (s.chestQ || (s.chestQ = new THREE.Quaternion())).copy(FJ.qU); } /* (his lamps: chaseplay.js) */ const law = !!(s.cop || s.police) && u.fig !== 'boss'; fig.add(FJ, law ? COP_PLATE : armyCol, _fig2.setHex(law ? COP_SUIT : u.second), _fig3.setHex(u.accent), F, _camB.distanceTo(pos), law ? 1 + (s.flare || 0) : 0, !!world.chase && !s.blade && (!!s.inmate || !s.cop && !world.chase.men && (world.chase.phase !== 'run' || !!world.chase.cuffed)), tallAt / _camB.distanceTo(pos)); }
+    if (fig) { if (!own && !s.zombie) slungGuns(s, world, rig, pos, q, sc, suitOf(s).fig === 'boss' ? 0.09 : 0); for (const k of FIG_OFF) partMeshes[k].setMatrixAt(i, HIDE); const u = suitOf(s), F = FIG_HID; F.head = own ? 2 : s.fr.head ? 1 : 0; F.torso = own && (KP || (CL && CL.k > 0.01)) ? 4 : s.fr.torso ? 1 : 0; F.legs = s.fr.legs ? 1 : 0; F.arms = own ? vmArmSets[0].fore.visible ? 2 : s.lefty ? 3.4 : 3 : s.fr.arms ? 1 : 0;
+      let matWave = 0; if (gfxMat) { const fm = (s.fr.head ? 1 : 0) | (s.fr.torso ? 2 : 0) | (s.fr.arms ? 4 : 0) | (s.fr.legs ? 8 : 0); if (fm > (A.frMask || 0)) A.frAt = now; A.frMask = fm; const fw = A.frAt ? (now - A.frAt) / 300 : 9; if (fm && fw >= 0 && fw < 1) matWave = clamp(fw, 0.02, 0.98); else if (g === 0 && (s.charge || 0) > 0.05) matWave = 1 + clamp(s.charge, 0, 1); }
+      if (s.cop || s.police) { (s.headAt || (s.headAt = V3())).set(0, 0.62, 0).multiplyScalar(FJ.s).applyQuaternion(FJ.qU).add(FJ.p); (s.headQ || (s.headQ = new THREE.Quaternion())).copy(FJ.qN); (s.chestAt || (s.chestAt = V3())).copy(FJ.p); (s.chestQ || (s.chestQ = new THREE.Quaternion())).copy(FJ.qU); } /* (his lamps: chaseplay.js) */ const law = !!(s.cop || s.police) && u.fig !== 'boss'; fig.add(FJ, law ? COP_PLATE : armyCol, _fig2.setHex(law ? COP_SUIT : u.second), _fig3.setHex(u.accent), F, _camB.distanceTo(pos), law ? 1 + (s.flare || 0) : 0, !!world.chase && !s.blade && (!!s.inmate || !s.cop && !world.chase.men && (world.chase.phase !== 'run' || !!world.chase.cuffed)), tallAt / _camB.distanceTo(pos), matWave); }
     if (own) { for (const k of FP_HIDE) partMeshes[k].setMatrixAt(i, HIDE); for (let a = 0; a < 2; a++) if (a || vmArmSets[a].fore.visible) for (const k of FP_ARM[s.lefty ? 1 - a : a]) partMeshes[k].setMatrixAt(i, HIDE); }
+    if (gfxMat && g === 0 && !pl && !s.full && !s.orb && dt > 0) { // Pack C zero-G thruster puffs on push/kick and sleek speed contrails past 14 m/s
+      const burstT = Math.max(s.fxPush || -1e9, s.fxKick || -1e9);
+      if (now - burstT < 90 && A.zgPuffT !== burstT) { A.zgPuffT = burstT; _v.set(0, -0.72, -0.05).multiplyScalar(sc).applyQuaternion(q).add(pos); _v2.copy(s.vel).multiplyScalar(-0.25).addScaledVector(s.up, -1.6); emit(_v, _v2, PUFF, 0.24, 0.45, 6, 0.85); }
+      const sp = s.vel.length(); if (!own && sp > 14 && ai + 2 <= arcTrail.instanceMatrix.count) { const k = clamp((sp - 14) / 14, 0, 1); _wd.copy(s.vel).divideScalar(sp); const len = 0.75 + 1.65 * k;
+        for (const sx of [-0.18, 0.18]) { _v.set(sx, 0.34, -0.18).multiplyScalar(sc).applyQuaternion(q).add(pos); _v2.copy(_v).addScaledVector(_wd, -0.18); _v3.copy(_v).addScaledVector(_wd, -0.18 - len);
+          arcTrail.setMatrixAt(ai, boneMatrix(ORIGIN, NO_TURN, _v2, _v3, 0.022, 0.022, 1)); arcTrail.setColorAt(ai++, _c.copy(armyCol).lerp(WHITE, 0.5).multiplyScalar(ink ? 0.45 : 0.65 * k)); } } }
     if (pl && !s.full && dt > 0) { // flight: gas off the canister's nozzle while a rope pulls (a burst as one fires), and a streak behind a pilot going faster than 30 m/s
       const fired = s.fxLine ? Math.max(s.fxLine[0], s.fxLine[1]) : -1e9, burst = now - fired < 120 && A.puffT !== fired;
       if (burst || (s.pulling > 0 && Math.random() < dt * 22 * s.pulling)) { if (burst) A.puffT = fired; _v.copy(PILOT.nozzle).multiplyScalar(sc).applyQuaternion(q).add(pos); _v2.set(0, -2.2, -0.6).applyQuaternion(q).addScaledVector(s.vel, 0.35); emit(_v, _v2, PUFF, burst ? 0.3 : 0.22, burst ? 0.6 : 0.45, burst ? 7 : 1, burst ? 1.1 : 0.45); }
@@ -2204,7 +2222,7 @@ function setInk(on) {
    poseHands, renderSoldiers). Called after setRoom, whose ink it overrides; with it off the room's ink stands as setRoom left it */
 const ICE_PALE = ICE.clone(), DUST = new THREE.Color(3.6, 2.3, 1.1), HURT_RED = 0x57524f, BRUISE = new THREE.Color(0x4e4a4c), _bruise = new THREE.Color(), HURT_VISOR = new THREE.Color(2.2, 0.45, 0.3), HURT_LEAN = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), 0.34), _lean = new THREE.Quaternion();
 export function setHurtLook(on) {
-  hurt = on; ICE.copy(on ? DUST : ICE_PALE); FROZEN_COLOR_VM.setHex(on ? HURT_RED : FROZEN_PALE);
+  hurt = on; FIG_MAT.uHurt.value = on ? 1 : 0; ICE.copy(on ? DUST : ICE_PALE); FROZEN_COLOR_VM.setHex(on ? HURT_RED : FROZEN_PALE);
   if (on) { FROZEN_COLOR.setHex(HURT_RED); frostMesh.material.color.setRGB(0.97, 0.96, 0.92); frostMesh.material.opacity = 0.3; /* a faint pale shell: it reads on either army, on the ground and on a wall */ }
 }
 
