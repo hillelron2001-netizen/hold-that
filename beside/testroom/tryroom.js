@@ -3,7 +3,7 @@
 // Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are beside/testroom/cases.js.
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
-import { CASES, caseById, NEW, byDay } from './cases.js';
+import { CASES, caseById, NEW, byDay, stampOf, firstSeen } from './cases.js';
 // a picture of each thing on the list, by its id (node tools/try-pics.cjs makes them)
 const PICS = Object.fromEntries(Object.entries(import.meta.glob('./pics/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, u]) => [p.slice(7, -5), u]));
 import { KEY } from '../../src/client/keys.js';
@@ -37,6 +37,9 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     store.set('everyone', o.setup); resetSettings(); SET.teaser = 0; saveSettings(); resetKeys(); store.set('tryLive', true); if (b.state.mode !== 'play') location.reload(); });
     const gl = b.renderer.getContext(), chip = gpuName(gl); frames.timer = gpuTimer(gl, ms => frames.gpu(ms));
   const S = { state: { build: '', note: '', verdicts: {} }, at: null, order: 0, asked: null, bad: null };
+  // what this browser has tried, by id -> stampOf(c): a first visit marks every earlier day seen, and opening any item saves its current stamp (read fresh so two tabs do not undo each other)
+  if (store.get('trySeen', null) === null) store.set('trySeen', firstSeen());
+  const tried = c => { const s = store.get('trySeen', null) || {}; s[c.id] = stampOf(c); store.set('trySeen', s); };
   secureOf = () => S.state.secure || '';
   const mk = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.dataset.over = '1'; document.body.appendChild(e); return e; };
   const list = mk('tryList'), strip = mk('tryRemote'), tab = mk('tryTab'), saidAt = mk('trySaid'), why = mk('tryWhy');
@@ -63,6 +66,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   // what is new and no staged moment: the game itself, opened at it
   function openNew(id) {
     const to = NEW.find(n => n.id === id); if (!to) return; if (S.stale) { location.replace(pageAt(null)); return; }
+    tried(to);
     if (to.opens === 'talk') { if (!canRecord() && S.state.secure) { location.href = S.state.secure + '?case=play-ground'; return; } b.Audio.init(); play('play-ground'); return; }
     list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); document.getElementById(to.opens === 'two' ? 'pairBtn' : 'sandboxBtn').click();
   }
@@ -79,6 +83,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     const c = caseById(id); if (!c) return;
     // a newer build waits: the page takes it on the way, and opens on the moment he pressed
     if (S.stale) { location.replace(pageAt(id)); return; }
+    tried(c);
     const going = on && away() && !waiting(); closeWhy(); S.bad = null; if (S.asked === c) S.asked = null; list.hidden = true; S.at = c; S.ready = false; b.wrist.close(); service(true); drawStrip('Getting it ready…');
     // (after a picture of the line above: staging a long fight takes a moment)
     requestAnimationFrame(() => requestAnimationFrame(() => { b.sandbox.load(c.scene); waitFor(going); frames.clear(); S.at = c; S.ready = true; drawStrip(); askLock(); }));
