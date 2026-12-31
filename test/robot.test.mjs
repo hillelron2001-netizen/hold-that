@@ -14,12 +14,15 @@ function runWorld(opts, ticks, cmdAt = null) {
   return { w, all, hash: stateHash(w) };
 }
 
-test('a world without robot: true creates no robot and keeps the exact same stateHash', () => {
+const BASELINE_HASH = 'c103c9ea'; // upstream/features hash for duel, sphere, seats: [0], seed: 19 after 180 ticks
+
+test('a world without robot: true creates no robot and keeps the exact same stateHash as features', () => {
   const a = runWorld({ battle: 'duel', map: 'sphere', seats: [0], seed: 19 }, 180);
   const b = runWorld({ battle: 'duel', map: 'sphere', seats: [0], seed: 19, robot: false }, 180);
   assert.equal(a.w.robot, undefined);
   assert.equal(b.w.robot, undefined);
-  assert.equal(a.hash, b.hash);
+  assert.equal(a.hash, BASELINE_HASH);
+  assert.equal(b.hash, BASELINE_HASH);
 });
 
 test('the robot is deterministic: same seed and commands give the exact same stateHash twice', () => {

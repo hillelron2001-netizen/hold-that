@@ -580,7 +580,7 @@ export const WORDS = {
     greet: ['Unit 7 assigned. Try not to embarrass us.'],
     block: ['Hello.', 'Just checking your posture.', 'Am I in the way? Good.', 'Eye contact builds trust.'],
     miss: ['Close. Geometrically speaking.', 'The wall did not deserve that.', 'Have you tried aiming?', 'Bold warning shot.'],
-    idle: ['Take your time. Nobody is shooting at us.', 'Admiring the architecture?', 'I can wait. I have no lungs.'],
+    idle: ['Take your time. I am in no rush.', 'Admiring the architecture?', 'I can wait. I have no lungs.'],
     hit: ['I am trying to help.', 'Rude.', 'My warranty does not cover that.', 'Noted. Still staying.'],
     hurt: ['That looked avoidable.', 'You are supposed to dodge those.', 'Not my best student.'],
     kill: ['Acceptable.', 'I distracted them. You are welcome.', 'Lucky angle.'],

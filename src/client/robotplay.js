@@ -98,7 +98,10 @@ export function robotFrame(world, camera, now, dt) {
     _spin.x += rb.spin.x * dt; _spin.y += rb.spin.y * dt; _spin.z += rb.spin.z * dt;
     rig.rotation.copy(_spin);
   } else {
-    _e.set(-rb.pitch, rb.yaw, Math.sin(now / 380) * 0.14);
+    const dx = camera.position.x - rb.pos.x, dy = camera.position.y - rb.pos.y, dz = camera.position.z - rb.pos.z;
+    const hl = Math.hypot(dx, dz);
+    const yaw = hl > 1e-4 ? Math.atan2(dx, dz) : 0, pitch = hl > 1e-4 ? Math.atan2(dy, hl) : 0;
+    _e.set(-pitch, yaw, Math.sin(now / 380) * 0.14);
     _q.setFromEuler(_e);
     rig.quaternion.slerp(_q, Math.min(1, dt * 14 || 1));
     _spin.copy(rig.rotation);
