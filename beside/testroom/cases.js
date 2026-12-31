@@ -29,9 +29,9 @@ const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground'
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
   // Graphic material upgrade (Pack C + Pack D, 2026-12-31): sculpted suits, visors, crystal ice, zero-G puffs/contrails, OLED watch, plus sky/sea/dome atmosphere, gate light shafts, dust motes, Hull beacons & crisp HUD
-  { ...fight('gfx-materials', 'Graphic material upgrade', 'Sculpted suits, crystal ice, dome sheen, gate shafts, dust motes, sun-glint towers & crisp HUD.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '18:10', gfxMaterials: true },
+  { ...fight('gfx-materials', 'Graphic material upgrade', 'Sculpted suits, crystal ice, dome sheen, gate shafts, dust motes, sun-glint towers & crisp HUD.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '18:10' },
   // Pack A comic look + two-handed weapon grips & rope-swinging hands (2026-12-31; Pack B removed per director review)
-  { ...fight('gfx-upgrade', 'Pack A + two-handed grips', 'Per-arena comic palettes, interior ink, distance fade, two-handed grips on every firearm, and upgraded rope-swinging hands.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '15:30', gfxUpgrade: true },
+  { ...fight('gfx-upgrade', 'Pack A + two-handed grips', 'Per-arena comic palettes, interior ink, distance fade, two-handed grips on every firearm, and upgraded rope-swinging hands.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '15:30' },
   // the chase (2026-12-27): the police are after you
   { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity

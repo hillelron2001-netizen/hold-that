@@ -73,13 +73,39 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     if (to.opens === 'talk') { if (!canRecord() && S.state.secure) { location.href = S.state.secure + '?case=play-ground'; return; } b.Audio.init(); play('play-ground'); return; }
     list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); document.getElementById(to.opens === 'two' ? 'pairBtn' : 'sandboxBtn').click();
   }
+// Record of every graphics upgrade permanently built into this version, shown inside the Test Room (no toggle: always ON)
+const GFX_LOG = [
+  { when: '2026-12-31 · 11:30', title: 'Pack A — Per-Arena Comic Look & Distance Depth',
+    what: 'Distinct 5-band comic palettes for each arena (The Sphere, Steel Cube, The Hull, City, Dojo), finer colored interior ink lines, distance haze with far-ink fade, subtle edge vignette, and Standard-mode room color grades.',
+    how: 'Single-pass post-processing shader in post.js driven by per-arena palette data in steellook.js — zero extra textures or geometry.' },
+  { when: '2026-12-31 · 15:30', title: 'Two-Handed Weapon Grips & Rope-Swinging Hands',
+    what: 'All 4 firearms (Rifle, Sniper, Shotgun, Handgun) held with both hands at hipfire and ADS in 1P and 3P with live shotgun pump tracking; upgraded rope-swinging hands with dynamic overhead reach, cast-to-catch finger snap, tension tremor, and swing inertia.',
+    how: 'Added anatomical fore, cup, and rope poses in handmodel.js, fixed ground-standing grab detection in main.js, locked the 1P support hand to each weapon frame in render.js, and added two-handed low-ready carry in gunhold.js.' },
+  { when: '2026-12-31 · 17:00', title: 'Pack C — Sculpted Suits, Visors, Crystal Ice & Zero-G Life',
+    what: 'Distinct suit materials (matte cloth undersuit, satin armor, glossy helmet, dark rubber, metallic accent trim), holographic visors with diagonal glint, faceted crystal ice with a 0.3 s sweeping freeze wave, bruised gravity armor, zero-G boot puffs, pack-vent charge glow, twin contrails past 14 m/s, metallic 1P forearm guards, and an OLED sapphire watch lens.',
+    how: 'Procedural PBR material contrast and screen-space crystal facets (dFdx/dFdy) in figuredraw.js, reused arc trail pool for contrails in render.js, and animated glass sheen in wristdraw.js.' },
+  { when: '2026-12-31 · 18:10', title: 'Pack D — World Atmosphere & HUD Polish',
+    what: 'Sun-glinting glass skyscrapers and animated shimmering sunlit ocean in City and Playground, rooftop contact shadows snapped under boots, glossy Police Cruiser and Police Station finishes, grounded Hull contact shading with blinking deck beacons, Sphere glass-dome sheen, volumetric team-colored gate light shafts, 160 drifting zero-G dust motes, dark-outlined crosshair, and a circular tactical radar bezel.',
+    how: 'Lightweight onBeforeCompile shaders in cityroom.js and hull.js, shared reflection finishes in copcar.js and station.js, additive Fresnel dome and gate shafts in sphere.js, GPU-animated dust motes in render.js, and crisp CSS HUD polish in style.css.' },
+  { when: '2026-12-31 · 18:45', title: 'Permanent Always-On Lock & Clean Display Settings',
+    what: 'Locked New look (Pack A), Graphic material upgrade (Pack C + D), and Motion permanently ON for all players (automatically overriding older OFF saves) and removed all redundant toggles from Settings → Display, the watch, and the Test Room.',
+    how: 'Locked defaults and startup state in settings.js and render.js, and cleaned up index.html, main.js, share.js, and tryroom.js.' },
+];
+const GFX_JUMP = [['gfx-materials', 'The Sphere'], ['hull', 'The Hull'], ['roof-car', 'Rooftops & Police Car'], ['handgun', 'Two-Handed Handgun']];
+let gfxLogOpen = false;
+function gfxLogHtml() {
+  const cards = GFX_LOG.map(e => `<article class="glog-card"><div class="glog-when">${esc(e.when)}</div><h3>${esc(e.title)}</h3><p><b>What changed:</b> ${esc(e.what)}</p><p><b>How it was built:</b> ${esc(e.how)}</p></article>`).join('');
+  const jumps = GFX_JUMP.map(([id, label]) => `<button type="button" data-case="${id}">${esc(label)}</button>`).join('');
+  return `<section id="tryGfxLog"${gfxLogOpen ? '' : ' hidden'}><div class="glog-head"><div><h2>Graphics Upgrades — Always On</h2><p class="glog-sub">Every visual upgrade built at the same texture resolution to stay fast and lightweight, recorded with when, what, and how.</p></div><button type="button" class="glog-close" data-gfxlog>Close</button></div><div class="glog-grid">${cards}</div><div class="glog-try"><span>Jump in to see it live:</span>${jumps}</div></section>`;
+}
   const tile = (c, v, next, isNew) => { const said = v[c.id] || '', pic = PICS[c.id]; return `<li><button type="button" ${c.opens ? `data-new="${c.id}"` : `data-case="${c.id}"`} class="${c === next ? 'next' : ''}" title="${esc(c.look)}"><span class="pic">${pic ? `<img src="${pic}" alt="" loading="lazy" width="320" height="180">` : ''}${isNew ? '<em>New</em>' : ''}${said === 'good' || said === 'bad' ? `<i data-v="${said}">${said === 'good' ? 'Good' : 'Bad'}</i>` : ''}</span><b>${esc(c.name)}</b><time>${esc(whenOf(c))}</time><span class="look">${esc(c.look)}</span></button></li>`; };
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
     const fresh = untried(store.get('trySeen', null) || {}), freshIds = new Set(fresh.map(c => c.id)), days = byDay(), top = days[0] ? days[0].day : '';
     const newSec = fresh.length ? `<section class="try-new"><h2>New for you</h2><ol>${fresh.map(c => tile(c, v, next, true)).join('')}</ol></section>` : '';
     const daySecs = days.map(({ day, items }) => { const left = items.filter(c => !freshIds.has(c.id)); if (!left.length) return ''; const open = unfolded.has(day) || all || !!S.asked && left.includes(S.asked) || day === top && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span class="peek">${left.filter(c => PICS[c.id]).slice(0, 9).map(c => `<img src="${PICS[c.id]}" alt="" width="57" height="32">`).join('')}</span><span>${left.length}</span></summary><ol>${left.map(c => tile(c, v, next, false)).join('')}</ol></details>`; }).join('');
-    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note try-say">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
+    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest <button type="button" class="try-logbtn" data-gfxlog>${gfxLogOpen ? 'Hide graphics log' : 'Graphics upgrades'}</button></p><h1>Test room</h1><p class="try-note try-say">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
+      ${gfxLogHtml()}
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
       ${newSec}${daySecs}
@@ -95,7 +121,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     // (after a picture of the line above: staging a long fight takes a moment)
     requestAnimationFrame(() => requestAnimationFrame(() => { b.sandbox.load(c.scene); waitFor(going); frames.clear(); S.at = c; S.ready = true; drawStrip(); askLock(); }));
   }
-  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.new) openNew(t.dataset.new); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
+  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('gfxlog' in t.dataset) { gfxLogOpen = !gfxLogOpen; drawList(); } else if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.new) openNew(t.dataset.new); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
   // this page's own address, with a moment to open on or none
   const pageAt = id => { const q = new URLSearchParams(location.search); q.delete('case'); if (id) q.set('case', id); const t = q.toString(); return location.pathname + (t ? '?' + t : ''); };
 

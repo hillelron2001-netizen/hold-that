@@ -999,7 +999,7 @@ function vmSignStep(o, bladeL, us, ut, dt) {
 export function vmSignHand(out) { if (!vmSignG || vmSignW < 0.3 || !viewModel.visible) return null; vmSignG.updateWorldMatrix(true, false); return vmSignG.getWorldPosition(out); }
 // the sleeves of the figures' suit: the pale cloth and guard the others see on you
 const vmFigMat = new THREE.MeshStandardMaterial({ color: 0xc9ced3, roughness: 0.8, emissive: 0x1a1d20 }); let vmFigOn = null;
-function vmFigure(u) { const on = u ? u.second : null; if (on === vmFigOn) return; vmFigOn = on; if (on != null) vmFigMat.color.setHex(on); vmGuardMat.color.setHex(on ?? 0x4b525a); vmGuardMat.metalness = on == null ? 0.35 : 0;
+function vmFigure(u) { const on = u ? u.second : null; if (on === vmFigOn) return; vmFigOn = on; if (on != null) vmFigMat.color.setHex(on); vmGuardMat.color.setHex(on ?? 0x4b525a); vmGuardMat.metalness = on == null ? 0.58 : 0;
   for (const A of vmArmSets) for (const m of [A.fore, A.up, A.el]) { if (on != null) { if (m.material !== vmFigMat) m.userData.was = m.material; m.material = vmFigMat; } else if (m.userData.was) { m.material = m.userData.was; m.userData.was = null; } } }
 /* your own hand on an edge you go up (ledgepose.js; a left-hander's rig is in a mirror, so the place and the turn, found as the camera sees them, are turned over on the way in): on the place in the picture where the edge is, flat on it, the fingers in over the top, and its arm comes up to it from your shoulder. It is laid over whatever that hand did, and given back.
    Both hands when both are empty; with the sword out the other one. The view model has a lens of its own (VM_LENS): the place is found on the screen, at an arm's length */
