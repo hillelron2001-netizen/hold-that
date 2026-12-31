@@ -70,29 +70,29 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
-let gfxUp = !!SET.gfxUpgrade, gfxMat = !!SET.gfxMaterials, lookKeyNow = 'sphere'; composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = gfxMat ? 1 : 0; setCarMatUp(gfxMat); setStationMatUp(gfxMat); if (typeof document !== 'undefined') document.body.classList.toggle('gfx-mat', gfxMat);
-export const gfxUpgradeOn = () => gfxUp;
-export const gfxMaterialsOn = () => gfxMat;
-export function setGfxUpgrade(on) {
-  gfxUp = !!on; SET.gfxUpgrade = gfxUp ? 1 : 0;
-  composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow);
+let gfxUp = true, gfxMat = true, lookKeyNow = 'sphere'; composer.setUpgrade(true); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1; setCarMatUp(true); setStationMatUp(true); if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
+export const gfxUpgradeOn = () => true;
+export const gfxMaterialsOn = () => true;
+export function setGfxUpgrade() {
+  gfxUp = true; SET.gfxUpgrade = 1;
+  composer.setUpgrade(true); composer.setComicLook(lookKeyNow);
   const k = ROOM_LOOK[lookKeyNow] || ROOM_LOOK.sphere;
-  composer.setGrade(k.grade || (gfxUp ? k.upGrade : null));
-  return gfxUp;
+  composer.setGrade(k.grade || k.upGrade || null);
+  return true;
 }
-export function setGfxMaterials(on) {
-  gfxMat = !!on; SET.gfxMaterials = gfxMat ? 1 : 0;
-  FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = gfxMat ? 1 : 0;
-  setCarMatUp(gfxMat); setStationMatUp(gfxMat);
-  if (typeof document !== 'undefined') document.body.classList.toggle('gfx-mat', gfxMat);
-  vmGuardMat.roughness = gfxMat ? 0.3 : 0.55; vmGuardMat.metalness = gfxMat ? 0.58 : 0.35;
-  vmLeatherMat.roughness = gfxMat ? 0.9 : 0.85;
-  wristWatch.setMatUp(gfxMat);
-  for (const r of Object.values(roundRooms)) if (r.setMatUp) r.setMatUp(gfxMat);
-  for (const k in gateVisuals) if (gateVisuals[k].shaft) gateVisuals[k].shaft.visible = gfxMat;
-  if (hullShip) hullShip.setMatUp(gfxMat);
-  if (dustMesh) dustMesh.visible = gfxMat && !cityOn && !dojoOn;
-  return gfxMat;
+export function setGfxMaterials() {
+  gfxMat = true; SET.gfxMaterials = 1;
+  FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1;
+  setCarMatUp(true); setStationMatUp(true);
+  if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
+  vmGuardMat.roughness = 0.3; vmGuardMat.metalness = 0.58;
+  vmLeatherMat.roughness = 0.9;
+  wristWatch.setMatUp(true);
+  for (const r of Object.values(roundRooms)) if (r.setMatUp) r.setMatUp(true);
+  for (const k in gateVisuals) if (gateVisuals[k].shaft) gateVisuals[k].shaft.visible = true;
+  if (hullShip) hullShip.setMatUp(true);
+  if (dustMesh) dustMesh.visible = !cityOn && !dojoOn;
+  return true;
 }
 // res: the share of the level's own scale it is drawn at: 1, but for what auto quality took off (autoquality.js stepDown)
 export function applyQuality(level, why, res = 1) {
@@ -769,7 +769,7 @@ function vmFistTurn(to, fist = vmFist) { vmBlade.updateWorldMatrix(true, false);
    starts at your own body's shoulder, where renderSoldiers draws it, so looking down you follow it from the hand to where it joins you; the hands with the gun keep a shoulder under the view's corner,
    as their lens is not the room's (VM_LENS). A lathe turned from a profile: radius at a share of the bone, joint to joint */
 const vmLathe = P => new THREE.LatheGeometry(P.map(([t, r]) => new THREE.Vector2(r, t)), 18);
-const vmGuardMat = new THREE.MeshStandardMaterial({ color: 0x4b525a, roughness: 0.55, metalness: 0.35 }), vmLeatherMat = new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.85 });
+const vmGuardMat = new THREE.MeshStandardMaterial({ color: 0x4b525a, roughness: 0.3, metalness: 0.58 }), vmLeatherMat = new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.9 });
 const VM_FA = { upper: 0.36, fore: 0.34, wrist: vmFistWrist };
 const vmArmBuild = () => { const part = (geo, mat = vmSleeveMat, reg = true) => { const m = reg ? vmReg(new THREE.Mesh(geo, mat), geo, mat === vmSleeveMat ? vmSuitMat : mat) : new THREE.Mesh(geo, mat); m.visible = false; vmRig.add(m); return m; };
   const fore = part(vmLathe([[-0.02, 0.03], [0, 0.05], [0.1, 0.06], [0.28, 0.063], [0.6, 0.052], [0.82, 0.042], [0.9, 0.04], [0.97, 0.036], [1, 0.028]]));
