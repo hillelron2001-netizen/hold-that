@@ -99,7 +99,9 @@ export function chaseEvent(e, mine = null) {
   if (e.what === 'stage' && e.stage === 'walk') speak('walk'); else if (e.what === 'stage' && e.stage === 'fly') { RIDE.talk = 2.4; speak('ride'); } else if (e.what === 'thrown') speak('cell');
   if (e.what === 'blow') struck(e); else if (e.what === 'left') { Audio.whistle(0.3); setTimeout(() => { if (was && was.chase && was.chase.angry === 'out') { mouth = was.chase.guard; speak('left'); } }, 900); } else if (e.what === 'cop') Audio.whistle(0.5); else if (e.what === 'shock') { Audio.zap(1, 0, 0.7); if (e.disarmed) Audio.slam(0.5, 0); flash(); } else if (e.what === 'zap') { Audio.zap(0.8, 0, 0.9); flash(); } else if (e.what === 'gate') Audio.cellDoor(0.8); else if (e.what === 'thrown') Audio.slam(0.8, 0); else if (e.what === 'warn') Audio.whistle(0.4); else if (e.what === 'angry') { Audio.whistle(0.9); if (e.gang) Audio.siren(0.5, 0); BEAT.t = 1.6; BEAT.n = 0; mouth = was && was.chase ? was.chase.guard : null; speak('rope'); } else if (e.what === 'hands') { Audio.slam(1, 0); Audio.hurt(1, 0, true); flash(); keep('2'); broken = true; /* (what it means is said when they have gone: chaseFrame) */ } else if (e.what === 'stage' && e.stage === 'fly') Audio.whoosh(0.9); else if (e.what === 'car') Audio.whoosh(0.8); else if (e.what === 'board') Audio.slam(0.6, 0); else if (e.what === 'caught') Audio.slam(0.9, 0); else if (e.what === 'jail') { if (!e.put) Audio.cellDoor(1); keep('1'); say(e.put ? 'still' : 'jail'); } else if (e.what === 'free') { Audio.chime(3); say('free'); }
 }
-function say(k) { if (!end) boxes(); shown = k; const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
+// how long each stays, in seconds, as style.css fades it (#chaseEnd). Gone by the clock and not only by the fade, which begins again whenever the words are hidden and shown: they stood there for good
+const STAYS = { free: 3, caught: 2, broke: 2, hands: 3, lost: 7, pair: 7 }; let shownT = 0;
+function say(k) { if (!end) boxes(); shown = k; shownT = performance.now(); const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
 // where the other one is: his name over him, held at the edge of the picture when he is not in it
 let mate = null;
 function mateFrame(world, C, seat, live) {
@@ -214,6 +216,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) { seatNow = seat;
   // (in cuffs, or at the other one's: the circle is how near he is to being out of them)
   if (M && run && (M.cuffed || O.cuffed && O.cut > 0 && !held)) { const u = M.cuffed ? M.cut : O.cut; ring.hidden = false; ring.classList.toggle('low', false); ring.style.setProperty('--p', Math.min(1, u)); ring.lastChild.textContent = u > 0 ? WORDS.chase.cutting : WORDS.chase.cuffed; } if (M) ring.classList.toggle('good', run && !held && ring.hidden === false); // (pulled at, it gives a little; never enough)
   if (!bar.hidden) { bar.dataset.k = 'hid'; bar.firstChild.textContent = WORDS.chase.hidden; bar.querySelector('u').style.width = Math.round(100 * Math.min(1, C.hidden / CHASE.lose)) + '%'; }
+  if (shown && performance.now() - shownT > (STAYS[shown] || 5) * 1000) { shown = ''; end.hidden = true; }
   if (!live) end.hidden = true; else if (shown) end.hidden = false;
 }
 

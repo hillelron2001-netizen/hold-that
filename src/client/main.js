@@ -1,6 +1,6 @@
 // Client: screens and battle flow, input -> per-tick commands, sim events -> sound/particles/HUD, camera.
 // The rules live in ../sim; this file only reads the world and sends commands to it.
-import { DUO } from './duoseat.js'; // (first: it takes the keys of a player with no mouse before anything here hears them)
+import { DUO } from './duoseat.js'; import { TOGETHER, openTogether, codeIn, gameAt } from './together.js'; // (first: it takes the keys of a player with no mouse before anything here hears them)
 import { cleanWardrobe, suitFor, SWATCH } from './wardrobe.js';
 import { SHIELD, shielding } from './rig.js';
 import * as THREE from 'three';
@@ -1257,13 +1257,14 @@ let watchMenu = null, watchOpening = false, MW = null;
 /* friends: the rooms open on the server, each its host and as many little men as are in it, joined or opened with one click; in a room, the ring is that room: its code, the two sides, Start. It connects when the ring is opened
    and lets go of the connection when the ring is gone and nothing came of it */
 const FRIENDS = { look: 0, seen: '', copied: 0, linked: 0 };
-const friendsHere = () => !state.watching && !state.training && (state.online || state.mode !== 'play') && !!((MP.here && MP.here.multiplayer) || (net && net.ws) || store.get('netServer', ''));
+const friendsHere = () => !!placeForTwo() || !state.watching && !state.training && (state.online || state.mode !== 'play') && !!((MP.here && MP.here.multiplayer) || (net && net.ws) || store.get('netServer', ''));
 // the Multiplayer screen under the watch, connected, and then what was asked
 async function friendsDo(fn) {
   if (state.mode !== 'mp') { const at = menuBase() === 'mp' ? 'mp' : 'title'; if (state.mode !== at) leaveMenu(at); if (state.mode !== 'mp') await openMp(); }
   if (!net || !net.ws) await connectOnce(); if (net && net.ws && state.mode === 'mp') fn();
 }
 function friendRows() {
+  if (state.mode === 'play' && !state.online) { const play = placeForTwo(); return play ? [{ id: 'with', as: 'friends', label: WORDS.pair.invite, run: () => together({ play }) }] : []; } // (in a battle of his own: only the friend he asks into it)
   const W = WORDS.watch.apps, r = net && net.room, link = r && { id: 'link', label: performance.now() - FRIENDS.linked < 1500 && FRIENDS.linked ? W.copied : W.link, stay: true, mute: true, run: () => { shareLink(r.code, () => { FRIENDS.linked = performance.now(); setTimeout(friendsNew, 1600); friendsNew(); }); } }, code = r && { id: 'code', label: performance.now() - FRIENDS.copied < 1500 && FRIENDS.copied ? W.copied : r.code, stay: true, mute: true, run: () => { navigator.clipboard && navigator.clipboard.writeText(r.code).catch(() => { }); FRIENDS.copied = performance.now(); setTimeout(friendsNew, 1600); } };
   if (r && state.online) return [code, link, { id: 'out', label: W.out, tone: 'live', run: () => { if (state.mode !== 'play') leaveMenu('pause'); toTitle(); } }];
   if (r) { const two = r.config.battle === 'versus' || isArena(r.config.battle), names = sideNames(r.config.battle), mine = r.players.find(p => p.id === net.id), live = r.state === 'live';
@@ -1277,6 +1278,7 @@ function friendsNew() {
   watchApps.app('friends', at >= 0 ? at : m.items[m.sel].id === '<' ? rows.length : first ? 0 : Math.min(m.sel, rows.length - 1));
 }
 function friendsLook() {
+  if (state.mode === 'play' && !state.online) return;
   FRIENDS.seen = JSON.stringify(friendRows()); if (FRIENDS.look) return; let idle = 0; const up = () => !!wrist.menu && wrist.menu.app === 'friends';
   if ((!net || !net.ws) && !connecting) { $('mpName').value = store.get('netName', '') || ''; $('mpServer').value = store.get('netServer', ''); connectOnce(); }
   FRIENDS.look = setInterval(() => {
@@ -2675,7 +2677,7 @@ const screenHz = displayHz();
 // One error in a screen's code must not freeze the game: the loop is asked for again first, the body runs under a guard, each distinct message is logged once, and the picture is still drawn if the error came before it
 const frameErrs = new Set(); let frameDrew = false;
 function frame(now) {
-  requestAnimationFrame(frame); frameDrew = false;
+  requestAnimationFrame(frame); if (TOGETHER.on) { last = now; return; } frameDrew = false; // (a game for two is open over this one, which stands still)
   try { frameBody(now); }
   catch (e) {
     const msg = String(e && e.message || e); if (!frameErrs.has(msg) && frameErrs.size < 20) { frameErrs.add(msg); console.error('frame:', e); dlog('error', { msg, src: 'frame' }); }
@@ -3011,7 +3013,18 @@ $('trainBtn').addEventListener('click', () => { Audio.init(); Audio.click(); sta
 $('practiceBtn').addEventListener('click', () => { Audio.init(); Audio.click(); startBattle('train', { practice: true }); lockMouse(); });
 $('sandboxBtn').addEventListener('click', () => { Audio.click(); enterSandbox(); });
 $('playgroundBtn').addEventListener('click', () => { Audio.click(); enterPlayground(); });
-$('pairBtn').hidden = isTouch; $('pairBtn').addEventListener('click', () => { location.href = 'duo.html'; }); // a page of its own (duo.js): the screen in two halves
+$('pairBtn').hidden = isTouch; $('pairBtn').addEventListener('click', () => { Audio.click(); together({ page: pairsHere() ? 'pair.html' : 'duo.html' }); });
+// two players, over this game (together.js): with a friend on another computer where a server is there to join the two, or else on one screen
+function pairsHere() { return !!(MP.here && MP.here.multiplayer); }
+function together(o) {
+  if (TOGETHER.on || DUO || state.online) return; if (state.mode === 'play') togglePause(true); if (document.pointerLockElement) document.exitPointerLock();
+  openTogether({ ...o, title: WORDS.duo.title, closed: () => { Audio.hold(false); const b = $(state.mode === 'pause' ? 'resumeBtn' : 'pairBtn'); if (b) b.focus({ preventScroll: true }); } }); Audio.hold(true);
+}
+// the place he is in, if two can play there: what the watch offers his friend
+function placeForTwo() { return !DUO && !isTouch && !state.online && !state.watching && !state.training && fighting() && pairsHere() ? gameAt(SBX.scene && SBX.scene.id, state.battle, world.map, MODE_IDS) : null; }
+// a friend's link: the card opens as soon as the title is up
+if (!DUO && codeIn(location.hash)) { const code = codeIn(location.hash); let n = 0; const t = setInterval(() => { if (state.mode === 'title' && bootDrawn) { clearInterval(t); together({ code }); } else if (++n > 400) clearInterval(t); }, 150); }
+window.addEventListener('hashchange', () => { const c = codeIn(location.hash); if (c && !DUO) location.reload(); }); // (a link pasted over a game that is open)
 $('chaseBtn').addEventListener('click', () => { Audio.click(); Audio.init(); loadScene('chase'); lockMouse(); });
 $('cityBtn').addEventListener('click', () => { Audio.click(); enterCity(); });
 $('swordBtn').addEventListener('click', () => { Audio.init(); Audio.click(); const p = swordDuel(); startBattle(p.battle, p.opts); lockMouse(); });
@@ -3616,7 +3629,7 @@ if (LINK.code) enterByLink();
 { const code = WATCH_LINK; if (code) openMp().then(connectOnce).then(() => { if (net) watchCode(code); }); }
 
 /* ================= debug hook (used by the headless browser tests) ================= */
-window.__holdthat = { putPad, get padMap() { return PAD_MAP; },
+window.__holdthat = { putPad, get watchApps() { return watchApps; }, get padMap() { return PAD_MAP; },
   vmLens: VM_LENS, // the first-person arm's own lens (render.js): .value is (d, at, k, c)
   // Voice orders: its state, and a recording heard as if said into the microphone (samples: -1..1 at rate Hz), the order given as speech gives it
   voice: { get state() { return VOICE.state; }, get live() { return VOICE.live; }, hear: (samples, rate) => hearSamples(samples instanceof Float32Array ? samples : Float32Array.from(samples), rate).then(m => { voiceOrder(m); return m; }),

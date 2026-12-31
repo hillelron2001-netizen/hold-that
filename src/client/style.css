@@ -1954,7 +1954,7 @@ body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.cha
 #chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#030406;opacity:0}
 #chaseDark.on{animation:chasedark 5.5s ease-in both}
 @keyframes chasedark{0%{opacity:.2}3%,26%{opacity:1}100%{opacity:0}}
-#chaseEnd[data-k=hands].in{animation-duration:3s}
+#chaseEnd[data-k=hands].in,#chaseEnd[data-k=free].in{animation-duration:3s}
 body.chase-beat #c{filter:blur(calc(var(--hurt,0)*1.8px)) saturate(calc(1 - var(--hurt,0)*.45)) contrast(calc(1 + var(--hurt,0)*.25));transition:none}
 #c.jolt{animation:chasejolt .3s cubic-bezier(.2,.9,.3,1) both}
 @keyframes chasejolt{0%{transform:translate(var(--jx),var(--jy)) rotate(var(--jr)) scale(1.08)}100%{transform:none}}
@@ -2122,3 +2122,5 @@ body.live.dock #settings .set-foot{display:contents!important}body.live.dock #se
 /* a phone on its side has no room for the words: the drawing alone, whose buttons open the same panel, and the settings beside it */
 @media (orientation:landscape) and (max-height:430px){#padPic{display:block}#padPic .pls{display:none}#padPic .pic{display:block;width:min(100%,264px)}body:not(.live) #settings #padDraw{grid-column:1/span 2;grid-row:2/span 7;margin:0}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow{grid-column:span 4;padding:1px 0!important}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow:has(>.seg.sw){grid-column:span 2}#settings #setDev{grid-column:1/-1}}
 @media (max-width:760px) and (min-height:501px){#padPic{gap:var(--sp-2)}#padPic .pic{width:min(100%,220px)}#padPic .pl{min-height:28px;padding-block:0}#padPic .pls{gap:2px}}
+/* two players, over the game that is running (together.js) */
+#together{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;color-scheme:normal;background:none}

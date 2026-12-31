@@ -40,7 +40,7 @@ window.__duo = {
   get plan() { return S.plan; },
   // the battle both halves build: the left one says what it is, with the settings it has now, and the right one is given the very same
   world(seat, cfg) { if (!seat) S.cfg = JSON.stringify(cfg); return JSON.parse(S.cfg); },
-  again() { S.over = null; S.acc = 0; S.plan = RIDE ? { scene: 'ride' } : duoPlan(S.play, SET, 1 + Math.floor(Math.random() * 1e6)); for (const s of S.seats) s.start(S.plan); wins(0).focus(); }, leave() { shut(); location.href = './'; }, state: S,
+  again() { S.over = null; S.acc = 0; S.plan = RIDE ? { scene: 'ride' } : duoPlan(S.play, SET, 1 + Math.floor(Math.random() * 1e6)); for (const s of S.seats) s.start(S.plan); wins(0).focus(); }, leave() { shut(); const h = window.parent !== window && window.parent.__together; if (h) h.close(); else location.href = './'; }, state: S,
 };
 const lookKeys = () => { for (const i of [0, 1]) S.since[i] = byKeys(i) && looking(layout(i), S.down) ? S.since[i] ?? performance.now() : null; };
 // a half whose player has no mouse is under a shield: a stray click is nobody's, and leaves the keyboard where it is

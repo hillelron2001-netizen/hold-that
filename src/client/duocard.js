@@ -17,3 +17,7 @@ export function playRow(P, pick) {
   if (canFight(P.game)) { const o = el('div', 'opts ways'); [false, true].forEach(v => { const b = el('button', 'pick', W.ways[+v]); b.dataset.pick = 'way' + +v; b.setAttribute('aria-pressed', P.versus === v); b.onclick = () => pick({ versus: v }); o.append(b); }); row.append(o); }
   return row;
 }
+// on the card for two computers: the way to the other card (duo.js has the same row, with its two screens in it)
+export function screensRow() {
+  const row = el('div', 'opts screens'), one = el('button', 'pick', W.screens[0]), far = el('button', 'pick', WORDS.pair.far); row.setAttribute('role', 'group'); one.dataset.pick = 'one'; far.dataset.pick = 'far'; one.setAttribute('aria-pressed', 'false'); far.setAttribute('aria-pressed', 'true'); one.onclick = () => { location.href = 'duo.html'; }; row.append(one, far); return row;
+}

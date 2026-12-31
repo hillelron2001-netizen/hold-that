@@ -56,7 +56,7 @@ async function screenChecks({ browser, url, check, watch, shots }) {
 async function duoChecks({ browser, url, check, watch, shots }) {
   const c = await browser.newContext({ viewport: { width: 1440, height: 810 } }), p = await c.newPage(); watch(p); const shot = n => shots ? p.screenshot({ path: shots + '/' + n + '.png' }) : null;
   await p.goto(url); await p.waitForFunction(() => window.__holdthat && __holdthat.state.mode === 'title', null, { timeout: 90000 }); await p.waitForSelector('#pairBtn', { state: 'visible' }); await p.click('#pairBtn');
-  await p.waitForURL(/duo\.html/); await ready(p); await shot('1-card');
+  { const f = await (await p.waitForSelector('#together')).contentFrame(); await f.waitForSelector('[data-pick=one]', { timeout: 30000 }); await f.click('[data-pick=one]'); await p.waitForFunction(() => /duo\.html$/.test(document.getElementById('together').contentWindow.location.pathname), null, { timeout: 30000 }); check('duo: from the title, over the game, the card for one screen is one click from the one for two computers', true); } await p.goto(new URL('duo.html', url).href); await ready(p); await shot('1-card');
   check('duo: with no controller the card names the second player\'s keys', await p.evaluate(() => document.querySelectorAll('#card section')[1].querySelectorAll('kbd').length >= 10));
   await p.click('#go'); const L = half(p, 0), R = half(p, 1);
   const on = await p.waitForFunction(() => __duo.state.tick > 30, null, { timeout: 60000 }).then(() => true, () => false); check('duo: Start begins the battle in both halves', on, await p.evaluate(() => ({ tick: __duo.state.tick, ready: __duo.state.seats.map(s => s.ready()) })));
