@@ -3,7 +3,7 @@
 // Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are beside/testroom/cases.js.
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
-import { CASES, caseById, NEW, byDay, stampOf, firstSeen } from './cases.js';
+import { CASES, caseById, NEW, byDay, dayOf, stampOf, untried, firstSeen } from './cases.js';
 // a picture of each thing on the list, by its id (node tools/try-pics.cjs makes them)
 const PICS = Object.fromEntries(Object.entries(import.meta.glob('./pics/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, u]) => [p.slice(7, -5), u]));
 import { KEY } from '../../src/client/keys.js';
@@ -61,8 +61,11 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     : may === 'prompt' ? '<p class="try-note"><button type="button" data-ears>Let the watch hear you</button> Your browser asks once.</p>' : may === 'denied' ? '<p class="try-warn">Your browser blocks the microphone for this page. Allow it beside the address, then reload.</p>' : '';
   // the days he opened or shut stay so while the page is open. all: every day open, for the checks
   const unfolded = new Set(), all = store.get('tryAll', false) === true; let shutTop = false;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const whenOf = c => { const [, m, d] = dayOf(c).split('-'); return `${+d} ${MONTHS[+m - 1]}${c.time ? `, ${c.time}` : ''}`; };
+  const topDay = () => { const d = byDay()[0]; return d ? d.day : ''; };
   const dayName = day => new Date(day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  list.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.day; if (!d || !e.target.isConnected) return; if (e.target === list.querySelector('details')) shutTop = !e.target.open; else if (e.target.open) unfolded.add(d); else unfolded.delete(d); }, true);
+  list.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.day; if (!d || !e.target.isConnected) return; if (d === topDay()) shutTop = !e.target.open; else if (e.target.open) unfolded.add(d); else unfolded.delete(d); }, true);
   // what is new and no staged moment: the game itself, opened at it
   function openNew(id) {
     const to = NEW.find(n => n.id === id); if (!to) return; if (S.stale) { location.replace(pageAt(null)); return; }
@@ -70,15 +73,19 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     if (to.opens === 'talk') { if (!canRecord() && S.state.secure) { location.href = S.state.secure + '?case=play-ground'; return; } b.Audio.init(); play('play-ground'); return; }
     list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); document.getElementById(to.opens === 'two' ? 'pairBtn' : 'sandboxBtn').click();
   }
+  const tile = (c, v, next, isNew) => { const said = v[c.id] || '', pic = PICS[c.id]; return `<li><button type="button" ${c.opens ? `data-new="${c.id}"` : `data-case="${c.id}"`} class="${c === next ? 'next' : ''}" title="${esc(c.look)}"><span class="pic">${pic ? `<img src="${pic}" alt="" loading="lazy" width="320" height="180">` : ''}${isNew ? '<em>New</em>' : ''}${said === 'good' || said === 'bad' ? `<i data-v="${said}">${said === 'good' ? 'Good' : 'Bad'}</i>` : ''}</span><b>${esc(c.name)}</b><time>${esc(whenOf(c))}</time><span class="look">${esc(c.look)}</span></button></li>`; };
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
+    const fresh = untried(store.get('trySeen', null) || {}), freshIds = new Set(fresh.map(c => c.id)), days = byDay(), top = days[0] ? days[0].day : '';
+    const newSec = fresh.length ? `<section class="try-new"><h2>New for you</h2><ol>${fresh.map(c => tile(c, v, next, true)).join('')}</ol></section>` : '';
+    const daySecs = days.map(({ day, items }) => { const left = items.filter(c => !freshIds.has(c.id)); if (!left.length) return ''; const open = unfolded.has(day) || all || !!S.asked && left.includes(S.asked) || day === top && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span class="peek">${left.filter(c => PICS[c.id]).slice(0, 9).map(c => `<img src="${PICS[c.id]}" alt="" width="57" height="32">`).join('')}</span><span>${left.length}</span></summary><ol>${left.map(c => tile(c, v, next, false)).join('')}</ol></details>`; }).join('');
     list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note try-say">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
-      ${byDay().map(({ day, items }, i) => { const open = unfolded.has(day) || all || !!S.asked && items.includes(S.asked) || i === 0 && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span class="peek">${items.filter(c => PICS[c.id]).slice(0, 9).map(c => `<img src="${PICS[c.id]}" alt="" width="57" height="32">`).join('')}</span><span>${items.length}</span></summary><ol>${items.map((c, n) => { const said = v[c.id] || '', pic = PICS[c.id]; return `<li><button type="button" ${c.opens ? `data-new="${c.id}"` : `data-case="${c.id}"`} class="${c === next ? 'next' : ''}" title="${esc(c.look)}"><span class="pic">${pic ? `<img src="${pic}" alt="" loading="lazy" width="320" height="180">` : ''}${i === 0 && n === 0 ? '<em>Newest</em>' : ''}${said === 'good' || said === 'bad' ? `<i data-v="${said}">${said === 'good' ? 'Good' : 'Bad'}</i>` : ''}</span><b>${esc(c.name)}</b><span class="look">${esc(c.look)}</span></button></li>`; }).join('')}</ol></details>`; }).join('')}
+      ${newSec}${daySecs}
       <div class="try-foot"><button type="button" data-free>Play the whole game</button><span>While you play: ${keyLine(KEYS).map(k => k.join(' ')).join(', ')}</span><span>${done} of ${CASES.length} checked · version ${esc(S.state.build)}</span></div></div>`;
   }
-  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('details[open] button.next') || list.querySelector('details[open] button') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
+  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('.try-new button.next') || list.querySelector('.try-new button') || list.querySelector('details[open] button.next') || list.querySelector('details[open] button') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
   function play(id) {
     const c = caseById(id); if (!c) return;
     // a newer build waits: the page takes it on the way, and opens on the moment he pressed
