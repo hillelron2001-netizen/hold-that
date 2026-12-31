@@ -91,4 +91,15 @@ export const CASES = [
     // from ahead and a little to one side; you are put back in your place with him
     first: [you([0, 0, 8], { hand: 'blade' })], again: [{ op: 'set', id: 0, at: [0, 0, 8], spin: [0, 0, 0] }], men: k => [{ at: [[-1.2, 0, 1.2][k % 3], 0, -12], vel: [[0.6, 0, -0.6][k % 3], 0, 11], hand: 'blade' }] }),
 ];
+// the day each came, for the list: the newest day stands first and open, the others are folded under it (tryroom.js). A room's day, or a moment's own `day`; every one has one (test/tryroom.test.mjs)
+const DAYS = { Companion: '2026-12-31', 'The Open City': '2026-12-30', 'The Rooftops': '2026-12-30', 'The chase': '2026-12-27', Playground: '2026-12-26', City: '2026-12-25', Handgun: '2026-12-24', 'The new suit': '2026-12-23', Battles: '2026-12-22', 'White room': '2026-12-22' };
+export const dayOf = c => c.day || DAYS[c.room] || '';
+/* what is new and is no staged moment: it opens the game itself. `opens` is what the page does (tryroom.js): two, the card for two players; talk, a place to talk in; sandbox. Take one out when it is no longer new */
+export const NEW = [
+  { id: 'talk', day: '2026-12-31', name: 'Talk and hear yourself', look: 'Hold V, speak English, let go. The game says your words out loud.', opens: 'talk' },
+  { id: 'two', day: '2026-12-31', name: 'Two players', look: 'Send the link to your friend. Hold V to talk to each other.', opens: 'two' },
+  { id: 'sandbox', day: '2026-12-31', name: 'The sandbox, in order', look: 'Press B for the watch, then Sandbox: places, people, world, me, police.', opens: 'sandbox' },
+];
+/* the list by days, the newest first: [{ day, items }], what is new before the moments */
+export function byDay(cases = CASES, news = NEW) { const m = new Map(); for (const c of [...news, ...cases]) { const d = dayOf(c); if (!m.has(d)) m.set(d, []); m.get(d).push(c); } return [...m].sort(([a], [b]) => a < b ? 1 : -1).map(([day, items]) => ({ day, items })); }
 export const caseById = id => CASES.find(c => c.id === id) || null;

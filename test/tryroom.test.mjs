@@ -7,7 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { tryRoutes, say } from '../tools/try.mjs';
 import { playScene, replayScene, sceneOpsFit, sceneFeeder, step, setCommand, emptyCommand, stateHash, sanitizeSbx, drainEvents, isActive, SPIN } from '../src/sim/index.js';
-import { CASES, caseById } from '../beside/testroom/cases.js';
+import { CASES, caseById, NEW, dayOf, byDay } from '../beside/testroom/cases.js';
 import { makeFrameLog, frameReport, causeOf, sayFrames, makeRec, logCommand, logHash, recording, savedLine, keyLine, placesFrom, KEEP } from '../beside/testroom/trylog.js'; import { startsAtOnce } from '../src/client/view.js';
 
 // play a case on from where the owner takes over, with a command a tick; each(w, events) after every step
@@ -112,4 +112,10 @@ test('the test room starts from the live game\'s settings, and from what it last
   const url = `http://127.0.0.1:${srv.address().port}/api/setup`, ask = async o => { const r = await fetch(url, o); return r.ok ? r.json() : r.status; };
   assert.deepEqual(await ask(), { setup: card, host: false }); up = false; assert.deepEqual(await ask(), { setup: card, host: false }); assert.equal(await ask({ method: 'PUT' }), 404, 'nothing is set through it'); handle = at(''); assert.equal(await ask(), 404, 'with no live game named it is left to the server behind');
   srv.close(); live.close(); srv.closeAllConnections(); live.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the list stands by days, the newest first, and every moment and every new thing is in it once', () => {
+  for (const c of [...CASES, ...NEW]) assert.match(dayOf(c), /^\d{4}-\d\d-\d\d$/, c.id);
+  const L = byDay(), days = L.map(d => d.day); assert.deepEqual(days, [...days].sort().reverse()); assert.equal(new Set(days).size, days.length);
+  assert.equal(L.reduce((n, d) => n + d.items.length, 0), CASES.length + NEW.length); assert.ok(L[0].items.some(c => c.id === 'talk'));
 });

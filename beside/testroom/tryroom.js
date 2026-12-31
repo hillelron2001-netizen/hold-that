@@ -3,7 +3,7 @@
 // Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are beside/testroom/cases.js.
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
-import { CASES, caseById } from './cases.js';
+import { CASES, caseById, NEW, byDay } from './cases.js';
 import { KEY } from '../../src/client/keys.js';
 import { store, SET, saveSettings, resetSettings } from '../../src/client/settings.js'; import { resetKeys } from '../../src/client/keys.js'; import { askEveryone } from '../../src/client/sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
@@ -54,15 +54,27 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   let may = ''; const ears = async () => { const was = may; may = await hearing(); if (may !== was && !list.hidden) drawList(); };
   const earLine = () => !canRecord() ? S.state.secure ? `<p class="try-warn">The watch cannot hear you on this address. <a href="${esc(S.state.secure)}">Open the one where it can</a></p>` : '<p class="try-warn">The watch cannot hear you on this address.</p>'
     : may === 'prompt' ? '<p class="try-note"><button type="button" data-ears>Let the watch hear you</button> Your browser asks once.</p>' : may === 'denied' ? '<p class="try-warn">Your browser blocks the microphone for this page. Allow it beside the address, then reload.</p>' : '';
+  // the days he opened or shut stay so while the page is open. all: every day open, for the checks
+  const unfolded = new Set(), all = store.get('tryAll', false) === true; let shutTop = false;
+  const dayName = day => new Date(day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  list.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.day; if (!d || !e.target.isConnected) return; if (e.target === list.querySelector('details')) shutTop = !e.target.open; else if (e.target.open) unfolded.add(d); else unfolded.delete(d); }, true);
+  // what is new and no staged moment: the game itself, opened at it
+  function openNew(id) {
+    const to = NEW.find(n => n.id === id); if (!to) return; if (S.stale) { location.replace(pageAt(null)); return; }
+    if (to.opens === 'talk') { if (!canRecord() && S.state.secure) { location.href = S.state.secure + '?case=play-ground'; return; } b.Audio.init(); play('play-ground'); return; }
+    list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); document.getElementById(to.opens === 'two' ? 'pairBtn' : 'sandboxBtn').click();
+  }
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
     list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest</p><h1>Test room</h1><p class="try-note">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
-      ${ROOMS.map(room => `<h2>${esc(room)}</h2><ol>${CASES.filter(c => c.room === room).map(c => `<li><button type="button" data-case="${c.id}" class="${c === next ? 'next' : ''}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i data-v="${v[c.id] || ''}">${v[c.id] === 'good' ? 'Good' : v[c.id] === 'bad' ? 'Bad' : 'Play'}</i></button></li>`).join('')}</ol>`).join('')}
+      ${byDay().map(({ day, items }, i) => { const open = unfolded.has(day) || all || !!S.asked && items.includes(S.asked) || i === 0 && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span>${items.length} ${items.length === 1 ? 'thing' : 'things'}</span></summary><ol>${items.map(c => c.opens
+        ? `<li><button type="button" data-new="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i>Open</i></button></li>`
+        : `<li><button type="button" data-case="${c.id}" class="${c === next ? 'next' : ''}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i data-v="${v[c.id] || ''}">${v[c.id] === 'good' ? 'Good' : v[c.id] === 'bad' ? 'Bad' : 'Play'}</i></button></li>`).join('')}</ol></details>`; }).join('')}
       <div class="try-foot"><button type="button" data-free>Play the whole game</button><span>While you play: ${keyLine(KEYS).map(k => k.join(' ')).join(', ')}</span><span>${done} of ${CASES.length} checked · version ${esc(S.state.build)}</span></div></div>`;
   }
-  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('button.next') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
+  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('details[open] button.next') || list.querySelector('details[open] button') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
   function play(id) {
     const c = caseById(id); if (!c) return;
     // a newer build waits: the page takes it on the way, and opens on the moment he pressed
@@ -71,7 +83,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     // (after a picture of the line above: staging a long fight takes a moment)
     requestAnimationFrame(() => requestAnimationFrame(() => { b.sandbox.load(c.scene); waitFor(going); frames.clear(); S.at = c; S.ready = true; drawStrip(); askLock(); }));
   }
-  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
+  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.new) openNew(t.dataset.new); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
   // this page's own address, with a moment to open on or none
   const pageAt = id => { const q = new URLSearchParams(location.search); q.delete('case'); if (id) q.set('case', id); const t = q.toString(); return location.pathname + (t ? '?' + t : ''); };
 
