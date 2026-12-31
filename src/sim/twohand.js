@@ -12,6 +12,9 @@ export const mainHand = s => s.lefty ? -1 : 1;
 // the hand it is in, in world `w`: 1 the right, -1 the left. His own, or the other while his own holds a rope
 export const swordSide = (w, s) => { const h = mainHand(s); return !w.gravity && ropeOn(s, h) ? -h : h; };
 export const twoHands = s => s.twoT >= 0;
+// the longsword is held in both hands without being asked: whenever it is out, both arms move and the other hand has nothing else (a rope, a hold, a wall, a wheel). `both` (twoHands) is the heavy strike and the wider guard, as ever. A policeman's rod is held in one
+const RUNS = 36; // (6 m/s on his feet: he runs with it in one hand)
+export const bothOn = (s, w = W) => !!w && !!w.longsword && !s.cop && swordOut(s) && !s.fr.arms && !s.full && !s.hold && !s.heldBy && !s.block && !s.swing && !s.line && !s.line2 && s.mount == null && !(s.contact && (s.grab || w.gravity) && !(w.gravity && s.contact.n && s.contact.n.y >= GRAV.footing)) && !(!s.arc && !s.guard && s.contact && s.vel.lengthSq() > RUNS);
 // both hands are free: nothing in them, and arms that move. The one meaning of it, however he came to it: the weapon put on its clip (stowed), thrown, taken off him, or lost with frozen arms that have thawed since.
 // The rules, the page, a mirror and an agent all ask this; `stowed` only says that a weapon is on the clip to be taken back out
 export const handsFree = s => !!s && !s.hand && !s.zombie && !s.carry && !s.fr.arms;

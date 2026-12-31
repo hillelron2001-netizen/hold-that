@@ -1,9 +1,9 @@
 // The real swing: when a bot starts a cut, which way, and when it guards
-import { V3, GRAV, R, EYE, PILOT_CRAWL, BLADE, swordOf, ARC, STEP, dsin, dcos, sq, STAB } from '../constants.js';
+import { V3, GRAV, R, EYE, PILOT_CRAWL, BLADE, swordOf, ARC, LONG, STEP, dsin, dcos, sq, STAB } from '../constants.js';
 import { W, rand } from '../ctx.js';
 import { CHASE } from '../chase.js';
 import { isActive, sideOf } from '../combat.js';
-import { chainOpen, arcTicks } from '../blade.js';
+import { chainOpen, arcTicks, lookTicks, swingsLong, windTicks } from '../blade.js';
 import { RUSH, setAim } from './steer.js';
 import { _k, _sd, _sq, _su, _st, _sg, _sp } from './scratch.js';
 
@@ -27,7 +27,7 @@ export const BOT_SWING = { lead: 0.5, near: [1.5, 1.5, 0.5], far: [2, 2.3, 3.2],
 export const swingLevel = s => BOT_SWING.react[s.ai.level] != null ? s.ai.level : W.diffIdx; // a bot's own level (ai.level: 0, 1 or 2) when it has one, or the world's difficulty
 export const swingTicks = () => ARC.ticks;
 // seconds it looks ahead when it presses: the wind-up (ARC.wind) all of it, and `lead` of the sweep
-const ahead = s => ((s.cop && W.chase ? CHASE.wind : ARC.wind) + BOT_SWING.lead * swingTicks(s)) * STEP; // how long the swing it would start takes: the one sweep, in every room
+const ahead = s => swingsLong(s) ? (windTicks(s) + lookTicks(0.42, true)) * STEP : ((s.cop && W.chase ? CHASE.wind : ARC.wind) + BOT_SWING.lead * swingTicks(s)) * STEP; // how long the swing it would start takes: the one sweep, in every room
 const swingHand = s => !s.zombie && s.blade && !s.carry && !s.fr.arms; // (on its back or in its hand: a cut or a guard draws it)
 export function backIn(s, t) {
   if (W.arena !== 'duel' || !t || !isActive(t) || !swingHand(s) || s.hand !== 'blade' || s.trim <= RUSH.reserve) return false;
@@ -78,7 +78,7 @@ export function swingFight(s) {
   else {
     if (!a.parry || a.parry.id !== e.id || a.parry.t0 !== e.arc.t0) { const r = rand(), what = r < BOT_SWING.answer[k] ? 'cut' : r < BOT_SWING.answer[k] + BOT_SWING.guard[k] ? 'guard' : null, seen = W.time + BOT_SWING.react[k] + rand(BOT_SWING.reactVar[k]);
       // it reads the wind-up: a cut back is a counter (ARC.counterWind) pressed so that its blade leaves with theirs and the two cross; a guard goes up just before their blade leaves (BOT_SWING.early), so it is still in its parry window when the blade lands
-      a.parry = { id: e.id, t0: e.arc.t0, at: Math.max(seen, W.time + (e.arc.t0 - W.tick) * STEP - (what === 'guard' ? BOT_SWING.early : ARC.counterWind * STEP)), what }; }
+      a.parry = { id: e.id, t0: e.arc.t0, at: Math.max(seen, W.time + (e.arc.t0 - W.tick) * STEP - (what === 'guard' ? BOT_SWING.early : (swingsLong(s) ? LONG.counter : ARC.counterWind) * STEP)), what }; }
     const p = a.parry; if (p.what && W.time < p.at) return; // it has made up its mind, and its blade waits for that
     if (p.what) {
       _sp.subVectors(e.pos, _sg).normalize();
@@ -91,13 +91,13 @@ export function swingFight(s) {
   const t = a.target; if (!t || !isActive(t) || t.dormant) return;
   _sd.subVectors(t.vel, s.vel); _sp.subVectors(t.pos, _sg); if (_sp.lengthSq() < BOT_SWING.open * BOT_SWING.open) c.tuck = false;
   const g = s.hold ? s.holdS : s.heldBy ? s.heldBy.holdS : null;
-  const ar = s.arc; if (ar && BOT_SWING.chain[k] > 0 && !ar.q && W.tick - ar.t0 >= ARC.chainFrom * arcTicks(ar)) {
+  const ar = s.arc; if (ar && BOT_SWING.chain[k] > 0 && !ar.q && W.tick - ar.t0 >= (ar.long ? LONG.open : ARC.chainFrom) * arcTicks(ar)) {
     if (a.chainT0 !== ar.t0) { a.chainT0 = ar.t0; a.chainGo = rand() < BOT_SWING.chain[k]; }
     if (a.chainGo) { _sp.addScaledVector(_sd, ahead(s)); const d = _sp.length(); if (d > 1e-6 && d < BOT_SWING.far[k] * sk + BOT_SWING.pad) { a.chainGo = false; _sp.divideScalar(d); setAim(c, chest(s, t, ahead(s), _sp)); c.slash = true; } }
     return;
   }
   // its swing landed before the late part: the moment after is as good, on a roll of its own
-  if (!ar && BOT_SWING.follow[k] > 0 && chainOpen(s)) { const t0 = s.arcEnd.a.t0;
+  if (!ar && BOT_SWING.follow[k] > 0 && chainOpen(s) && (!s.arcEnd.a.long || s.arcEnd.a.spent)) { const t0 = s.arcEnd.a.t0;
     if (a.followT0 !== t0) { a.followT0 = t0; a.followGo = rand() < BOT_SWING.follow[k]; }
     if (a.followGo) { _sp.addScaledVector(_sd, ahead(s)); const d = _sp.length(); if (d > 1e-6 && d < BOT_SWING.far[k] * sk + BOT_SWING.pad) { a.followGo = false; _sp.divideScalar(d); setAim(c, chest(s, t, ahead(s), _sp)); c.slash = true; } return; }
   }

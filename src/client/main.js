@@ -59,7 +59,7 @@ import { Audio, Music, MUSIC_HERE } from './audio.js';
 import {
   canvas, renderer, camera, composer, QUALITY, GFX, applyQuality, setRoom, setStars, setGateColor, setCornerLit, addBeam, addRifleBeam, RIFLE_BEAM, SHOTGUN_BEAM, warmScene, addBurst, fx, vmFlare, renderGrenades, beams, emit, ICE, frostBurst, addImpact, setHurtLook,
   updateFx, vmGun, vmLamp, kneeMat, knees, kneeShins, FROZEN_COLOR, renderSoldiers, showPreview, resize, render, clearFx,
-  setBlade, drawnBlade, UNSEEN, scene, renderEdits, renderBlades, renderFlags, setFlags, setVents, pulseVents, updateViewModel, mover, wristWatch, watchUp, vmLeftShown, dialOnGlass, swayViewModel, vmSleeveMat, viewModel, renderLines, renderAimMark, addSign, setArcAlpha, slashFlash, throwBack, speedFx,
+  setBlade, drawnBlade, UNSEEN, scene, renderEdits, renderBlades, renderFlags, setFlags, setVents, pulseVents, updateViewModel, mover, wristWatch, watchUp, vmLeftShown, dialOnGlass, swayViewModel, vmSleeveMat, viewModel, renderLines, renderAimMark, addSign, setArcAlpha, slashFlash, stickBlade, throwBack, speedFx,
 } from './render.js';
 import { makeMenuBack, menuShot } from './menuback.js';
 import { placeCrates } from './cratedraw.js';
@@ -906,6 +906,15 @@ function snap() { const s = mySoldier(); return s ? { pos: s.pos.toArray().map(v
 
 /* ================= sim events -> presentation ================= */
 const GATE = makeGate(); let sfxMine = false; // (the event being shown has you in it)
+// A longsword's cut lands (blade.js LONG): everything he feels of it grows with how fast the edge was where it struck (e.hard, m/s). The blade stands in the body for a moment, a low blow under the ring of the steel,
+// sparks and frost go the way the edge went, and the struck man buckles. One that went deep has the whole of it. The view is not moved: the hands are
+function longCut(e, at, by, s, mine) {
+  const k = clamp((e.hard - 13) / 35, 0, 1), me = by === mine || s === mine, now = performance.now(), d = V3().fromArray(e.dir).normalize(), v = me ? 1 : 0.6;
+  if (by) stickBlade(by, e.e + 0.5, e.deep ? 6 : 3 + 2 * k);
+  sfx(Audio.cleave, at, (0.55 + 0.6 * k) * v, k); if (e.deep) { sfx(Audio.whipLand, at, 0.8 * v); addImpact(at); }
+  emit(at, d.clone().multiplyScalar(2 + 4 * k), ICE, 0.3, 0.45, Math.round(8 + 18 * k), 2.2); emit(at, d.clone().multiplyScalar(3 + 5 * k), WHITE_HOT, 0.2, 0.22, Math.round(4 + 10 * k), 3); if (e.deep) { frostBurst(at, 24); slashFlash(at, 2); }
+  if (s) s.fxStagger = now; if (by === mine) { SWINGS.bites++; if (e.deep) SWINGS.strong++; FX.shake = Math.max(FX.shake, 0.1 + 0.1 * k); if (e.deep) FX.fovKick = Math.max(FX.fovKick, 0.35); }
+}
 function sfx(fn, pos, vol = 1, ...extra) {
   if (LK.behind) return; // the replay looping behind the end screen is seen, not heard
   camera.getWorldPosition(_cp); const d = _cp.distanceTo(pos); const v = vol * clamp(1 - d / 110, 0, 1) ** 1.6; if (v < 0.015) return; if (!GATE.ask(fn, v, performance.now() / 1000, sfxMine)) return; // (a big fight makes more sounds than can be heard: soundgate.js)
@@ -1046,13 +1055,13 @@ function handleEvents() {
         if (by === mine) { if (e.own && live) hitLabel(WORDS.hit.own, s.full && e.froze); if (e.act === 'flag') hitLabel(e.froze ? `Flag · ${e.part}` : 'Flag · absorbed', s.full && e.froze); /* a sword's cut has no word over the fight: the mark and the sound say it */ if (isTouch) { try { navigator.vibrate && navigator.vibrate(e.froze ? 25 : 10); } catch (err) { } } }
         if (s === mine && !e.froze) FX.shake = Math.max(FX.shake, 0.5);
         // the real swing (an experiment): a cut that bit is felt more than one that glanced off, and one in the whip's band more again
-        if (e.speed != null) { sfx(Audio.clink, at, e.whip ? 1.1 : 0.55); if (e.whip) addImpact(at); if (by === mine) { SWINGS.bites++; if (e.whip) SWINGS.strong++; FX.shake = Math.max(FX.shake, e.whip ? 0.4 : 0.16); if (e.whip) FX.fovKick = Math.max(FX.fovKick, 0.5); } }
+        if (e.dir) longCut(e, at, by, s, mine); else if (e.speed != null) { sfx(Audio.clink, at, e.whip ? 1.1 : 0.55); if (e.whip) addImpact(at); if (by === mine) { SWINGS.bites++; if (e.whip) SWINGS.strong++; FX.shake = Math.max(FX.shake, e.whip ? 0.4 : 0.16); if (e.whip) FX.fovKick = Math.max(FX.fovKick, 0.5); } }
         break;
       }
       // a hit too slow to bite: a dull spark and a knock, and it only shoves
       case 'glance': {
         const at = V3().fromArray(e.at);
-        emit(at, V3(), DULL, 0.22, 0.25, 6, 1.2); slashFlash(at, 1); sfx(Audio.bump, at, 0.45);
+        emit(at, V3(), DULL, 0.22, 0.25, 6, 1.2); slashFlash(at, 1); sfx(Audio.bump, at, 0.45); if (e.hard != null) sfx(Audio.clink, at, 0.18); // (an edge that slid off: thin and small)
         if (world.soldiers[e.by] === mine) SWINGS.glances++;
         if (world.soldiers[e.by] && world.crouch) { const by = world.soldiers[e.by]; by.fxClash = performance.now(); throwBack(by, world.tick, 0.6); if (live && by === mine) { FX.vmKickT = by.fxClash; FX.shake = Math.max(FX.shake, 0.2); } }
         if (live && world.soldiers[e.by] === mine) hitLabel(world.crouch ? WORDS.hit.slow : WORDS.hit.glanced, false, true); else if (live && world.soldiers[e.id] === mine) FX.shake = Math.max(FX.shake, 0.15);
@@ -2591,7 +2600,7 @@ function handsView(s, dt, shv) {
   if (GH.on || DRV.inside) { updateViewModel({ worn: watchWorn(), watch: armUp(), mounted: false, draw: null, hand: null, blade: false, carry: false, flagSwing: 0, flagColor: null, zombie: false, frozen: false, out: false, grab: false, crawl: false, hold: false, free: true, guard: false, reach: GH.on && GH.hold ? 'on' : 'off', bolt: 0, grenades: 0, scoped: false, slashT: 0, throwT: 0, arc: null, me: s, shield: 0, aim: 0, move: null }, dt); return; }
   const cling = s.clings ? clingAt(world, s, camera.getWorldDirection(_v)) : null; // (on top of the car: a hand on its roof)
   updateViewModel({ worn: watchWorn(), watch: armUp() && P.scopeK <= SCOPE.ring, mounted: s.mount != null, draw, hand: s.hand, blade: s.blade, carry: !!s.carry, flagSwing: s.carry ? flagSwing(s, world.tick, performance.now()) : 0, flagColor: flag ? world.armies[flag.side].color : null, zombie: s.zombie, frozen: s.fr.arms, out: s.full,
-    cling, grab: !!cling || !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: isHeld(world, myPilot) && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : isHeld(world, myPilot) && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
+    cling, grab: !!cling || !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: isHeld(world, myPilot) && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : isHeld(world, myPilot) && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), asked: twoHands(s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
 }
 /* weight in your own view (the motion setting off leaves none of it): a slight bank into a hard turn under gravity, a hit-pause of a couple of frames
    when a blade bites, and hands that lag a fast turn, bob with the walk, kick on a hit and pull in as a rope fires. None of it moves the aim, which is P's */
