@@ -3,11 +3,12 @@
 
 // the grade: sharpen, saturation, teal shadows and warm highlights, an S-curve of contrast, a vignette and a little grain. It runs after the output pass,
 // on the picture already toned and in the screen's colours. `on` 0 passes the picture through untouched
-// GLSL for the last pass (post.js), which gives it toned(uv), the finished picture at a point, and px, the size of a pixel of it: graded(uv) is that picture with the grade on
+// GLSL for the last pass (post.js), which gives it tone1(rgb), tScene, tGlow and px: graded(uv) sharpens linear scene colour once before running ACES + sRGB a single time per pixel
 export const GRADE_GLSL = `uniform float t, sharpen, sat, con, teal, warm, vig, grain;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); }
-  vec3 graded(vec2 uv){ vec3 c = toned(uv), n = toned(uv + vec2(px.x,0.)) + toned(uv - vec2(px.x,0.)) + toned(uv + vec2(0.,px.y)) + toned(uv - vec2(0.,px.y));
-    c = clamp(c + (c - n * .25) * sharpen, 0., 1.);
+  vec3 graded(vec2 uv){ vec3 s = texture2D(tScene, uv).rgb; vec4 g = texture2D(tGlow, uv);
+    if (sharpen > .001) { vec3 n = texture2D(tScene, uv + vec2(px.x,0.)).rgb + texture2D(tScene, uv - vec2(px.x,0.)).rgb + texture2D(tScene, uv + vec2(0.,px.y)).rgb + texture2D(tScene, uv - vec2(0.,px.y)).rgb; s = max(vec3(0.), s + (s - n * .25) * sharpen); }
+    vec3 c = tone1(s + g.rgb * g.a);
     float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat);
     c += mix(vec3(-.012,.012,.022) * teal, vec3(.03,.012,-.02) * warm, smoothstep(.15,.75,l));
     c = mix(c, c*c*(3.-2.*c), con);
@@ -18,6 +19,16 @@ export const GRADE_KEYS = ['sharpen', 'sat', 'con', 'teal', 'warm', 'vig', 'grai
 export function gradeValues(grade) {
   const v = { on: grade ? 1 : 0 }; for (const k of GRADE_KEYS) v[k] = grade && Number.isFinite(grade[k]) ? grade[k] : 0; return v;
 }
+
+// per-arena comic palettes for the graphics upgrade (post.js COMIC): five tone bands from shadow to highlight paper, the room's ink colour, distant silhouette haze, vignette, far-ink fade and interior fine-ink strength
+export const COMIC_PALETTES = Object.freeze({
+  sphere: { pal: [[0.025, 0.045, 0.10], [0.075, 0.17, 0.31], [0.165, 0.37, 0.52], [0.43, 0.72, 0.81], [0.93, 0.965, 0.99]], ink: [0.015, 0.025, 0.065], haze: [0.04, 0.07, 0.15], vig: 0.24, farFade: 0.55, fine: 0.72 },
+  steel: { pal: [[0.045, 0.06, 0.075], [0.115, 0.195, 0.23], [0.255, 0.385, 0.405], [0.56, 0.66, 0.61], [0.955, 0.895, 0.755]], ink: [0.028, 0.032, 0.04], haze: [0.08, 0.11, 0.13], vig: 0.30, farFade: 0.45, fine: 0.75 },
+  hull: { pal: [[0.045, 0.035, 0.10], [0.135, 0.135, 0.265], [0.30, 0.345, 0.455], [0.73, 0.615, 0.465], [1.0, 0.945, 0.805]], ink: [0.028, 0.02, 0.065], haze: [0.07, 0.055, 0.14], vig: 0.28, farFade: 0.55, fine: 0.74 },
+  city: { pal: [[0.06, 0.115, 0.18], [0.135, 0.275, 0.375], [0.305, 0.49, 0.56], [0.62, 0.77, 0.805], [0.975, 0.955, 0.895]], ink: [0.038, 0.07, 0.115], haze: [0.76, 0.84, 0.88], vig: 0.16, farFade: 0.78, fine: 0.70 },
+  dojo: { pal: [[0.09, 0.115, 0.145], [0.225, 0.275, 0.325], [0.46, 0.515, 0.565], [0.74, 0.775, 0.80], [0.965, 0.957, 0.935]], ink: [0.04, 0.05, 0.068], haze: [0.88, 0.875, 0.85], vig: 0.14, farFade: 0.35, fine: 0.72 },
+});
+export const comicValues = key => Object.hasOwn(COMIC_PALETTES, key) ? COMIC_PALETTES[key] : COMIC_PALETTES.sphere;
 
 // the sodium work lights: each pool is a soft ellipse on one wall, brightest near its lamp. `wall` is the axis and sign of the wall ('+x' is the x = +h wall),
 // `at` the pool's centre in the wall's other two axes in the order x, y, z with the wall's own axis left out, `r` its two radii in metres, `k` its strength.
