@@ -953,7 +953,18 @@ body.touch #prompt .ctl button{min-height:40px;min-width:44px;padding:0 var(--sp
     linear-gradient(var(--text),var(--text)) center/76vmin 1px no-repeat,
     radial-gradient(circle at center,transparent 0,transparent 37.6vmin,rgba(221,228,232,.85) 37.8vmin,rgba(221,228,232,.85) 38.2vmin,#05080a 38.5vmin,#05080a 100%);
   opacity:.97}
+#scopeSvg{display:none}
 #scope[hidden]{display:none}
+/* upgraded optical sniper scope: smooth iris entry, cyan lens rim, crisp tactical mil-dot SVG reticle, and recoil dip */
+body.gfx-up #scope{background:radial-gradient(circle at center,transparent 0,transparent 33vmin,rgba(8,24,34,.22) 36.2vmin,rgba(127,214,242,.42) 37.7vmin,rgba(221,228,232,.92) 38.0vmin,#04070a 38.45vmin,#04070a 100%);opacity:var(--sk,1);transition:transform .09s ease-out}
+body.gfx-up #scope.kick{transform:translateY(10px) scale(1.03)}
+body.gfx-up #scopeSvg{display:block;position:absolute;left:50%;top:50%;width:77vmin;height:77vmin;transform:translate(-50%,-50%)}
+body.gfx-up #scopeSvg .s-ring{fill:none;stroke:rgba(127,214,242,.28);stroke-width:1.2}
+body.gfx-up #scopeSvg .s-hair{stroke:rgba(221,228,232,.78);stroke-width:.8}
+body.gfx-up #scopeSvg .s-post{stroke:rgba(10,14,18,.95);stroke-width:3.2;stroke-linecap:round}
+body.gfx-up #scopeSvg .s-tick{fill:none;stroke:rgba(221,228,232,.72);stroke-width:.9}
+body.gfx-up #scopeSvg .s-br{fill:none;stroke:var(--freeze);stroke-width:1.4;opacity:.85}
+body.gfx-up #scopeSvg .s-dot{fill:var(--freeze)}
 #charge.full{background:conic-gradient(#fff 1turn,#fff 0)}
 #blocked{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;rotate:45deg;background:linear-gradient(var(--warn),var(--warn)) center/10px 2px no-repeat,linear-gradient(var(--warn),var(--warn)) center/2px 10px no-repeat}
 #cross.enemy::before,#cross.enemy::after{background:var(--enemy)}
