@@ -18,6 +18,13 @@ const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] :
 const DIR = process.env.TRY_DIR || path.join(ROOT, 'clips/try'), git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }, nums = () => fs.existsSync(DIR) ? fs.readdirSync(DIR).map(f => /^(\d+)\.json$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b) : [];
 const read = n => json(path.join(DIR, n + '.json'));
+// who presses, so that two can play in one test room and each verdict says whose it is: the name before the @ of the login Tailscale gives. Over https `tailscale serve` calls from this machine and
+// writes it in a header; a page opened straight on the port is asked for by its address, once. Nobody Tailscale knows: null
+const known = new Map();
+export function whoIs(req, ask = ip => JSON.parse(execFileSync('tailscale', ['whois', '--json', ip], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] })).UserProfile.LoginName) {
+  const ip = String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''), home = ip === '127.0.0.1' || ip === '::1' || ip === req.socket.localAddress?.replace(/^::ffff:/, ''), short = l => typeof l === 'string' && l.split('@')[0].replace(/[^\w.-]/g, '').slice(0, 40) || null;
+  if (home) return short(req.headers['tailscale-user-login']); if (!known.has(ip)) { if (known.size > 200) known.clear(); let l = null; try { l = short(ask(ip)); } catch { } known.set(ip, l); } return known.get(ip);
+}
 // the live game's address: TRY_LIVE, or the one line of clips/try/live.txt (not in the repository). Neither: the test room has the game's own defaults
 const liveAt = () => { let a = process.env.TRY_LIVE || ''; if (!a) try { a = fs.readFileSync(path.join(DIR, 'live.txt'), 'utf8').trim(); } catch { } return /^https?:\/\//.test(a) ? a : ''; };
 
@@ -42,9 +49,10 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, l
   let order = null, busy = false; const buildNow = () => json(path.join(dist, 'build.json')) || { id: '', note: '' };
   const list = () => fs.existsSync(dir) ? fs.readdirSync(dir).map(f => /^(\d+)\.json$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b) : [];
   // (read once, then kept: an open page asks every five seconds, and a verdict holds a whole battle)
-  const brief = r => ({ build: r.build, case: r.case, verdict: r.verdict }), given = list().map(n => json(path.join(dir, n + '.json'))).filter(Boolean).map(brief);
-  const verdicts = id => { const v = {}; for (const r of given) if (r.build === id && r.case !== 'free' && r.verdict !== 'note') v[r.case] = r.verdict; return v; };
-  const state = () => { const b = buildNow(); return { build: b.id, note: b.note, verdicts: verdicts(b.id), order, secure: secure() }; };
+  const brief = r => ({ build: r.build, case: r.case, verdict: r.verdict, by: r.by || null }), given = list().map(n => json(path.join(dir, n + '.json'))).filter(Boolean).map(brief);
+  // each sees his own marks; a verdict from before they had names is everybody's
+  const verdicts = (id, by) => { const v = {}; for (const r of given) if (r.build === id && r.case !== 'free' && r.verdict !== 'note' && (!r.by || r.by === by)) v[r.case] = r.verdict; return v; };
+  const state = by => { const b = buildNow(); return { build: b.id, note: b.note, verdicts: verdicts(b.id, by), order, secure: secure() }; };
   const wrongs = l => (Array.isArray(l) ? l : []).slice(0, 8).map(w => String(w).slice(0, 40));
   const answer = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(body)); return true; };
   return function handle(req, res) {
@@ -52,7 +60,7 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, l
     { const h = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase(); if (!/^(\d+\.\d+\.\d+\.\d+|\[[0-9a-f:]+\]|localhost)$/.test(h) && !names.includes(h)) return answer(res, 403, { error: 'this page only' }); }
     // another site's page may not write here, nor drive the game
     const origin = req.headers.origin; if (origin) { let h = ''; try { h = new URL(origin).host; } catch { } if (h !== req.headers.host) return answer(res, 403, { error: 'this page only' }); }
-    if (req.method === 'GET' && url.pathname === '/try/state') return answer(res, 200, state());
+    if (req.method === 'GET' && url.pathname === '/try/state') return answer(res, 200, state(whoIs(req)));
     if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) return answer(res, 404, { error: 'nothing here' });
     const parts = []; let size = 0, big = false;
     req.on('data', c => { size += c.length; if (size > 64e6) { if (!big) { big = true; answer(res, 413, { error: 'too big' }); req.destroy(); } } else parts.push(c); });
@@ -63,8 +71,8 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, l
       if (url.pathname === '/try/why') { const f = path.join(dir, `${m.n}.json`), r = Number.isInteger(m.n) && m.n > 0 ? json(f) : null; if (!r || r.verdict !== 'bad') return answer(res, 400, { error: 'no such verdict' }); fs.writeFileSync(f, JSON.stringify({ ...r, wrong: Array.isArray(m.wrong) ? wrongs(m.wrong) : r.wrong, words: m.words ? [r.words, String(m.words)].filter(Boolean).join(' ').slice(0, 600) : r.words })); return answer(res, 200, { ok: true }); }
       if (url.pathname !== '/try/report') return answer(res, 404, { error: 'nothing here' });
       if (!['good', 'bad', 'note'].includes(m.verdict) || !(cases.includes(m.case) || m.case === 'free')) return answer(res, 400, { error: 'not a verdict' });
-      fs.mkdirSync(dir, { recursive: true }); const n = (list().pop() || 0) + 1, pic = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(m.picture || ''); if (pic) fs.writeFileSync(path.join(dir, n + '.jpg'), Buffer.from(pic[1], 'base64'));
-      delete m.picture; fs.writeFileSync(path.join(dir, n + '.json'), JSON.stringify({ ...m, n, at: new Date().toISOString(), build: String(m.build || '').slice(0, 40), wrong: wrongs(m.wrong), words: String(m.words || '').slice(0, 600) })); given.push(brief(m)); return answer(res, 200, { ...state(), n });
+      fs.mkdirSync(dir, { recursive: true }); const by = whoIs(req), n = (list().pop() || 0) + 1, pic = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(m.picture || ''); if (pic) fs.writeFileSync(path.join(dir, n + '.jpg'), Buffer.from(pic[1], 'base64'));
+      delete m.picture; fs.writeFileSync(path.join(dir, n + '.json'), JSON.stringify({ ...m, n, by, at: new Date().toISOString(), build: String(m.build || '').slice(0, 40), wrong: wrongs(m.wrong), words: String(m.words || '').slice(0, 600) })); given.push(brief({ ...m, by })); return answer(res, 200, { ...state(by), n });
     } catch { if (!res.headersSent) answer(res, 400, { error: 'not a verdict' }); } });
     return true;
   };
@@ -79,7 +87,7 @@ export async function serve({ port, host, dir = DIR, dist = DIST, names = [], se
 const chipShort = s => String(s || '?').replace(/^ANGLE \(/, '').replace(/ ?\(0x[0-9A-Fa-f]+\)/g, '').replace(/ (Direct3D|OpenGL|Vulkan).*$/, '').slice(0, 70);
 const browserShort = s => { const b = /(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/.exec(String(s || '').replace(/.*(Edg|OPR)\//, '$1/')) || [], o = /Windows|Android|iPhone|iPad|Mac OS|Linux/.exec(s || ''); return `${{ Edg: 'Edge', OPR: 'Opera', Version: 'Safari' }[b[1]] || b[1] || '?'} ${b[2] || ''} on ${o ? o[0] : '?'}`; };
 export function say(r) {
-  const f = r.frames, m = r.machine || {}, out = [`#${r.n} ${r.verdict.toUpperCase()} ${r.case}${(r.wrong || []).length ? ' · ' + r.wrong.join(', ') : ''}${r.words ? ` · "${r.words}"` : ''}  (version ${r.build}, ${r.at.slice(5, 16).replace('T', ' ')})`];
+  const f = r.frames, m = r.machine || {}, out = [`#${r.n} ${r.verdict.toUpperCase()} ${r.case}${r.by ? ' by ' + r.by : ''}${(r.wrong || []).length ? ' · ' + r.wrong.join(', ') : ''}${r.words ? ` · "${r.words}"` : ''}  (version ${r.build}, ${r.at.slice(5, 16).replace('T', ' ')})`];
   if (f) out.push(`  ${f.fps} fps over ${f.seconds} s · ms a frame: median ${f.ms.median}, p95 ${f.ms.p95}, worst ${f.ms.worst} · late ${f.late}%${f.late ? ': ' + Object.entries(f.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') : ''}`,
     `  script ${f.script.median} ms (p95 ${f.script.p95}): ${Object.entries(f.parts).map(([k, v]) => `${k} ${v}`).join(', ')} · graphics chip ${f.gpu ? `${f.gpu.median} ms (p95 ${f.gpu.p95})` : 'not told'}`);
   out.push(`  ${chipShort(m.chip)} · ${m.cores} cores · ${m.window} at ${m.scale} drawn ${m.drawn}, ${m.quality}, ${m.hz} Hz · ${browserShort(m.browser)} · ${m.input}`);
