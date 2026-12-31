@@ -339,9 +339,9 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   await frames(page, 3); await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' });
   const tap = await B(page, () => { const b = __holdthat; b.step(14); return { hand: b.player.hand, swinging: !!b.player.arc, cuts: b.pilot.stats.cuts }; });
   check('a short right click with the gun in hand leaves the gun in hand and cuts nothing', tap.hand === 'gun' && !tap.swinging && tap.cuts === 0, tap);
-  // the sword by its key, then a real left click: the swing starts (ARC: 2 ticks drawn back, 7 of sweep)
+  // the sword by its key, then a real left click: the swing starts (LONG.fresh: 5 ticks drawn back, 14 of sweep, 4 to stand)
   await page.keyboard.press('Digit2'); await B(page, () => { const b = __holdthat; for (let i = 0; i < 60 && (b.player.hand !== 'blade' || b.player.slashCd > 0); i++) b.step(1); }); await page.mouse.down(); await page.mouse.up();
-  const cut = await B(page, () => { const b = __holdthat, foe = b.world.soldiers.find(s => s !== b.player), now = () => ({ hand: b.player.hand, swinging: !!b.player.arc, frozen: Object.keys(foe.fr).filter(k => foe.fr[k]), speed: +foe.vel.length().toFixed(2), cuts: b.pilot.stats.cuts }); b.step(2); const press = now(); b.step(12); return { press, after: now() }; });
+  const cut = await B(page, () => { const b = __holdthat, foe = b.world.soldiers.find(s => s !== b.player), now = () => ({ hand: b.player.hand, swinging: !!b.player.arc, frozen: Object.keys(foe.fr).filter(k => foe.fr[k]), speed: +foe.vel.length().toFixed(2), cuts: b.pilot.stats.cuts }); b.step(2); const press = now(); b.step(26); return { press, after: now() }; });
   check('a cut from a standstill sweeps, and lands a few ticks after the press on the body in front: the part under the crosshair freezes and he is shoved away', cut.press.hand === 'blade' && cut.press.swinging && !cut.press.frozen.length && !cut.after.swinging && cut.after.frozen.join() === 'legs' && cut.after.cuts === 1 && cut.after.speed > 0.5, cut);
   // the blade is out now: the same button is the guard, for as long as it is held
   await B(page, () => { __holdthat.P.dragLook = true; __holdthat.step(40); }); await page.mouse.move(400, 225); await page.mouse.down({ button: 'right' }); const gUp = await B(page, () => { const b = __holdthat; b.step(2); return { guard: b.player.guard, cd: b.player.slashCd > 0 }; });
@@ -614,6 +614,8 @@ function check(name, ok, detail) { results.push({ name, ok: !!ok, detail }); if 
   if (on('render')) await require('./e2e-render.cjs').renderChecks({ browser, url: URL_, check, watch });
   if (on('dock')) await require('./e2e-dock.cjs').dockChecks({ browser, url: URL_, check, watch });
   if (on('duo')) await require('./e2e-duo.cjs').duoChecks({ browser, url: URL_, check, watch });
+  if (on('pair')) await require('./e2e-pair.cjs').pairChecks({ browser, url: URL_, check, watch });
+  if (on('pairtalk')) await require('./e2e-pairtalk.cjs').pairTalkChecks({ browser, check, watch });
   if (on('view')) await require('./e2e-view.cjs').viewChecks({ browser, url: URL_, check, watch });
 
   check('no console errors, page errors or failed requests across all of it', errors.length === 0, errors.slice(0, 5));

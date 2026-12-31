@@ -1,6 +1,6 @@
 // Client: screens and battle flow, input -> per-tick commands, sim events -> sound/particles/HUD, camera.
 // The rules live in ../sim; this file only reads the world and sends commands to it.
-import { DUO } from './duoseat.js'; // (first: it takes the keys of a player with no mouse before anything here hears them)
+import { DUO } from './duoseat.js'; import { TOGETHER, openTogether, codeIn, gameAt } from './together.js'; // (first: it takes the keys of a player with no mouse before anything here hears them)
 import { cleanWardrobe, suitFor, SWATCH } from './wardrobe.js';
 import { SHIELD, shielding } from './rig.js';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import '@fontsource/ibm-plex-mono/400';
 import '@fontsource/ibm-plex-mono/600';
 import {
   createWorld, armedBody, setCommand, step, drainEvents, emptyCommand, canTakeover, takeoverCandidates, countActive, finishTraining, probe, stateHash, outcome, pushSource, canLetGo, pilotSpread, freezePart, eyeOf,
-  nearestSurface, overGate, rayAABB, rayEnv, sweepEnv, pushExit, isKick, zoneAlong, isActive, bind, bodyInReach, enemyGateZ, battleDef, isArena, cutTarget, los, nextWeapon, lastWeapon, carries, pickAnchor, canLine, ropeOn,
+  flagsOn, carInReach, seatFor, nearestSurface, overGate, rayAABB, rayEnv, sweepEnv, pushExit, isKick, zoneAlong, isActive, bind, bodyInReach, enemyGateZ, battleDef, isArena, cutTarget, los, nextWeapon, lastWeapon, carries, pickAnchor, canLine, ropeOn,
   playScene, sceneFeeder, SCENES, SCENE, sandboxReset, LOADOUTS, SLOTS, MG, isMixed, armsOf, WEAPONS, gunGap, GRENADE, m24Spread, grenadesOf, DEFAULT_ARMS, KICK_POWER, BODY_REACH, BATTLES, TRAINING, MODES, ARENA_SIDES, OUR_ARMY, DIFF, ORDER_NAMES, H, HX, HY, L, R, EYE, HUB_R, GATE_R, CORRIDOR, GATE_Z, SPHERE_R, MAPS, DEV_MAPS, DEFAULT_MAP, TRIM, GRAV, IMPACT_TIERS, STEP, PUSH_MIN, PUSH_MAX, CHARGE_TIME, TUNE, BLADE, ARC, WHIP, SWING, REVIVE_TIME, REVIVE_REACH, V3, clamp, fmtTime, mapGates,
 } from '../sim/index.js';
 import * as SIM_C from '../sim/index.js'; // (the rules' constants, for the debug hook's C, through the sim's public surface)
@@ -20,6 +20,10 @@ import { SET, store, saveSettings, resetSettings, resetSome, on, setExp, baseSet
 import { myPick, picksFor, armToSend, kitLine } from './arms.js';
 import { weaponIcon, ROOM_IDS, ARMS_IDS, planSvg } from './chooser.js';
 import { MODE_IDS, modeFacts, modePic, startPlan, swordDuel, sizes, stepTeam, fightTeams, TEAM_MAX, bodyStays, bodiesRow, bodiesNormal, minesOpt, commandRoom, fireRateOf } from './setupscreen.js';
+import { riverEvent, riverFrame } from './riverplay.js';
+import { peopleFrame, personEvent } from './peopleplay.js';
+import { robotFrame, robotEvent } from './robotplay.js';
+import { pairTalk } from './pairtalk.js';
 import { viewFov, startsAtOnce } from './view.js'; import { cityRoom } from './citylook.js';
 import { turnSince, withoutRoll, heldSide, GRIP_VIEW, clearAlong, gripEase, gripOffset, HIDE_AT } from './heldview.js';
 import { newThird, stepThird, thirdOff, place as thirdPlace, depthOf, keepOn, narrowOf, strays, railGap, railsOf, ease as thirdEase } from './thirdcam.js';
@@ -37,7 +41,7 @@ import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './
 import { makeKeyLook } from './keylook.js'; import { keyGuard, helpReach, arrowOf } from './nomouse.js';
 import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, mirrorKey, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, keepKeys, followKeys, mapOf, plainMap, enterDoes, PAD_MAP, PAD_NOT, padActions, padPreset, padButtonName, padButtonOf, padPlace, padPlaceOf, putPad, setPad, takePad, padFromGroups, padDrop, setKeys, takers, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { BESIDE, updateNote, updateState, reloadOk, NEWS, drawGet, getButton, initBoard, boardHere, NOTE_LINK, initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportNow, sendReport, tellKeeps, hasNotes, openNotes, TELL, startJourney, startExtras, extrasFrame, extrasStep, XAPPS } from './beside.js';
-import { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE, things, understand, sentences, woken, ORDER_KINDS, settleWords, plainWords, matchTyped } from './beside.js';
+import { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, holdToDictate, letGoDictated, hearSamples, voiceMore, talkDrop, earsOpen, FREE, things, understand, sentences, woken, ORDER_KINDS, settleWords, plainWords, matchTyped } from './beside.js';
 import { WORDS, say, form, keyCard, keyLabel, gravHint, gravImpact, gravSay, gravityOn, sayIn, tookDown, gravSurfaceKey } from './words.js';
 import { creditLists } from './credits.js';
 import { lookFor, isLook, contextAct, GESTURE, fingerKind, isDouble, swipeDir, makeTeach, teachTick, learned, thumbSizes, floatStick, makeLookFinger, lookTake, lookMove, lookLift, AIM_FROM } from './touchlook.js';
@@ -55,9 +59,9 @@ import { probeServer } from './net.js';
 import { pressLine, letGoLine, ownMove, SAY } from '../net/protocol.js';
 import { Audio, Music, MUSIC_HERE } from './audio.js';
 import {
-  canvas, renderer, camera, composer, QUALITY, GFX, applyQuality, setRoom, setStars, setGateColor, setCornerLit, addBeam, addRifleBeam, RIFLE_BEAM, SHOTGUN_BEAM, warmScene, addBurst, fx, vmFlare, renderGrenades, beams, emit, ICE, frostBurst, addImpact, setHurtLook,
+  canvas, renderer, camera, composer, QUALITY, GFX, applyQuality, setRoom, setStars, setGateColor, setCornerLit, addBeam, addRifleBeam, addBolt, RIFLE_BEAM, SHOTGUN_BEAM, warmScene, addBurst, fx, vmFlare, vmMuzzleWorld, setGfxUpgrade, gfxUpgradeOn, pulseFx, renderGrenades, beams, emit, ICE, frostBurst, addImpact, setHurtLook,
   updateFx, vmGun, vmLamp, kneeMat, knees, kneeShins, FROZEN_COLOR, renderSoldiers, showPreview, resize, render, clearFx,
-  setBlade, drawnBlade, UNSEEN, scene, renderEdits, renderBlades, renderFlags, setFlags, setVents, pulseVents, updateViewModel, mover, wristWatch, watchUp, vmLeftShown, dialOnGlass, swayViewModel, vmSleeveMat, viewModel, renderLines, renderAimMark, addSign, setArcAlpha, slashFlash, throwBack, speedFx,
+  setBlade, drawnBlade, UNSEEN, scene, renderEdits, renderBlades, renderFlags, setFlags, setVents, pulseVents, updateViewModel, mover, wristWatch, watchUp, vmLeftShown, dialOnGlass, swayViewModel, vmSleeveMat, viewModel, renderLines, renderAimMark, addSign, setArcAlpha, slashFlash, stickBlade, throwBack, speedFx,
 } from './render.js';
 import { makeMenuBack, menuShot } from './menuback.js';
 import { placeCrates } from './cratedraw.js';
@@ -68,11 +72,13 @@ import { shotCam, subjectOf, middle } from './shots.js';
 import { makeGhost, leave as ghostLeave, reel as ghostReel, TIMES, MIND } from './ghost.js';
 import { crateAt, hasCrates, looseNear, canPick, LOOSE, kitOf, magNear, canReclaim, gunInReach } from '../sim/index.js';
 import { flagSwing, renderLoose, addTake, magLeft, vmTakeAt, render as drawFrame, gunPlace, canvas as glCanvas, startGuns, VM_LENS, FP_OFF, FP_EYE } from './render.js'; import { FEED, sameLine } from './feedline.js';
-import { makeWrist } from './wrist.js'; import { makeApps, gridStep } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
+import { makeWrist } from './wrist.js'; import { makeApps, gridStep, UNDER } from './watchapps.js'; import { tailnetPage } from './tailnet.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
-import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE } from './chaseplay.js';
+import { chaseEvent, policeEvent, chaseFrame, chaseRate, caughtAs, stareAt, PLEAD, rideFrame, noseAt, seatAt, RIDE, isHeld } from './chaseplay.js';
+import { gameEvent, gameFrame, gamesAt } from './gameplay.js';
+import { DRV, carAt, clingAt, driveFrame, driverEye, driveEvent } from './driveplay.js';
 import { shiftPress, ringStep, makeMineKey, HANDS, SHIFT } from './sbxbehave.js';
 import { createCallouts, createOutCauses, whooshTone, airTrack, CALLOUT } from './juice.js';
 import { drawMap, nextRange, RANGES } from './tacmap.js';
@@ -150,14 +156,14 @@ const MB = makeMenuBack(scene); // the back of the menu, in a battle flown into 
 // the Bot Lab opened this page to put you into one of its soldiers (jumpin.js, in the test room's build only); null in the game itself
 const LAB_ASKS = import.meta.env.VITE_TRY ? (() => { try { return (location.hash === '#jump' && window.parent !== window && window.parent.__labJump) || null; } catch { return null; } })() : null; let JUMP = null;
 // time running backwards (timeback.js): tale is the story of a battle of your own from its first tick, B the past on screen, real the battle that waits, how: 'stop' or 'go' once you have chosen the second; wait: time stands until you do something
-const PAST = { tale: null, B: null, real: null, how: null, wait: false, cfg: null }, makeOwn = cfg => { PAST.cfg = cfg; return createWorld(cfg); };
+const PAST = { tale: null, B: null, real: null, how: null, wait: false, cfg: null }, makeOwn = cfg => { if (DUO && DUO.on) return createWorld(DUO.world(cfg)); /* (two on one machine: the left half's battle is the right one's too, whatever its own settings say) */ PAST.cfg = cfg; return createWorld(cfg); };
 // Try it (livetry.js): on, whose body (id), back: the paused battle put by while its copy is played, null from the title. third: seen from behind; Settings' own Third person stays as it is. T: tend's own
 const LT = { on: false, dock: false, arr: false, id: -1, back: null, third: true, still: false, over: false, T: {} };
 const NOBODY = Object.freeze({}); // who `mine` is with no pilot: equal to no soldier, and to no missing one either
 
 /* ================= battle lifecycle ================= */
 // the staged battle (a scene of src/sim/scenes.js or beside/testroom/cases.js): scene, rec every command your seat was given since it began, feed the scene's own ops still to come; last the battle Restart builds again when it is none
-const SBX = { scene: null, rec: null, feed: null, last: null, seat: false };
+const SBX = { scene: null, rec: null, feed: null, last: null, seat: false, kit: null }; // (kit: what he last chose to carry on the watch, as the op `kit` takes it: carried into every place of the Sandbox he opens after, while the page is open)
 // the test room (beside/testroom/) and its frame log: only a build made for it has them (mise run try, the last lines here), so a released game measures nothing and records nothing
 let TRY = null, FR = null;
 // a moment of the test room opened with the pointer free: drawn, and its world on its tick until the press that starts it, which does nothing else (tryroom.js asks for it; in the game itself it is never on)
@@ -188,6 +194,7 @@ function dressAll() {
     for (const s of a.soldiers) s.suit = suitFor(WARD, k, WORN); }
 }
 function startBattle(n, opts = {}) {
+  if (ALONE && !opts.attract) PT.began();
   if (LT.on) liveOff(); // (begun over somebody trying his keys, by a word said to the watch: he is given back first)
   if (state.mode === 'tell') closeTell(); // a battle begun over the form (the test room's keys): its microphone goes off with it
   lkStop(); // a replay of the last battle's last freeze gives its world back first
@@ -211,10 +218,10 @@ function startBattle(n, opts = {}) {
     // opts.map names a development room, with a side's size, the arms and the ropes
     if (opts.world) { world = opts.world; state.field = null; } else {
     state.field = isArena(n) && !state.attract && roomOpt(opts.map) ? { map: opts.map, ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(Number.isInteger(opts.diff) ? { diff: opts.diff } : {}) } : null; // what Play again builds the same room with
-    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
-    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
+    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}), ...(opts.robot === true ? { robot: true } : {}), ...(opts.duo || {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
+    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}), ...(opts.robot === true ? { robot: true } : {}), ...(opts.duo || {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
     }
-    myPilot = 0; if (net && !opts.attract) leaveOnline();
+    myPilot = DUO && DUO.on && !opts.attract ? DUO.seat : 0; if (myPilot && world.pilots[myPilot]) state.side = world.pilots[myPilot].soldier.army.side; if (net && !opts.attract) leaveOnline();
   }
   // the title's showreel is on only for a battle reelShow started: any other battle, the title's own for another room too, ends it and drops the clip being made ready
   REEL.on = !!opts.attract && !!opts.world && Number.isInteger(opts.reel); REEL.next = null; REEL.shot = null; if (REEL.on) { REEL.i = opts.reel; REEL.start = world.tick; REEL.rig.fresh = true; } else reelLensOff();
@@ -247,7 +254,7 @@ function startBattle(n, opts = {}) {
   state.mode = 'intro'; state.intro = { t: 0, dur: noCard ? 0.01 : state.first ? FIRST_INTRO : state.training ? 2.4 : 3.4 }; // (noIntro: the drill the first flight ends in starts with no card)
   $('introEyebrow').textContent = state.training ? 'Training' : world.arena ? `${arenaEyebrow(def)} · ${ourArmy().name}${state.online ? ' · online' : ''}` : `${battleEyebrow(def)}${state.online ? ' · online' : ''}`; $('introName').textContent = def.name; $('introLine').textContent = gs(def.intro);
   $('introcard').hidden = noCard; $('hud').hidden = false; $('hud').classList.add('dim');
-  for (const id of ['cross', 'strikecue', 'gatemark', 'gunmark', 'frozenbanner', 'prompt', 'lockhint', 'target', 'eta', 'whipchip']) $(id).hidden = true;
+  for (const id of ['cross', 'strikecue', 'gatemark', 'gamemark', 'gunmark', 'frozenbanner', 'prompt', 'lockhint', 'target', 'eta', 'whipchip']) $(id).hidden = true;
   $('mute').hidden = false;
   if (state.watching) { beginWatch(); return; }
   showOnly(null); Audio.whoosh(1); Music.setMode('battle'); Music.setTension(0.15);
@@ -306,17 +313,17 @@ function endBattle(how, byId) {
   const who = byId >= 0 ? world.soldiers[byId] : null, result = outcome(world, mySide());
   state.result = { result, how, who }; if (!state.watching) jn.finish(result === 'win' ? 'won' : result === 'draw' ? 'draw' : 'lost');
   dlog('end', { result, how, time: +world.time.toFixed(1), hash: stateHash(world), online: state.online });
-  const campaign = !JUMP && !state.late && !state.training && !state.online && typeof state.battle === 'number'; // (a battle out of the Bot Lab is nobody's record, nor one flown into from the title: Restart gives it fresh, and that one counts)
+  const campaign = !JUMP && !DUO && !state.late && !state.training && !state.online && typeof state.battle === 'number'; // (a battle out of the Bot Lab is nobody's record, nor one flown into from the title: Restart gives it fresh, and that one counts)
   if (campaign && result === 'win' && state.battle + 1 < BATTLES.length) { state.unlocked = Math.max(state.unlocked, state.battle + 2); store.set('unlocked', state.unlocked); }
   try { document.exitPointerLock && document.exitPointerLock(); } catch (e) { }
   releaseTouch();
   state.score = state.watching ? null : world.arena ? arenaScore(result, how) : computeScore(result, how);
   if (campaign) saveStanding(state.battle, state.score, result, how);
-  if (world.arena && !state.online && !JUMP) saveArenaStanding(gravOn() ? `${state.battle}:${world.map}:nogiants` : state.battle, state.score, result); // a fight in a room with gravity keeps its own best, apart from the weightless arena's (the key's end is from when a room could hold giants: another would lose the bests kept)
+  if (world.arena && !state.online && !JUMP && !DUO) saveArenaStanding(gravOn() ? `${state.battle}:${world.map}:nogiants` : state.battle, state.score, result); // a fight in a room with gravity keeps its own best, apart from the weightless arena's (the key's end is from when a room could hold giants: another would lose the bests kept)
   if (state.watching) Music.setMode('end'); else { Music.sting(result === 'win'); Music.setMode(result === 'win' ? 'end' : 'low'); } // 'title' is the title alone: it has the far-away battle in it
   state.mode = 'outro'; state.outro = { t: 0, dur: 2.2, focus: (who || mySoldier() || world.soldiers[V.id] || world.soldiers[0]).pos.clone() };
   $('hud').classList.add('dim'); $('charge').classList.remove('on');
-  for (const id of ['cross', 'strikecue', 'gatemark', 'gunmark', 'enemymark', 'touch', 'lockhint', 'prompt', 'target', 'eta', 'charge', 'turnhint', 'whipchip', 'watchbar', 'watchlist']) $(id).hidden = true;
+  for (const id of ['cross', 'strikecue', 'gatemark', 'gamemark', 'gunmark', 'enemymark', 'touch', 'lockhint', 'prompt', 'target', 'eta', 'charge', 'turnhint', 'whipchip', 'watchbar', 'watchlist']) $(id).hidden = true;
   showPreview(null);
   lkEnd(); // the last freeze again, in place of the slow turn round the battle, where there is one to show
 }
@@ -452,9 +459,9 @@ const debriefKind = () => [world.arena ? String(world.battle) : 'army', gravOn()
 function endDebrief() {
   const box = $('debrief'), s = mySoldier(); box.hidden = state.watching || state.training || !me(); if (box.hidden) return;
   if (!DB.done) {
-    const kept = store.get('debriefs', {}), all = kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}, kind = debriefKind(), past = Array.isArray(all[kind]) ? all[kind].filter(p => p && typeof p === 'object') : [], r = state.result && state.result.result;
+    const kept = store.get('debriefs', {}), all = kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}, kind = debriefKind(), past = !DUO && Array.isArray(all[kind]) ? all[kind].filter(p => p && typeof p === 'object') : [], r = state.result && state.result.result;
     const now = summarize(DB.T, ['me'], world.time, r === 'win' || r === 'draw' ? r : 'loss');
-    if (!world.sandbox) { all[kind] = remember(past, now); store.set('debriefs', all); }
+    if (!world.sandbox && !DUO) { all[kind] = remember(past, now); store.set('debriefs', all); }
     DB.done = { now, st: standing(past), n: past.length, grav: gravOn(), blade: !!s && (kitOf(s, world).includes('blade') || s.hand === 'blade' || !!s.blade), gun: !s || kitOf(s, world).some(k => k !== 'blade') };
   }
   const { now, st, n, grav, blade, gun } = DB.done, D = WORDS.debrief, name = id => (grav && D['grav' + id[0].toUpperCase() + id.slice(1)]) || D[id], num = (id, v) => id === 'acc' ? `${Math.round(v * 100)}%` : id === 'outs' || id === 'kills' ? (Math.round(v * 10) / 10).toString() : String(Math.round(v * 10) / 10);
@@ -468,7 +475,7 @@ function endDebrief() {
   $('dbTime').innerHTML = `<span class="db-t0">${fmtTime(0)}</span><div class="db-bar">${now.killAt.map((t, i) => `<i class="k" style="left:${at(t)}" title="${esc(D.killMark({ t: fmtTime(t), weapon: W[(now.killBy || [])[i]] || '' }))}"></i>`).join('')}${now.outAt.map((t, i) => `<i class="o" style="left:${at(t)}" title="${esc(D.outMark({ t: fmtTime(t), weapon: W[now.outBy[i]] || '' }))}"></i>`).join('')}</div><span class="db-t1">${fmtTime(now.time)}</span>`;
   $('dbTime').hidden = !now.killAt.length && !now.outAt.length;
   $('dbRead').innerHTML = insights(now, st, { blade, gun, grav }).map(l => `<li class="${l.tone}">${esc(l.text)}</li>`).join('');
-  $('dbKept').textContent = D.kept({ n });
+  $('dbKept').textContent = (DUO ? '' : D.kept({ n }));
 }
 // an army battle's best is still kept (and a battle won still says this player has flown: firstflight.js), though no screen shows it since the drills became one mode
 function saveStanding(b, sc, result, how) {
@@ -679,7 +686,7 @@ function buildCommand() {
     my += -stickDir.y - pad.ly; mx += stickDir.x + pad.lx;
     c.move = [clamp(mx, -1, 1), clamp(my, -1, 1)];
     const gk = (held(keys, 'grab') && !GU.used) || touchGrab || padGrab || comboOn.has('tGrab') || P.pendingGrab; c.grab = gk || !!(P.charge && !P.charge.air && s && s.contact); if (runsHere()) c.sprint = gk; /* (one key: the rules say which of the two counts, run.js) */ P.pendingGrab = false; if (WL.S.on) { if (!s || !isActive(s)) Object.assign(WL.S, newWall()); else { wallStep(WL.S, { steep: wallHeld(s), hand: wallHeld(s) && !!s.grab, away: wallAway(c), dt: STEP }); if (WL.S.on) c.grab = true; } } c.both = gk && !!s && swordOut(s); // (with the sword out Grab is the other hand on it too: twohand.js) (GU.used: the sandbox's Shift went to Use for this press)
-   c.sight = (P.aimK || 0) > 0.25; if (((P.aimK || 0) > 0.1 || (P.scopeK || 0) > 0.1) && mySoldier() && mySoldier().contact && !mySoldier().hold && !ropeOn(mySoldier())) { /* (feet or hands on something: in the air, on a rope and round a body the keys are the jets and the reel, and stay whole) */ c.move = [c.move[0] * 0.35, c.move[1] * 0.35]; c.sprint = false; }  behaveTick();
+   c.sight = (P.aimK || 0) > 0.25; if ((P.aimK || 0) > 0.1 || (P.scopeK || 0) > 0.1) { /* (aiming slows him wherever he is, on foot, in the air and on a rope: Hillel's rule) */ c.move = [c.move[0] * 0.35, c.move[1] * 0.35]; c.sprint = false; }  behaveTick();
     if (state.online && s) s.wantGrab = c.grab; // the fold on the mirror runs down as the key says (protocol.js)
     // (where Tuck is the roll a tap counts as held for a little over a quarter of a second, ROLLPOSE.press: let go just before the ground, it is still a roll)
     c.tuck = P.tucked || (!!world.gravity && !!world.roll && pressCounts(performance.now(), P.rollAt)); c.charge = chargeLevel(); if (P.charge && world.mv.jump && world.gravity) c.charge = Math.max(c.charge, 0.01); /* (a jump goes on the press: the key is down from its first tick) */
@@ -860,8 +867,11 @@ $('dictate').addEventListener('keydown', e => { if (e.code === KEY.talk && e.rep
 $('dictate').addEventListener('blur', () => setTimeout(() => { if (DICT.open && document.activeElement !== $('dictate')) dictateClose(); }, 0));
 // the talk key with voice orders off turns them on (the built-in listener unless the player chose their own), rather than doing nothing
 function voiceByKey() { if (!BESIDE) return; SET.voice = 1; saveSettings(); renderKeymap(); if (voiceBy() === 'vosk') { TALK.asked = true; voiceOn(orderWords()); } voiceSays(VOICE); if (voiceBy() === 'own') talkDown(); }
-function talkDown() { ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; if (PLEAD.on) voiceMore(SORRY_WORDS); orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
-function talkUp() { if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
+// two on two computers who may talk: the key is for the friend then, and gives no order (pairtalk.js)
+const friendIs = () => world && world.pilots[1 - myPilot] ? world.pilots[1 - myPilot].soldier : null, /* alone too, on our own network: in a game of his own he says something and hears it said aloud. It goes nowhere; what is an order, or a word to the guard, is one all the same */ ALONE = BESIDE && !DUO && !isTouch && tailnetPage(location), PT = BESIDE && DUO && DUO.far || ALONE ? pairTalk({ allowed: ALONE ? () => state.mode === 'play' && !state.online && !state.watching && !state.attract : () => !!DUO.on && DUO.talk(), send: ALONE ? t => { if (pleads()) return; const m = SET.voice && matchTyped(t, orderWords()); if (m) voiceOrder(m); } : DUO.tell, https: ALONE ? () => TRY && TRY.secureAddress ? TRY.secureAddress() : '' : DUO.https, hasKey: () => !!KEY.talk, name: () => label(friendIs()), away: () => { const f = friendIs(), m = mySoldier(); return f && m ? f.pos.distanceTo(m.pos) : 0; }, volume: () => Audio.muted ? 0 : SET.sfx / 100,
+  ears: { state: () => VOICE.state, why: () => voiceText(VOICE) || '', live: () => VOICE.live, load: ask => voiceOn(orderWords(), { ask }), hold: holdToDictate, letGo: letGoDictated } }) : null;
+function talkDown() { if (PT && PT.on()) { PT.down(); return; } ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; if (PLEAD.on) voiceMore(SORRY_WORDS); orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
+function talkUp() { if (PT) PT.up(); if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
 // the badge in the middle of the screen: Listening with the microphone's level while the key is held, then what was heard and the order it gave, so a player talking sees he was heard
 function talkBadge(how, m) {
   const S = WORDS.set.voice, el = $('talkBadge'), says = $('talkSays'); clearTimeout(TALK.badgeT); cancelAnimationFrame(TALK.raf);
@@ -902,6 +912,15 @@ function snap() { const s = mySoldier(); return s ? { pos: s.pos.toArray().map(v
 
 /* ================= sim events -> presentation ================= */
 const GATE = makeGate(); let sfxMine = false; // (the event being shown has you in it)
+// A longsword's cut lands (blade.js LONG): everything he feels of it grows with how fast the edge was where it struck (e.hard, m/s). The blade stands in the body for a moment, a low blow under the ring of the steel,
+// sparks and frost go the way the edge went, and the struck man buckles. One that went deep has the whole of it. The view is not moved: the hands are
+function longCut(e, at, by, s, mine) {
+  const k = clamp((e.hard - 13) / 35, 0, 1), me = by === mine || s === mine, now = performance.now(), d = V3().fromArray(e.dir).normalize(), v = me ? 1 : 0.6;
+  if (by) stickBlade(by, e.e + 0.5, e.deep ? 6 : 3 + 2 * k);
+  sfx(Audio.cleave, at, (0.55 + 0.6 * k) * v, k); if (e.deep) { sfx(Audio.whipLand, at, 0.8 * v); addImpact(at); }
+  emit(at, d.clone().multiplyScalar(2 + 4 * k), ICE, 0.3, 0.45, Math.round(8 + 18 * k), 2.2); emit(at, d.clone().multiplyScalar(3 + 5 * k), WHITE_HOT, 0.2, 0.22, Math.round(4 + 10 * k), 3); if (e.deep) { frostBurst(at, 24); slashFlash(at, 2); }
+  if (s) s.fxStagger = now; if (by === mine) { SWINGS.bites++; if (e.deep) SWINGS.strong++; FX.shake = Math.max(FX.shake, 0.1 + 0.1 * k); if (e.deep) FX.fovKick = Math.max(FX.fovKick, 0.35); }
+}
 function sfx(fn, pos, vol = 1, ...extra) {
   if (LK.behind) return; // the replay looping behind the end screen is seen, not heard
   camera.getWorldPosition(_cp); const d = _cp.distanceTo(pos); const v = vol * clamp(1 - d / 110, 0, 1) ** 1.6; if (v < 0.015) return; if (!GATE.ask(fn, v, performance.now() / 1000, sfxMine)) return; // (a big fight makes more sounds than can be heard: soundgate.js)
@@ -926,29 +945,33 @@ function handleEvents() {
     handEvent(HC, e, mine.id, performance.now() / 1000); // your catch, slip and guard, for the cue by the crosshair (handcue.js)
     sfxMine = mine !== NOBODY && [e.id, e.by, e.hit, e.a, e.b, e.from].includes(mine.id);
     if (e.type === 'sbx' && e.ok) sandboxed(e); if (e.type === 'sbx' && e.op === 'cop' && !e.ok) flashStatus(e.why);
-    if (e.type === 'police' && live) policeEvent(e);
-    if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
+    if (e.type === 'person' && live) personEvent(e, camera.position); if (e.type === 'robot' && live) robotEvent(e, camera.position); if (e.type === 'splash' && live) riverEvent(e, camera.position); if (e.type === 'police' && live) policeEvent(e); if (e.type === 'game' && live) gameEvent(e, mySide()); if (e.type === 'car' && live && world.car) { const m = mySoldier(); driveEvent(e, m ? Math.max(0, 1 - m.pos.distanceTo(world.car.pos) / 60) : 0); }
+    if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY && isHeld(world, myPilot)) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
     switch (e.type) {
       // your own beam leaves the muzzle of the gun you see, wherever the view model holds it: at the side, or in the middle between the knees of a frozen-leg shield
       case 'shot': {
         const shooter = world.soldiers[e.id], from = V3().fromArray(e.from), to = V3().fromArray(e.to), col = colorOfArmy(e.army);
-        const own = shooter === mine && state.mode === 'play';
-        const mg = e.weapon === 'mg'; const sg = e.weapon === 'shotgun'; const sgLead = !sg || !shooter || performance.now() - (shooter.fxSg || 0) > 80; if (sg && sgLead && shooter) shooter.fxSg = performance.now(); // (nine pellets of one pull: one sound, one flash)
-        const rifle = e.weapon === 'm24', beam = mg ? (a, b) => addMgBeam(addBeam, a, b) : sg ? (a, b) => addBeam(a, b, SHOTGUN_BEAM, 0.12, 0.35) : rifle ? (REEL.on && state.attract ? reelRifleBeam : addRifleBeam) : addBeam; // the M24's beam is its own: thin, slow to fade, one colour whoever fired, and it goes on through every frozen suit in its way
-        const lines = SET.shotLines || (REEL.on && state.attract); // Shot lines off (the default): no line of light from gun to target, for anyone's shot; the flash and the impact stay. The title's showreel keeps its own
-        if (!lines && !sg) {}
+        const own = shooter === mine && state.mode === 'play', kind = e.weapon || 'gun';
+        const mg = kind === 'mg', sg = kind === 'shotgun', sgLead = !sg || !shooter || performance.now() - (shooter.fxSg || 0) > 80; if (sg && sgLead && shooter) shooter.fxSg = performance.now(); // (nine pellets of one pull: one sound, one flash)
+        const rifle = kind === 'm24', beam = mg ? (a, b) => addMgBeam(addBeam, a, b) : sg ? (a, b) => addBeam(a, b, SHOTGUN_BEAM, 0.12, 0.35) : rifle ? (REEL.on && state.attract ? reelRifleBeam : addRifleBeam) : addBeam; // the M24's beam is its own: thin, slow to fade, one colour whoever fired, and it goes on through every frozen suit in its way
+        const lines = SET.shotLines || (REEL.on && state.attract), up = gfxUpgradeOn(); // Shot lines off (the default): no static laser; with Graphics upgrade on, fast kinetic bolts streak from muzzle to impact
+        const shotStart = own && !e.back && !mg ? (vmGun.visible && !TP.on ? vmMuzzleWorld(muzzle, kind) : TP.on ? muzzle.copy(gunPlace(shooter) || from) : muzzle.set(P.scopeK > SCOPE.ring ? 0 : 0.25 * mainHand(shooter), -0.18, -0.5).applyQuaternion(camera.quaternion).add(camera.position)) : from;
+        if (!lines && !sg) { if (up && !mg) addBolt(shotStart, to, rifle ? RIFLE_BEAM : col, rifle ? 260 : kind === 'pistol' ? 165 : 195, rifle ? 13 : kind === 'pistol' ? 5 : 8, rifle ? 0.55 : kind === 'pistol' ? 0.45 : 0.72); }
         else if (mg) beam(from, to);
-        else if (own && !e.back) { if (vmGun.visible && !TP.on) { vmLamp.updateWorldMatrix(true, false); vmLamp.getWorldPosition(muzzle); } else if (TP.on) muzzle.copy(gunPlace(shooter) || from); else muzzle.set(P.scopeK > SCOPE.ring ? 0 : 0.25 * mainHand(shooter), -0.18, -0.5).applyQuaternion(camera.quaternion).add(camera.position); beam(muzzle, to, col); if (vmGun.visible && beams.length) beams[beams.length - 1].own = true; } // (one sent back leaves the blade, not the gun)
+        else if (own && !e.back) { beam(shotStart, to, col); if (vmGun.visible && beams.length) { beams[beams.length - 1].own = true; beams[beams.length - 1].kind = kind; } } // (one sent back leaves the blade, not the gun)
         else beam(from, to, col);
-        _v.subVectors(to, from).normalize(); if (!e.back && !mg && shooter) shooter.fxAim = { t: performance.now(), d: _v.clone() }; { if (sgLead) { const own2 = own && !e.back && !mg; if (own2 && vmGun.visible && !TP.on) vmFlare(sg ? SHOTGUN_BEAM : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.5 : 1); else if (!e.back) fx.muzzle(own2 && !TP.on ? muzzle : _gv.copy(!mg && gunPlace(shooter) || from).addScaledVector(_v, mg ? 3.5 : 0.55), _v, sg ? SHOTGUN_BEAM : mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.6 : mg ? 1.2 : 1, own2); } }
+        _v.subVectors(to, from).normalize(); if (!e.back && !mg && shooter) shooter.fxAim = { t: performance.now(), d: _v.clone() }; { if (sgLead) { const own2 = own && !e.back && !mg; if (own2 && vmGun.visible && !TP.on) vmFlare(sg ? SHOTGUN_BEAM : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.5 : 1, kind); else if (!e.back) fx.muzzle(own2 && !TP.on ? muzzle : _gv.copy(!mg && gunPlace(shooter) || from).addScaledVector(_v, mg ? 3.5 : 0.55), _v, sg ? SHOTGUN_BEAM : mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, sg ? 1.9 : rifle ? 1.6 : mg ? 1.2 : 1, own2); } }
+        if (up && own && !e.back && !mg && !sg && vmGun.visible && !TP.on && sgLead) { const right = _gv.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(mainHand(shooter)), upV = V3().setFromMatrixColumn(camera.matrixWorld, 1), fwd = V3().setFromMatrixColumn(camera.matrixWorld, 2).negate(); fx.shell(muzzle.clone().addScaledVector(fwd, -0.32), right, upV, fwd, RIFLE_BEAM, rifle); }
         // where it lands on the room: the face it met, found from the rules' own geometry
         if (e.hit < 0 && !e.back && _cp.distanceTo(to) < 130) { const near = nearestSurface(to, _gd, 1.5); if (near && near.d < 0.6) fx.wall(to, _gd, mg ? MG_COLOR : rifle ? RIFLE_BEAM : col, rifle ? 1.7 : mg ? 0.7 : 1); }
         if (rifle && e.through) for (const id of e.through) { const f = world.soldiers[id]; if (f) { emit(f.pos, _v.clone().multiplyScalar(5), ICE, 0.3, 0.45, 14, 2.2); frostBurst(f.pos, 8); } }
-        if (sgLead) sfx(sg ? Audio.shotgun : mg ? Audio.mg : rifle ? Audio.rifle : e.weapon === 'pistol' ? Audio.pop : Audio.zap, from, own ? 1 : 0.8);
+        if (sgLead) sfx(sg ? Audio.shotgun : mg ? Audio.mg : rifle ? Audio.rifle : kind === 'pistol' ? Audio.pop : Audio.zap, from, own ? 1 : 0.8);
         if (e.hit >= 0) { addImpact(to); if (mg) sfx(Audio.mgHit, to, own ? 1 : 0.7); }
         if (own) {
           lastShot = e; if (mg) mgKick();
-          if (!e.back && !mg && sgLead) { mover.shot(sg ? 'shotgun' : rifle ? 'm24' : e.weapon === 'pistol' ? 'pistol' : 'gun'); if (!SET.motion) vmGun.position.z = rifle ? -0.36 : -0.47; vmLamp.material.color.set(3, 4, 5); setTimeout(() => vmLamp.material.color.set(0.6, 1.4, 2.0), 60); } if (sgLead) FX.shake = Math.max(FX.shake, sg ? 0.65 : rifle ? 0.55 : mg ? 0.07 : 0.15);
+          if (up && sg && sgLead) pulseFx(0.42);
+          if (up && rifle && P.scopeK > SCOPE.ring) { const sc = $('scope'); sc.classList.add('kick'); setTimeout(() => sc.classList.remove('kick'), 95); pulseFx(0.32); }
+          if (!e.back && !mg && sgLead) { mover.shot(sg ? 'shotgun' : rifle ? 'm24' : kind === 'pistol' ? 'pistol' : 'gun'); if (!SET.motion) vmGun.position.z = rifle ? -0.36 : -0.47; vmLamp.material.color.set(3, 4, 5); setTimeout(() => vmLamp.material.color.set(0.6, 1.4, 2.0), 60); } if (sgLead) FX.shake = Math.max(FX.shake, sg ? 0.65 : rifle ? 0.55 : mg ? 0.07 : 0.15);
           if (rifle) { P.boltT = performance.now(); Audio.bolt(0.8, 0, gunGap(world, 'm24') / gunGap(null, 'm24')); if (e.through && e.through.length && e.hit >= 0) log(say(WORDS.arm.through, { n: e.through.length }), 'ours'); }
           if (isTouch) { try { navigator.vibrate && navigator.vibrate(8); } catch (err) { } }
           if (e.hit >= 0) { $('cross').classList.add('hit'); setTimeout(() => $('cross').classList.remove('hit'), 120); const tgt = world.soldiers[e.hit];
@@ -966,7 +989,7 @@ function handleEvents() {
       case 'grenade': { const s = world.soldiers[e.id]; s.fxNade = performance.now(); s.fxNadeSoft = !!e.soft; sfx(Audio.lob, s.pos, s === mine ? 0.9 : 0.6); if (s === mine && live && P.nadeBack != null) P.nadeBack = 0; if (s === mine && live) { mover.shot('grenade'); log(say(WORDS.arm.thrown, { n: s.grenades || 0 }), 'ours'); } break; }
       case 'bounce': { const at = V3().fromArray(e.at); emit(at, V3(), ICE, 0.28, 0.3, 10, 2.5); sfx(Audio.tick, at, 0.8); break; }
       case 'burst': { const at = V3().fromArray(e.at); addBurst(at, e.r); sfx(Audio.iceBurst, at, 1.2);
-        if (mine !== NOBODY && live) { const d = mine.pos.distanceTo(at); if (d < e.r * 3) FX.shake = Math.max(FX.shake, d < e.r ? 0.9 : 0.35); if (e.by === mine.id && state.mode === 'play') hitLabel(say(WORDS.arm.burst, { n: e.hit.filter(id => id !== mine.id).length }), e.hit.length > 1); }
+        if (mine !== NOBODY && live) { const d = mine.pos.distanceTo(at); if (d < e.r * 3) { FX.shake = Math.max(FX.shake, d < e.r ? 0.9 : 0.35); if (gfxUpgradeOn()) pulseFx(d < e.r ? 0.95 : 0.45); } if (e.by === mine.id && state.mode === 'play') hitLabel(say(WORDS.arm.burst, { n: e.hit.filter(id => id !== mine.id).length }), e.hit.length > 1); }
         break; }
       // mines: a click where one is laid, and the feed's line for your own. Its burst is a 'burst' event of its own (the rules' grenade.blast), drawn and heard above
       case 'mineLaid': { const at = V3().fromArray(e.at), s = world.soldiers[e.id]; sfx(Audio.tick, at, s === mine ? 0.8 : 0.4); if (live && s === mine) log(say(WORDS.arm.mines.laid, { n: s.mines || 0 }), 'ours'); break; }
@@ -999,10 +1022,10 @@ function handleEvents() {
       case 'impact': { const s = world.soldiers[e.id], hurt = IMPACT_TIERS.indexOf(e.tier); if (hurt > 0) s.fxStagger = performance.now(); /* a stumble, drawn */ if (e.tier === 'full') { downedBy.set(s.id, world.tick); downedAt.set(s.id, s.contact ? gravSurfaceKey(s.contact.kind, s.contact.star, s.contact.n.y) : null); } sfx(Audio.slam, s.pos, s === mine ? 1 : 0.6); emit(s.pos, V3(), ICE, 0.25, 0.3, 6 + hurt * 4, 2.5);
         if (live && s === mine) { FX.shake = Math.max(FX.shake, 0.2 + hurt * 0.15); if (hurt > 0) FX.knock = clamp(e.speed / 28, 0.4, 1); hitFlash(hurt > 0 ? 0.45 + hurt * 0.18 : 0.25, 140 + hurt * 60); hitLabel(gravImpact(e), hurt === 3, hurt < 3, 900 + hurt * 200); } break; }
       case 'linemiss': if (live && world.soldiers[e.id] === mine) hitLabel(WORDS.grav.miss, false, true, 600); break;
-      case 'ropebreak': { const s = world.soldiers[e.id]; sfx(Audio.ropeCut, s.pos, s === mine ? 1 : 0.6); if (live && s === mine) { FX.shake = Math.max(FX.shake, 0.3); hitFlash(0.4, 120); hitLabel(WORDS.grav.broke, false, true, 900); } break; }
-      case 'line': { const s = world.soldiers[e.id], at = _v.fromArray(e.at); (s.fxLine || (s.fxLine = [-1e9, -1e9]))[e.side > 0 ? 0 : 1] = performance.now(); if (s === mine) FX.vmPullT = performance.now(); if (s !== mine || !state.online) sfx(Audio.lineFire, s.pos, s === mine ? 1 : 0.6); emit(at, V3(), ICE, 0.2, 0.25, 6, 1.2); break; }
+      case 'ropebreak': { const s = world.soldiers[e.id]; sfx(Audio.ropeCut, s.pos, s === mine ? 1 : 0.6); if (gfxUpgradeOn() && s) fx.ropeSnap(s.pos, ICE); if (live && s === mine) { FX.shake = Math.max(FX.shake, 0.3); hitFlash(0.4, 120); hitLabel(WORDS.grav.broke, false, true, 900); } break; }
+      case 'line': { const s = world.soldiers[e.id], at = _v.fromArray(e.at); (s.fxLine || (s.fxLine = [-1e9, -1e9]))[e.side > 0 ? 0 : 1] = performance.now(); if (s === mine) FX.vmPullT = performance.now(); if (s !== mine || !state.online) sfx(Audio.lineFire, s.pos, s === mine ? 1 : 0.6); if (gfxUpgradeOn()) { const near = nearestSurface(at, _gd, 1.5); fx.anchor(at, near && near.d < 1.2 ? _gd : null, colorOfArmy(world.armies.indexOf(s.army))); } else emit(at, V3(), ICE, 0.2, 0.25, 6, 1.2); break; }
       case 'lineoff': { const s = world.soldiers[e.id]; if (s !== mine || !state.online || performance.now() / 1000 - P.lineOffT > 1) sfx(Audio.lineOff, s.pos, s === mine ? 0.8 : 0.5); break; }
-      case 'ropecut': { const s = world.soldiers[e.id], by = world.soldiers[e.by], at = V3().fromArray(e.at); sfx(Audio.ropeCut, at, s === mine || by === mine ? 1 : 0.6); emit(at, V3(), ICE, 0.3, 0.35, 12, 3.5); if (live) { if (by === mine) log(s === mine ? 'You cut your own rope.' : `You cut ${label(s)}'s rope.`, 'gold'); else if (s === mine) log(`${label(by)} cut your rope.`, 'enemy'); } break; }
+      case 'ropecut': { const s = world.soldiers[e.id], by = world.soldiers[e.by], at = V3().fromArray(e.at); sfx(Audio.ropeCut, at, s === mine || by === mine ? 1 : 0.6); if (gfxUpgradeOn()) fx.ropeSnap(at, ICE); else emit(at, V3(), ICE, 0.3, 0.35, 12, 3.5); if (live) { if (by === mine) log(s === mine ? 'You cut your own rope.' : `You cut ${label(s)}'s rope.`, 'gold'); else if (s === mine) log(`${label(by)} cut your rope.`, 'enemy'); } break; }
       case 'snag': { const s = world.soldiers[e.id], at = V3().fromArray(e.at); sfx(Audio.snag, at, s === mine ? 1 : 0.6); emit(at, V3(), ICE, 0.2, 0.25, 5, 1.2); if (live && s === mine) log('A sword caught on your rope', 'gold'); break; }
       // the whip is a tell: loud, and heard by everyone near, as far as a shot
       case 'whip': { const s = world.soldiers[e.id]; sfx(Audio.whip, s.pos, 1); if (s === mine) { FX.fovKick = Math.max(FX.fovKick, 0.6); log(say(WORDS.feed.whip), 'gold'); } break; }
@@ -1035,6 +1058,7 @@ function handleEvents() {
       case 'cut': {
         const at = V3().fromArray(e.at), by = world.soldiers[e.by], s = world.soldiers[e.id];
         emit(at, V3(), WHITE_HOT, 0.12, 0.1, 4, 2); slashFlash(at, 0); // a few short sparks where it bit, and the small mark that says it landed
+        if (gfxUpgradeOn()) { fx.cutArc(at, e.dir ? _gv.fromArray(e.dir) : by ? by.up : null, e.whip || e.perfect ? WHITE_HOT : ICE, e.perfect ? 1.5 : e.whip || e.heavy ? 1.25 : 0.9, !!(e.whip || e.perfect)); if (by === mine || s === mine) pulseFx(e.perfect ? 0.85 : e.whip || e.heavy ? 0.55 : 0.28); }
         if (by === mine || s === mine || (state.watching && (e.by === V.id || e.id === V.id))) FX.pauseUntil = performance.now() + HITPAUSE; if (by === mine) FX.vmKickT = performance.now(); // the camera holds for a couple of frames (the sim does not)
         if (e.whip || e.perfect) sfx(Audio.whipLand, at, 1);
         if (e.heavy) { sfx(Audio.thud, at, e.perfect ? 1.4 : 0.9); if (by === mine || s === mine) { FX.shake = Math.max(FX.shake, e.perfect ? 0.7 : 0.35); if (e.perfect) FX.pauseUntil = performance.now() + HITPAUSE * 2; } if (e.perfect) { frostBurst(at, 30); slashFlash(at, 2); } }
@@ -1042,15 +1066,15 @@ function handleEvents() {
         if (by === mine) { if (e.own && live) hitLabel(WORDS.hit.own, s.full && e.froze); if (e.act === 'flag') hitLabel(e.froze ? `Flag · ${e.part}` : 'Flag · absorbed', s.full && e.froze); /* a sword's cut has no word over the fight: the mark and the sound say it */ if (isTouch) { try { navigator.vibrate && navigator.vibrate(e.froze ? 25 : 10); } catch (err) { } } }
         if (s === mine && !e.froze) FX.shake = Math.max(FX.shake, 0.5);
         // the real swing (an experiment): a cut that bit is felt more than one that glanced off, and one in the whip's band more again
-        if (e.speed != null) { sfx(Audio.clink, at, e.whip ? 1.1 : 0.55); if (e.whip) addImpact(at); if (by === mine) { SWINGS.bites++; if (e.whip) SWINGS.strong++; FX.shake = Math.max(FX.shake, e.whip ? 0.4 : 0.16); if (e.whip) FX.fovKick = Math.max(FX.fovKick, 0.5); } }
+        if (e.dir) longCut(e, at, by, s, mine); else if (e.speed != null) { sfx(Audio.clink, at, e.whip ? 1.1 : 0.55); if (e.whip) addImpact(at); if (by === mine) { SWINGS.bites++; if (e.whip) SWINGS.strong++; FX.shake = Math.max(FX.shake, e.whip ? 0.4 : 0.16); if (e.whip) FX.fovKick = Math.max(FX.fovKick, 0.5); } }
         break;
       }
       // a hit too slow to bite: a dull spark and a knock, and it only shoves
       case 'glance': {
         const at = V3().fromArray(e.at);
-        emit(at, V3(), DULL, 0.22, 0.25, 6, 1.2); slashFlash(at, 1); sfx(Audio.bump, at, 0.45);
+        emit(at, V3(), DULL, 0.22, 0.25, 6, 1.2); slashFlash(at, 1); sfx(Audio.bump, at, 0.45); if (e.hard != null) sfx(Audio.clink, at, 0.18); // (an edge that slid off: thin and small)
         if (world.soldiers[e.by] === mine) SWINGS.glances++;
-        if (world.soldiers[e.by] && world.crouch) { const by = world.soldiers[e.by]; by.fxClash = performance.now(); throwBack(by, world.tick, 0.6); if (live && by === mine) { FX.vmKickT = by.fxClash; FX.shake = Math.max(FX.shake, 0.2); } }
+        if (world.soldiers[e.by] && world.crouch) { const by = world.soldiers[e.by]; by.fxClash = performance.now(); const b = throwBack(by, world.tick, world.soldiers[e.id]); if (live && by === mine) { FX.vmKickT = by.fxClash; FX.shake = Math.max(FX.shake, 0.3 * b); } }
         if (live && world.soldiers[e.by] === mine) hitLabel(world.crouch ? WORDS.hit.slow : WORDS.hit.glanced, false, true); else if (live && world.soldiers[e.id] === mine) FX.shake = Math.max(FX.shake, 0.15);
         break;
       }
@@ -1058,7 +1082,7 @@ function handleEvents() {
       case 'clang': {
         const at = V3().fromArray(e.at), n = V3().fromArray(e.n), by = world.soldiers[e.by], o = world.soldiers[e.id], now = performance.now(), k = clamp(e.p / 60, 0.5, 1), mark = by === mine || o === mine ? 1 : 0.6;
         sfx(Audio.clink, at, (0.7 + 0.6 * k) * mark); emit(at, n.clone().multiplyScalar(4 * k), WHITE_HOT, 0.3, 0.32, Math.round(10 + 14 * k), 3); emit(at, n.multiplyScalar(1.5), DULL, 0.24, 0.4, 6, 1.4); slashFlash(at, 2);
-        if (e.what === 'sword') { if (o) { o.fxKnock = now - 450; o.fxClash = now; } } else { sfx(Audio.thud, at, 0.7 * k * mark); if (by) { by.fxClash = now; throwBack(by, world.tick, k); } }
+        if (e.what === 'sword') { if (o) { o.fxKnock = now - 450; o.fxClash = now; o.fxHard = k; } } else { sfx(Audio.thud, at, 0.7 * k * mark); if (by) { by.fxClash = now; throwBack(by, world.tick); } }
         if (live && by === mine) { FX.vmKickT = now; FX.shake = Math.max(FX.shake, e.what === 'sword' ? 0.2 : 0.2 + 0.25 * k); if (isTouch) { try { navigator.vibrate && navigator.vibrate(20); } catch (err) { } } } else if (live && o === mine) { FX.vmKickT = now; FX.shake = Math.max(FX.shake, 0.4); hitLabel(WORDS.hit.struck, false, true); }
         break;
       }
@@ -1089,19 +1113,19 @@ function handleEvents() {
       }
       case 'bladehit': { const at = V3().fromArray(e.at); frostBurst(at, 30); sfx(gravOn() ? Audio.hurt : Audio.shatter, at, 1); if (world.soldiers[e.by] === mine) hitLabel(e.froze ? `Sword · ${e.part}` : 'Sword · absorbed', e.froze && world.soldiers[e.id].full); else if (live && world.soldiers[e.id] === mine && e.stuck && e.part === 'legs' && !mine.full) log('A sword is in your legs', 'enemy'); break; }
       // a blade in the way: sparks where it met, and a ring. In the guard's first moment it is brighter and louder, and both of them are told
-      case 'guard': { const at = V3().fromArray(e.at), s = world.soldiers[e.id], by = world.soldiers[e.by]; sfx(Audio.clink, at, e.keen ? 1.4 : 0.9); emit(at, V3(), e.keen ? WHITE_HOT : ICE, e.keen ? 0.5 : 0.3, 0.4, e.keen ? 26 : 12, e.keen ? 4 : 2.4); emit(at, V3(), WHITE_HOT, 0.22, 0.18, 10, 5); if (e.keen) addImpact(at);
+      case 'guard': { const at = V3().fromArray(e.at), s = world.soldiers[e.id], by = world.soldiers[e.by]; sfx(Audio.clink, at, e.keen ? 1.4 : 0.9); emit(at, V3(), e.keen ? WHITE_HOT : ICE, e.keen ? 0.5 : 0.3, 0.4, e.keen ? 26 : 12, e.keen ? 4 : 2.4); emit(at, V3(), WHITE_HOT, 0.22, 0.18, 10, 5); if (e.keen) addImpact(at); if (gfxUpgradeOn()) { fx.cutArc(at, s ? s.up : null, e.keen ? RIFLE_BEAM : ICE, e.keen ? 1.35 : 0.95, true); if (s === mine || by === mine) pulseFx(e.keen ? 0.72 : 0.38); }
         if (s) { s.fxGuard = performance.now(); s.fxKnock = e.keen || e.held ? 0 : s.fxGuard; } if (e.held) { sfx(Audio.clink, at, 1.3); emit(at, V3(), WHITE_HOT, 0.4, 0.3, 18, 4.5); } // the blade and the arm behind it are knocked back (render.js: the body, the view model)
-        if (by && e.kind === 'cut') { throwBack(by, world.tick, e.keen ? 1 : 0.85); by.fxClash = performance.now(); if (live && by === mine) { FX.vmKickT = by.fxClash; FX.shake = Math.max(FX.shake, 0.35); } }
+        if (by && e.kind === 'cut') { const b = throwBack(by, world.tick, s); by.fxClash = performance.now(); if (live && by === mine) { FX.vmKickT = by.fxClash; FX.shake = Math.max(FX.shake, 0.35 * b); } }
         if (live && s === mine) { FX.shake = Math.max(FX.shake, e.keen || e.held ? 0.22 : 0.45); hitLabel(e.held && !e.keen ? 'Held' : !e.keen ? 'Knocked aside' : e.kind === 'shot' ? 'Sent back' : e.kind === 'cut' ? 'Parried' : 'Blocked', e.keen); if (!e.keen && !e.held) FX.vmKickT = performance.now(); }
         else if (live && by === mine && e.kind === 'shot') { if (e.keen) hitLabel('Sent back at you', false, true); } // (a plain block was named when the shot was drawn)
         else if (live && by === mine && e.kind !== 'shot') { hitLabel(e.keen && e.kind === 'cut' ? 'Parried: staggered' : 'Blocked', false, true); if (e.keen && e.kind === 'cut') FX.shake = Math.max(FX.shake, 0.35); }
         break; }
-      case 'clash': { const at = V3().fromArray(e.at), now = performance.now(); for (const id of [e.a, e.b]) if (world.soldiers[id]) { world.soldiers[id].fxClash = now; if (e.won !== id) throwBack(world.soldiers[id], world.tick, 1); } if (world.soldiers[e.a] === mine || world.soldiers[e.b] === mine) FX.vmKickT = now; sfx(Audio.clink, at, 1.2); emit(at, V3(), WHITE_HOT, 0.45, 0.4, 20, 3.6); slashFlash(at, 2); if (mine && (e.a === mine.id || e.b === mine.id)) { SWINGS.clashes++; if (e.won === mine.id) SWINGS.won++; } if (live && (world.soldiers[e.a] === mine || world.soldiers[e.b] === mine)) { FX.shake = Math.max(FX.shake, 0.3); hitLabel('Clash', false, true); } break; }
+      case 'clash': { const at = V3().fromArray(e.at), now = performance.now(); for (const id of [e.a, e.b]) if (world.soldiers[id]) { world.soldiers[id].fxClash = now; if (e.won !== id) throwBack(world.soldiers[id], world.tick, world.soldiers[id === e.a ? e.b : e.a]); } if (world.soldiers[e.a] === mine || world.soldiers[e.b] === mine) FX.vmKickT = now; sfx(Audio.clink, at, 1.2); emit(at, V3(), WHITE_HOT, 0.45, 0.4, 20, 3.6); slashFlash(at, 2); if (gfxUpgradeOn()) { fx.cutArc(at, null, RIFLE_BEAM, 1.3, true); if (world.soldiers[e.a] === mine || world.soldiers[e.b] === mine) pulseFx(0.68); } if (mine && (e.a === mine.id || e.b === mine.id)) { SWINGS.clashes++; if (e.won === mine.id) SWINGS.won++; } if (live && (world.soldiers[e.a] === mine || world.soldiers[e.b] === mine)) { FX.shake = Math.max(FX.shake, 0.3); hitLabel('Clash', false, true); } break; }
       case 'catch': { const at = V3().fromArray(e.at), s = world.soldiers[e.id]; sfx(Audio.clink, at, 1); emit(at, V3(), ICE, 0.25, 0.35, 10, 1.8); if (live && s === mine) log(e.keep ? 'You caught the sword' : 'Sword knocked aside', 'gold'); else if (live && world.soldiers[e.by] === mine) hitLabel('Sword · caught', false); break; }
       case 'stick': { const at = V3().fromArray(e.at); sfx(Audio.clink, at, 0.9); emit(at, V3(), ICE, 0.3, 0.4, 10, 2); break; }
       case 'respawn': {
         const s = world.soldiers[e.id]; frostBurst(s.pos.clone(), 24);
-        if (s === mine) { faceRoom(); P.pitch = 0; P.tucked = false; P.charge = null; $('frozenbanner').hidden = true; FX.fovKick = 1.2; Audio.whoosh(0.6); log(s.zombie ? 'Out of a vent again' : 'Back at your gate', 'ours'); }
+        if (s === mine) { faceRoom(); P.pitch = 0; P.tucked = false; P.charge = null; $('frozenbanner').hidden = true; FX.fovKick = 1.2; Audio.whoosh(0.6); if (!world.games) log(s.zombie ? 'Out of a vent again' : 'Back at your gate', 'ours'); }
         break;
       }
       case 'thaw': if (world.soldiers[e.id] === mine) { log(e.part === 'arms' ? WORDS.crate.thawed : 'Legs thawed', 'ours'); Audio.chime(1); } break;
@@ -1253,13 +1277,14 @@ let watchMenu = null, watchOpening = false, MW = null;
 /* friends: the rooms open on the server, each its host and as many little men as are in it, joined or opened with one click; in a room, the ring is that room: its code, the two sides, Start. It connects when the ring is opened
    and lets go of the connection when the ring is gone and nothing came of it */
 const FRIENDS = { look: 0, seen: '', copied: 0, linked: 0 };
-const friendsHere = () => !state.watching && !state.training && (state.online || state.mode !== 'play') && !!((MP.here && MP.here.multiplayer) || (net && net.ws) || store.get('netServer', ''));
+const friendsHere = () => !!placeForTwo() || !state.watching && !state.training && (state.online || state.mode !== 'play') && !!((MP.here && MP.here.multiplayer) || (net && net.ws) || store.get('netServer', ''));
 // the Multiplayer screen under the watch, connected, and then what was asked
 async function friendsDo(fn) {
   if (state.mode !== 'mp') { const at = menuBase() === 'mp' ? 'mp' : 'title'; if (state.mode !== at) leaveMenu(at); if (state.mode !== 'mp') await openMp(); }
   if (!net || !net.ws) await connectOnce(); if (net && net.ws && state.mode === 'mp') fn();
 }
 function friendRows() {
+  if (state.mode === 'play' && !state.online) { const play = placeForTwo(); return play ? [{ id: 'with', as: 'friends', label: WORDS.pair.invite, run: () => together({ play }) }] : []; } // (in a battle of his own: only the friend he asks into it)
   const W = WORDS.watch.apps, r = net && net.room, link = r && { id: 'link', label: performance.now() - FRIENDS.linked < 1500 && FRIENDS.linked ? W.copied : W.link, stay: true, mute: true, run: () => { shareLink(r.code, () => { FRIENDS.linked = performance.now(); setTimeout(friendsNew, 1600); friendsNew(); }); } }, code = r && { id: 'code', label: performance.now() - FRIENDS.copied < 1500 && FRIENDS.copied ? W.copied : r.code, stay: true, mute: true, run: () => { navigator.clipboard && navigator.clipboard.writeText(r.code).catch(() => { }); FRIENDS.copied = performance.now(); setTimeout(friendsNew, 1600); } };
   if (r && state.online) return [code, link, { id: 'out', label: W.out, tone: 'live', run: () => { if (state.mode !== 'play') leaveMenu('pause'); toTitle(); } }];
   if (r) { const two = r.config.battle === 'versus' || isArena(r.config.battle), names = sideNames(r.config.battle), mine = r.players.find(p => p.id === net.id), live = r.state === 'live';
@@ -1273,6 +1298,7 @@ function friendsNew() {
   watchApps.app('friends', at >= 0 ? at : m.items[m.sel].id === '<' ? rows.length : first ? 0 : Math.min(m.sel, rows.length - 1));
 }
 function friendsLook() {
+  if (state.mode === 'play' && !state.online) return;
   FRIENDS.seen = JSON.stringify(friendRows()); if (FRIENDS.look) return; let idle = 0; const up = () => !!wrist.menu && wrist.menu.app === 'friends';
   if ((!net || !net.ws) && !connecting) { $('mpName').value = store.get('netName', '') || ''; $('mpServer').value = store.get('netServer', ''); connectOnce(); }
   FRIENDS.look = setInterval(() => {
@@ -1290,6 +1316,8 @@ function leaveMenu(to) { const m = state.mode; if (m === 'settings') { closeSett
 // where a panel stands on the screen, as parts of it, for the watch's small picture of it: as it is now, or where it was made to be while it is put away
 const PLACES = { left: [0.02, 0.05, 0.16, 0.2], compass: [0.3, 0.02, 0.4, 0.06], gatehud: [0.4, 0.1, 0.2, 0.12], mapbox: [0.02, 0.62, 0.18, 0.34], killfeed: [0.8, 0.05, 0.18, 0.16], suit: [0.23, 0.74, 0.1, 0.22], rounds: [0.8, 0.8, 0.18, 0.16], orders: [0.78, 0.5, 0.2, 0.26], wstrip: [0.4, 0.88, 0.2, 0.08], feed: [0.36, 0.72, 0.28, 0.1] };
 const panelPlace = id => { const r = $(id) && $(id).getBoundingClientRect(); return r && r.width > 4 && r.height > 4 && state.mode === 'play' ? [r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight].map(v => +Math.max(0, Math.min(0.97, v)).toFixed(3)) : PLACES[id]; };
+// what is not released yet is on the watch only on our own network, or on this machine
+const UNRELEASED = tailnetPage(location);
 const watchApps = (() => {
   const W = WORDS.watch.apps, onOff = v => v ? W.on : W.off, press = (id, v) => { const b = [...$(id).querySelectorAll('button')].find(x => +x.dataset.v === v); if (b) b.click(); saveSettings(); };
   const flip = (id, key, label) => ({ id: key, label, mark: onOff(SET[key]), stay: true, on: !!SET[key], turn: v => press(id, v ? 1 : 0), run: () => press(id, SET[key] ? 0 : 1) });
@@ -1300,35 +1328,54 @@ const watchApps = (() => {
   const mine = () => fighting() && own() && !!world && !!(world.own || world.sandbox) && !state.training && !!me(), change = (...ops) => { OPS.push(...ops); while (OPS.length) simStep(); };
   // a room with friends is its server's: the host may stop everyone in it, where the server knows how
   const hosting = () => state.online && !state.watching && fighting() && !!world && !!net && !!net.room && net.room.host === net.id && net.room.players.filter(p => p.connected).length === 1 && (net.room.can || []).includes('still'), stand = on => { if (state.online) net.send({ t: 'still', on }); else change({ op: 'still', on }); };
-  const men = side => world.soldiers.filter(s => s.army.side === side && !s.gone && !(s.dormant && s.zombie)), planOf = id => { const p = modePlan(id, 'tdm'); p.toJSON = () => id; return p; }; // (toJSON: the dial asks whether what it shows has changed, and a room has not)
-  // where the next man appears: in front of you, each a turn further round, and never inside a star
-  function spot(far) { const s = mySoldier(), f = aimForward(V3()), u = V3(0, 1, 0).applyQuaternion(P.bodyQ), r = V3().crossVectors(f, u).normalize(); u.crossVectors(r, f);
-    for (let i = 0; ; i++) { const k = men(0).length + men(1).length + i * 3, a = k * 2.39996, d = 2.5 + 1.1 * Math.sqrt(k % 40), p = s.pos.clone().addScaledVector(f, far).addScaledVector(r, Math.cos(a) * d).addScaledVector(u, Math.sin(a) * d); if (i > 20 || !world.stars.some(st => Math.abs(p.x - st.c.x) < st.h.x + 1 && Math.abs(p.y - st.c.y) < st.h.y + 1 && Math.abs(p.z - st.c.z) < st.h.z + 1)) return p.toArray(); } }
-  function moreMen(side, d, far) { const all = men(side); if (d > 0) { if (all.length < 40) change({ op: 'bot', at: spot(far), side, level: SET.diff }); return; }
+  // who fights on a side, but you: no policeman, nobody in the cells, and not the men who wait at a city's games, who fight in those and nowhere else
+  const men = side => world.soldiers.filter(s => s.army.side === side && !s.gone && !(s.dormant && s.zombie) && !s.cop && !s.police && !s.inmate && !s.gamer && s !== mySoldier()), planOf = id => { const p = modePlan(id, 'tdm'); p.toJSON = () => id; return p; }; // (toJSON: the dial asks whether what it shows has changed, and a room has not)
+  // where the next man appears: in front of you, each a turn further round, and never inside a star. Where there is weight he stands on what you stand on, if there is room on it
+  const within = (st, p, m) => Math.abs(p.x - st.c.x) < st.h.x + m && Math.abs(p.y - st.c.y) < st.h.y + m && Math.abs(p.z - st.c.z) < st.h.z + m, over = p => world.stars.some(st => Math.abs(p.x - st.c.x) < st.h.x - 0.4 && Math.abs(p.z - st.c.z) < st.h.z - 0.4 && p.y - st.max.y > 0 && p.y - st.max.y < 2.5) || !!world.groundAt && p.y - world.groundAt(p.x, p.z) < 2.5 || p.y + HY < 2.5;
+  function spot(far) { const s = mySoldier(), f = aimForward(V3()), u = V3(0, 1, 0).applyQuaternion(P.bodyQ), r = V3().crossVectors(f, u).normalize(), n = men(0).length + men(1).length; u.crossVectors(r, f);
+    if (world.gravity > 0) { const yaw = Math.atan2(f.x, f.z) + n * 0.31 % 0.35; /* before him, nearer if need be, and only then round him */ for (const m of [5, 18]) for (const k of [1, 0.75, 0.5, 0.3]) for (let i = 0; i < m; i++) { const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35, d = far * k, p = V3(s.pos.x + Math.sin(a) * d, s.pos.y + 0.3, s.pos.z + Math.cos(a) * d);
+      if (over(p) && !world.stars.some(st => within(st, p, 0.55)) && !world.soldiers.some(o => !o.gone && o.pos.distanceToSquared(p) < 1.5)) return p.toArray(); } }
+    for (let i = 0; ; i++) { const k = n + 1 + i * 3, a = k * 2.39996, d = 2.5 + 1.1 * Math.sqrt(k % 40), p = s.pos.clone().addScaledVector(f, far).addScaledVector(r, Math.cos(a) * d).addScaledVector(u, Math.sin(a) * d); if (i > 20 || !world.stars.some(st => within(st, p, 1))) return p.toArray(); } }
+  function moreMen(side, d, far) { const all = men(side); if (d > 0) { if (all.length < 40) change({ op: 'bot', at: spot(far), side, level: SET.diff, ...(world.games ? { brawl: true } : {}) }); return; }
     const from = mySoldier().pos, last = all.filter(s => s.pilot == null).sort((a, b) => b.pos.distanceToSquared(from) - a.pos.distanceToSquared(from))[0]; if (last) change({ op: 'remove', id: last.id }); }
   // a side's size: in a battle the men themselves, anywhere else what the next one starts with
-  const sideRow = (id, label, i, far) => { const live = mine(), side = live ? (i ? 1 - mySide() : mySide()) : i, n = live ? men(side).length : sizes(MSEL.mode, SET.teams)[i ? 'theirs' : 'ours'], most = live ? 40 : TEAM_MAX, d1 = d => { if (live) moreMen(side, d, far); else { SET.teams[i] = stepTeam(SET.teams[i], d); saveSettings(); } };
+  const sideRow = (id, label, i, far) => { const live = mine(), side = live ? (i ? 1 - mySide() : mySide()) : i, n = live ? men(side).length : sizes(MSEL.mode, SET.teams)[i ? 'theirs' : 'ours'] - (i ? 0 : 1), most = live ? 40 : TEAM_MAX - (i ? 0 : 1), d1 = d => { if (live) moreMen(side, d, far); else { SET.teams[i] = stepTeam(SET.teams[i], d); saveSettings(); } };
     return { id, label, hue: i ? HUE.tell : HUE.orders, mark: String(n), men: n, level: n / most, stay: true, nudge: d1, run: () => d1(1) }; };
   const G = [0, 1.6, 3.7, 9.8, 14, 25];
   // one of a few choices, as a level: at, how many, what each is called
   const steps = (id, label, n, at, mark, to) => ({ id, label, mark, level: n > 1 ? at / (n - 1) : 0, stay: true, nudge: d => { const i = Math.max(0, Math.min(n - 1, at + d)); if (i !== at) to(i); }, run: () => to((at + 1) % n) });
+  // what he carries, changed: now, if a battle of his own is on, and in every place of the Sandbox after it; Start again keeps it too
+  const carry = (on, o) => { SBX.kit = { ...SBX.kit, ...o }; if (!on) return; if (!SBX.scene && SBX.last) SBX.last.opts = { ...SBX.last.opts, ...(o.arms ? { arms: o.arms } : {}), ...(o.grenades != null ? { grenades: o.grenades } : {}), ...(o.mines != null ? { mines: o.mines } : {}) }; change({ op: 'kit', ...o }); };
   // the magazines each gun has, the endless gun the most of all; how long the frozen float about
-  const magRow = on => { const L = [...MAGS.filter(Boolean), 0], n = on ? (world.ammo == null ? 0 : world.ammo + 1) : magsOf(SET.mags), at = Math.max(0, L.indexOf(n)); return steps('mags', WORDS.modes.mags, L.length, at, n ? String(n) : W.endlessMags, i => { SET.mags = L[i]; saveSettings(); if (on) change({ op: 'kit', mags: L[i] - 1 }); }); };
-  const bodyRow = on => { const mode = on ? world.battle : MSEL.mode, L = bodyStays(mode), s = L.includes(SET.bodies) ? SET.bodies : null; return steps('bodies', WORDS.modes.bodies, L.length, L.indexOf(s), WORDS.modes.bodiesOpts({ s, normal: bodiesNormal(mode) }), i => { SET.bodies = L[i]; saveSettings(); if (on) change({ op: 'bodies', s: L[i] }); }); };
+  const magRow = on => { const L = [...MAGS.filter(Boolean), 0], n = on ? (world.ammo == null ? 0 : world.ammo + 1) : magsOf(SET.mags), at = Math.max(0, L.indexOf(n)); return steps('mags', WORDS.modes.mags, L.length, at, n ? String(n) : W.endlessMags, i => { SET.mags = L[i]; saveSettings(); carry(on, { mags: L[i] - 1 }); }); };
+  // (always there: dim where nobody floats about, and in a mode that has no choice of it)
+  const bodyRow = on => { const mode = on ? world.battle : MSEL.mode; if (!bodiesRow(mode) || on && world.gravity > 0) return { id: 'bodies', label: WORDS.modes.bodies, level: 0, idle: true, nudge() { }, run() { } };
+    const L = bodyStays(mode), s = L.includes(SET.bodies) ? SET.bodies : null; return steps('bodies', WORDS.modes.bodies, L.length, L.indexOf(s), WORDS.modes.bodiesOpts({ s, normal: bodiesNormal(mode) }), i => { SET.bodies = L[i]; saveSettings(); if (on) change({ op: 'bodies', s: L[i] }); }); };
   const reachRow = () => steps('mapRange', W.reach, RANGES.length, Math.max(0, RANGES.indexOf(SET.mapRange)), W.reaches[RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid'], i => { SET.mapRange = RANGES[i]; saveSettings(); });
+  // the scene he is in, and a place opened from wherever the watch is
+  const here = () => fighting() && SBX.scene ? SBX.scene.id : null, enter = id => { Audio.init(); if (state.mode !== 'play') leaveMenu('title'); loadScene(id); lockMouse(); };
   const lists = {
-    cops: () => [{ id: 'cops-on', label: W['cops-on'], mark: String(copsNow(world)), stay: true, run: () => { callCops(); if (!DUO) while (OPS.length) simStep(); } }, (() => { const L = tagList(), at = Math.max(0, L.findIndex(s => s && s.id === world.wanted)); return steps('cops-after', W['cops-after'], L.length, at, tagName(L[at]), i => { if (L[i]) callCops(L[i]); else copsOnMe(); if (!DUO) while (OPS.length) simStep(); }); })(), ...(world.police && copsNow(world) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); if (!DUO) while (OPS.length) simStep(); } }] : [])],
+    // (where they are after him already, in the chase, they go when they lose him: nobody sends them away)
+    cops: () => { const on = fighting() && copsMay(), n = on ? policeAfter() : 0, now = () => { if (!DUO) while (OPS.length) simStep(); };
+      return [...(on ? [{ id: 'cops-on', label: W['cops-on'], mark: n ? String(n) : '', stay: true, run: () => { copsOnMe(); now(); } }, ...(lists.whom().length ? [{ id: 'whom', label: W.whom, more: true, to: 'whom', mute: true, run() { } }] : []), ...(!world.chase && (n || world.call) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); now(); } }] : [])] : []), ...(DUO ? [] : [{ id: 'run', label: W.run, now: here() === 'chase', run: () => enter('chase') }])]; },
+    // everybody they can be sent after, the nearest first
+    whom: () => fighting() && copsMay() ? tagList().filter(s => s && (world.chase ? s.pilot != null : mayCall(s))).map(s => ({ id: 'who-' + s.id, as: 'cops-after', label: tagName(s), mark: world.wanted === s.id || world.call && world.call.id === s.id ? '' : W.metres({ n: Math.round(s.pos.distanceTo(mySoldier().pos)) }), mute: true, now: world.wanted === s.id || !!world.call && world.call.id === s.id, run: () => { callCops(s); if (!DUO) while (OPS.length) simStep(); } })) : [],
     freeze: () => world && world.still ? [{ id: 'thaw', label: W.thaw, now: true, run: () => stand(false) }] : [{ id: 'freeze', label: W.freeze, now: false, run: () => stand(true) }],
     // a room is its own picture from above; the ones with weather are places to fly in, yours alone until you put men in them
-    room: () => [...ROOM_IDS.map(id => ({ id: 'room-' + id, label: MAPS[id], plan: planOf(id), now: fighting() ? world.map === id : chosenMap() === id, run: () => { const F = modeFacts(MSEL.mode); if ((F.room && F.room !== id) || (F.rooms && !F.rooms.includes(id))) { MSEL.mode = 'tdm'; store.set('modesPick', MSEL); } SET.map = id; saveSettings(); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })),
-      ...[['dojo', W.duel, 'duel-swing']].map(([id, label, sc]) => ({ id: 'room-' + id, label, now: fighting() && world.map === id, run: () => { Audio.init(); if (state.mode !== 'play') leaveMenu('title'); loadScene(sc); lockMouse(); } }))],
-    sand: () => { const on = mine(), lv = v => { press('sDiff', v); SET.diff = v; saveSettings(); if (on) change({ op: 'rule', key: 'bots.0', value: v }, { op: 'rule', key: 'bots.1', value: v }); }, g = on ? world.gravity : 0, at = G.reduce((b, v, i) => Math.abs(v - g) < Math.abs(G[b] - g) ? i : b, 0), grav = i => change({ op: 'gravity', g: G[Math.max(0, Math.min(G.length - 1, i))] });
-      const rows = [{ id: 'sbx', label: W.sbx, run: () => { if (state.mode !== 'play') leaveMenu('title'); enterSandbox(); } }, sideRow('against', W.against, 1, 16), sideRow('with', W.with, 0, 11), { id: 'skill', label: W.skill, mark: WORDS.set.levels[SET.diff], level: SET.diff / 2, stay: true, nudge: d => lv(Math.max(0, Math.min(2, SET.diff + d))), run: () => lv((SET.diff + 1) % 3) }]; if (bodiesRow(on ? world.battle : MSEL.mode) && !(on && world.gravity > 0)) rows.push(bodyRow(on)); if (!on) return rows;
-      rows.push({ id: 'gravity', label: W.gravity, mark: g ? (g / 9.8).toFixed(1) + ' g' : '0', level: at / (G.length - 1), stay: true, nudge: d => grav(at + d), run: () => grav((at + 1) % G.length) });
-      if (world.arena && !world.sv && (world.limits || Number.isFinite(world.def.timeLimit))) rows.push({ id: 'endless', label: W.endless, mark: onOff(!!world.limits), on: !!world.limits, stay: true, turn: v => change({ op: 'endless', on: !!v }), run: () => change({ op: 'endless', on: !world.limits }) });
-      rows.push({ id: 'mend', label: W.mend, run: () => { const s = mySoldier(); if (s) change({ op: 'set', id: s.id, whole: true }); } }); if (world.arena && !world.sv) rows.push({ id: 'clear', label: W.clear, run: () => change({ op: 'clear', keep: [] }) }); return rows; },
-    kit: () => { const on = mine() && !world.sv, now = on ? world.arms : Object.hasOwn(LOADOUTS, SET.arms) ? SET.arms : DEFAULT_ARMS, sw = (id, key, label, has) => { const is = on ? !!world[has] : !!SET[key], to = v => { SET[key] = v; saveSettings(); if (on) change({ op: 'kit', [id === 'mines' ? 'mines' : 'grenades']: v }); }; return { id, label, mark: onOff(is), on: is, stay: true, turn: to, run: () => to(!is) }; };
-      return [...ARMS_IDS.map(id => ({ id: 'arms-' + id, label: LOADOUTS[id].name, now: now === id, stay: true, run: () => { SET.arms = id; saveSettings(); document.body.dataset.arms = id; if (on) { armSent = null; change({ op: 'kit', arms: id }); } } })), sw('nades', 'nades', W.nades, 'grenadesOn'), sw('mines', 'mines', W.mines, 'minesOn'), magRow(on)]; },
+    room: () => [...ROOM_IDS.map(id => ({ id: 'room-' + id, label: MAPS[id], plan: planOf(id), now: fighting() ? world.map === id : chosenMap() === id, run: () => { const F = modeFacts(MSEL.mode); if ((F.room && F.room !== id) || (F.rooms && !F.rooms.includes(id))) { MSEL.mode = 'tdm'; store.set('modesPick', MSEL); } SET.map = id; saveSettings(); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } }))],
+    /* the Sandbox: places, people, the world, you, the police (cops, above), and on our own network what is not released yet (tailnet.js) */
+    places: () => DUO ? [] : [['cube', 'sandbox', 'cube'], ['dojo', 'duel-swing', 'dojo'], ['playground', 'playground', 'playground'], ['city', 'city3', 'city'], ...(UNRELEASED ? [['opencity', 'opencity', 'opencity'], ['rooftops', 'rooftops', 'rooftops']] : [])].map(([id, scene, map]) => ({ id: 'place-' + id, label: W.placed[id], now: fighting() && world.map === map, run: () => enter(scene) })),
+    try: () => DUO || !UNRELEASED ? [] : ['duel', 'team', 'flag', 'ride'].map(id => ({ id: 'try-' + id, label: W.tries[id], now: here() === 'open-' + id, run: () => enter('open-' + id) })),
+    people: () => { const on = mine(), lv = v => { press('sDiff', v); SET.diff = v; saveSettings(); if (on) change({ op: 'rule', key: 'bots.0', value: v }, { op: 'rule', key: 'bots.1', value: v }); };
+      return [sideRow('against', W.against, 1, 16), sideRow('with', W.with, 0, 11), { id: 'skill', label: W.skill, mark: WORDS.set.levels[SET.diff], level: SET.diff / 2, stay: true, nudge: d => lv(Math.max(0, Math.min(2, SET.diff + d))), run: () => lv((SET.diff + 1) % 3) }, bodyRow(on), ...(on && world.arena && !world.sv ? [{ id: 'clear', label: W.clear, stay: true, run: () => change({ op: 'clear', keep: [], all: true }) }] : [])]; },
+    world: () => { if (!mine()) return []; const g = world.gravity, at = G.reduce((b, v, i) => Math.abs(v - g) < Math.abs(G[b] - g) ? i : b, 0), grav = i => change({ op: 'gravity', g: G[Math.max(0, Math.min(G.length - 1, i))] });
+      return [{ id: 'gravity', label: W.gravity, mark: g ? (g / 9.8).toFixed(1) + ' g' : '0', level: at / (G.length - 1), stay: true, nudge: d => grav(at + d), run: () => grav((at + 1) % G.length) },
+        ...(world.arena && !world.sv && (world.limits || Number.isFinite(world.def.timeLimit)) ? [{ id: 'endless', label: W.endless, mark: onOff(!!world.limits), on: !!world.limits, stay: true, turn: v => change({ op: 'endless', on: !!v }), run: () => change({ op: 'endless', on: !world.limits }) }] : []),
+        { ...lists.freeze()[0], mute: true, stay: true }]; },
+    me: () => { const live = mine(), on = live && !world.sv, sw = (id, op, label, has) => { const is = on ? !!world[has] : !!SET[id], to = v => { SET[id] = v; saveSettings(); carry(on, { [op]: !!v }); }; return { id, label, mark: onOff(is), on: is, stay: true, turn: to, run: () => to(!is) }; };
+      return [...(live ? [{ id: 'mend', label: W.mend, run: () => { const s = mySoldier(); if (s) change({ op: 'set', id: s.id, whole: true }); } }] : []), { id: 'kit', label: W.kit, more: true, to: 'kit', mute: true, run() { } }, sw('nades', 'grenades', W.nades, 'grenadesOn'), sw('mines', 'mines', W.mines, 'minesOn'), magRow(on)]; },
+    kit: () => { const on = mine() && !world.sv, now = on ? world.arms : Object.hasOwn(LOADOUTS, SET.arms) ? SET.arms : DEFAULT_ARMS;
+      return ARMS_IDS.map(id => ({ id: 'arms-' + id, label: LOADOUTS[id].name, now: now === id, stay: true, run: () => { SET.arms = id; saveSettings(); document.body.dataset.arms = id; if (on) armSent = null; carry(on, { arms: id }); } })); },
     orders: () => ORDER_ACTIONS.map(k => ({ id: k, label: WORDS.set.voice.orders[k], run: () => { orderFromPlayer(k); Audio.click(); } })),
     play: () => [...(own() && fighting() ? [{ id: 'again', label: W.again, run: () => { if (state.mode !== 'play') leaveMenu('pause'); restartOnSpot(); } }] : []), ...(fighting() ? [state.mode === 'play' ? { id: 'pause', label: W.pause, run: () => togglePause(true) } : { id: 'resume', label: W.resume, run: () => { leaveMenu('pause'); togglePause(false); lockMouse(); } }] : []),
       ...(own() ? MODE_IDS.map(k => ({ id: 'mode-' + k, label: modeWord(k), now: MSEL.mode === k, run: () => { MSEL.mode = k; store.set('modesPick', MSEL); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })) : []), ...(fighting() ? [{ id: 'leave', label: W.leave, tone: 'live', run: () => { if (state.mode !== 'play') leaveMenu('pause'); toTitle(); } }] : [])],
@@ -1359,7 +1406,7 @@ const watchApps = (() => {
     exp: () => EXPERIMENTS.map(({ id }) => { const is = on(id); return { id: 'exp-' + id, label: WORDS.exp.names[id], mark: onOff(is), on: is, stay: true, turn: v => expTurn(id, v), run: () => expTurn(id, !is) }; }),
   };
   // (a menu opened by the press itself is returned to it; any later one is put up here)
-  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'cops' ? fighting() && copsMay() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || id === 'kit' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : id === 'tell' ? BESIDE : id === 'go' ? menuBase() !== 'mp' : true, extra: () => wristHook.more ? wristHook.more() : [] });
+  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || UNDER[id] && UNDER[id] !== 'set' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : id === 'tell' ? BESIDE : id === 'go' ? menuBase() !== 'mp' : true, extra: () => wristHook.more ? wristHook.more() : [] });
 })();
 // over the title and the menus it is the same phone (phone.js), for everybody: the watch's key brings it, and puts it away. Not over the form, nor where a key is being chosen, nor in a room online with a fight going on under it
 const menuPhone = () => MENUS.includes(state.mode) && !state.watching;
@@ -1393,7 +1440,7 @@ const STOP = { k: 0 };
 function stopDraw(dt) { const to = world && world.still && !LK.play ? 1 : 0; if (STOP.k !== to) { STOP.k = to ? Math.min(1, STOP.k + dt / 0.55) : Math.max(0, STOP.k - dt / 0.3); composer.setIce(STOP.k); } }
 /* Police, anywhere and at any moment of a battle of your own (sim/police.js): the key, a button of the player's, the pause and the phone all come here. Under the pause it is done at once, as the phone's hands on a battle are; not in a game for two, whose clock is the page round it */
 const copsMay = () => !!world && !state.online && !state.attract && !!(world.own || world.sandbox) && !!me();
-function askCops(op = { op: 'cop' }) { if (!copsMay()) return; OPS.push(op); if (state.paused && !DUO) while (OPS.length) simStep(); }
+function askCops(op = { op: 'cop' }) { if (!copsMay()) return; OPS.push(world.games && !world.chase ? { ...op, brawl: true } : op); if (state.paused && !DUO) while (OPS.length) simStep(); }
 /* The key calls the police on whoever you look at (or, looking at nobody, on the one they are after, else the nearest enemy); held (TAG.hold ms) they come after you. In a chase they are there already: a tap is one more, or sets them on your friend if you look at them. Whoever is nearest the middle of the picture within TAG.cone counts */
 const TAG = { hold: 350, cone: 0.97, t: 0 }, _tagD = V3();
 function tagSeen() {
@@ -1401,12 +1448,15 @@ function tagSeen() {
   for (const s of world.soldiers) { if (s === mine || s.gone || s.dormant || s.orb || s.police || s.cop || s.inmate || s.full) continue; _tagD.subVectors(s.rpos || s.pos, from); const d = _tagD.length(), c = _tagD.dot(dir) / (d || 1); if (c > bc && los(from, s.pos)) { bc = c; best = s; } } return best;
 }
 function callWho() { const s = tagSeen(); if (s) return s; const w = wantedNow(world), mine = mySoldier(); if (w && w !== mine) return w; if (!mine) return null; let best = null, bd = Infinity; for (const o of world.soldiers) if (o.army.side !== mine.army.side && mayCall(o) && !o.dormant && !o.army.inert) { const d = o.pos.distanceToSquared(mine.pos); if (d < bd) { bd = d; best = o; } } return best; }
-function callCops(s = callWho()) { if (world.chase) { const o = s && s !== mySoldier() && s.pilot != null ? s : null; askCops(o ? { op: 'cop', after: o.id } : { op: 'cop' }); } else if (s && s !== mySoldier()) askCops({ op: 'cop', call: s.id }); else copsOnMe(); }
-function copsOnMe() { if (world.wanted != null) askCops({ op: 'cop', after: null }); if (!world.chase || world.wanted == null) askCops(); }
+function callCops(s = callWho()) { if (world.chase) { const o = s && s !== mySoldier() && s.pilot != null ? s : null; askCops(o ? { op: 'cop', after: o.id } : { op: 'cop' }); } else if (s && s !== mySoldier()) askCops({ op: 'cop', call: s.id, cuff: true }); else copsOnMe(); }
+// (whoever they were called on is let go first: else the next one goes after him too)
+function copsOnMe() { if (world.wanted != null || world.call) askCops({ op: 'cop', after: null }); if (!world.chase || world.wanted == null) askCops(); }
 function copsDown() { if (!copsMay()) return; clearTimeout(TAG.t); TAG.t = setTimeout(() => { TAG.t = 0; if (copsMay()) copsOnMe(); }, TAG.hold); }
 function copsUp(cancelled) { if (!TAG.t) return; clearTimeout(TAG.t); TAG.t = 0; if (!cancelled && copsMay()) callCops(); }
 // everybody they can be sent after, you first and then the nearest, for the phone's row
 const tagList = () => { const me0 = mySoldier(); return [null, ...world.soldiers.filter(s => s !== me0 && !s.gone && !s.dormant && !s.orb && !s.police && !s.cop && !s.inmate).sort((a, b) => a.pos.distanceToSquared(me0.pos) - b.pos.distanceToSquared(me0.pos)).slice(0, 20)]; };
+// how many are after somebody, or on their way: those at their posts in a city at peace are after nobody
+const policeAfter = () => { const C = world.chase; return C ? (C.phase === 'free' ? 0 : copsNow(world)) + (C.owed | 0) : copsNow(world); };
 const tagName = s => !s || s === mySoldier() ? WORDS.chase.you : label(s);
 const copsLabel = () => { $('pauseCops').hidden = !copsMay() || state.watching; $('pauseCops').textContent = WORDS.pause.cops(copsMay() ? copsNow(world) : 0); };
 $('pauseCops').addEventListener('click', () => { Audio.click(); callCops(); copsLabel(); resumeGame(); });
@@ -1525,12 +1575,12 @@ function keyDoes(act, e) {
   if (SQUAD_ACTIONS.includes(act)) { const n = SQUAD_ACTIONS.indexOf(act); P.selected = n === 5 ? 'all' : n; renderToons(); updateOrdersUI(); Audio.click(); }
   if (ORDER_ACTIONS.includes(act)) orderFromPlayer(act);
   if (act === 'orders') ordersKey();
-  if (act === 'talk') { if (SET.voice) talkDown(); else if (!isExtra('talk')) voiceByKey(); } // (a key he gave it turns Voice orders on; the one it comes with does nothing till they are)
+  if (act === 'talk') { if (SET.voice || PT && PT.on()) talkDown(); else if (!isExtra('talk')) voiceByKey(); } // (a key he gave it turns Voice orders on; the one it comes with does nothing till they are)
   if (act === 'watch') { e.preventDefault(); if (!e.repeat) wristDown(); } // (the wheel's press is the kick; the watch's key brings the phone, whoever plays)
 }
 // the moments a shared key asks about
 function keyMoment(when) { const s = mySoldier(); if (when === 'ghost') return GH.on; if (when === 'out') return GH.on || !!s && !isActive(s); if (!s) return false; if (when === 'near' && PLEAD.on) return true; /* (the guard at the cell: Use is what he says to him) */ bind(world);
-  return when === 'near' ? s.mount != null || usableHere(s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
+  return when === 'near' ? s.mount != null || usableHere(s) || !!s.drives || carInReach(world, s) : when === 'surface' ? !!world.minesOn && !!s.contact && s.mines > 0 : when === 'laid' ? !!world.minesOn && world.mines.some(m => m.owner === s.id) : when === 'blade' ? !s.stowed && s.hand === 'blade' : when === 'gun' ? !s.stowed && !!s.hand && s.hand !== 'blade' && s.hand !== 'grenade' : false; }
 window.addEventListener('keyup', e => { if (comboKeys.has(e.code)) { CB.release(comboKeys.get(e.code)); comboKeys.delete(e.code); return; } keys.delete(e.code); behaveKeyUp(e); if (e.code === 'F5' || e.code === KEY.watch) wrist.release(); if (e.code === KEY.talk) talkUp(); if (means(e.code, 'cops')) copsUp(); if (e.code === KEY.help && cardUp() && e.timeStamp - helpDownT > CARD_HOLD) closeHelp(); // held to look, let go to put it away; a tap leaves it up
   if (KL.on) for (const id of MOUSE_ACTIONS) if (means(e.code, id)) { if (KEY_LOOKS[id]) KL.K.release(KEY_LOOKS[id], e.timeStamp); else if (id in KEY_BUTTON) buttonUp(KEY_BUTTON[id], e.timeStamp); }
   if (means(e.code, 'lineL')) lineUp(-1); if (means(e.code, 'lineR')) lineUp(1); if (means(e.code, 'tuck')) tuckUp(); if (means(e.code, 'push')) { pushUp(); if (state.mode === 'play') e.preventDefault(); } });
@@ -1822,7 +1872,7 @@ function setPadMode(on) {
 const KEY_LOOKS = { lookL: 'left', lookR: 'right', lookU: 'up', lookD: 'down', lookSlow: 'slow' }, KEY_BUTTON = { fire: 0, kick: 1, blade: 2 }, ROPE_SIDE = { lineL: -1, lineR: 1 };
 // on when a ready keyboard was asked for and the key map still has keys to look with (never on a phone). The pointer is then never locked: P.dragLook says so to everything that waits for a click, and a mouse still turns the view by a drag and clicks as ever
 function noMouseOn() {
-  const was = KL.on; KL.on = !isTouch && !DUO && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
+  const was = KL.on; KL.on = !isTouch && (!DUO || DUO.far) && typeof SET.noMouse === 'string' && Object.hasOwn(KEYBOARDS, SET.noMouse) && !!(KEY.lookL && KEY.lookR && KEY.fire); keysLetGo();
   input.noMouse = KL.on; settingWords(); if (KL.on === was) return;
   P.dragLook = KL.on; canvas.style.cursor = ''; if (KL.on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } }
   $('lockhint').textContent = 'Click to play'; $('lockhint').hidden = KL.on || state.mode !== 'play' || isTouch || input.pad || state.watching || !!document.pointerLockElement;
@@ -1899,7 +1949,7 @@ function padDoes(id, at) {
   else if (id === 'blade') { if (!freeRope('LT', -1)) bladeDown(0); } else if (id === 'push') { if (!(out && stick)) pushDown(); } else if (id === 'grab') padGrabOn = true; else if (id === 'reload') padReload = true; else if (id === 'kick') kickDown();
   else if (id === 'watch') { if (wristHook.can()) { Audio.init(); wrist.tap(); } } else if (id === 'nade') { if (nadeCarried()) throwNade(); } else if (id === 'help') { if (cardUp()) closeHelp(); else openHelp('play'); } else if (id === 'view') thirdSwitch(); else if (id === 'mute') toggleMute(); else if (id === 'replay') lkQuick(); else if (id === 'ghost') { if (ghostMay()) ghostOut(); }
   else if (id === 'map') $('mapbox').hidden = !$('mapbox').hidden; else if (id === 'mapRange') { SET.mapRange = nextRange(SET.mapRange); saveSettings(); $('mapbox').hidden = false; } else if (id === 'restart') { if (!state.online) restartOnSpot(); }
-  else if (id === 'squadNext') { P.selected = P.selected === 'all' ? 0 : P.selected === 4 ? 'all' : P.selected + 1; renderToons(); updateOrdersUI(); Audio.click(); } else if (id === 'talk') (SET.voice ? talkDown : voiceByKey)(); else if (id === 'turnBack') KL.K.turnRound(now); else if (id === 'levelView') KL.K.level(P.pitch, now);
+  else if (id === 'squadNext') { P.selected = P.selected === 'all' ? 0 : P.selected === 4 ? 'all' : P.selected + 1; renderToons(); updateOrdersUI(); Audio.click(); } else if (id === 'talk') (SET.voice || PT && PT.on() ? talkDown : voiceByKey)(); else if (id === 'turnBack') KL.K.turnRound(now); else if (id === 'levelView') KL.K.level(P.pitch, now);
   else keyDoes(id, PAD_PRESS);
 }
 const PAD_PRESS = { repeat: false, preventDefault() { } };
@@ -2088,7 +2138,7 @@ function updateCompass() {
   if (!CMP.ticks) { CMP.ticks = document.createElement('i'); CMP.ticks.className = 'ticks'; compassEl.append(CMP.ticks); } const px = W / 2 / SPAN, step = TICK * px;
   sty(CMP.ticks, 'backgroundSize', `${step.toFixed(2)}px 100%`); sty(CMP.ticks, 'backgroundPositionX', `${(((W / 2 - CMP.turn * px) % step + step) % step - step / 2).toFixed(1)}px`);
   const items = world.flags || world.sv || world.noGates || (world.arena && gravOn()) ? [] : [['Enemy gate', ENEMY_GATE, 'gate', 1], ['Own gate', OWN_GATE, 'own', 1]]; // flags and the fort replace the gates as landmarks; a fight in a room with gravity takes no gate, and some rooms have none
-  if (world.flags) { const mine = world.flags[mySide()]; items.push(['Their flag', world.flags[1 - mySide()].pos, 'gate', 1], [mine.state === 'home' ? 'Our flag' : 'Our flag (gone)', mine.pos, mine.state === 'home' ? 'own' : 'enemy', 1]); }
+  if (world.flags && flagsOn(world)) { const mine = world.flags[mySide()]; items.push(['Their flag', world.flags[1 - mySide()].pos, 'gate', 1], [mine.state === 'home' ? 'Our flag' : 'Our flag (gone)', mine.pos, mine.state === 'home' ? 'own' : 'enemy', 1]); }
   if (world.sv && mySide() === 0) items.push(['Fort', world.stars[0].c, 'own', 1]);
   const mop = ourArmy().mopUp; if (mop && isActive(mop.enemy)) items.push(['Drifter', mop.enemy.pos, 'enemy', 1]);
   for (let t = 0; t < 5; t++) { const alive = ourArmy().toons[t].filter(m => !m.full && m !== s && (!world.arena || m.army.side === mySide())); if (alive.length) { const c = V3(); alive.forEach(m => c.add(m.pos)); c.divideScalar(alive.length); items.push([world.arena ? 'Team' : `S${t + 1}`, c, 'squad']); } }
@@ -2137,7 +2187,7 @@ function updateRounds(s) {
   // (a phone has no panel: its Reload button carries the count)
   const b = $('tReload'); b.hidden = !A || !isActive(s); b.classList.toggle('on', !!A && (s.rl > 0 || !!s.topping)); if (A) txt(b.lastChild, `${A.in} | ${world.ammo == null ? '\u221e' : A.sp.join(' \u00b7 ') || '0'}`);
 }
-const magDraw = (f, tone, cap, n = null) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u>${n != null ? `<b>${n}</b>` : ''}</i>`, shellDraw = () => '<i class="shell"></i>';
+const magDraw = (f, tone, cap) => `<i class="mag ${tone}" style="--f:${f.toFixed(3)};--cap:${cap}"><u></u></i>`, shellDraw = () => '<i class="shell"></i>';
 
 // aiming aids: who is under the crosshair and which part you would hit; where a push or a drift ends
 const _eye = V3(), _aim = V3(), _hitP = V3(), _pv = V3();
@@ -2293,7 +2343,7 @@ function updateStrikeCue(s) {
 const _gunAt = V3();
 function updateGunHud(s) {
   const play = state.mode === 'play' && !state.watching && isActive(s), gun = play ? gunOf(world, s) : null, near = play && !gun ? mountable(world, s) : null;
-  const up = $('useprompt'), pt = near ? say(WORDS.arm.mg.take) : ''; if (up.dataset.t !== pt) { up.dataset.t = pt; up.innerHTML = pt; } up.hidden = !pt;
+  const up = $('useprompt'), pt = near ? say(WORDS.arm.mg.take) : play && DRV.on ? DRV.hang > 0.3 ? say(WORDS.car.slip) : DRV.t < 6 ? say(WORDS.car.keys[DRV.seat]) : '' : play && world.car && seatFor(world, s) ? say(WORDS.car.take[seatFor(world, s)]) : ''; if (up.dataset.t !== pt) { up.dataset.t = pt; up.innerHTML = pt; } up.hidden = !pt;
   const gh = $('gunhud'); gh.hidden = !gun;
   if (gun) { const st = gunState(gun), w = st.jam ? say(WORDS.arm.mg.jammed, st) : `${WORDS.arm.mg.heat} ${st.pct}%`, c = `${say(WORDS.arm.mg.fire)} · ${say(WORDS.arm.mg.leave)}`, wd = $('gunWord'), ctl = $('gunCtl');
     sty($('gunHeat'), 'width', `${st.pct}%`); gh.classList.toggle('hot', st.warn && !st.jam); gh.classList.toggle('jam', st.jam > 0); if (wd.textContent !== w) wd.textContent = w; if (ctl.dataset.t !== c) { ctl.dataset.t = c; ctl.innerHTML = c; } }
@@ -2366,14 +2416,17 @@ function updateArenaHud(s, dt) {
 // arena markers: in capture the flag, both flags; in Dead Orbit, the nearest Drifter (survivors) or survivor (the Drift)
 function arenaMarkers(s) {
   const gm = $('gatemark'), em = $('enemymark'), side = mySide();
-  if (world.flags) {
+  if (world.flags && flagsOn(world)) {
+    $('gamemark').hidden = true; em.classList.remove('game');
     const theirs = world.flags[1 - side], mine = world.flags[side];
     gm.hidden = theirs.carrier === s; if (!gm.hidden) placeMarker(gm, theirs.carrier ? theirs.carrier.pos : theirs.pos, gd, theirs.state === 'carried' ? 'Escort' : 'Flag');
     if (s.carry) { gm.hidden = false; placeMarker(gm, mine.home, gd, mine.state === 'home' ? 'Home' : 'Home (flag gone)'); }
     em.hidden = mine.state === 'home'; if (!em.hidden) placeMarker(em, mine.carrier ? mine.carrier.pos : mine.pos, $('enemydist'), mine.carrier ? 'Thief' : 'Our flag');
     return;
   }
-  gm.hidden = true;
+  const games = world.games ? gamesAt(world, s) : []; gm.hidden = !games.length; if (games[0]) placeMarker(gm, games[0].pos, gd, games[0].name); // (a game waits on each of these roofs: gameplay.js)
+  if (world.games) { em.classList.toggle('game', true); em.hidden = games.length < 2; if (games[1]) placeMarker(em, games[1].pos, $('enemydist'), games[1].name); const third = $('gamemark'); third.hidden = games.length < 3; if (games[2]) placeMarker(third, games[2].pos, $('gamedist'), games[2].name); return; }
+  em.classList.remove('game');
   if (world.sv) {
     let best = null, bd = Infinity; for (const m of world.soldiers) if (m.army.side !== side && isActive(m) && !m.dormant) { const d = m.pos.distanceToSquared(s.pos); if (d < bd) { bd = d; best = m; } }
     em.hidden = !best || bd < 15 * 15; if (!em.hidden) placeMarker(em, best.pos, $('enemydist'), side === 0 ? 'Drift' : 'Prey');
@@ -2442,7 +2495,7 @@ function thirdView(dt) {
     const yaw = -_tk.right / Math.max(0.3, Math.cos(P.pitch)); camera.quaternion.premultiply(_gcq.setFromAxisAngle(_tp, yaw)).multiply(_q.setFromAxisAngle(X_AXIS, _tk.up)); P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, yaw)); P.pitch = clamp(P.pitch + _tk.up, -1.9, 1.45); thirdAxes(); }
   TP.k = T.k; TP.aim = aim; TP.scope = scope; thirdOff(T, aim, scope, narrow); if (!TP.on) return;
   // while they have him the camera stands further off: the three round him are the picture, and the one behind him was in the lens
-  { const C = world.chase; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : C.stage === 'slam' || C.stage === 'pin' ? 0.35 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
+  { const C = isHeld(world, myPilot) ? world.chase : null; STARE.far += ((C && C.phase === 'caught' && C.stage !== 'thrown' ? C.in ? 0.25 : C.stage === 'slam' || C.stage === 'pin' ? 0.35 : 1 : 0) - STARE.far) * Math.min(1, dt * 3); if (STARE.far > 0.01) { T.off.x *= 1 - 0.2 * STARE.far; T.off.y *= 1 + 0.7 * STARE.far; T.off.z *= 1 + 0.75 * STARE.far; } }
   _tq.copy(camera.position).lerp(TP.eye, thirdEase(T.k)); for (let i = 0; i < 6; i++) { thirdPlace(camera.position, _tq, TAX, T.off); if (thirdGap(camera.position) > 0.1) break; T.off.x *= 0.7; T.off.y *= 0.7; T.off.z *= 0.7; } // (the last word: never inside anything)
   s.eyeing = Math.max(aim, Math.min(1, scope)); NEAR.value.set(-T.off.x, -T.off.y, -T.off.z, 1 + Math.max(1 - thirdEase(T.k), Math.min(1, -Math.min(0, T.s)))); knees.forEach((k, i) => { k.visible = false; kneeShins[i].visible = false; });
 }
@@ -2473,18 +2526,19 @@ function footSounds() {
 const _stQ = new THREE.Quaternion(), _stV = new THREE.Vector3();
 const STARE = { k: 0, at: new THREE.Vector3(), lookT: 0, far: 0 }, LED = ['march', 'out', 'walk', 'open'];
 function stareView(dt) {
-  const play = state.mode === 'play' && !state.paused, C = world && world.chase, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
+  const play = state.mode === 'play' && !state.paused, C = isHeld(world, myPilot) ? world.chase : null, up = play && C && C.phase === 'caught' && (C.stage === 'haul' || LED.includes(C.stage) && performance.now() - STARE.lookT > 900) && C.dir || play && C && C.phase === 'jail' && C.out === 'drag' && performance.now() - STARE.lookT > 900 && C.dir, eye = play ? stareAt(world) : null, own = STARE.lookT; STARE.k += ((eye && C.stage === 'pin' ? 1 : 0) - STARE.k) * Math.min(1, dt * 4); if (eye) STARE.at.copy(eye); if (!eye && !up) return;
   // (dragged to his feet, he is turned the way they go; walked, softly, and only while he does not look about himself: he sees the station, the gate and the cell he is brought to)
   if (eye && TP.on) { const m = mySoldier().pos; _stV.set(eye.x - m.x, 0, eye.z - m.z).normalize().y = -0.2; } /* (from behind: along the floor to the one over him, or the camera, which is above that face, would look down on their heads) */ else if (eye) _stV.copy(eye).sub(camera.getWorldPosition(_v)); else _stV.set(C.dir.x, -0.05, C.dir.z); _stV.applyQuaternion(camera.getWorldQuaternion(_stQ).invert()); const f = Math.min(1, dt * (eye || C.stage === 'haul' ? 9 : 2.6)), k = LOOK_RAD * SET.sens * scopeLook(P.scopeK, P.aimK, P.aimZ), yaw = Math.atan2(_stV.x, -_stV.z), pitch = Math.atan2(_stV.y, Math.hypot(_stV.x, _stV.z)); look(yaw * f / k, (SET.invert ? 1 : -1) * pitch * f / k); STARE.lookT = own;
 }
 // in their car the view turns with it, as in any car: put in, he is set down looking over its nose, and from then on he looks where he likes
 function rideView(dt) {
+  driveFrame(world, mySoldier(), state.paused ? 0 : dt, thirdOn()); if (DRV.on) return; // (the car you drive yourself: driveplay.js. It never turns the view)
   const D = rideFrame(world, state.paused ? 0 : dt, thirdOn()); if (!D.on) return; P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, D.turn)); if (D.in > 0.9) return;
   noseAt(_stV).applyQuaternion(_stQ.copy(P.bodyQ).invert()); P.bodyQ.multiply(_q.setFromAxisAngle(Y_AXIS, -Math.atan2(_stV.x, -_stV.z) * Math.min(1, dt * 8))); P.pitch += (-0.04 - P.pitch) * Math.min(1, dt * 8);
 }
 // where the camera is on the ride: his eye in the back seat, or behind the car, no nearer a wall than any third person camera
 function rideCamera() {
-  if (!RIDE.on) return; if (RIDE.eyes) { seatAt(camera.position); return; } NEAR.value.w = 0; thirdAxes(); _tq.copy(RIDE.at); _tq.y += 1.3;
+  if (!RIDE.on && !DRV.on) return; if (DRV.on ? DRV.eyes : RIDE.eyes) { if (DRV.seat === 'top') return; if (DRV.on) driverEye(camera.position); else seatAt(camera.position); return; } NEAR.value.w = 0; thirdAxes(); _tq.copy(DRV.on ? DRV.at : RIDE.at); _tq.y += 1.3;
   for (let k = 1; k > 0.2; k *= 0.8) { camera.position.copy(_tq).addScaledVector(TAX.b, 9.5 * k).addScaledVector(TAX.u, 1.9 * k); if (thirdGap(camera.position) > 0.2) break; }
 }
 function updateCamera(dt) {
@@ -2494,7 +2548,7 @@ function updateCamera(dt) {
   if (VW.on || VW.busy) P.pitch = viewStep(VW, { q: P.bodyQ, pitch: P.pitch, n: isActive(s) && wallHeld(s) && !s.hold && !onFeetAtWall(s) ? s.contact.n : null, floor: !!s.contact && (s.contact.n.y >= GRAV.footing || onFeetAtWall(s)), dt }); if (VW.on && !isActive(s)) VW.on = false;
   const up = _v.set(0, 1, 0).applyQuaternion(P.bodyQ);
   P.crouchK = (P.crouchK || 0) + ((s.crouched ? 1 : 0) - (P.crouchK || 0)) * Math.min(1, dt * 14); // the eye goes down with a crouch and comes back
-  P.proneK = (P.proneK || 0) + ((s.prone ? 1 : 0) - (P.proneK || 0)) * Math.min(1, dt * 9); // lying flat: the eye on the floor, eased
+  P.proneK = (P.proneK || 0) + ((s.prone ? 1 : s.clings ? 0.45 : 0) - (P.proneK || 0)) * Math.min(1, dt * 9); // lying flat: the eye on the floor, eased
   camera.position.copy(s.rpos || s.pos).addScaledVector(up, EYE - CROUCH.eye * P.crouchK - (PRONE.eye - CROUCH.eye) * (P.proneK || 0)); if (STARE.k > 0.01) camera.position.lerp(STARE.at, 0.5 * STARE.k); // (pulled up by the collar, face to face)
   if (FX.knock > 0) { FX.knock = Math.max(0, FX.knock - dt * 5); if (SET.motion) camera.position.addScaledVector(up, -0.3 * FX.knock); }
   // the fold you feel on landing: the view dips toward the surface and comes back
@@ -2510,7 +2564,7 @@ function updateCamera(dt) {
   FX.speed += (feel.fov - FX.speed) * Math.min(1, dt * 3); speedFx(s.vel, feel.lines); FX.wind = feel.wind; FX.pull = fast && s.pulling ? 1 : 0;
   if (FX.pull && !FX.pulled && SET.motion) FX.shake = Math.max(FX.shake, 0.3); FX.pulled = !!FX.pull;
   // the scope: in while its button is held (or a phone's is on) and the M24 is in a hand that works; anything else takes the eye off it
-  { const want = !!P.scope && canScope(s) && state.mode === 'play' && !state.paused; if (P.scope && !want && state.mode === 'play' && !state.paused) P.scope = false; P.scopeK = scopeEase(P.scopeK, want, dt); const ring = P.scopeK > SCOPE.ring, el = $('scope'); if (el.hidden === ring) el.hidden = !ring; }
+  { const want = !!P.scope && canScope(s) && state.mode === 'play' && !state.paused; if (P.scope && !want && state.mode === 'play' && !state.paused) P.scope = false; P.scopeK = scopeEase(P.scopeK, want, dt); const el = $('scope'); if (gfxUpgradeOn()) { const k = clamp((P.scopeK - 0.62) / (SCOPE.ring - 0.62), 0, 1); el.hidden = k <= 0.01; if (!el.hidden) el.style.setProperty('--sk', (k * k * (3 - 2 * k)).toFixed(3)); } else { const ring = P.scopeK > SCOPE.ring; if (el.hidden === ring) el.hidden = !ring; } }
   P.aimK = scopeEase(P.aimK || 0, P.aimAt != null && canAim(s) && !armUp() && state.mode === 'play' && !state.paused, dt, SCOPE.aimEase);  P.aimZ = sightZoom(s.hand);// the rifle's sights, the same way (the watch raised lowers them: the gun at your eye went through the arm it is on)
   if (SET.motion) {
     FX.fovKick = Math.max(0, FX.fovKick - dt * 2.2); FX.shake = Math.max(0, FX.shake - dt * 2.5);
@@ -2556,9 +2610,10 @@ function handsView(s, dt, shv) {
   vmGun.position.x = 0.3 - 0.05 * braceK(world, s) + (SHIELD.fp.gun.x - 0.3) * shv + Math.sin(performance.now() / 900) * 0.004 + (s.crawl ? Math.sin(performance.now() / 180) * 0.012 : 0);
   const flag = s.carry && world.flags ? world.flags.find(f => f.carrier === s) : null;
   wristWatch.draw({ face: 'rest', menu: wrist.menu, word: wrist.word, kept: tellKeeps(), clock: $('clock').textContent, seconds: wrist.seconds, level: ear ? ear.level() : wrist.talking ? Math.min(1, VOICE.level * 8) : 0, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, flat: wristWatch.flat, flatTall: wristWatch.flatTall, low: !!SET.mapTurn, map: mapC, fresh: !(SET.watchUsed >= 3) }, performance.now());
-  if (GH.on) { updateViewModel({ worn: watchWorn(), watch: armUp(), mounted: false, draw: null, hand: null, blade: false, carry: false, flagSwing: 0, flagColor: null, zombie: false, frozen: false, out: false, grab: false, crawl: false, hold: false, free: true, guard: false, reach: GH.hold ? 'on' : 'off', bolt: 0, grenades: 0, scoped: false, slashT: 0, throwT: 0, arc: null, me: s, shield: 0, aim: 0, move: null }, dt); return; }
+  if (GH.on || DRV.inside) { updateViewModel({ worn: watchWorn(), watch: armUp(), mounted: false, draw: null, hand: null, blade: false, carry: false, flagSwing: 0, flagColor: null, zombie: false, frozen: false, out: false, grab: false, crawl: false, hold: false, free: true, guard: false, reach: GH.on && GH.hold ? 'on' : 'off', bolt: 0, grenades: 0, scoped: false, slashT: 0, throwT: 0, arc: null, me: s, shield: 0, aim: 0, move: null }, dt); return; }
+  const cling = s.clings ? clingAt(world, s, camera.getWorldDirection(_v)) : null; // (on top of the car: a hand on its roof)
   updateViewModel({ worn: watchWorn(), watch: armUp() && P.scopeK <= SCOPE.ring, mounted: s.mount != null, draw, hand: s.hand, blade: s.blade, carry: !!s.carry, flagSwing: s.carry ? flagSwing(s, world.tick, performance.now()) : 0, flagColor: flag ? world.armies[flag.side].color : null, zombie: s.zombie, frozen: s.fr.arms, out: s.full,
-    grab: !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: world.chase && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : world.chase && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
+    cling, grab: !!cling || !!(s.grab && s.contact), crawl: !!(s.crawl && s.contact) && !onSoles(s), /* (on his feet it is his legs that go, and his hands are free of the ground) */ run: runLook(s), hold: !!s.hold, free: handsFree(s), cuffed: isHeld(world, myPilot) && world.chase.phase === 'caught' ? 1 + (world.chase.strain || 0) : isHeld(world, myPilot) && world.chase.cuffed ? 1 : world.chase && world.chase.men && world.chase.men[myPilot] && world.chase.men[myPilot].cuffed ? 1 : 0, guard: !!s.guard, brace: s.hand === 'blade' ? 0 : braceK(world, s), asked: twoHands(s), two: onHilt(s) && !(!s.contact && !s.arc && RUNL.drive > 0.4), /* (a jump out of a sprint: the key that sprints is the one for both hands, and he is in the middle of his stride) */ side: swordSide(world, s), reach: HC.grab, bolt: draw ? draw.bolt : boltOf(s), grenades: s.grenades || 0, scoped: P.scopeK > SCOPE.ring, slashT: P.slashT, throwT: P.throwT, arc: s.arc ? s : null, me: s, shield: shv, aim: s.hand === 'm24' ? P.scopeK : (P.aimK || 0), move: SET.motion && state.mode === 'play' ? handMove(s, dt) : null }, dt);
 }
 /* weight in your own view (the motion setting off leaves none of it): a slight bank into a hard turn under gravity, a hit-pause of a couple of frames
    when a blade bites, and hands that lag a fast turn, bob with the walk, kick on a hit and pull in as a rope fires. None of it moves the aim, which is P's */
@@ -2620,7 +2675,7 @@ function simStep(both) {
   const seat0 = world.pilots[seatWas ?? myPilot], held = seat0 && seat0.consumed ? seat0.cmd : null; // what your seat holds from the last tick, for the sandbox's log
   if (SBX.feed && world.sandbox) SBX.feed(world); // the scene's own ops go first on their tick, before your command, as a replay gives them: a key let go on that very tick must mean the same in both
   let asked = null; if (both) both.forEach((c, i) => setCommand(world, i, c)); else if (me()) { const c = buildCommand(); asked = c.sbx; setCommand(world, myPilot, JUMP ? JUMP.ask(c) : c); } if (JUMP) JUMP.keep(world); else if (PAST.tale) tell(PAST.tale, world);
-  for (const m of world.soldiers) (m.ppos || (m.ppos = V3())).copy(m.pos);
+  for (const m of world.soldiers) { (m.ppos || (m.ppos = V3())).copy(m.pos); if (m.pilot != null) { (m.pturn || (m.pturn = new THREE.Quaternion())).copy(m.q); (m.paim || (m.paim = V3())).copy(m.aim); } else m.pturn = null; }
   const tp = world.pilots[seatWas ?? myPilot];
   // a staged battle keeps the commands your seat was given, each that changed what the seat held: with the scene they are the whole battle (trylog.js)
   if (SBX.rec && world.sandbox && tp && !tp.consumed) TRY.logCommand(SBX.rec, world.tick, seatWas ?? myPilot, tp.cmd, held, asked);
@@ -2642,7 +2697,7 @@ const screenHz = displayHz();
 // One error in a screen's code must not freeze the game: the loop is asked for again first, the body runs under a guard, each distinct message is logged once, and the picture is still drawn if the error came before it
 const frameErrs = new Set(); let frameDrew = false;
 function frame(now) {
-  requestAnimationFrame(frame); frameDrew = false;
+  requestAnimationFrame(frame); if (TOGETHER.on) { last = now; return; } frameDrew = false; // (a game for two is open over this one, which stands still)
   try { frameBody(now); }
   catch (e) {
     const msg = String(e && e.message || e); if (!frameErrs.has(msg) && frameErrs.size < 20) { frameErrs.add(msg); console.error('frame:', e); dlog('error', { msg, src: 'frame' }); }
@@ -2662,7 +2717,7 @@ function frameBody(now) {
   pollGamepad(dt); if (!input.pad) menuLit(); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
   if (wrist.held && !MW.up && (state.mode !== 'play' || state.paused)) wrist.release(true); // paused, or the battle is over: what was said so far goes
   if (wrist.menu && state.mode !== 'play' && !MW.up) wrist.close();
-  earsOpen(!!SET.voice && voiceBy() === 'vosk' && !document.hidden && document.hasFocus()); hearFree();
+  earsOpen((!!SET.voice && voiceBy() === 'vosk' || !!PT && PT.on()) && !document.hidden && document.hasFocus()); hearFree();
   MW.draw(); /* a finger has no key for it: the tab at the edge (the test room has its own body to tap) */
   PHONE.draw(state.mode === 'play' || MW.up ? { seconds: wrist.seconds, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, level: ear ? ear.level() : Math.min(1, VOICE.level * 8), kept: tellKeeps(), face: wrist.face, menu: wrist.menu, word: wrist.word, clock: hourNow(), map: mapOnWatch() && fighting() ? mapC : null, tab: phoneTab(), hint: isTouch || SET.watchUsed >= 3 ? '' : input.pad ? 'pad' : document.pointerLockElement ? 'key' : '' } : { face: 'rest', tab: phoneTab() }, performance.now());
   document.body.classList.toggle('watchup', armUp()); document.body.classList.toggle('norings', !SET.preview); // (the screen's own map gives way to the watch)
@@ -2686,7 +2741,9 @@ function frameBody(now) {
     if (simulating && !state.paused && !manual && !WAIT.on && !(DUO && DUO.on) && !(JUMP && JUMP.wait) && !PAST.B && !PAST.wait ) { acc += dt * simRate * (TIMES[GH.time] || 1); let n = 0; while (acc >= STEP && n < 6) { simStep(); acc -= STEP; n++; } if (n === 6) acc = 0; }
     // draw between the last two ticks, so motion is smooth on a display faster than the 60 Hz sim
     const alpha = clamp(acc / STEP, 0, 1); setArcAlpha(alpha);
-    for (const m of world.soldiers) { if (!m.ppos || m.ppos.distanceToSquared(m.pos) > 9) { m.rpos = null; continue; } (m.rpos || (m.rpos = V3())).lerpVectors(m.ppos, m.pos, alpha); }
+    for (const m of world.soldiers) { if (!m.ppos || m.ppos.distanceToSquared(m.pos) > 9) { m.rpos = null; m.rturn = m.raim = null; continue; } (m.rpos || (m.rpos = V3())).lerpVectors(m.ppos, m.pos, alpha);
+      // a player's body turns with the mouse, a step a tick: drawn between the two as well, or his hands and his weapon tremble on a display that is no multiple of 60 Hz (tools/pose-rate.cjs)
+      if (m.pilot != null && m.pturn) { (m.rturn || (m.rturn = new THREE.Quaternion())).slerpQuaternions(m.pturn, m.q, alpha); (m.raim || (m.raim = V3())).lerpVectors(m.paim, m.aim, alpha).normalize(); } else m.rturn = m.raim = null; }
   }
   if (PAST.B) { backFrame(gap); if (PAST.B) setArcAlpha(world.age || 0); }
   if (LK.due) lkDue(); if (LK.play) lkFrame(gap); // the last freeze again: begun here, between two frames' ticks, and moved on by the time that has really passed
@@ -2723,7 +2780,7 @@ function frameBody(now) {
   if (LT.on) liveFrame(dt);
   MB.show(state.late && GH.on && state.mode === 'play' && !state.online && !state.watching);
   ghostHud();
-  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.up ? lowered(a.at, camera.position, Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(_mk).y))) + camera.fov * Math.PI / 360, MARK_AT[i]) : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
+  for (let i = 0; i < 2; i++) { const a = i ? P.lineAim2 : P.lineAim, on = s && !freecam && markShown({ playing: state.mode === 'play', watching: state.watching, paused: state.paused, hint: SET.preview, aim: a }), at = on && a.body !== s && (a.body ? a.body.rpos || a.body.pos : a.car ? carAt(a.car, MARK_AT[i]) : a.up ? lowered(a.at, camera.position, Math.asin(Math.max(-1, Math.min(1, camera.getWorldDirection(_mk).y))) + camera.fov * Math.PI / 360, MARK_AT[i]) : a.at); // the rope's mark, on what a rope would catch (a body is followed as it moves)
     renderAimMark(at || null, at ? markSize(camera.position.distanceTo(at)) * (world.mv && world.mv.rope.swing ? MARK.pair : 1) : 0, i); }
   drawHandCue(HC, hcOn, camera, performance.now() / 1000);
   if (FR) FR.mark('hud');
@@ -2732,6 +2789,10 @@ function frameBody(now) {
   updateFx(LK.play ? dt * LK.play.rate : dt); // (slowed with the replay: a beam is still there to be seen)
   if (FR) FR.mark('effects');
   if (state.mode === 'play') startGuns(); // (once: the gun models, if the title's battle never came in)
+  riverFrame(state.mode === 'play' ? world : null, camera.position, performance.now() / 1000); // (the river: riverplay.js)
+  gameFrame(world, state.paused ? 0 : dt, state.mode === 'play'); // (the games on the roofs: gameplay.js)
+  peopleFrame(state.mode === 'play' ? world : null, camera.position, now, state.paused ? 0 : dt); // (the people in the streets: peopleplay.js)
+  robotFrame(state.mode === 'play' ? world : null, camera, now, state.paused ? 0 : dt); // (the annoying robot companion: robotplay.js)
   chaseFrame(world, state.paused ? 0 : dt, now, state.mode === 'play', myPilot); // (the police: chaseplay.js)
   if (drawHook && world && !skip) drawHook(world); // a tool's own hook, just before the picture is drawn
   // (asked again here: the cut is made further up in this very frame, and its first picture is the one that must wait)
@@ -2780,20 +2841,21 @@ const sbxWorld = () => LK.real || world, sbxOn = () => !!SBX.scene && !!sbxWorld
 // A staged battle is a scene and the commands your seat was given in it: it is built, restarted and replayed by the rules' own replay, and this page never edits the world
 // seat: the player takes his seat even where the scene holds it out of the way (a page module's play(id, { seat: true }), extras.js); left out, such a scene is watched
 function enterScene(scene, soon = true, seat = false) {
-  { const k = scene.world && scene.world.chase === true && caughtAs(); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
+  { const k = scene.world && (scene.world.chase === true || scene.world.chase === 'calm') && (DUO ? DUO.caught(caughtAs()) : caughtAs()); if (k) scene = { ...scene, world: { ...scene.world, chase: k } }; } // (somebody caught stays caught: the chase opens in his cell, chaseplay.js)
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
-  const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250) spectateOwn(true); // a scene that holds your seat out of the way is watched
+  if (SBX.kit && !DUO && !w.sv && !scene.id.startsWith('case-') && !(w.chase && w.chase.phase === 'jail')) { OPS.push({ op: 'kit', ...SBX.kit }); if (SBX.kit.arms) document.body.dataset.arms = SBX.kit.arms; }
+  const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250 && !(cityRoom(world.map) && s.pos.lengthSq() < 600 * 600)) spectateOwn(true); // a scene that holds your seat out of the way is watched
 }
-// a test moment that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
+// a test moment, or one of the Open City's, that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
 function faceScene(scene, s) {
-  if (!s || !scene.id.startsWith('case-')) return; let f = null; for (const t of Object.keys(scene.ops || {}).sort((a, b) => a - b)) { const o = scene.ops[t].find(q => q.op === 'set' && q.id === s.id && q.face); if (o) { f = o.face; break; } }
+  if (!s || !/^(case|open)-/.test(scene.id)) return; let f = null; for (const t of Object.keys(scene.ops || {}).sort((a, b) => a - b)) { const o = scene.ops[t].find(q => q.op === 'set' && q.id === s.id && q.face); if (o) { f = o.face; break; } }
   if (!f || Math.hypot(f[0], f[2]) < 1e-3) return; P.bodyQ.setFromAxisAngle(Y_AXIS, Math.atan2(-f[0], -f[2])); freshView(s);
 }
-function loadScene(id, seat = false) { if (DUO && id !== 'pair') return; const sc = typeof id === 'string' ? SCENE[id] : id; if (!sc || state.online) return; if (state.watching) spectateOwn(false); enterScene(sc, true, seat === true); }
-/* the Sandbox (the title's button, the watch's row): the duel in the Dojo, the white room, a battle of your own with nothing else on screen */
-function enterSandbox() { Audio.init(); loadScene('duel-swing'); lockMouse(); }
+function loadScene(id, seat = false) { if (DUO && id !== DUO.scene) return; const sc = typeof id === 'string' ? SCENE[id] : id; if (!sc || state.online) return; if (state.watching) spectateOwn(false); enterScene(sc, true, seat === true); }
+/* the Sandbox (the title's button; Cube, on the watch): the small cube, every weapon and two dummies, a battle of your own with nothing else on screen */
+function enterSandbox() { Audio.init(); loadScene('sandbox'); lockMouse(); }
 function enterPlayground() { Audio.init(); loadScene('playground'); lockMouse(); }
 function enterCity() { Audio.init(); loadScene('city3'); lockMouse(); }
 /* the behaviour experiments (rules in sbxbehave.js): each in any battle of your own (never online, never the title's), and only while it is on in the watch's Experiments.
@@ -2949,7 +3011,7 @@ function goFullscreen() {
 }
 function lockMouse() { if (input.pad) return; if (isTouch) { goFullscreen(); return; } if (!P.dragLook) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } } }
 // what a battle puts on the screen, put away as the menu comes back
-const BATTLE_SCREEN = ['hud', 'cross', 'strikecue', 'gatemark', 'gunmark', 'enemymark', 'touch', 'lockhint', 'frozenbanner', 'introcard', 'prompt', 'target', 'eta', 'wavebanner', 'whipchip'];
+const BATTLE_SCREEN = ['hud', 'cross', 'strikecue', 'gatemark', 'gamemark', 'gunmark', 'enemymark', 'touch', 'lockhint', 'frozenbanner', 'introcard', 'prompt', 'target', 'eta', 'wavebanner', 'whipchip'];
 function battleScreenOff() { for (const id of BATTLE_SCREEN) $(id).hidden = true; }
 function toTitle() {
   if (DUO && DUO.on) { DUO.leave(); return; }
@@ -2974,7 +3036,18 @@ $('trainBtn').addEventListener('click', () => { Audio.init(); Audio.click(); sta
 $('practiceBtn').addEventListener('click', () => { Audio.init(); Audio.click(); startBattle('train', { practice: true }); lockMouse(); });
 $('sandboxBtn').addEventListener('click', () => { Audio.click(); enterSandbox(); });
 $('playgroundBtn').addEventListener('click', () => { Audio.click(); enterPlayground(); });
-$('pairBtn').hidden = isTouch; $('pairBtn').addEventListener('click', () => { location.href = 'duo.html'; }); // a page of its own (duo.js): the screen in two halves
+$('pairBtn').hidden = isTouch; $('pairBtn').addEventListener('click', () => { Audio.click(); together({ page: pairsHere() ? 'pair.html' : 'duo.html' }); });
+// two players, over this game (together.js): with a friend on another computer where a server is there to join the two, or else on one screen
+function pairsHere() { return !!(MP.here && MP.here.multiplayer); }
+function together(o) {
+  if (TOGETHER.on || DUO || state.online) return; if (state.mode === 'play') togglePause(true); if (document.pointerLockElement) document.exitPointerLock();
+  openTogether({ ...o, title: WORDS.duo.title, closed: () => { Audio.hold(false); const b = $(state.mode === 'pause' ? 'resumeBtn' : 'pairBtn'); if (b) b.focus({ preventScroll: true }); } }); Audio.hold(true);
+}
+// the place he is in, if two can play there: what the watch offers his friend
+function placeForTwo() { return !DUO && !isTouch && !state.online && !state.watching && !state.training && fighting() && pairsHere() ? gameAt(SBX.scene && SBX.scene.id, state.battle, world.map, MODE_IDS) : null; }
+// a friend's link: the card opens as soon as the title is up
+if (!DUO && codeIn(location.hash)) { const code = codeIn(location.hash); let n = 0; const t = setInterval(() => { if (state.mode === 'title' && bootDrawn) { clearInterval(t); together({ code }); } else if (++n > 400) clearInterval(t); }, 150); }
+window.addEventListener('hashchange', () => { const c = codeIn(location.hash); if (c && !DUO) location.reload(); }); // (a link pasted over a game that is open)
 $('chaseBtn').addEventListener('click', () => { Audio.click(); Audio.init(); loadScene('chase'); lockMouse(); });
 $('cityBtn').addEventListener('click', () => { Audio.click(); enterCity(); });
 $('swordBtn').addEventListener('click', () => { Audio.init(); Audio.click(); const p = swordDuel(); startBattle(p.battle, p.opts); lockMouse(); });
@@ -3031,7 +3104,7 @@ $('watchPlayers').addEventListener('click', e => { toggleWatchList(); e.target.b
 $('watchMenu').addEventListener('click', e => { togglePause(true); e.target.blur(); });
 // the training's end leads on to Modes, as it was last left; Play again starts the same battle at once
 $('nextBtn').addEventListener('click', () => { Audio.click(); openModes(); });
-$('retryBtn').addEventListener('click', () => { Audio.click(); if (sbxOn()) { restartOnSpot(); return; } if (state.online) { backToLobby(); return; } if (state.training) { startBattle('train', { practice: state.practice }); lockMouse(); } else if (isArena(state.battle)) { startBattle(state.battle, { side: state.side, ...(state.field || {}), ...(world.botRespawn != null ? { botRespawn: world.botRespawn } : {}), ...(state.nades ? { grenades: true } : {}), ...(state.mines ? { mines: true } : {}) }); lockMouse(); } else { startBattle(state.battle); lockMouse(); } });
+$('retryBtn').addEventListener('click', () => { Audio.click(); if (DUO) { DUO.again(); return; } if (sbxOn()) { restartOnSpot(); return; } if (state.online) { backToLobby(); return; } if (state.training) { startBattle('train', { practice: state.practice }); lockMouse(); } else if (isArena(state.battle)) { startBattle(state.battle, { side: state.side, ...(state.field || {}), ...(world.botRespawn != null ? { botRespawn: world.botRespawn } : {}), ...(state.nades ? { grenades: true } : {}), ...(state.mines ? { mines: true } : {}) }); lockMouse(); } else { startBattle(state.battle); lockMouse(); } });
 $('menuBtn').addEventListener('click', () => { Audio.click(); toTitle(); });
 const sideNames = mode => ARENA_SIDES[mode] || [OUR_ARMY.short, 'Condor'];
 
@@ -3521,7 +3594,7 @@ function updateHeld(s) {
 function updateHint(s) {
   const h = $('hint'); let t = '';
   // one line at a time: a lesson's prompt and the held bar each say what matters more, so the hint gives way to them
-  if (SET.hints && $('prompt').hidden && isActive(s)) {
+  if (SET.hints && $('prompt').hidden && isActive(s) && !s.drives) { // (at the wheel his hands do none of it: the car has its own line)
     const reach = !s.contact && world.soldiers.some(o => o !== s && !o.dormant && o.pos.distanceToSquared(s.pos) < BODY_REACH * BODY_REACH);
     const drift = canLetGo(s);
     const a = { contact: !!s.contact, bladeOut: s.hand === 'blade', blade: !!s.blade, claws: !!s.zombie, clip: !!s.stowed, noCut: !!(s.fr.arms || s.carry), trim: !!SET.trim, rope: s.lines > 0 && world.lines !== false && !s.block && !input.touch }, H = WORDS.hints, h = e => say(e, a), sword = swordOut(s) && !a.noCut && !s.line && !s.line2 && !s.heldBy && !s.hold && !s.block && !s.swing && !s.absorb && !s.guard && (!world.gravity || !s.contact || s.contact.n.y >= 0.7); // (sword: both hands could close on it now)
@@ -3573,13 +3646,13 @@ TITLE.key = pickKey(); renderPlayLine(); showOnly('title'); const FM_BOOT = !LAB
 if (LAB_ASKS) startBattle(0, { attract: true }); else if (!FM_BOOT) reelBegin(); state.mode = 'title'; bootPaint(); if (FM_BOOT) firstMinuteBegin();
 requestAnimationFrame(frame);
 // (a clip being filmed is given up when the page is hidden: no pictures are drawn there while the recorder runs on, and the file would hold one picture for as long as the player was away)
-window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat)) togglePause(true); });
+window.addEventListener('visibilitychange', () => { Audio.pageShown(); if (document.hidden) releaseTouch(); if (document.hidden && LK.quick && LK.play) lkDone(); if (document.hidden && CLIP.rec && LK.play) { CLIP.cut = true; lkDone(false); } if (document.hidden && state.mode === 'play' && !state.watching && !(DUO && DUO.seat && !DUO.far)) togglePause(true); });
 // ?watch=CODE: straight into that room as a watcher. A room that is not there says so on the Multiplayer screen
 if (LINK.code) enterByLink();
 { const code = WATCH_LINK; if (code) openMp().then(connectOnce).then(() => { if (net) watchCode(code); }); }
 
 /* ================= debug hook (used by the headless browser tests) ================= */
-window.__holdthat = { putPad, get padMap() { return PAD_MAP; },
+window.__holdthat = { pairTalk: PT, putPad, get watchApps() { return watchApps; }, get padMap() { return PAD_MAP; },
   vmLens: VM_LENS, // the first-person arm's own lens (render.js): .value is (d, at, k, c)
   // Voice orders: its state, and a recording heard as if said into the microphone (samples: -1..1 at rate Hz), the order given as speech gives it
   voice: { get state() { return VOICE.state; }, get live() { return VOICE.live; }, hear: (samples, rate) => hearSamples(samples instanceof Float32Array ? samples : Float32Array.from(samples), rate).then(m => { voiceOrder(m); return m; }),
@@ -3633,16 +3706,16 @@ window.__holdthat = { putPad, get padMap() { return PAD_MAP; },
     const c = shotCam(kind, subjectOf(s), { t, center: middle(world.soldiers.filter(m => !m.gone && !m.dormant).map(m => (m.rpos || m.pos).toArray())), look: s.fwd.toArray(), prev: HOOKSHOT.prev, was: HOOKSHOT.was });
     HOOKSHOT.prev = c.p; HOOKSHOT.was = kind; freecam = { p: V3(...c.p), t: V3(...c.t), u: c.up ? V3(...c.up) : null, hide: c.hide ? s : null }; return c; },
   get inspect() { return { on: INS.on, shot: INS.shot, dist: INS.dist, filming: !!INS.rec }; },
-  get wakeLock() { return wakeLock; }, camera, renderer, composer, beams, fx, Music, Audio, stateHash: () => stateHash(world), get lastShot() { return lastShot; },
+  get wakeLock() { return wakeLock; }, get gfxUpgrade() { return gfxUpgradeOn(); }, setGfxUpgrade(on) { const v = setGfxUpgrade(on); saveSettings(); return v; }, camera, renderer, composer, beams, fx, Music, Audio, stateHash: () => stateHash(world), get lastShot() { return lastShot; },
 };
 // the Bot Lab's Jump in, once the first pictures are drawn (a room built before the first picture is drawn compiles its instanced materials wrong): the battle up to its second, you in the body, looking where he looked, and time standing still until you do something
 if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump }) => { JUMP = makeJump(LAB_ASKS, { words: WORDS.jump, device: () => isTouch ? 'touch' : input.pad ? 'pad' : 'key', playing: () => state.mode === 'play' && !state.paused, looking: () => !!document.pointerLockElement || P.dragLook,
   enter(w) { const s = w.pilots[0].soldier; startBattle(w.battle, { world: w, noIntro: true }); skipIntro(); onTakeover(s); if (isActive(s)) quatFromUpFwdCam(P.bodyQ, s.up, s.aim); if (w.pilots[0].ghost) { const v = LAB_ASKS.view; P.bodyQ.fromArray(v.q); ghostLeave(GH, v.p, [0, 0, 0], true); document.body.classList.add('ghost'); } lockMouse(); } });
   const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
-if (DUO) { window.__noDock = true; if (DUO.seat) MUSIC_HERE.on = false;
-  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase ? world.chase.phase : null, keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
-    start() { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ enterScene(SCENE.pair, true, true); SBX.rec = null; myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
+if (DUO) { window.__noDock = true; if (DUO.seat && !DUO.far) MUSIC_HERE.on = false;
+  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase && !(world.chase.calm && world.chase.phase === 'free') ? world.chase.phase : null, /* (a city at peace is not a chase that is over) */ keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v), hear: t => PT && PT.hear(t),
+    start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; if (PT && PT.on()) PT.began(); } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two
 if (import.meta.env.VITE_TRY && !LAB_ASKS && !DUO) import('../../beside/testroom/tryroom.js').then(m => { TRY = m; FR = m.makeFrameLog(); m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }); });

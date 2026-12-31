@@ -149,8 +149,10 @@ test('a room that sat empty with its clock slowed does not read the wait as time
   io.X.live = () => false; roomTick(io, r, 100_040); assert.equal(r.scale, null);
 });
 
-test('files under /x/pub are only its icons, and nothing leaves the folder by a link', async () => {
-  const dir = folder(); fs.writeFileSync(path.join(dir, 'public', 'pub', 'run.mjs'), 'x'); fs.writeFileSync(path.join(dir, 'secret.json'), '{"secret":1}'); fs.symlinkSync(path.join(dir, 'secret.json'), path.join(dir, 'public', 'pub', 'link.json')); fs.symlinkSync(path.join(dir, 'server.mjs'), path.join(dir, 'public', 'look', 'out.mjs'));
+test('files under /x/pub are only its icons, and nothing leaves the folder by a link', async t => {
+  // Windows makes links only for an administrator: there the links are left out, and it is said. Anywhere else a link that cannot be made is a failure
+  const link = (to, at) => { try { fs.symlinkSync(to, at); } catch (e) { if (process.platform !== 'win32' || e.code !== 'EPERM') throw e; t.diagnostic('no links on this Windows: that half was not tried'); } };
+  const dir = folder(); fs.writeFileSync(path.join(dir, 'public', 'pub', 'run.mjs'), 'x'); fs.writeFileSync(path.join(dir, 'secret.json'), '{"secret":1}'); link(path.join(dir, 'secret.json'), path.join(dir, 'public', 'pub', 'link.json')); link(path.join(dir, 'server.mjs'), path.join(dir, 'public', 'look', 'out.mjs'));
   const { app, port } = await serverWith(dir, await hashCode(CODE));
   try { const g = p => fetch(`http://127.0.0.1:${port}${p}`).then(r => r.status);
     assert.equal(await g('/x/pub/icon.json'), 200); assert.equal(await g('/x/pub/run.mjs'), 404); assert.equal(await g('/x/pub/link.json'), 404); assert.equal(await g('/x/look/out.mjs'), 404); assert.equal(await g('/x/look/abc.mjs'), 200);

@@ -38,10 +38,11 @@ export const HIP = [V3(-0.13, -0.06, 0), V3(0.13, -0.06, 0)];
 const LENGTH = LEG.thigh + LEG.shin;
 // TUCK: a ball, the knees before the chest (where the rules' cover is, constants.TUCK) and the heels under the seat; TUCK_POLE turns the knees up there.
 // FOOT: each foot is a weight on a spring in the air, the second a little later than the first, so they never move as one piece; drag: how far a shove leaves them behind (m for each m/s2)
-export const FOOT = { omega: [13.5, 10.5], zeta: 0.72, down: 46, drag: 0.005, most: 0.2 };
+export const FOOT = { omega: [20, 17], zeta: 0.88, down: 46, drag: 0.003, most: 0.1 };
 // STAND: on a floor the knees are never locked and one foot is ahead; against a wall beside or behind, the hips come in to it and the feet stand below them
 const STAND = { sink: 0.1, run: 0.05, wall: 0.36, below: 0.42, ahead: 0.07, deep: 0.2, lunge: 0.3 };
-const RELAX = [V3(-0.16, -0.76, 0.1), V3(0.16, -0.62, 0.24)], TUCK = [V3(-0.14, -0.27, 0.27), V3(0.13, -0.22, 0.31)], TUCK_POLE = [V3(-0.12, 0.75, 0.66), V3(0.12, 0.75, 0.66)], COILED = [V3(-0.17, -0.44, 0.26), V3(0.17, -0.44, 0.26)];
+// RELAX: at rest in the air, and it is no rest: a stance with nothing under it, the left foot ahead with the knee up and the right one behind to push from, a shoulder's width apart. Both hanging side by side read as a puppet
+const RELAX = [V3(-0.18, -0.6, 0.31), V3(0.19, -0.72, -0.1)], TUCK = [V3(-0.14, -0.27, 0.27), V3(0.13, -0.22, 0.31)], TUCK_POLE = [V3(-0.12, 0.75, 0.66), V3(0.12, 0.75, 0.66)], COILED = [V3(-0.17, -0.44, 0.26), V3(0.17, -0.44, 0.26)];
 // The frozen-leg shield: legs of ice held out in front by a soldier who tucks (the rules give them what lands within a cone of the line they are held along, below the head: `zoneOf` and the sim's `TUCK`; a shot they stop shoves him), and he shoots through the gap between them.
 // In the body's frame: the feet thrust further out than a tuck and wide apart, the knees up and a little out so they stay nearer than the feet, the gun hand reaching between the shins.
 // fp: the same seen from his own eye, in the view model's frame (X right, Y up, -Z ahead): a knee either side of the crosshair and just below it, the gun low in the middle, nearer than they are.
@@ -114,7 +115,7 @@ export function poseLegs(s, q, now, dt, limp = false, acc = null, step = 0, pron
   } else {
     // in the air: relaxed, trailing the line of flight. Nothing moves a block's limbs: it flies as one thing
     // fast, they trail further and spread, and scissor slowly against the air
-    const fs = s.block ? 0 : flightSpread(sp), tr = s.block ? 0 : Math.min(sp / 7, 1) * 0.42 + fs * 0.12, t = now / 1000;
+    const fs = s.block ? 0 : flightSpread(sp), tr = s.block ? 0 : Math.min(sp / 7, 1) * 0.17 + fs * 0.1, t = now / 1000;
     for (let i = 0; i < 2; i++) {
       _f[i].copy(RELAX[i]).lerp(COILED[i], s.block ? 0 : r.crouch);
       _f[i].x -= _vb.x * tr * 0.5; _f[i].z -= _vb.z * tr; _f[i].y = Math.min(_f[i].y - _vb.y * tr * 0.5, -0.3);

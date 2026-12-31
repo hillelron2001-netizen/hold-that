@@ -723,7 +723,7 @@ body.touch .iconbtn{width:46px;height:46px}
   padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:var(--gutter-l);padding-right:var(--gutter-r);
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:var(--sp-2);transition:opacity .5s}
 #hud.dim{opacity:0}
-.hud-box{background:var(--glass);border:1px solid var(--glass-line);padding:6px 10px;min-width:0;backdrop-filter:blur(2px)}
+.hud-box{background:linear-gradient(180deg,rgba(20,25,30,.82),rgba(11,14,18,.88));border:1px solid rgba(214,232,242,.15);box-shadow:inset 0 1px 0 rgba(214,232,242,.10),0 4px 14px rgba(0,0,0,.32);padding:6px 10px;min-width:0}
 /* ---------- top left: roster, objective ---------- */
 #left{grid-area:1/1;display:flex;flex-direction:column;gap:6px;align-self:start;justify-self:start;max-width:min(320px,100%)}
 #roster .army{font-family:var(--display);font-weight:700;font-size:var(--fs-d3);letter-spacing:var(--ls-4);text-transform:uppercase;color:var(--ours)}
@@ -743,7 +743,7 @@ body.touch .iconbtn{width:46px;height:46px}
 .toon.me.sel{box-shadow:var(--sel-ring),inset 0 -3px 0 var(--gold)}
 /* ---------- top middle: compass, clock, counts ---------- */
 #top{grid-area:1/2;justify-self:center;align-self:start;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);min-width:0}
-#compass{width:min(540px,44vw);height:34px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,var(--glass) 12%,var(--glass) 88%,transparent);border-bottom:1px solid var(--glass-line)}
+#compass{width:min(540px,44vw);height:34px;position:relative;overflow:hidden;background:linear-gradient(90deg,transparent,var(--glass) 12%,var(--glass) 88%,transparent);border-bottom:1px solid var(--glass-line);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 /* the ticks are fixed to the room: main.js slides them by what you turn. Every label stands over its pip, on one of two rows, and none covers another (compass.js) */
 #compass .ticks{position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--dim),var(--dim)) 50% 0/1px 100% no-repeat;background-image:linear-gradient(90deg,transparent calc(50% - .5px),var(--dim) calc(50% - .5px),var(--dim) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:repeat-x}
 #compass .mk{position:absolute;left:0;top:1px;font-size:var(--fs-micro);line-height:12px;padding:0 3px;letter-spacing:.07em/* off-scale: main.js counts a label's width from it */;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 3px #000,0 0 2px #000}
@@ -811,8 +811,6 @@ body.touch .iconbtn{width:46px;height:46px}
 #rdBar{display:block;height:100%;background:var(--warn);transform-origin:left;transform:scaleX(0)}
 .shell{display:block;width:7px;height:18px;border-radius:2px 2px 1px 1px;background:linear-gradient(to bottom,#d94826 0 72%,#d4af37 72% 100%);box-shadow:inset 1px 0 0 rgba(255,255,255,.25)}
 #rounds.shotgun #rdMags{align-items:flex-end;gap:3px;min-height:20px}
-.mag b{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal;font-size:9px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 2px #000}
-#rdMags .mag{min-width:15px}
 #orders{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-1);pointer-events:auto}
 /* folded: who the orders go to, what they were last told, and the five keys. It opens while it is of use (main.js updateOrdersFold) */
 #ordersNow{display:none}
@@ -955,7 +953,18 @@ body.touch #prompt .ctl button{min-height:40px;min-width:44px;padding:0 var(--sp
     linear-gradient(var(--text),var(--text)) center/76vmin 1px no-repeat,
     radial-gradient(circle at center,transparent 0,transparent 37.6vmin,rgba(221,228,232,.85) 37.8vmin,rgba(221,228,232,.85) 38.2vmin,#05080a 38.5vmin,#05080a 100%);
   opacity:.97}
+#scopeSvg{display:none}
 #scope[hidden]{display:none}
+/* upgraded optical sniper scope: smooth iris entry, cyan lens rim, crisp tactical mil-dot SVG reticle, and recoil dip */
+body.gfx-up #scope{background:radial-gradient(circle at center,transparent 0,transparent 33vmin,rgba(8,24,34,.22) 36.2vmin,rgba(127,214,242,.42) 37.7vmin,rgba(221,228,232,.92) 38.0vmin,#04070a 38.45vmin,#04070a 100%);opacity:var(--sk,1);transition:transform .09s ease-out}
+body.gfx-up #scope.kick{transform:translateY(10px) scale(1.03)}
+body.gfx-up #scopeSvg{display:block;position:absolute;left:50%;top:50%;width:77vmin;height:77vmin;transform:translate(-50%,-50%)}
+body.gfx-up #scopeSvg .s-ring{fill:none;stroke:rgba(127,214,242,.28);stroke-width:1.2}
+body.gfx-up #scopeSvg .s-hair{stroke:rgba(221,228,232,.78);stroke-width:.8}
+body.gfx-up #scopeSvg .s-post{stroke:rgba(10,14,18,.95);stroke-width:3.2;stroke-linecap:round}
+body.gfx-up #scopeSvg .s-tick{fill:none;stroke:rgba(221,228,232,.72);stroke-width:.9}
+body.gfx-up #scopeSvg .s-br{fill:none;stroke:var(--freeze);stroke-width:1.4;opacity:.85}
+body.gfx-up #scopeSvg .s-dot{fill:var(--freeze)}
 #charge.full{background:conic-gradient(#fff 1turn,#fff 0)}
 #blocked{position:absolute;left:calc(50% - 5px);top:calc(50% - 5px);width:10px;height:10px;rotate:45deg;background:linear-gradient(var(--warn),var(--warn)) center/10px 2px no-repeat,linear-gradient(var(--warn),var(--warn)) center/2px 10px no-repeat}
 #cross.enemy::before,#cross.enemy::after{background:var(--enemy)}
@@ -998,9 +1007,10 @@ body.watching #armschip,body.watching #cratemark{display:none}
 /* ---------- marks, flashes, banners ---------- */
 #dmg{position:fixed;left:50%;top:50%;width:180px;height:180px;transform:translate(-50%,-50%);pointer-events:none;z-index:8}
 #dmg i{position:absolute;left:50%;top:50%;width:60px;height:8px;margin-left:-30px;margin-top:-4px;border-radius:var(--r-soft);background:var(--enemy);opacity:0;transform-origin:50% 50%;transition:opacity .5s;box-shadow:0 0 10px var(--enemy)}
-#gatemark{position:fixed;left:0;top:0;pointer-events:none;z-index:8;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-micro);letter-spacing:var(--ls-6);text-transform:uppercase;color:var(--freeze);text-shadow:0 0 6px #000}
-#gatemark i{display:block;width:12px;height:12px;border:2px solid var(--freeze);transform:rotate(45deg);box-shadow:0 0 8px var(--freeze-glow)}
-#gatemark.edge i{border-radius:var(--r-round)}
+#gatemark,#gamemark{position:fixed;left:0;top:0;pointer-events:none;z-index:8;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:var(--fs-micro);letter-spacing:var(--ls-6);text-transform:uppercase;color:var(--freeze);text-shadow:0 0 6px #000}
+#gatemark i,#gamemark i{display:block;width:12px;height:12px;border:2px solid var(--freeze);transform:rotate(45deg);box-shadow:0 0 8px var(--freeze-glow)}
+#enemymark.game{color:var(--freeze)}#enemymark.game i{border-color:var(--freeze);background:none;box-shadow:0 0 8px var(--freeze-glow)}
+#gatemark.edge i,#gamemark.edge i{border-radius:var(--r-round)}
 /* the first flight's marks are large: the gate, the one star to aim at (the enemy's mark in the star's colour), the nearest ball; and the first battle's nearest enemy */
 #gatemark.big,#enemymark.big{font-size:var(--fs-body);gap:var(--sp-1);font-weight:600}
 #gatemark.big i{width:30px;height:30px;border-width:3px}
@@ -1077,7 +1087,7 @@ body.touch #gunhud .ctl{display:none}
 /* ---------- arena ---------- */
 body.arena #roster,body.arena #orders,body.arena #ritual,body.arena #tOrders{display:none}
 body.endless #ritual{display:none}
-body.city #gatehud, body.city #objective{display:none} /* the city: nobody to beat and no clock */
+body.city:not(.roofgame) #gatehud, body.city #objective{display:none} /* the city: nobody to beat and no clock */
 body:not(.arena) #status div:nth-child(5){display:none}
 /* ---------- watching ---------- */
 /* watching: no suit, no orders, no aim. The clock, the score and the feeds stay */
@@ -1897,7 +1907,7 @@ body.touch #pause .pause-acts>.btn{width:70px}
 /* Try it (livetry.js): the settings at the foot of the screen, the room over them. Only the plate takes the mouse */
 #settings .set-foot{background-color:#0d1114}#settings .set-foot>.btn:not(.ghost){background-color:var(--ours)} /* (what scrolls under it does not show through) */
 #tryLive{border-color:var(--sel-line);color:var(--ice)}#tryLive[hidden]{display:none}#liveBar{display:flex;align-items:center;gap:var(--sp-2)}#liveBar[hidden]{display:none}#liveBar .btn{padding:8px 20px}#liveBar .chip{min-height:38px}#liveSay{margin-left:auto;color:var(--dim);font-size:var(--fs-note)}
-body.live #hud,body.live #lockhint,body.live #frozenbanner,body.live #gatemark,body.live #enemymark,body.live #target,body.live #eta,body.live #prompt,body.live #wavebanner,body.live #callout{display:none!important}
+body.live #hud,body.live #lockhint,body.live #frozenbanner,body.live #gatemark,body.live #gamemark,body.live #enemymark,body.live #target,body.live #eta,body.live #prompt,body.live #wavebanner,body.live #callout{display:none!important}
 body.live #settings.overlay.open{inset:auto 0 0;height:auto;max-height:56vh;padding:0;justify-content:center;background:none;pointer-events:none}body.live #settings.overlay.open>.plate{pointer-events:auto;width:min(100%,1040px);min-height:0;margin:0 auto;padding:var(--sp-3) var(--sp-4) var(--sp-4);background:rgba(12,16,19,.82);border:1px solid var(--hair);border-bottom:0;border-radius:16px 16px 0 0}
 body.live #settings .set-top,body.live #settings .set-foot,body.live #settings .set-tabs,body.live #settings #setDev,body.live #settings .set-pane[data-tab=keys]>.srow,body.live #settings .set-pane[data-tab=keys]>details:not(.free){display:none!important}body.live #keyboard .cap{height:40px}body.live #settings .say{margin:var(--sp-2) 0 4px;min-height:32px}body.live #settings #liveBar{position:sticky;top:0;z-index:3}
 body.live.touch #settings.overlay.open{inset:env(safe-area-inset-top,0px) 0 auto;max-height:none}body.live.touch #settings.overlay.open>.plate{width:auto;padding:var(--sp-2);border-radius:0 0 14px 14px;border:0}body.live.touch #settings .set-pane,body.live #tPause,body.live #turnhint,body.live #settings .srow:has(#sThird){display:none!important}
@@ -1922,6 +1932,22 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #chaseEnd{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);text-shadow:0 3px 0 var(--hull)}
 #chaseEnd b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
 #chaseEnd span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+/* the games on the roofs (gameplay.js): a word as one begins, scores and ends */
+#gameSay{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:11;pointer-events:none;text-align:center;font-family:var(--display);text-transform:uppercase;color:var(--callout-ink);padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8)}
+#gameSay[hidden],#gameSay span:empty{display:none}
+#gameSay b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
+#gameSay span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
+#gameSay.in b{animation:chasein .25s ease-out both}
+#robotSay{position:fixed;left:50%;top:82%;transform:translate(-50%,-100%);z-index:11;pointer-events:none;text-align:center;color:var(--callout-ink);padding:7px 14px 8px;border-radius:6px;background:rgba(5,8,14,.84);border:1px solid rgba(68,232,255,.35);max-width:300px;transition:left .08s linear,top .08s linear}
+#robotSay[hidden]{display:none}
+#pairSay{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(560px,80vw);text-align:center;color:var(--text)}
+#pairSay p{margin:0;padding:7px 14px;border-radius:6px;background:rgba(5,8,14,.86);font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+#pairSay p.mine{font-size:14px;opacity:.85}
+#pairSay p[hidden]{display:none}
+#pairSay b{color:var(--ours);margin-right:8px}
+#pairSay b:empty{display:none}
+#robotSay b{display:block;font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#44e8ff;margin-bottom:2px}
+#robotSay span{display:block;font-size:13px;line-height:1.3}
 #chaseEnd:not([hidden]){padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8);text-shadow:none}
 #chaseEnd span:empty{display:none}
 #chaseEnd.in{animation:chaseout 5s linear both}
@@ -1949,7 +1975,7 @@ body.chase-taken #cross,body.chase-taken #target,body.chase-taken #hint,body.cha
 #chaseDark{position:fixed;inset:0;z-index:10;pointer-events:none;background:#030406;opacity:0}
 #chaseDark.on{animation:chasedark 5.5s ease-in both}
 @keyframes chasedark{0%{opacity:.2}3%,26%{opacity:1}100%{opacity:0}}
-#chaseEnd[data-k=hands].in{animation-duration:3s}
+#chaseEnd[data-k=hands].in,#chaseEnd[data-k=free].in{animation-duration:3s}
 body.chase-beat #c{filter:blur(calc(var(--hurt,0)*1.8px)) saturate(calc(1 - var(--hurt,0)*.45)) contrast(calc(1 + var(--hurt,0)*.25));transition:none}
 #c.jolt{animation:chasejolt .3s cubic-bezier(.2,.9,.3,1) both}
 @keyframes chasejolt{0%{transform:translate(var(--jx),var(--jy)) rotate(var(--jr)) scale(1.08)}100%{transform:none}}
@@ -2117,3 +2143,5 @@ body.live.dock #settings .set-foot{display:contents!important}body.live.dock #se
 /* a phone on its side has no room for the words: the drawing alone, whose buttons open the same panel, and the settings beside it */
 @media (orientation:landscape) and (max-height:430px){#padPic{display:block}#padPic .pls{display:none}#padPic .pic{display:block;width:min(100%,264px)}body:not(.live) #settings #padDraw{grid-column:1/span 2;grid-row:2/span 7;margin:0}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow{grid-column:span 4;padding:1px 0!important}#settings[data-dev=pad] .set-pane[data-tab=keys]>.srow:has(>.seg.sw){grid-column:span 2}#settings #setDev{grid-column:1/-1}}
 @media (max-width:760px) and (min-height:501px){#padPic{gap:var(--sp-2)}#padPic .pic{width:min(100%,220px)}#padPic .pl{min-height:28px;padding-block:0}#padPic .pls{gap:2px}}
+/* two players, over the game that is running (together.js) */
+#together{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;color-scheme:normal;background:none}

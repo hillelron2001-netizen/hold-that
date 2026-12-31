@@ -21,13 +21,15 @@ const read = n => json(path.join(DIR, n + '.json'));
 // the live game's address: TRY_LIVE, or the one line of clips/try/live.txt (not in the repository). Neither: the test room has the game's own defaults
 const liveAt = () => { let a = process.env.TRY_LIVE || ''; if (!a) try { a = fs.readFileSync(path.join(DIR, 'live.txt'), 'utf8').trim(); } catch { } return /^https?:\/\//.test(a) ? a : ''; };
 
+// the version a person is told: the last release, and how many changes this has on top of it
+function versionOf() { const v = json(path.join(ROOT, 'package.json')).version; let n = 0; try { n = +git('rev-list', '--count', '--no-merges', `v${v}..HEAD`); } catch { /* (the release has no tag here) */ } return n ? `${v} + ${n} ${n === 1 ? 'change' : 'changes'}` : v; }
 // built beside the one being served and put in its place whole, so a page never loads half a build
 async function build(note, dist = DIST) {
   // what the owner tests holds everything that is on main: a build behind it is not made (2026-12-22). With no network the last fetch is what it is measured by, and says so
   try { git('fetch', '--quiet', 'origin', 'main'); } catch { console.error('try: could not reach GitHub, measured against the last fetch'); }
   { let n = 0; try { n = +git('rev-list', '--count', 'HEAD..origin/main'); } catch { } if (n) die(`this checkout is ${n} commits behind main: merge origin/main first`); }
   const next = dist + '-next', t = new Date(), id = `${git('rev-parse', '--short', 'HEAD')}${git('status', '--porcelain') ? '+' : ''}-${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}`;
-  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', next, '--emptyOutDir', '--logLevel', 'error'], { cwd: ROOT, env: { ...process.env, VITE_TRY: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', next, '--emptyOutDir', '--logLevel', 'error'], { cwd: ROOT, env: { ...process.env, VITE_TRY: '1', VITE_TRY_VERSION: versionOf() }, stdio: ['ignore', 'ignore', 'inherit'] });
   const was = json(path.join(dist, 'build.json')); fs.writeFileSync(path.join(next, 'build.json'), JSON.stringify({ id, note: note ?? (was && was.note) ?? '', at: t.toISOString() })); fs.rmSync(dist, { recursive: true, force: true }); fs.renameSync(next, dist); return id;
 }
 
@@ -69,7 +71,7 @@ export function tryRoutes({ dir, dist, cases, names = [], secure = () => null, l
 }
 export async function serve({ port, host, dir = DIR, dist = DIST, names = [], secure = () => null, live = '' }) {
   if ([8790, 5174].includes(+port)) throw new Error('that port is the live game\'s');
-  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../beside/testroom/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure, live });
+  const { createGameServer } = await import('../server/app.mjs'), { CASES } = await import('../beside/testroom/cases.js'), app = createGameServer({ dist, inbox: path.join(dir, 'inbox'), reportsMax: 200, board: path.join(dir, 'board'), hosted: true, talkFor: process.env.TALK_FOR || '', secure }), own = app.server.listeners('request'), handle = tryRoutes({ dir, dist, cases: CASES.map(c => c.id), names, secure, live });
   app.server.removeAllListeners('request'); app.server.on('request', (req, res) => { let done = false; try { done = handle(req, res); } catch { res.writeHead(400); res.end(); return; } if (!done) for (const f of own) f.call(app.server, req, res); });
   const a = await app.listen(port, host); return { app, port: a.port };
 }

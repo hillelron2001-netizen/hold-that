@@ -1,13 +1,15 @@
 // Soldier AI (targeting, movement through the star field), toon orders from a commander, and the
 // enemy commander that assigns toon roles, chases what it sees and can be fooled.
 // A bot's brain does one thing to the world: it fills in a command, the same one a pilot sends, and world.js applies it the same way. It reads what it likes and touches nothing.
+import { wheelThink } from './mind/wheel.js';
 import { GATE_Z, TUNE, STAR, PISTOL, RANGE } from './constants.js';
 import { W, rand } from './ctx.js';
 import { los, bodyInReach, BODY_REACH, CATCH_SPEED } from './physics.js';
 import { isActive, aiAim } from './combat.js';
 import { firearmOf, armsOf } from './weapons.js';
 import { gravityThink } from './gravitybot.js';
-import { copThink } from './mind/cop.js';
+import { copThink, roofThink } from './mind/cop.js';
+import { runsFor, flagThink } from './mind/runner.js';
 import { RUSH, botLine, swingStep, foldHands, faceBody, seek, coilStep, botTrim, settle, onOrdered, noMove } from './mind/steer.js';
 import { nearestFoe, roomK, acquireTarget, because } from './mind/sense.js';
 import { bladeWork, toCrate, gunner, lob, handToHand, crateHands, starHands, gunHands } from './mind/hands.js';
@@ -97,9 +99,10 @@ function think(s, dt) {
 }
 // a tick of a bot's mind. Its dice are its own, so whoever else is thinking, or whether anyone is, changes nothing for it, and nothing for the rules' dice
 export function soldierThink(s, dt) {
-  if (s.pilot != null || s.army.inert || s.puppet) return; // (a sandbox puppet does only what its ops say: sandbox.js)
+  if (s.pilot != null || s.army.inert || s.puppet || s.far) return; // (a sandbox puppet does only what its ops say: sandbox.js)
+  if (s.drives && W.car && W.car.bot === s.id) { wheelThink(s, dt); return; }
   const c = s.ai.cmd;
   if (s.nabbed || s.full || (W.gravity && s.dormant)) { c.fire = false; c.slash = false; if (s.nabbed && s.police && W.call) { const o = W.soldiers[W.call.id].pos, x = o.x - s.pos.x, y = o.y - s.pos.y, z = o.z - s.pos.z, l = Math.sqrt(x * x + y * y + z * z) || 1; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; c.slash = W.tick - (s.swingAt ?? -99) < 3; } s.ai.coil = null; c.charge = 0; c.grab = false; c.line = 0; noMove(c); return; }
-  const dice = W.rng; W.rng = s.ai.rng; if (W.chase && s.cop) copThink(s, dt); else if (W.gravity) gravityThink(s, dt); else think(s, dt); W.rng = dice; // a room with gravity has a brain of its own: gravitybot.js
+  const dice = W.rng; W.rng = s.ai.rng; if (W.chase && s.cop) copThink(s, dt); else if (W.games && s.gamer) { if (runsFor(s)) flagThink(s); else roofThink(s); } else if (W.gravity) gravityThink(s, dt); else think(s, dt); W.rng = dice; // a room with gravity has a brain of its own: gravitybot.js
   if (s.heldBy) noMove(c); // held, the move keys would twist against the grip: bots do not twist (yet), and the keys they were flying with mean nothing there
 }

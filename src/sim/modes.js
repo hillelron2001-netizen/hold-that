@@ -7,6 +7,7 @@ import { W, emit, log, rand } from './ctx.js';
 import { nearestSurface, anchored, releaseBody } from './physics.js';
 import { isActive, pilotStats, thawLegs } from './combat.js';
 import { makeArmy, makeSoldier, placeAtGateWall, finish } from './world.js';
+import { gameHome, flagsOn, inGame } from './games.js';
 import { initOrders, faceBody, onOcta, holdPose, coverPointForStar } from './ai.js';
 import { issueLoadout } from './weapons.js';
 import { releaseLine } from './line.js';
@@ -32,9 +33,9 @@ export function setupArena(w, def, seats, team) {
       if (open) { s.pos.set((i - (k - 1) / 2) * open[1], 0, Math.sign(GATE_Z[side]) * open[0]); s.grab = false; } }
     initOrders(a); a.soldiers.forEach(s => { s.ai.think = 0.8 + rand(1.2); s.ai.cd = 1 + rand(1.5); faceBody(s); });
   });
-  if (def.arena === 'ctf') w.flags = [0, 1].map(side => { const home = V3(0, 0, GATE_Z[side] - Math.sign(GATE_Z[side]) * 3.2);
-    return { side, home, pos: home.clone(), vel: V3(), state: 'home', carrier: null, droppedT: 0, noCatch: -1, noCatchT: 0 }; });
+  if (def.arena === 'ctf') w.flags = [0, 1].map(side => newFlag(side, V3(0, 0, GATE_Z[side] - Math.sign(GATE_Z[side]) * 3.2)));
 }
+export const newFlag = (side, home) => ({ side, home, pos: home.clone(), vel: V3(), state: 'home', carrier: null, droppedT: 0, noCatch: -1, noCatchT: 0 });
 /* ---- the Command Range (battles.COMMAND_RANGE): still target suits on stars across the room, for a player's squads to be sent against ---- */
 // a's suits, one a star, on the stars at least COMMAND_RANGE.near m from our gate and not one of `taken` (our toons' opening stars), picked evenly from the nearest to the furthest.
 // Each stands on the face of its star toward our gate, so it is seen from there. With more suits than stars, a star takes several
@@ -139,7 +140,7 @@ export function arenaOut(s, by) {
   s.respawnAt = W.time + def.respawn;
   // a bot's suit stays out longer (the battle's botRespawn, or BOT_RESPAWN.out), floating as something to hold; a pilot who takes it over meanwhile still comes back after the mode's respawn (pilotBackAt)
   if (W.botOut != null) { s.pilotBackAt = s.respawnAt; if (s.pilot == null) s.respawnAt = W.time + W.botOut; }
-  if (W.arena !== 'ctf') W.score[1 - side]++;
+  if (W.arena !== 'ctf' && !(W.games && (s.cop || s.inmate)) && !(W.games && W.flags && flagsOn(W))) W.score[1 - side]++;
 }
 
 /* ================= the tick ================= */
@@ -151,14 +152,14 @@ export function arenaStep(dt) {
     if (s.respawnAt != null && (W.time >= s.respawnAt || s.pilot != null && s.pilotBackAt != null && W.time >= s.pilotBackAt)) respawn(s);
     else if (s.shatterAt != null && W.time >= s.shatterAt) { emit('shatter', { id: s.id, at: s.pos.toArray(), brute: !!s.brute }); sleep(s); }
   }
-  if (W.flags) ctfStep(dt);
+  if (W.flags && flagsOn(W)) ctfStep(dt);
   if (W.sv && !W.still) survivalStep(dt);
 }
 
 function respawn(s) {
   thaw(s); issueLoadout(s); s.crawl = null; s.tucked = false; s.vel.set(0, 0, 0); s.contact = null;
   if (s.hold) releaseBody(s);
-  if (s.zombie) wakeAtVent(s); else { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); }
+  if (s.zombie) wakeAtVent(s); else if (!gameHome(s)) { s.respawns = (s.respawns || 0) + 1; placeAtGateWall(s, GATE_Z[s.army.side], spawnSlot(s, s.respawns)); }
   faceBody(s);
   emit('respawn', { id: s.id, pilot: s.pilot });
 }
@@ -172,6 +173,8 @@ function takeFlag(f, s) {
   emit('flag', { side: f.side, what: 'taken', by: s.id });
   news(`${s.army.short} has the ${W.armies[f.side].short} flag`, s.army.side);
 }
+// both home, with nothing said: a game on the roofs begins or is over (games.js)
+export function resetFlags() { for (const f of W.flags) { if (f.carrier) { f.carrier.carry = null; f.carrier.load = 0; } f.state = 'home'; f.carrier = null; f.noCatch = -1; f.pos.copy(f.home); f.vel.set(0, 0, 0); } }
 function homeFlag(f, what, by) {
   if (f.carrier) { f.carrier.carry = null; f.carrier.load = 0; }
   f.state = 'home'; f.carrier = null; f.pos.copy(f.home); f.vel.set(0, 0, 0);
@@ -207,6 +210,7 @@ function ctfStep(dt) {
     }
     if (f.state === 'loose') {
       // drifting: straight lines, bouncing off the steel with some loss
+      if (W.games) f.vel.y -= W.gravity * dt; // (in a city it falls, and lies where it stops; a floating room's flag drifts)
       f.pos.addScaledVector(f.vel, dt);
       const res = nearestSurface(f.pos, _n, FLAG.r);
       if (res.d < FLAG.r) { f.pos.addScaledVector(_n, FLAG.r - res.d); const vn = f.vel.dot(_n); if (vn < 0) { f.vel.addScaledVector(_n, -vn * 1.5); f.vel.multiplyScalar(0.8); if (-vn > 1.5) emit('flagbump', { side: f.side, speed: -vn }); } }
@@ -215,7 +219,7 @@ function ctfStep(dt) {
     // touch: the owners send a loose flag home; anyone else picks it up. An owner beside a flag at home does nothing, and does not stand in a taker's way
     // (it used to end the loop, so a defender guarded his flag only when his side came first in W.soldiers: side 0's did, side 1's did not)
     for (const s of W.soldiers) {
-      if (!isActive(s) || s.carry || s.mount != null || s.pos.distanceToSquared(f.pos) > sq(FLAG.touch + 0.3)) continue;
+      if (!isActive(s) || s.carry || s.mount != null || W.games && (!inGame(s) || s.drives) || s.pos.distanceToSquared(f.pos) > sq(FLAG.touch + 0.3)) continue;
       if (s.army.side === f.side) { if (f.state !== 'loose') continue; homeFlag(f, 'returned', s); const ps = pilotStats(s); if (ps) ps.returns++; break; }
       if (s.id === f.noCatch && W.time < f.noCatchT) continue;
       takeFlag(f, s); break;

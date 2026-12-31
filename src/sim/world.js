@@ -6,18 +6,27 @@
 //   setCommand(w, pilotId, cmd);  // any time; edge actions are kept until the next step consumes them
 //   step(w);                      // advances STEP seconds; w.events holds what happened
 import * as THREE from 'three';
-import { AMMO, TAKE, MOVE_SPEED } from './constants.js';
+import { AMMO, TAKE } from './constants.js';
 import { GATE_Z, enemyGateZ, CORNERS, R, STEP, PUSH_MIN, PUSH_MAX, PILOT_CRAWL, CRAWL, HANDS, TRIM, FIRE_RATE, cleanFireRate, TAKEOVER_DELAY, TUNE, STAR, MASS, MAPS, DEFAULT_MAP, DEV_MAPS, BOX_MAPS, ARENAS, isArenaRoom, DUEL_START, GRAV, mapGravity, trimAccOf, mapGates, KICK_BUFFER, KICK_POWER, LINE, SWING, LEGS_THAW, ARMS, SPIN, HOLD, GUARD, H, V3, mulberry, quatFromUpFwd, dsin, dcos, dexp, sq, qAxisAngle, SBX, CROUCH, PRONE, STAB } from './constants.js';
 import { MOVES, giveMoves, gravityOf } from './moves.js';
 import { jumpKey, canJump, jumped, tooEarly } from './jump.js';
 import { edgeStep, pushOffLedge, edgeMix } from './ledge.js';
 import { gloveOn } from './gloves.js';
-import { sprintKey, legPace, legsHave, legsGo, notePace } from './run.js';
+import { sprintKey, legPace, legsHave, legsGo, notePace, carryPace } from './run.js';
 import { battleDef, COMMAND_RANGE, OUR_ARMY, RIVAL_ARMY, DIFF, starLayout, sphereLayout, deepLayout, hullLayout, HULL, dojoLayout, cubeLayout, DOJO_BATTLES, MINOR_STAR, WAIST_GAPS, cleanBotRespawn, BOT_RESPAWN } from './battles.js';
 import { LOADOUTS, STAR_LOADOUTS, GRAVITY_ARMS, DEFAULT_ARMS, WEAPONS, SLOTS, burstStep, issueLoadout, draw, stow, nextWeapon, lastWeapon, carries, grenadesOf, botHand, MIXED, isMixed, BARE } from './weapons.js';
 import { cityLayout } from './city.js';
 import { playgroundLayout } from './playground.js';
-import { startChase, chaseStep, chaseMix } from './chase.js';
+import { rooftopsLayout } from './rooftops.js';
+import { openLayout } from './opencity.js';
+import { riverOn, riverStep } from './river.js';
+import { towStep } from './tow.js';
+import { carOn, startCar, carSeat, carStep, carMix } from './car.js';
+import { startPeople, peopleStep, peopleMix } from './people.js';
+import { startRobot, robotStep, robotMix } from './robot.js';
+import { restsOn, restStep } from './far.js';
+import { gamesOn, startGames, gamesStep, gamesMix } from './games.js';
+import { startChase, chaseStep, chaseMix, inHands } from './chase.js';
 import { policeStep } from './police.js';
 import { launch, leaveBlock } from './formation.js';
 import { W, bind, rand, emit, log } from './ctx.js';
@@ -200,10 +209,10 @@ function deploy(w, a, ai, n, training) {
 // In a drill with no pilot a mind for side 0 also gives it a commander, so bots fight bots. Unset: every battle is as it was
 // mind: 'new' or 'old', how both sides' bots choose where `minds` does not say, and nothing else (no commander for side 0). The game asks for 'new' by name (index.js GAME_MIND); a world that does not say has the old one, so every recording made before plays on as it was
 // targets: the Command Range only (battle 'command'): how many target suits stand in it, 1 to COMMAND_RANGE.most (COMMAND_RANGE.targets when unset)
-export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, shotgun = false, ranges = false, pace = false, sights = false, clips = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, blade } = {}) {
+export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, team, map = DEFAULT_MAP, arms, lines = true, gravity, sandbox = false, own = false, star = false, botRespawn, fireRate, grenades, mines, guns, ammo, targets, minds, mind, hands = false, brace = false, prone = false, crouch = false, freeHands = false, handgun = false, shotgun = false, ranges = false, pace = false, sights = false, clips = false, longsword = false, roll = false, reelRope = false, wallMoves = false, moves, gloves = false, wind = false, rough = false, chase = false, games = false, car = false, people = false, robot = false, footwork = false, blade } = {}) {
   const def = battleDef(battle); if (typeof map !== 'string' || !(Object.hasOwn(MAPS, map) || Object.hasOwn(DEV_MAPS, map) && (DOJO_BATTLES.includes(battle) || isArenaRoom(map)))) map = DEFAULT_MAP;
   if (battle === 'survival' && isArenaRoom(map)) map = DEFAULT_MAP; // the Drift's fort and vents are made for the first four rooms
-  if ((map === 'city' || map === 'playground') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
+  if ((map === 'city' || map === 'playground' || map === 'rooftops' || map === 'opencity') && battle !== 'duel') map = DEFAULT_MAP; // the city and the playground too: they are for moving about in
   // a room with gravity issues blades only (GRAVITY_ARMS), unless it is told its arms
   const heavy = mapGravity(map) > 0; if (typeof arms !== 'string' || !Object.hasOwn(LOADOUTS, arms)) arms = heavy ? GRAVITY_ARMS : DEFAULT_ARMS;
   if (LOADOUTS[arms] && LOADOUTS[arms].mixed && sandbox === true) arms = heavy ? GRAVITY_ARMS : DEFAULT_ARMS; // a sandbox changes the world's one loadout (rearm): no mixed battle there
@@ -227,6 +236,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   if (pace === true) w.pace = true;
   if (sights === true) w.sights = true;
   if (clips === true) w.clips = true;
+  if (longsword === true) w.longsword = true; // the longsword (constants.LONG)
   if (roll === true) w.roll = true; // the landing roll (gravity.landRoll): Tuck held at a fast landing under gravity. Everything the game makes asks for it by name; a world that does not say lands as it always did, so every recording made before plays on
   if (reelRope === true && w.gravity > 0) w.reelRope = true; // the rope that winds (gravity.reelRope), under gravity too, the weightless rooms': it winds by itself and keeps the angular momentum about its anchor. The City asks for it by name; a world that does not say has the rope gravity always had, so every recording made before plays on
   if (wallMoves === true) w.wallMoves = true; // the floating rooms' moves at a wall, under gravity (moves.js, wall): the fold with no Grab and the kick through it, the whole push off a wall, a rope kept through a pivot. A world that does not ask plays and hashes as it always did
@@ -234,6 +244,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   if (gloves === true) w.gloves = true; // grip gloves for everybody (gloves.js): they do something only in a room whose row has a grip, where a bare hand holds no wall
   giveMoves(w); // w.mv: how a body moves here (after the options it reads)
   if (rough === true) w.rough = true; // the chase since 2026-12-29: each of the three who pin him down takes the place nearest to him and the rest stand back (chase.js, pinPlaces), and a sword knocked out of a hand flies where there is room for it (blade.js, roomFor), never off the wall behind him back into his hand. The chase asks for it by name; a world that does not say throws it straight along the blow, so every recording made before plays on
+  if (footwork === true) w.footwork = true; // a policeman in the chase fights on his feet (mind/cop.js, onFoot): in to cut and out again, round you, back from your blade, in when it is spent. The chase asks for it by name; a world that does not say has them walk straight in, so every recording made before plays on
   if (wind === true && w.mv.run) w.wind = true; // nobody sprints for ever (run.js, breathe). The game's own street, city and chase ask for it by name; a world that does not say sprints as long as the key is held, so every recording made before plays on
   if (prone === true) w.prone = true; // lying flat (proneRule): off in every world that does not ask, and a world that does not ask hashes and plays as it always did
   if (brace === true) w.brace = true; // the brace draft (brace.js): off in every world that does not ask, and a world that does not ask hashes and plays as it always did
@@ -242,15 +253,15 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   if (cleanFireRate(fireRate) !== 1) w.fireRate = fireRate;
   if (Number.isInteger(ammo) && ammo >= 0 && ammo <= AMMO.most && !heavy) w.ammo = ammo; // magazines (ammo.js): the spares a suit is issued. Anything else: endless, and nothing of it in the hash or on the wire
   if (LOADOUTS[arms] && LOADOUTS[arms].mixed && !seats.length && (star === true || (star && typeof star === 'object'))) w.byPlace = true; // a mixed world made for a star (the showreel's): arms by place, as recorded (weapons.MIXED.place)
-  const wl = map === 'city' ? cityLayout(w.seed) : map === 'playground' ? playgroundLayout(w.seed, !!chase) : null; if (!mapGates(map)) w.noGates = true; // (no opening in the room's walls)
+  const wl = map === 'city' ? cityLayout(w.seed) : map === 'playground' ? playgroundLayout(w.seed, !!chase) : map === 'rooftops' ? rooftopsLayout(w.seed) : map === 'opencity' ? openLayout(w.seed) : null; if (restsOn(map)) w.rests = true; if (!mapGates(map)) w.noGates = true; // (no opening in the room's walls)
   if (wl) { w.starts = wl.starts; Object.defineProperty(w, 'groundAt', { value: wl.ground, enumerable: false, configurable: true }); }
   const octa = ([x, y, z, s], i) => { const c = V3(x, y, z), h = V3(s, s, s); return { i, c, h, min: c.clone().sub(h), max: c.clone().add(h), s, minor: s < MINOR_STAR }; };
   if (isArenaRoom(map) && ARENAS[map].stars) { const A = ARENAS[map], n = A.stars.length; w.stars = A.stars.map(octa).concat((A.pieces || []).map(([x, y, z, sx, sy, sz], j) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2); return { i: n + j, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; })); } // (an arena of rocks: octahedra as the Sphere's stars, [x, y, z, half-diagonal], with any boxes after them)
   else if (map === 'hull') { const hl = hullLayout(), n = hl.stars.length; w.stars = hl.stars.map(octa).concat(hl.pieces.map(([x, y, z, sx, sy, sz, part], j) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i: n + j, c, h, min: c.clone().sub(h), max: c.clone().add(h), part }; if (HULL.deck.includes(part)) st.minor = true; return st; })); }
   else w.stars = w.round
     ? (map === 'deep' ? deepLayout : sphereLayout)(def.stars, def.seed).map(([x, y, z, s], i) => { const c = V3(x, y, z), h = V3(s, s, s); return { i, c, h, min: c.clone().sub(h), max: c.clone().add(h), s, minor: s < MINOR_STAR }; })
-    : (wl ? wl.boxes : (map === 'dojo' ? dojoLayout : map === 'cube' ? cubeLayout : isArenaRoom(map) ? () => ARENAS[map].pieces : starLayout)(def.stars, def.seed)).map(([x, y, z, sx, sy, sz, part], i) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; if (part) st.part = part; return st; });
-  if (chase && map === 'playground' && w.gravity > 0) startChase(w, chase, seats.length); // the police are after the player (chase.js); a world that does not ask has none of it
+    : (wl ? wl.boxes : (map === 'dojo' ? dojoLayout : map === 'cube' ? cubeLayout : isArenaRoom(map) ? () => ARENAS[map].pieces : starLayout)(def.stars, def.seed)).map(([x, y, z, sx, sy, sz, part], i) => { const c = V3(x, y, z), h = V3(sx / 2, sy / 2, sz / 2), st = { i, c, h, min: c.clone().sub(h), max: c.clone().add(h) }; if (part) st.part = part; if (part === 'ground') st.minor = true; return st; });
+  if (chase && (map === 'playground' || map === 'opencity') && w.gravity > 0) startChase(w, chase, seats.length, games === true && gamesOn(map)); // the police are after the player (chase.js); a world that does not ask has none of it
   w.cover = w.stars.filter(st => !st.minor); // what an army can hold; the rest are handholds
   if (map === 'hull' && HULL.guns.length) w.guns = makeGuns(HULL.guns); // the machine guns (mg.js): only a map that places some has the list
   else if (w.sandbox && Array.isArray(guns)) { const l = guns.slice(0, 4).filter(g => g && [g.pos, g.up].every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)) && Math.hypot(...g.up) > 0.1); if (l.length) w.guns = makeGuns(l); } // (a staged battle puts its own where it likes)
@@ -261,7 +272,11 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
     setupArena(w, def, seats, team);
     for (const side of seats) addPilot(w, side, { atGate: arena !== 'survival' });
     castStar(w, star);
+    if ((car === true || car === 'shared') && carOn(map) && w.gravity > 0) startCar(w, car === 'shared'); // the police's flying car stands there empty, for a player to drive (car.js); a world that does not ask has none
+    if (people === true && map === 'opencity' && w.gravity > 0) startPeople(w, wl.boxes); // people walk its streets (people.js); a world that does not ask has none
+    if (games === true && gamesOn(map) && w.gravity > 0) startGames(w); // a game waits on a roof (games.js); a world that does not ask has none of it
     physicsStep(0);
+    if (robot === true) startRobot(w); // an annoying floating companion (robot.js); a world that does not ask has none
     return w;
   }
   // team: one size for both sides, or [ours, theirs]. A drill's armies come in toons of eight, up to five of them
@@ -286,6 +301,7 @@ export function createWorld({ battle = 0, diff = 1, pilots = 1, seats, seed, tea
   physicsStep(0); // settle contacts now, so a push on the very first tick has a wall to push off
   if (isArenaRoom(map)) unbury(w); // (a drill puts an army beside a star: in an arena's packed boxes that spot can be inside the next piece)
   if (def.endless) for (const s of w.soldiers) if (s.home) s.home.copy(s.pos); // (a target the settle moved off its star's face stands again where it settled)
+  if (robot === true) startRobot(w);
   return w;
 }
 // an arena only: a suit that starts inside a box is moved to the nearest spot with nothing within a body's reach (out through any face of any box that holds it: the boxes of a packed room touch, so the nearest face may lead into the next box)
@@ -449,12 +465,6 @@ const deny = (p, why) => { if (p) emit('deny', { pilot: p.id, why }); };
 // which hand is his own (s.lefty): asked by the command, never while a blade is on its way, which ends in the hand it started in, nor while he is Out: a frozen body keeps its arms where they froze, whoever has left it, and the change comes when he is back in play. The side his guard was held against last turns over with him
 const takeHand = (s, left) => { if (left == null || left === s.lefty || s.arc || s.full) return; s.lefty = left; s.guardG[0] = 0 - s.guardG[0]; };
 // a command, applied to a soldier: the one way into the world, whoever is behind it. p is the pilot if there is one, for its stats and its messages; nothing else here may care
-// a walk, a sprint and a climb go by what is in his hand (MOVE_SPEED), in a world made with `pace`. Empty hands are quicker on foot only: on a wall they already have their own (SWING.crawlFree). Where a body
-// has weight (moves.js, run) nothing is quicker than its own sprint, which the breath, the jumps and the police are measured against: there a gun slows him and empty hands give nothing
-function carryPace(s) {
-  if (!W.pace || s.zombie) return 1; const none = s.stowed || !s.hand, k = MOVE_SPEED[none ? 'none' : s.hand] ?? 1;
-  return k > 1 && (W.mv.run || !walking(s)) ? 1 : k;
-}
 function applyCommand(s, c, dt, p) {
   const legs = W.gravity > 0 && !!W.mv.run; if (legs) s.pace = s.paceK = 0;
   takeHand(s, p ? c.left : false);
@@ -470,7 +480,8 @@ function applyCommand(s, c, dt, p) {
   s.charge = s.fr.legs || kneesUp ? 0 : c.charge;
   if (legs) sprintKey(s, c);
   if (W.gravity && W.mv.jump) jumpKey(s, c); // (moves.js, jump: he leaves on the press)
-  if (c.use && p && W.chase && W.chase.phase === 'jail') { W.chase.says = true; c.use = false; } // (in the cell Use is a word to the guard: chase.js sorryStep)
+  if (W.car && carSeat(s, c, p)) return; // (at the wheel: car.js)
+  if (c.use && p && W.chase && W.chase.phase === 'jail' && inHands(s)) { W.chase.says = true; c.use = false; } // (in the cell Use is a word to the guard: chase.js sorryStep)
   if (W.prone) proneRule(s, c);
   // under gravity a stagger takes the legs and the blade for its moment
   if (W.gravity) { if (W.tick < s.stunT) { c.push = null; s.kickBuf = null; c.slash = c.throw = false; if (s.zombie || s.hand === 'blade') c.fire = false; } }
@@ -736,10 +747,13 @@ export function step(w, dt = STEP) {
   w.time += dt; w.tick++;
   if (w.training) for (const s of w.soldiers) if (s.orb && s.full && w.time - s.hitT > TUNE.orbDark) { s.fr = { head: false, torso: false, arms: false, legs: false }; s.full = s.disabled = false; s.outT = null; emit('orbdark', { id: s.id }); }
   for (const s of w.soldiers) if (s.slashCd > 0) s.slashCd -= dt;
+  if (w.rests) restStep(); // (far from every player nobody thinks or moves: far.js)
   for (const p of w.pilots) applyPilot(p);
-  for (const s of w.soldiers) { if (stopped(s) && s.pilot == null) continue; const p = s.pilot != null ? w.pilots[s.pilot] : null; applyCommand(s, p ? p.cmd : s.ai.cmd, dt, p); }
+  for (const s of w.soldiers) { if (s.rest || stopped(s) && s.pilot == null) continue; const p = s.pilot != null ? w.pilots[s.pilot] : null; applyCommand(s, p ? p.cmd : s.ai.cmd, dt, p); }
   if (w.still) stillBefore(dt); // (everyone else stopped: stop.js)
   windupsStep(); // (delayed actions: windup.js)
+  if (riverOn(w.map)) riverStep(dt); // (the water: river.js)
+  if (w.car) towStep(dt, true); // (the ropes on the car go with it: tow.js)
   physicsStep(dt);
   if (w.still) stillAfter();
   if (w.sandbox || w.own) sandboxStep(); // (what the sandbox holds still stays where it is held)
@@ -749,12 +763,16 @@ export function step(w, dt = STEP) {
   if (!w.gravity) looseStep(dt); // (weapons loose in the room, and taken: loose.js)
   arcsStep(dt);
   if (w.guns) gunsStep(dt);
+  if (w.car && !w.still) { carStep(dt); towStep(dt, false); }
+  if (w.people && !w.still) peopleStep(dt); // (the people in the streets: people.js)
+  if (w.robot && !w.still) robotStep(dt); // (the annoying robot companion: robot.js)
   if (w.chase && !w.still) chaseStep(dt); if ((w.police || w.call) && !w.still) policeStep(dt);
   for (const s of w.soldiers) if (!s.held) soldierThink(s, dt);
   if (!w.still) for (const a of w.armies) if (a.commander === 'ai' && !a.inert) commanderStep(a, dt);
   if (!w.still) signStep(); // (what the bots show each other: signs.js. It emits and changes nothing)
   if (w.result) return w;
   if (!w.gravity) for (const s of w.soldiers) if (!s.held) thawArms(s, ARMS.thaw); // (weightless: frozen arms take the weapons, and come back; under gravity they are an Out, combat.freezePart)
+  if (w.games && !w.still) gamesStep(dt); // (before the arena's own tick: it says when one who is out comes back)
   if (w.arena) arenaStep(dt);
   else {
     for (const s of w.soldiers) if (!s.held) thawLegs(s, LEGS_THAW);
@@ -791,11 +809,15 @@ export function stateHash(w) {
     // the swing: folded in only while a blade is in the air, so a hash recorded before the swing still holds
     if (s.guard) { mix(s.guardG[0]); mix(s.guardG[1]); } if (s.twoT >= 0) mix(s.twoT); // (both hands on the sword: only while they are)
     const a = s.arc; if (a) { if (a.heavy) mix(2); if (a.kind > 1) mix(a.kind); mix(a.t0); mix(a.th); mix(a.n); mix(a.q ? 1 : 0); for (let i = 0; i < 3; i++) { mix(a.a[i]); mix(a.d[i]); } } }
-  if (w.reelRope || w.moves || w.mv.rope.swing) for (const s of w.soldiers) for (const l of [s.line, s.line2]) if (l) { mix(l.r); mix(l.u); if (w.tick - l.pay <= 1) mix(l.pay); } // (a rope running out behind him: only while it does) (the rope that winds: its length and its reel, only in a world that asked for its moves by name, or whose row has a rope to swing on)
+  if (w.reelRope || w.moves || w.mv.rope.swing) for (const s of w.soldiers) for (const l of [s.line, s.line2]) if (l) { mix(l.r); mix(l.u); if (l.car) { mix(l.car[0]); mix(l.car[1]); mix(l.car[2]); } if (w.tick - l.pay <= 1) mix(l.pay); } // (a rope running out behind him: only while it does) (the rope that winds: its length and its reel, only in a world that asked for its moves by name, or whose row has a rope to swing on)
   for (const s of w.soldiers) if (s.lefty) { mix(-19); mix(s.id); } // (a left-hander: only while there is one)
   for (const s of w.soldiers) if (s.windup) { mix(s.id + 1); mix(1 + ACT_NAMES.indexOf(s.windup.act)); mix(s.windup.t); } // (a delayed action on its way: only while one is, so a world without hashes as it did)
   if (w.wind) for (const s of w.soldiers) if (s.wind < 1) { mix(s.wind); mix(s.windT); mix(s.winded ? 1 : 0); }
   if (w.chase) chaseMix(w, mix);
+  if (w.games) gamesMix(w, mix);
+  if (w.car) carMix(w, mix);
+  if (w.people) peopleMix(w, mix);
+  if (w.robot) robotMix(w, mix);
   if (w.still) for (const s of w.soldiers) if (s.held) { mix(s.held.v.x); mix(s.held.v.y); mix(s.held.v.z); } // (everyone stopped: what each will go on with)
   for (const b of w.blocks) { mix(b.L.x); mix(b.L.y); mix(b.L.z); }
   if (w.botTune) for (const side of [0, 1]) { const o = w.botTune[side]; if (!o) continue; mix(side + 1); for (const key of Object.keys(o).sort()) { mix(key.length); for (const v of [].concat(o[key])) mix(+v || 0); } } // (a side's own bot numbers, gravitybot.tuneOf: only where some are set)

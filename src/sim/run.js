@@ -1,11 +1,13 @@
 // Running in a room whose row has it (moves.js, run): a soldier on footing goes from the speed he has toward the one he asks for along a curve, and stopping and turning take time and ground.
 // Nothing is kept here: every tick reads the speed he has, so a man who lands at 8 m/s goes on from 8.
-import { GRAV, STEP, V3 } from './constants.js';
+import { GRAV, MOVE_SPEED, STEP, V3 } from './constants.js';
 import { W } from './ctx.js';
 
 const _n = V3(), _d = V3(), _u = V3(), _s = V3(), EPS = 1e-6, STANDS = 0.3;
 // on footing in a room where he runs
 export const onLegs = s => W.gravity > 0 && !!W.mv.run && !!s.contact && s.contact.n.y >= GRAV.footing;
+// a walk, a sprint and a climb go by what is in his hand (MOVE_SPEED), in a world made with `pace`: Hillel's one rule, the same on foot, on a wall and where a body has weight, and for the police too
+export const carryPace = s => !W.pace || s.zombie ? 1 : MOVE_SPEED[s.stowed || !s.hand ? 'none' : s.hand] ?? 1;
 // before anything else reads the command: is a sprint in force (s.sprints)? The key, a way within run.ahead of the look, and legs free for it. On his feet Grab is then no hold on anything, and no second hand on the sword: one key sends both
 export function sprintKey(s, c) {
   const G = W.mv.run, [x, y] = c.move, l = Math.hypot(x, y);

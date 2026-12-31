@@ -7,6 +7,7 @@
 //   GET  /status        the host's status page                    (only with a status token, and only to who has it)
 //   GET  /api/status    what that page shows, as JSON             (the same rule; see beside/services/status/status.mjs)
 //   WS   /ws            multiplayer rooms (see src/net/protocol.js)
+//   WS   /ws/pair       two players on two computers, a session of their own (see pair.mjs)
 //   POST /log           diagnostics batches from the page        (only with diagnostics on)
 //   GET  /logs?n=300    the last readable log lines               (only with diagnostics on; token if set)
 //   GET  /logs/stream   live tail as server-sent events           (only with diagnostics on; token if set)
@@ -19,6 +20,8 @@ import path from 'node:path';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { createRooms } from './rooms.mjs';
+import { createPairs } from './pair.mjs';
+import { knows, parsePeople } from './known.mjs';
 import { openServices } from './beside.mjs';
 import { PROTOCOL } from '../src/net/protocol.js';
 import { createSetup } from './setup.mjs'; import { cleanShare, forEveryone } from '../src/net/share.js';
@@ -94,7 +97,7 @@ const forwarded = (req, trusted = trustedPeer) => { const fwd = req.headers['x-f
 
 export function createGameServer({
   dist = path.join(ROOT, 'dist'), multiplayer = true, diagnostics = false, logDir = path.join(ROOT, 'logs'), logMaxMb = 20, logStdout = false, logsToken = '',
-  maxRooms, maxClients, allowedOrigins = [], events = false, statusToken = '', board = '', hosted = false, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, extras = null, trustedProxies = [], ...theirs // theirs: the settings of what stands beside the game (beside/services/): inbox, journey and the limits
+  maxRooms, maxClients, allowedOrigins = [], events = false, statusToken = '', board = '', hosted = false, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, extras = null, trustedProxies = [], talkFor = '', secure = () => null, ...theirs // theirs: the settings of what stands beside the game (beside/services/): inbox, journey and the limits
 } = {}) {
   const trusted = trusting(trustedProxies); // hosted: whoever has the page open is its host (the test room, on the owner's own network)
   dist = path.resolve(dist);
@@ -117,6 +120,7 @@ export function createGameServer({
   const beside = openServices({ statusToken, board, extras, ...theirs }, { SECURITY, serverLog, logFile, clean, stamp, root: ROOT, facts: () => facts() });
   // everyone's default settings (setup.mjs) are kept in the Board's folder, and only while the Board has it open
   const everyone = beside.board ? createSetup(path.resolve(board)) : null;
+  const pairs = multiplayer ? createPairs({ allowedOrigins, log: serverLog, known: knows(parsePeople(talkFor)), secure }) : null; // two players on two computers (pair.mjs)
   const rooms = multiplayer ? createRooms({ maxRooms, maxClients, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, allowedOrigins, version: PKG.version, log: serverLog, health: beside.watched, extras }) : null;
 
   function serveStatic(req, res, url) {
@@ -209,7 +213,7 @@ export function createGameServer({
   });
   server.on('upgrade', (req, socket, head) => {
     let pathname = ''; try { pathname = new URL(req.url, 'http://x').pathname; } catch { }
-    if (rooms && pathname === '/ws') rooms.upgrade(req, socket, head, clientIp(req, trusted), forwarded(req, trusted)); else socket.destroy();
+    if (rooms && pathname === '/ws') rooms.upgrade(req, socket, head, clientIp(req, trusted), forwarded(req, trusted)); else if (pairs && pathname === '/ws/pair') pairs.upgrade(req, socket, head, clientIp(req, trusted)); else socket.destroy();
   });
 
   return {
@@ -217,7 +221,7 @@ export function createGameServer({
     listen(port = 0, host = '0.0.0.0') { return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => resolve(server.address())); }); },
     close() {
       return new Promise(resolve => {
-        for (const c of sseClients) c.end(); if (rooms) rooms.close(); if (writeTxt) { writeTxt.end(); writeRaw.end(); } beside.close();
+        for (const c of sseClients) c.end(); if (rooms) rooms.close(); if (pairs) pairs.close(); if (writeTxt) { writeTxt.end(); writeRaw.end(); } beside.close();
         server.close(() => resolve()); server.closeAllConnections?.();
       });
     },

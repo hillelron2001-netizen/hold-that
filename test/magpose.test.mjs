@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { AMMO } from '../src/sim/constants.js';
-import { changePose, newPose, seatMag } from '../src/client/magpose.js';
+import { changePose, magTone, newPose, seatMag } from '../src/client/magpose.js';
+import { AMMO_KINDS } from '../src/sim/ammo.js';
 
 const FRAME = 1 / 60, FINE = 1 / 240;
 const plans = [['gun', false], ['gun', true], ['m24', false], ['m24', true]];
@@ -39,4 +40,8 @@ test('The drawn magazine is put at its place the same however it was turned the 
     g.quaternion.setFromEuler(new THREE.Euler(0.4 + i, 1.1 * i, -0.7 * i)); seatMag(g, M, 0.3);
     assert.ok(Math.abs(g.rotation.x + M.lean) < 1e-9 && g.rotation.y === 0 && g.rotation.z === 0, `turn ${g.rotation.toArray()}`);
   }
+});
+
+test('The last round of every firearm warns: one shell left in the shotgun is low, both are not', () => {
+  for (const k of AMMO_KINDS) { assert.equal(magTone(k, 1), 'low', k); assert.equal(magTone(k, AMMO[k].mag), 'ok', k); assert.equal(magTone(k, 0), 'none', k); }
 });

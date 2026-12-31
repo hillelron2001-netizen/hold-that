@@ -3,7 +3,9 @@
 // Only a build made with VITE_TRY=1 has this file (main.js): a released game holds none of it. What is measured and written down is trylog.js's; the moments are beside/testroom/cases.js.
 // The server's end is tools/try.mjs: GET /try/state (the build, the verdicts so far, a moment an agent asks for), POST /try/report, POST /try/why (what was wrong, added to a Bad already saved).
 import './tryroom.css';
-import { CASES, caseById } from './cases.js';
+import { CASES, caseById, NEW, byDay, dayOf, stampOf, untried, firstSeen } from './cases.js';
+// a picture of each thing on the list, by its id (node tools/try-pics.cjs makes them)
+const PICS = Object.fromEntries(Object.entries(import.meta.glob('./pics/*.webp', { eager: true, query: '?url', import: 'default' })).map(([p, u]) => [p.slice(7, -5), u]));
 import { KEY } from '../../src/client/keys.js';
 import { store, SET, saveSettings, resetSettings } from '../../src/client/settings.js'; import { resetKeys } from '../../src/client/keys.js'; import { askEveryone } from '../../src/client/sharepage.js';
 import { frameReport, sayFrames, softwareDrawn, savedLine, keyLine, placesFrom } from './trylog.js';
@@ -28,12 +30,17 @@ function gpuName(gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); r
 
 // b: the debug hook. frames: the frame log. hz(): the display's rate. lockMouse(): the mouse back to the game
 // waitFor(going): the moment just loaded stands still until his first press, unless he is in play already. waiting(): it still does
+let secureOf = () => ''; export const secureAddress = () => secureOf(); // (this server's https address, where a page may have the microphone)
 export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, waiting }) {
   // it is the live game's settings and keys that are tried (2026-12-28, the owner): the server here answers /api/setup with the live game's (tools/try.mjs). Settings are kept by address, so what this one had kept of its own is put by once, under tryBefore, and from then on a change made here sticks
   if (!store.get('tryLive', false)) askEveryone().then(o => { if (!o || !o.setup) return; store.set('tryBefore', Object.fromEntries(['settings', 'keys', 'keysV', 'keysMine', 'everyone'].map(k => [k, store.get(k, null)])));
     store.set('everyone', o.setup); resetSettings(); SET.teaser = 0; saveSettings(); resetKeys(); store.set('tryLive', true); if (b.state.mode !== 'play') location.reload(); });
     const gl = b.renderer.getContext(), chip = gpuName(gl); frames.timer = gpuTimer(gl, ms => frames.gpu(ms));
   const S = { state: { build: '', note: '', verdicts: {} }, at: null, order: 0, asked: null, bad: null };
+  // what this browser has tried, by id -> stampOf(c): a first visit marks every earlier day seen, and opening any item saves its current stamp (read fresh so two tabs do not undo each other)
+  if (store.get('trySeen', null) === null) store.set('trySeen', firstSeen());
+  const tried = c => { const s = store.get('trySeen', null) || {}; s[c.id] = stampOf(c); store.set('trySeen', s); };
+  secureOf = () => S.state.secure || '';
   const mk = (id, cls = '') => { const e = document.createElement('div'); e.id = id; e.className = cls; e.hidden = true; e.dataset.over = '1'; document.body.appendChild(e); return e; };
   const list = mk('tryList'), strip = mk('tryRemote'), tab = mk('tryTab'), saidAt = mk('trySaid'), why = mk('tryWhy');
   saidAt.setAttribute('role', 'status');
@@ -52,24 +59,45 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   let may = ''; const ears = async () => { const was = may; may = await hearing(); if (may !== was && !list.hidden) drawList(); };
   const earLine = () => !canRecord() ? S.state.secure ? `<p class="try-warn">The watch cannot hear you on this address. <a href="${esc(S.state.secure)}">Open the one where it can</a></p>` : '<p class="try-warn">The watch cannot hear you on this address.</p>'
     : may === 'prompt' ? '<p class="try-note"><button type="button" data-ears>Let the watch hear you</button> Your browser asks once.</p>' : may === 'denied' ? '<p class="try-warn">Your browser blocks the microphone for this page. Allow it beside the address, then reload.</p>' : '';
+  // the days he opened or shut stay so while the page is open. all: every day open, for the checks
+  const unfolded = new Set(), all = store.get('tryAll', false) === true; let shutTop = false;
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const whenOf = c => { const [, m, d] = dayOf(c).split('-'); return `${+d} ${MONTHS[+m - 1]}${c.time ? `, ${c.time}` : ''}`; };
+  const topDay = () => { const d = byDay()[0]; return d ? d.day : ''; };
+  const dayName = day => new Date(day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  list.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.day; if (!d || !e.target.isConnected) return; if (d === topDay()) shutTop = !e.target.open; else if (e.target.open) unfolded.add(d); else unfolded.delete(d); }, true);
+  // what is new and no staged moment: the game itself, opened at it
+  function openNew(id) {
+    const to = NEW.find(n => n.id === id); if (!to) return; if (S.stale) { location.replace(pageAt(null)); return; }
+    tried(to);
+    if (to.opens === 'talk') { if (!canRecord() && S.state.secure) { location.href = S.state.secure + '?case=play-ground'; return; } b.Audio.init(); play('play-ground'); return; }
+    list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); document.getElementById(to.opens === 'two' ? 'pairBtn' : 'sandboxBtn').click();
+  }
+  const tile = (c, v, next, isNew) => { const said = v[c.id] || '', pic = PICS[c.id]; return `<li><button type="button" ${c.opens ? `data-new="${c.id}"` : `data-case="${c.id}"`} class="${c === next ? 'next' : ''}" title="${esc(c.look)}"><span class="pic">${pic ? `<img src="${pic}" alt="" loading="lazy" width="320" height="180">` : ''}${isNew ? '<em>New</em>' : ''}${said === 'good' || said === 'bad' ? `<i data-v="${said}">${said === 'good' ? 'Good' : 'Bad'}</i>` : ''}</span><b>${esc(c.name)}</b><time>${esc(whenOf(c))}</time><span class="look">${esc(c.look)}</span></button></li>`; };
   function drawList() {
     const v = S.state.verdicts, done = CASES.filter(c => v[c.id]).length, next = S.asked || CASES.find(c => !v[c.id]);
-    list.innerHTML = `<div class="try-in"><h1>Test room</h1><p class="try-note">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
+    const fresh = untried(store.get('trySeen', null) || {}), freshIds = new Set(fresh.map(c => c.id)), days = byDay(), top = days[0] ? days[0].day : '';
+    const newSec = fresh.length ? `<section class="try-new"><h2>New for you</h2><ol>${fresh.map(c => tile(c, v, next, true)).join('')}</ol></section>` : '';
+    const daySecs = days.map(({ day, items }) => { const left = items.filter(c => !freshIds.has(c.id)); if (!left.length) return ''; const open = unfolded.has(day) || all || !!S.asked && left.includes(S.asked) || day === top && !shutTop; return `<details data-day="${day}"${open ? ' open' : ''}><summary><b>${esc(dayName(day))}</b><span class="peek">${left.filter(c => PICS[c.id]).slice(0, 9).map(c => `<img src="${PICS[c.id]}" alt="" width="57" height="32">`).join('')}</span><span>${left.length}</span></summary><ol>${left.map(c => tile(c, v, next, false)).join('')}</ol></details>`; }).join('');
+    const gfxOn = !!(b.gfxUpgrade), gfxBtn = `<button type="button" class="try-gfx${gfxOn ? ' on' : ''}" data-gfx>Graphics upgrade: <b>${gfxOn ? 'ON' : 'OFF'}</b></button>`;
+    list.innerHTML = `<div class="try-in"><p class="try-ver"><b>Version ${esc(import.meta.env.VITE_TRY_VERSION || S.state.build)}</b> built ${esc(S.state.build.replace(/^.*-(\d\d)(\d\d)\d\d$/, '$1:$2'))}, the newest ${gfxBtn}</p><h1>Test room</h1><p class="try-note try-say">${esc(S.state.note || 'Play a moment, then say if it is good or bad.')}</p>
       ${softwareDrawn(chip) ? `<p class="try-warn">${esc(sayFrames(null, chip))}</p>` : ''}
       ${earLine()}
-      ${ROOMS.map(room => `<h2>${esc(room)}</h2><ol>${CASES.filter(c => c.room === room).map(c => `<li><button type="button" data-case="${c.id}" class="${c === next ? 'next' : ''}"><b>${esc(c.name)}</b><span>${esc(c.look)}</span><i data-v="${v[c.id] || ''}">${v[c.id] === 'good' ? 'Good' : v[c.id] === 'bad' ? 'Bad' : 'Play'}</i></button></li>`).join('')}</ol>`).join('')}
+      ${newSec}${daySecs}
       <div class="try-foot"><button type="button" data-free>Play the whole game</button><span>While you play: ${keyLine(KEYS).map(k => k.join(' ')).join(', ')}</span><span>${done} of ${CASES.length} checked · version ${esc(S.state.build)}</span></div></div>`;
   }
-  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('button.next') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
+  function openList() { closeWhy(); S.bad = null; S.at = null; if (away()) b.toTitle(); if (document.pointerLockElement) document.exitPointerLock(); drawList(); list.hidden = false; ears(); service(false); b.wrist.close(); const n = list.querySelector('.try-new button.next') || list.querySelector('.try-new button') || list.querySelector('details[open] button.next') || list.querySelector('details[open] button') || list.querySelector('button'); if (n) n.focus({ preventScroll: true }); }
   function play(id) {
     const c = caseById(id); if (!c) return;
+    if (c.gfxUpgrade && b.setGfxUpgrade && !b.gfxUpgrade) b.setGfxUpgrade(true);
     // a newer build waits: the page takes it on the way, and opens on the moment he pressed
     if (S.stale) { location.replace(pageAt(id)); return; }
+    tried(c);
     const going = on && away() && !waiting(); closeWhy(); S.bad = null; if (S.asked === c) S.asked = null; list.hidden = true; S.at = c; S.ready = false; b.wrist.close(); service(true); drawStrip('Getting it ready…');
     // (after a picture of the line above: staging a long fight takes a moment)
     requestAnimationFrame(() => requestAnimationFrame(() => { b.sandbox.load(c.scene); waitFor(going); frames.clear(); S.at = c; S.ready = true; drawStrip(); askLock(); }));
   }
-  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
+  list.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if ('gfx' in t.dataset) { if (b.setGfxUpgrade) { b.setGfxUpgrade(!b.gfxUpgrade); drawList(); } } else if ('ears' in t.dataset) askToHear().then(ears); else if (t.dataset.new) openNew(t.dataset.new); else if (t.dataset.case) { b.Audio.init(); play(t.dataset.case); } else if ('free' in t.dataset) { list.hidden = true; S.at = null; S.bad = null; service(true); drawStrip(); } });
   // this page's own address, with a moment to open on or none
   const pageAt = id => { const q = new URLSearchParams(location.search); q.delete('case'); if (id) q.set('case', id); const t = q.toString(); return location.pathname + (t ? '?' + t : ''); };
 
@@ -79,7 +107,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
   const whyRows = (pre = '') => WRONG.map((w, i) => ({ id: pre + w, label: w, mark: S.bad.wrong.has(w) ? '✓' : '', head: i ? '' : 'What was wrong?' })).concat({ id: '/write', label: 'Write it', tone: 'dim' });
   // what is on it, top to bottom: Again, Good and Bad, what was wrong (after a Bad), the moments under their rooms, the list, Hide. It opens on the first other place (a phone: on the one being played)
   function menuOf() {
-    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: away_ ? 'Show the buttons' : 'Hide the buttons', tone: 'dim' }, { id: '<', label: 'Back', tone: 'dim' }];
+    const first = others()[0], items = [...(S.bad ? whyRows('w:') : []), { id: '/gfx', label: 'Graphics upgrade', mark: b.gfxUpgrade ? 'ON' : 'OFF', head: 'Display' }, ...BY_ROOM.map((c, i) => ({ id: c.id, label: c.name, mark: mark(c), now: S.at === c, head: !i || BY_ROOM[i - 1].room !== c.room ? c.room : '' })), { id: '/list', label: 'All moments', tone: 'dim', head: 'Test room' }, { id: '/hide', label: away_ ? 'Show the buttons' : 'Hide the buttons', tone: 'dim' }, { id: '<', label: 'Back', tone: 'dim' }];
     items.unshift(...(S.at ? [{ id: '/again', label: 'Again', as: 'again' }] : []), { id: '/good', label: 'Good', as: 'yes', tone: 'done' }, { id: '/bad', label: 'Bad', as: 'no', tone: 'live' });
     return { test: true, ms: 600000, back: () => b.wrist.home(), title: S.at ? S.at.name : 'The whole game', items, sel: Math.max(0, items.findIndex(i => i.id === (isTouch ? S.at && S.at.id : first && first.id))), pick: id => { if (id === '<') b.wrist.home(); else if (id[0] === '/') act(id.slice(1)); else if (id.startsWith('w:')) because(id.slice(2)); else { b.Audio.init(); play(id); } } };
   }
@@ -89,7 +117,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     const say = busy || (S.at ? S.at.look : 'Press Bad the moment something is wrong.');
     strip.innerHTML = `<i class="rc-eye"></i><div class="rc-screen"><button type="button" class="rc-fold" data-a="hide" aria-label="Fold">×</button><button type="button" class="rc-head" data-a="remote"><b>${esc(S.at ? S.at.name : 'The whole game')}</b><em id="tryFps"></em></button><p>${esc(say)}</p></div>
       <div class="rc-keys"><button type="button" data-a="again"${S.at ? '' : ' disabled'}>Again<kbd>${KEYS.again}</kbd></button><button type="button" data-a="good" class="good">Good<kbd>${KEYS.good}</kbd></button><button type="button" data-a="bad" class="bad">Bad<kbd>${KEYS.bad}</kbd></button></div>
-      <div class="rc-foot"><button type="button" data-a="remote">Change<kbd>${KEYS.remote}</kbd></button></div>`;
+      <div class="rc-foot"><button type="button" data-a="gfx" class="${b.gfxUpgrade ? 'on' : ''}">GFX ${b.gfxUpgrade ? 'ON' : 'OFF'}</button><button type="button" data-a="remote">Change<kbd>${KEYS.remote}</kbd></button></div>`;
     line = strip.querySelector('#tryFps');
   }
   tab.innerHTML = `<button type="button" aria-label="Show the phone"><i></i></button>`; tab.addEventListener('click', () => { if (b.state.mode === 'play') b.wrist.home(); else raise(true); }); // (one phone: the button is the game's, and the moments are an app on it)
@@ -98,7 +126,7 @@ export function startTryRoom({ b, frames, hz, lockMouse, isTouch, say, waitFor, 
     if (on && (b.state.mode === 'end' || b.state.mode === 'replay')) { openList(); return; } // (the battle is over: the list itself)
     if (on && b.state.mode === 'play') b.wrist.open(why && S.bad ? { test: true, ms: 60000, title: 'What was wrong?', items: whyRows(), sel: 0, pick: because } : menuOf());
   }
-  const act = a => { if (a === 'list') openList(); else if (a === 'hide') { b.wrist.close(); hide(!away_); } else if (a === 'more') b.wrist.home(); else if (a === 'remote') raise(!isUp()); else if (a === 'again') { if (S.at) play(S.at.id); } else if (a === 'good' || a === 'bad') verdict(a); else if (a === 'why') askWhy(); };
+  const act = a => { if (a === 'gfx') { if (b.setGfxUpgrade) { const on = b.setGfxUpgrade(!b.gfxUpgrade); drawStrip(); if (!list.hidden) drawList(); if (isUp()) b.wrist.open(menuOf()); tell(`Graphics upgrade: ${on ? 'ON' : 'OFF'}`, { ms: 1600 }); } } else if (a === 'list') openList(); else if (a === 'hide') { b.wrist.close(); hide(!away_); } else if (a === 'more') b.wrist.home(); else if (a === 'remote') raise(!isUp()); else if (a === 'again') { if (S.at) play(S.at.id); } else if (a === 'good' || a === 'bad') verdict(a); else if (a === 'why') askWhy(); };
   strip.addEventListener('click', e => { const t = e.target.closest('button'); if (t) act(t.dataset.a); });
   // (the phone is there in the test room whatever Settings say, and a short press of its own key is the game's list: the moments are F6's)
   b.wrist.menuFor = () => null;

@@ -116,6 +116,7 @@ function drawMoving(g, S, V, F, axes, cache) {
   g.strokeStyle = 'rgba(143,163,177,.65)'; g.lineWidth = 2; g.beginPath(); g.arc(F.mid, F.mid, F.R, 0, TAU); g.stroke();
   for (const [pos, color] of V.gates) landmark(g, F, pos, color, 'gate');
   for (const f of world.flags || []) landmark(g, F, f.pos, hex(world.armies[f.side].color), 'flag');
+  if (world.games) for (const S of world.games.spots) landmark(g, F, v(...S.at), '#ff5a34', 'ring'); // (the roofs a game waits on)
   // you
   g.save(); g.translate(mp.x, mp.y); g.rotate(flat > 0.2 ? th + Math.PI / 2 : 0); g.fillStyle = '#fff'; g.strokeStyle = '#0b0e11'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
   return F;

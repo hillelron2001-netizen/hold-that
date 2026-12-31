@@ -22,3 +22,6 @@ dist-try-check-next/
 inbox/
 notes/
 beside/services/voice/model/
+beside/hub/.env
+beside/hub/data/
+beside/hub/disks/

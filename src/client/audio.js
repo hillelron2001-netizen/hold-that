@@ -38,11 +38,13 @@ export const Audio = (() => {
     Music.start();
   }
   // a page that opens silent is 'suspended'; a call or an app switch on iOS leaves it 'interrupted'. Only a real gesture or the page's return brings either back
-  function wake() { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => { }); }
+  let held = false; // (a game for two is open over this one: together.js)
+  function wake() { if (ctx && ctx.state !== 'running' && !document.hidden && !held) ctx.resume().catch(() => { }); }
   // the audio clock stops with the page: the score asks for nothing while it is away, and what it had laid down plays on from there, with no backlog
-  function pageShown() { if (!ctx) return; if (document.hidden) ctx.suspend().then(wake, () => { }); else wake(); } // back before the suspend settled: wake once it has
+  function pageShown() { if (!ctx) return; if (document.hidden || held) ctx.suspend().then(wake, () => { }); else wake(); } // back before the suspend settled: wake once it has
+  function hold(on) { held = on; pageShown(); }
   const soon = () => ctx.currentTime + leadOf(ctx.baseLatency); // when a sound asked for now begins (soundgate.js)
-  const ok = () => ctx && !muted && !document.hidden;
+  const ok = () => ctx && !muted && !document.hidden && !held;
   const musicLevel = () => SET.musicOn && MUSIC_HERE.on ? SET.music / 100 : 0;
   function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(peak, 0.0002), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
   function out(pan, wet = 0.6) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); p.connect(sfxBus); if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; p.connect(w); w.connect(verb); } return p; }
@@ -98,6 +100,13 @@ export const Audio = (() => {
   function thud(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.4);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
     const g = ctx.createGain(); env(g, t, 0.005, 0.35 * vol, 0.2); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.3); burst(t, 0.08, 'lowpass', 900, 0.1 * vol, p); }
+  // a longsword going in: the edge's short hiss, and a blow to the body under it, lower and longer the harder it struck (k, 0 to 1)
+  function cleave(vol = 1, pan = 0, k = 0.5) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.5);
+    burst(t, 0.05, 'highpass', 2400, 0.2 * vol, p); burst(t, 0.1 + 0.1 * k, 'lowpass', 900 - 350 * k, 0.3 * vol, p);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150 - 45 * k, t); o.frequency.exponentialRampToValueAtTime(48 - 14 * k, t + 0.14 + 0.1 * k);
+    const g = ctx.createGain(); env(g, t, 0.004, 0.42 * vol, 0.18 + 0.14 * k); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.45); }
+  // into water: the slap, the rush of it closing, and drops coming down
+  function splash(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.6); burst(t, 0.09, 'lowpass', 700, 0.4 * vol, p); burst(t + 0.02, 0.55, 'bandpass', 900, 0.32 * vol, p, 0.7); burst(t + 0.12, 0.9, 'highpass', 2600, 0.1 * vol, p); }
   function bump(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.7);
     burst(t, 0.12, 'lowpass', 500, 0.3 * vol, p);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.25);
@@ -106,6 +115,13 @@ export const Audio = (() => {
   // the chase (chaseplay.js), as loud as Settings has the police (SET.police): one round of a siren, two notes; a policeman's whistle; a cell door
   function siren(vol = 0.4, pan = 0) { vol *= SET.police / 100; if (!ok() || vol < 0.004) return; const t = soon(), p = out(pan, 0.5); for (const [k, f] of [[0, 620], [0.52, 465]]) { const o = ctx.createOscillator(), l = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = 1500; g.gain.setValueAtTime(0.0001, t + k); g.gain.linearRampToValueAtTime(vol * 0.16, t + k + 0.04); g.gain.setValueAtTime(vol * 0.16, t + k + 0.46); g.gain.linearRampToValueAtTime(0.0001, t + k + 0.53); o.connect(l); l.connect(g); g.connect(p); o.start(t + k); o.stop(t + k + 0.56); } }
   // the call: the tone of a phone that rings at the other end, and one picked up (a click, then a voice too far off to make out)
+  // somebody in the street says something nobody can make out: syllables of a throat behind two formants. vol: 0 to 1, seed: whose voice, mood: 0 to himself, 1 angry (higher, louder, faster), 2 hit (one falling groan)
+  function mumble(vol, seed = 0, mood = 0) {
+    if (!ok() || !(vol > 0.02)) return; const p = out(0, 0.12), hz = 88 + (seed % 97) * (seed % 2 ? 0.7 : 1.4), n = mood === 2 ? 1 : 3 + (seed % 4), long = mood === 2 ? 0.5 : mood === 1 ? 0.13 : 0.17; let t = soon();
+    for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), g = ctx.createGain(), k = hz * (mood === 1 ? 1.45 : 1) * (0.9 + Math.random() * 0.25), len = long * (0.8 + Math.random() * 0.5); o.type = 'sawtooth'; o.frequency.setValueAtTime(k * (mood === 2 ? 1.5 : 1), t); o.frequency.linearRampToValueAtTime(k * (mood === 2 ? 0.7 : 0.92), t + len);
+      for (const [f, a] of [[320 + Math.random() * 420, 1], [900 + Math.random() * 1100, 0.45]]) { const l = ctx.createBiquadFilter(); l.type = 'bandpass'; l.Q.value = 5; l.frequency.setValueAtTime(f, t); l.frequency.linearRampToValueAtTime(f * (0.8 + Math.random() * 0.4), t + len); const b = ctx.createGain(); b.gain.value = a; o.connect(l); l.connect(b); b.connect(g); }
+      env(g, t, 0.02, vol * (mood ? 0.6 : 0.35), len); g.connect(p); o.start(t); o.stop(t + len + 0.1); t += len * (i % 3 === 2 ? 1.6 : 1.05); }
+  }
   function dial(up = false) { if (!ok()) return; const t = soon(), p = out(0, 0.2); if (up) { burst(t, 0.03, 'bandpass', 2600, 0.12, p, 1); for (let i = 0; i < 9; i++) { const o = ctx.createOscillator(), l = ctx.createBiquadFilter(), g = ctx.createGain(), k = t + 0.12 + i * 0.105; o.type = 'sawtooth'; o.frequency.setValueAtTime(105 + Math.random() * 55, k); o.frequency.linearRampToValueAtTime(95 + Math.random() * 40, k + 0.09); l.type = 'bandpass'; l.frequency.value = 700 + Math.random() * 1300; l.Q.value = 3; env(g, k, 0.01, 0.22, 0.08); o.connect(l); l.connect(g); g.connect(p); o.start(k); o.stop(k + 0.12); } return; }
     for (const f of [440, 480]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.03); g.gain.setValueAtTime(0.09, t + 0.75); g.gain.linearRampToValueAtTime(0.0001, t + 0.8); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.85); } }
   function whistle(vol = 0.5, pan = 0) { vol *= SET.police / 100; if (!ok() || vol < 0.004) return; const t = soon(), p = out(pan, 0.5), o = ctx.createOscillator(), w = ctx.createOscillator(), d = ctx.createGain(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 2350; w.frequency.value = 34; d.gain.value = 130; w.connect(d); d.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.12, t + 0.03); g.gain.setValueAtTime(vol * 0.12, t + 0.5); g.gain.linearRampToValueAtTime(0.0001, t + 0.62); o.connect(g); g.connect(p); o.start(t); w.start(t); o.stop(t + 0.65); w.stop(t + 0.65); }
@@ -256,6 +272,16 @@ export const Audio = (() => {
   function untap() { if (!tapOn) return; tapOn = false; try { master.disconnect(tapOut); } catch (e) { } }
   // how the sound is doing, for the test room's report: the browser's own count of holes in it, where it tells
   function health() { if (!ctx) return null; const p = ctx.playbackStats || ctx.playoutStats || null; return { state: ctx.state, rate: ctx.sampleRate, buffer: Math.round((ctx.baseLatency || 0) * 1000), holes: p ? p.underrunEvents ?? p.fallbackFramesEvents ?? null : null, lost: p ? p.underrunDuration ?? (p.fallbackFramesDuration != null ? p.fallbackFramesDuration / 1000 : null) : null, skippedBars: Music.skipped, off: muted ? 'muted' : SET.sfx === 0 ? 'effects at 0' : '' }; }
-  return { get muted() { return muted; }, siren, dial, whistle, cellDoor, health, hear, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
+  // a small companion robot's dry two-tone chirp (talk, block, dry, hit)
+  function chirp(kind = 'talk', vol = 0.6, pan = 0) {
+    if (!ok() || vol < 0.02) return;
+    const t = soon(), p = out(pan, 0.35), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = kind === 'hit' ? 'sawtooth' : 'triangle';
+    if (kind === 'hit') { o.frequency.setValueAtTime(980, t); o.frequency.exponentialRampToValueAtTime(220, t + 0.16); env(g, t, 0.004, 0.22 * vol, 0.18); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.22); }
+    else if (kind === 'block') { o.frequency.setValueAtTime(620, t); o.frequency.setValueAtTime(920, t + 0.06); env(g, t, 0.004, 0.18 * vol, 0.14); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.18); }
+    else if (kind === 'dry') { o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(360, t + 0.07); env(g, t, 0.004, 0.16 * vol, 0.15); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.19); }
+    else { o.frequency.setValueAtTime(720, t); o.frequency.setValueAtTime(840, t + 0.05); env(g, t, 0.004, 0.15 * vol, 0.12); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.16); }
+  }
+  return { get muted() { return muted; }, splash, siren, dial, mumble, whistle, cellDoor, chirp, health, hear, hold, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, cleave, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
 })();
 export const Music = Audio.Music;

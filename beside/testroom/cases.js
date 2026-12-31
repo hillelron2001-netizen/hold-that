@@ -2,7 +2,7 @@
 // A case is { id, title, look: what should happen, in one plain sentence, scene }. The scene is staged by the rules' own ops (src/sim/scenes.js says how), so what was played replays
 // to the same hashes from the scene and the commands alone. `tick` is where the owner takes over: a fight starts in its middle, not at its gates.
 // A change adds or rewrites the cases that show it; a case nobody needs any more is deleted.
-import { PLAY, GAME_GUNS } from '../../src/sim/index.js';
+import { PLAY, GAME_GUNS, ROOFS, OPEN, SCENE } from '../../src/sim/index.js';
 const S = 60;
 const every = (from, step, until, ops) => { const o = {}; for (let t = from, k = 0; t <= until; t += step, k++) o[t] = ops(k); return o; };
 const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
@@ -22,17 +22,36 @@ const suit = (id, name, look, o) => white(id, name, look, { room: 'The new suit'
 const float = () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] }];
 
 // a place to move about in: nobody in it but you, every weapon, ropes without end. The room's own row of moves.js says how a body moves there, or `moves` does by its name
-const alone = (id, title, look, room, world, me) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep: [0] }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
+const alone = (id, title, look, room, world, me, keep = [0]) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
+// a moment that is a scene of the game's own (src/sim/scenes.js), played as it is
+const staged = (id, look, room) => { const { title, world, tick, ops } = SCENE[id]; return { id, title, name: title, room, look, scene: { id: 'case-' + id, title, world, tick, ops, log: [] } }; };
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
   // the chase (2026-12-27): the police are after you
-  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, arms: 'blades', chase: true }), room: 'The chase' },
+  { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
+  // the graphics upgrade (2026-12-31): Pack A (per-arena comic palettes, interior ink, distance fade, Standard room grades) + Pack B (glowing gun inlays, kinetic bolts, slash smears, cryo blasts, taut ropes & optical scope)
+  { ...fight('gfx-upgrade', 'Graphics upgrade', 'Per-arena comic palettes, interior ink, glowing gun inlays, kinetic bolts, slash smears, cryo blasts & scope.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '11:30', gfxUpgrade: true },
+  // the annoying robot companion (2026-12-30): floats beside you in space, photobombs your view, and comments on everything
+  { ...alone('robot', 'The annoying robot', 'It follows you in space, gets in your face, and comments on everything. Shoot or slash it to swat it away.', 'Companion', { map: 'sphere', robot: true }, { at: [0, 0, 14], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'Companion' },
+  // the Open City (2026-12-30): every one of those places in one, a river between them
+  { ...alone('open-city', 'The open city', 'The old town is over the river, the towers are to your left.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: OPEN.start.at, vel: [0, 0, 0], face: OPEN.start.face }, [0, 1]), room: 'The Open City' },
+  // (these four are scenes of the game's own, which the watch's Try opens too)
+  ...[['open-duel', 'He waits on the roof before you.'], ['open-team', 'Step into the ring. Your side is one short.'], ['open-flag', 'Your flag is before you, theirs is on the far tower.'], ['open-ride', 'He drives. Use gets you in, or hold on to its roof.']].map(([id, look]) => staged(id, look, 'The Open City')),
+  { ...alone('open-police', 'The police at their station', 'Nobody is after you. Hit one and they are. Say sorry in the cell and you are back in the city.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [PLAY.east.x - 11, PLAY.floor + 1.07, (PLAY.jail.door.z[0] + PLAY.jail.door.z[1]) / 2 + 2.8], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Open City' },
+  { ...alone('open-people', 'People in the streets', 'Take the car and go down to the street. A slow bump makes one angry, a hard hit kills.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [OPEN.car.at[0] + 1.2, OPEN.start.at[1], OPEN.car.at[2] + 2.5], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'The Open City' },
+  { ...alone('shotgun', 'The shotgun in the street', 'A blast, close only. Hold the right button: its sight. R: a shell at a time. 1 to 6: every weapon.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'all', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [...PLAY.stops[0].at], vel: [0, 0, 0], face: [0, 0, 1], hand: 'shotgun' }, [0, 1]), room: 'The Open City' },
+  { ...alone('open-chase', 'The police in the open city', 'They are after you. Over the river, or into it.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: true }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face }, [0, 1]), room: 'The Open City' },
+  // the Rooftops (2026-12-30): a small city with a man waiting for a duel on a roof
+  { ...alone('roof-car', 'Drive the police car', 'It stands on the roof before you. Use gets you in and out. It goes where you look.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.start.at[0] - 5, ROOFS.start.at[1], ROOFS.start.at[2] + 3], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'The Rooftops' },
+  { ...alone('roof-flag', 'Capture the Flag over the city', 'Your flag is before you, theirs is on the far tower. Bring it home.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.spots[2].at[0] - 12, ROOFS.spots[2].at[1], 0], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Rooftops' },
+  { ...alone('roof-team', 'Team Deathmatch on a roof', 'Two teams wait on the next roof. Yours is one short.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: [ROOFS.spots[0].at[0] + 10, ROOFS.spots[0].at[1], 0], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Rooftops' },
+  { ...alone('roof-duel', 'A duel on a roof', 'He waits on the roof across the street.', 'The Rooftops', { map: 'rooftops', moves: 'weight', wind: true, arms: 'blades', games: true, car: true }, { at: ROOFS.start.at, vel: [0, 0, 0], face: ROOFS.start.face }, [0, 1]), room: 'The Rooftops' },
   // the cell (2026-12-27): the guard has had enough, and he does not come alone
-  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, rough: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
+  { ...play('chase-cell', 'The cell', 'The guard comes in, and he calls the others.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: 'beat' }), room: 'The chase' },
   // the city (2026-12-25): nobody in it but you, ropes without end
   city('city-swing', 'The city: swing', 'Hold E to swing, Q is the other hand. W winds the rope in, S lets it out.', { at: [22, -44, 138], vel: [0, 4, -20] }),
   city('city-kick', 'The city: wall kick', 'Jump at a wall, look across and up, Space again as you touch it.', { at: [44, -78.93, -8], vel: [0, 0, 0], face: [1, 0, 0] }),
@@ -53,6 +72,7 @@ export const CASES = [
   // space is the main game (2026-12-22): its fights come first. The sword is tried in small rooms, where you are at each other at once
   white('sword-floor', 'Sword, standing', 'Hold the right button to block, then W and click: a stab. Your block is open until the sword is back.', { map: 'cube', secs: 5, first: [you([0, -12.95, 3], { hand: 'blade', vel: [0, 0, 0] })],
     men: () => [{ at: [0, -12.95, 0], hand: 'blade', cmd: { grab: true } }, { at: [-3, -12.95, -1], hand: 'blade', cmd: { grab: true } }, { at: [3, -11.5, -1], hand: 'blade' }] }),
+  { ...duel('new-sword', 'The new sword', 'Click to cut. Click again just as it ends: the next is faster. The end of the blade hits hardest. Clicking nonstop is slow.', 'cube'), day: '2026-12-31', time: '03:12' },
   duel('sword-small', 'Sword duel, small room', 'Right button blocks, the mouse turns the sword. Both hands across the cut hold; anything less is knocked aside.', 'cube'),
   duel('duel', 'Sword duel in space', 'Your sword and arm look right as you fly, turn and cut, and a cut lands when you are close enough.', 'steel'),
   duel('duel-sphere', 'Sword duel in the glass ball', 'The same sword, with stars to push off and nothing square around you.', 'sphere'),
@@ -74,4 +94,21 @@ export const CASES = [
     // from ahead and a little to one side; you are put back in your place with him
     first: [you([0, 0, 8], { hand: 'blade' })], again: [{ op: 'set', id: 0, at: [0, 0, 8], spin: [0, 0, 0] }], men: k => [{ at: [[-1.2, 0, 1.2][k % 3], 0, -12], vel: [[0.6, 0, -0.6][k % 3], 0, 11], hand: 'blade' }] }),
 ];
+// the day each came, for the list: the newest day stands first and open, the others are folded under it (tryroom.js). A room's day, or a moment's own `day`; every one has one (test/tryroom.test.mjs)
+const DAYS = { Graphics: '2026-12-31', Companion: '2026-12-31', 'The Open City': '2026-12-30', 'The Rooftops': '2026-12-30', 'The chase': '2026-12-27', Playground: '2026-12-26', City: '2026-12-25', Handgun: '2026-12-24', 'The new suit': '2026-12-23', Battles: '2026-12-22', 'White room': '2026-12-22' };
+export const dayOf = c => c.day || DAYS[c.room] || '';
+/* what is new and is no staged moment: it opens the game itself. `opens` is what the page does (tryroom.js): two, the card for two players; talk, a place to talk in; sandbox. Take one out when it is no longer new */
+export const NEW = [
+  { id: 'talk', day: '2026-12-31', time: '02:46', name: 'Talk and hear yourself', look: 'Hold V, speak English, let go. The game says your words out loud.', opens: 'talk' },
+  { id: 'two', day: '2026-12-31', time: '02:20', name: 'Two players', look: 'Send the link to your friend. Hold V to talk to each other.', opens: 'two' },
+  { id: 'sandbox', day: '2026-12-31', time: '01:30', name: 'The sandbox, in order', look: 'Press B for the watch, then Sandbox: places, people, world, me, police.', opens: 'sandbox' },
+];
+/* the list by days, the newest first: [{ day, items }], what is new before the moments */
+// in a day the newest stands first, by `time` (when it came to the test room); those with none come after, in the order they are written in
+export function byDay(cases = CASES, news = NEW) { const m = new Map(); for (const c of [...news, ...cases]) { const d = dayOf(c); if (!m.has(d)) m.set(d, []); m.get(d).push(c); } return [...m].sort(([a], [b]) => a < b ? 1 : -1).map(([day, items]) => ({ day, items: items.sort((a, b) => (b.time || '').localeCompare(a.time || '')) })); }
+// what identifies a version of a moment or new item: its day, plus its hour when it has one; changing either makes it untried again
+export const stampOf = c => `${dayOf(c)} ${c.time || ''}`.trim();
+export function untried(seen = {}, cases = CASES, news = NEW) { return byDay(cases, news).flatMap(d => d.items).filter(c => !seen || seen[c.id] !== stampOf(c)); }
+// a browser's first visit: every item from before the newest day counts as already seen, so only the newest day's items show NEW
+export function firstSeen(cases = CASES, news = NEW) { const o = {}; for (const d of byDay(cases, news).slice(1)) for (const c of d.items) o[c.id] = stampOf(c); return o; }
 export const caseById = id => CASES.find(c => c.id === id) || null;

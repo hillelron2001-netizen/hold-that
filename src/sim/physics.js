@@ -9,6 +9,7 @@ import { gridOf, gridOfList, near, alongRay, coversAll } from './grid.js';
 import { freeHanded } from './twohand.js';
 import { blockStep, noteHit, noteBump, contactInvMass } from './formation.js';
 import { landing, settleImpacts, ropePull, ropeLength, payLanding, refillRate, anchorOf, fixedRope } from './gravity.js';
+import { towed } from './tow.js';
 import { edgeMove } from './ledge.js';
 import { gloveMove } from './gloves.js';
 import { inJump } from './jump.js';
@@ -458,7 +459,7 @@ export function physicsStep(dt) {
   blockStep(dt);
   for (let i = 0; i < n; i++) {
     const s = list[i];
-    if (s.dormant) continue;
+    if (s.dormant || s.drives || s.rest) continue; // (at the wheel, the car says where he is: car.js)
     _from.copy(s.pos);
     if (W.gravity) settleImpacts(s);
     if (s.full) { if (!s.heldBy) tumble(s, dt); } else liveSpin(s, dt);
@@ -481,11 +482,12 @@ export function physicsStep(dt) {
     if (W.gravity && !s.block && !(s.absorb && !(s.absorb.soft && s.absorb.n.y < GRAV.footing)) && !((s.grab || s.crawl) && s.contact && !s.full)) { const G = s.run && runsWalls(); s.vel.y -= (G && s.run.t < G.time ? W.gravity * (G.over ? G.light + (1 - G.light) * s.run.t / G.time : G.light) : W.gravity) * dt; if (s.vel.y < -GRAV.terminal) s.vel.y = -GRAV.terminal; }
     // under gravity the rope comes before the room: its pull with gravity, its length after the move, and once more after the collision, where it may no longer move a body the room has just put back
     if (W.gravity) { const v2 = s.vel.lengthSq(); if (s.line) { ropePull(s, dt); ropeDrag(s, dt); } else s.pulling = 0; capSpeed(s); e += (s.vel.lengthSq() - v2) / 2; }
+    const V = W.car && !W.still && towed(s) ? W.car.vel : null, ec = V ? e - s.vel.dot(V) - W.gravity * dt * V.y + V.lengthSq() / 2 + W.gravity * dt * V.y : e; // (the same energy as the car sees it, for a rope on it: against its speed, with the height it gains in the tick)
     s.pos.addScaledVector(s.vel, dt);
     if (s.swing) swingStep(s);
-    if (W.gravity && s.line) ropeLength(s, false, e);
+    if (W.gravity && s.line) ropeLength(s, false, e, ec);
     _c.copy(s.pos); collide(s);
-    if (W.gravity) { if (s.line) ropeLength(s, _c.distanceToSquared(s.pos) > 1e-12, e); capSpeed(s); }
+    if (W.gravity) { if (s.line) ropeLength(s, _c.distanceToSquared(s.pos) > 1e-12, e, ec); capSpeed(s); }
     if (s.swing && s.line && W.gravity && W.mv.rope.swing && s.pos.distanceTo(s.swing.at) > s.swing.r + W.mv.rope.swing.slack) endSwing(s); // (a rope to swing on that has carried him out of the arm's reach has won: the hand opens there, or it would snatch him back all the way once the rope ran out)
     noteHit(s);
     let res = nearestSurface(s.pos, tmpN, R);
@@ -527,9 +529,9 @@ export function physicsStep(dt) {
   // (the places are read from a flat copy first: 80 suits are 3160 pairs a tick, and all but a few are far apart. A pair let past is worked out from the bodies themselves, and what it moved is copied back)
   if (_bx.length < n) { _bx = new Float64Array(n); _by = new Float64Array(n); _bz = new Float64Array(n); } const near2 = 4 * BODY_R * BODY_R; let parted = false;
   for (let i = 0; i < n; i++) { const s = list[i], p = s.pos; _bx[i] = p.x; _by[i] = p.y; _bz[i] = p.z; if (s.clearOf) parted = true; }
-  for (let i = 0; i < n; i++) { const a = list[i]; if (a.dormant) continue; let ax = _bx[i], ay = _by[i], az = _bz[i]; for (let j = i + 1; j < n; j++) {
+  for (let i = 0; i < n; i++) { const a = list[i]; if (a.dormant || a.drives) continue; let ax = _bx[i], ay = _by[i], az = _bz[i]; for (let j = i + 1; j < n; j++) {
     if (!parted) { const x = _bx[j] - ax, y = _by[j] - ay, z = _bz[j] - az; if (x * x + y * y + z * z >= near2) continue; }
-    const b = list[j]; if (b.dormant || a.hold === b || b.hold === a || (a.block && a.block === b.block)) continue;
+    const b = list[j]; if (b.dormant || b.drives || a.rest && b.rest || a.hold === b || b.hold === a || (a.block && a.block === b.block)) continue;
     const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z; const d2 = dx * dx + dy * dy + dz * dz;
     // two just out of a grip are closer than the bump's round size (a hand's reach, the drawn suits clear of each other): they are not thrown apart for it, only once clear of it do they bump again
     if (a.clearOf === b || b.clearOf === a) { if (d2 >= 4 * BODY_R * BODY_R) { if (a.clearOf === b) a.clearOf = null; if (b.clearOf === a) b.clearOf = null; } else if (W.crouch) { clinchApart(a, b); _bx[i] = ax = a.pos.x; _by[i] = ay = a.pos.y; _bz[i] = az = a.pos.z; _bx[j] = b.pos.x; _by[j] = b.pos.y; _bz[j] = b.pos.z; } continue; }

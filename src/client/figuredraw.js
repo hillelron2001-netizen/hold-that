@@ -1,11 +1,11 @@
-// Draws every soldier's figure (figure.js) in one call: one shape, and a picture of numbers beside it with a line a soldier: his bones, then his colours and what of him is ice. Two shapes in fact, the near one and,
-// past FAR metres, one with a third of the points. The shape is made offline (tools/figure-make.mjs, models/figure.json)
+// Draws every soldier's figure (figure.js) in one call: one shape, and a picture of numbers beside it with a line a soldier: his bones, then his colours and what of him is ice. Three shapes in fact: the near one,
+// past FAR metres one with under a third of the triangles, and one of under 600 for a man shorter than DOT pixels on the screen. The shape is made offline (tools/figure-make.mjs, models/figure.json)
 import * as THREE from 'three';
 import { BONES, SHEATH, figureBones } from './figure.js';
 // (the scabbard on his back, by where its points lie in the shape: along it, across it and through it)
 const glv = v => `vec3(${v.x.toFixed(5)}, ${v.y.toFixed(5)}, ${v.z.toFixed(5)})`, SHX = new THREE.Vector3().crossVectors(SHEATH.w, SHEATH.d).normalize();
 const NB = BONES.length, WIDE = NB * 3 + 4; // (four more: the army's colour and 1 if he wears ice anywhere, the second colour, the accent, and which parts are ice: head, trunk, arms, legs)
-export const FAR = 14;
+export const FAR = 14, DOT = 20;
 export function figureShape({ n, tris, lo, hi, data }) {
   const s = atob(data), B = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) B[i] = s.charCodeAt(i); const D = new DataView(B.buffer), P = new Float32Array(n * 3), N = new Int8Array(n * 4), K = new Uint8Array(n * 4), X = new Uint8Array(n * 4), Y = new Uint8Array(n * 4), I = new Uint16Array(tris * 3);
   for (let i = 0, o = 0; i < n; i++, o += 19) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = lo[k] + D.getUint16(o + k * 2, true) / 65535 * (hi[k] - lo[k]); N[i * 4 + k] = D.getInt8(o + 6 + k); } K[i * 4] = B[o + 9] >> 3; K[i * 4 + 1] = B[o + 9] & 7; K[i * 4 + 2] = B[o + 10]; for (let k = 0; k < 4; k++) { X[i * 4 + k] = B[o + 11 + k]; Y[i * 4 + k] = B[o + 15 + k]; } }
@@ -35,13 +35,14 @@ mat4 boneOf(float b) { int o = int(b) * 3; vec4 a = figAt(o), c = figAt(o + 1), 
  if (isGlass && vHelm > .5) { float eX = abs(vAt.x) - .058, eY = vAt.y - .792 - eX * .42; float eK = smoothstep(.040, .034, abs(eX)) * smoothstep(.0115, .0075, abs(eY)); totalEmissiveRadiance += vec3(2.2, .22, .12) * eK * (.75 + 1.6 * (vHelm - 1.)); diffuseColor.rgb *= 1. - eK; }`); };
   m.customProgramCacheKey = () => 'figure'; return m;
 }
-// shapes: { near, far } (models/figure.json); most: how many soldiers there can be
+// shapes: { near, far, dot } (models/figure.json); most: how many soldiers there can be
 export function makeBodies(shapes, env, most) {
-  const data = new Float32Array(WIDE * 4 * most), tex = new THREE.DataTexture(data, WIDE, most, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; const mat = figureMaterial(tex, env), group = new THREE.Group(), L = [shapes.near, shapes.far].map(s => { const g = figureShape(s), row = new THREE.InstancedBufferAttribute(new Float32Array(most), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iRow', row); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; group.add(m); return { m, g, row, n: 0 }; }); let n = 0;
+  const data = new Float32Array(WIDE * 4 * most), tex = new THREE.DataTexture(data, WIDE, most, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; const mat = figureMaterial(tex, env), group = new THREE.Group(), L = [shapes.near, shapes.far, shapes.dot].map(s => { const g = figureShape(s), row = new THREE.InstancedBufferAttribute(new Float32Array(most), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iRow', row); g.instanceCount = 0; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; group.add(m); return { m, g, row, n: 0 }; }); let n = 0;
   return { group, mat, tex, begin() { n = 0; for (const l of L) l.n = 0; },
     // helm: 1 a white helmet on a suit of another colour, and eyes in its glass (a policeman's); up to 2: he is shouting
     // bare: they have taken his sword and its scabbard
+    // tall: how many pixels of the screen he is, head to foot (a scope makes a far man tall)
     // one soldier: his joints, his three colours, his ice (fr: head, torso, arms, legs: 1 is ice, 2 not drawn, 3 the left arm alone drawn, 3.4 the right one alone, 4 nothing above the belt, and the waist closed: your own body through a kick, whose chest would be in your eyes), how far he is from the eye
-    add(J, army, second, accent, fr, dist, helm = 0, bare = false) { if (n >= most) return; const at = n * WIDE * 4, o = at + NB * 12; figureBones(J, data, at); data[o] = army.r; data[o + 1] = army.g; data[o + 2] = army.b; data[o + 3] = helm; data[o + 4] = second.r; data[o + 5] = second.g; data[o + 6] = second.b; data[o + 7] = bare ? 1 : 0; data[o + 8] = accent.r; data[o + 9] = accent.g; data[o + 10] = accent.b; data[o + 12] = fr.head; data[o + 13] = fr.torso; data[o + 14] = fr.arms; data[o + 15] = fr.legs; const l = L[dist > FAR ? 1 : 0]; l.row.array[l.n++] = n++; },
+    add(J, army, second, accent, fr, dist, helm = 0, bare = false, tall = DOT) { if (n >= most) return; const at = n * WIDE * 4, o = at + NB * 12; figureBones(J, data, at); data[o] = army.r; data[o + 1] = army.g; data[o + 2] = army.b; data[o + 3] = helm; data[o + 4] = second.r; data[o + 5] = second.g; data[o + 6] = second.b; data[o + 7] = bare ? 1 : 0; data[o + 8] = accent.r; data[o + 9] = accent.g; data[o + 10] = accent.b; data[o + 12] = fr.head; data[o + 13] = fr.torso; data[o + 14] = fr.arms; data[o + 15] = fr.legs; const l = L[tall < DOT ? 2 : dist > FAR ? 1 : 0]; l.row.array[l.n++] = n++; },
     end() { group.visible = n > 0; if (n) tex.needsUpdate = true; for (const l of L) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) { l.row.clearUpdateRanges(); l.row.addUpdateRange(0, l.n); l.row.needsUpdate = true; } } }, get count() { return n; } };
 }

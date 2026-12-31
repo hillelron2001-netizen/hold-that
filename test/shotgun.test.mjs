@@ -48,10 +48,11 @@ test('every firearm has a most range in a world made with `ranges`, and none in 
     const m = room({ map: 'steel', ranges }); m.a.pos.set(0, 0, 45); at(m.b, -45); m.b.dormant = false; m.w.stars = []; m.w.cover = []; bind(m.w); assert.equal(fireRay(m.a, V3(0, m.b.pos.y, 45), V3(0, 0, -1), null, false, true).hit === m.b, true, 'the M24 reaches him either way'); }
 });
 
-test('what is in the hand sets the pace on foot, at a half stick too, and where a body has weight empty hands are never quicker than its own sprint', () => {
-  const pace = (hand, move, more = {}) => { const w = createWorld({ ...GAME, battle: 'duel', map: 'playground', arms: 'all', moves: 'weight', lines: 'endless', seats: [0], seed: 7, noIntro: true, sandbox: true, ...more }), a = w.pilots[0].soldier; for (const o of w.soldiers) if (o !== a) o.puppet = true; run(w, 0.5); if (hand) { a.hand = hand; a.stowed = false; } else { a.hand = null; a.stowed = true; } run(w, 1.5, { move: [0, move] }); return Math.hypot(a.vel.x, a.vel.z); };
+test('what is in the hand sets the pace on foot, at a half stick too, and empty hands are the quickest everywhere, in a sprint and where a body has weight too', () => {
+  const pace = (hand, move, more = {}, sprint = false) => { const w = createWorld({ ...GAME, battle: 'duel', map: 'playground', arms: 'all', moves: 'weight', lines: 'endless', seats: [0], seed: 7, noIntro: true, sandbox: true, ...more }), a = w.pilots[0].soldier; for (const o of w.soldiers) if (o !== a) o.puppet = true; run(w, 0.5); if (hand) { a.hand = hand; a.stowed = false; } else { a.hand = null; a.stowed = true; } run(w, 1.5, { move: [0, move], sprint }); return Math.hypot(a.vel.x, a.vel.z); };
   const plain = pace('blade', 1, { pace: false }); assert.ok(plain > 2, `he runs: ${plain}`); const near = (x, y) => assert.ok(Math.abs(x - y) < 0.05 * plain, `${x} for ${y}`);
-  near(pace('blade', 1), plain); near(pace(null, 1), plain); near(pace('m24', 1), plain * MOVE_SPEED.m24); near(pace('shotgun', 1), plain * MOVE_SPEED.shotgun); near(pace('gun', 0.5), pace('gun', 0.5, { pace: false }) * MOVE_SPEED.gun);
+  near(pace('blade', 1), plain); near(pace(null, 1), plain * MOVE_SPEED.none); near(pace('m24', 1), plain * MOVE_SPEED.m24); near(pace('shotgun', 1), plain * MOVE_SPEED.shotgun); near(pace('gun', 0.5), pace('gun', 0.5, { pace: false }) * MOVE_SPEED.gun);
+  const fast = pace('blade', 1, { pace: false }, true); assert.ok(fast > plain * 1.2, `he sprints: ${fast}`); near(pace('blade', 1, {}, true), fast); near(pace(null, 1, {}, true), fast * MOVE_SPEED.none); near(pace('m24', 1, {}, true), fast * MOVE_SPEED.m24);
 });
 
 test('the sight crosses in the command, tightens the shot, and does nothing in a world that does not ask', () => {

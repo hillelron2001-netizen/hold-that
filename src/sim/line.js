@@ -9,6 +9,7 @@ import { W, emit } from './ctx.js';
 import { rayAABB, rayEnv, sweepEnv, los, anchored, pushShare, tether } from './physics.js';
 import { fixedRope, ropeKick, ropePoints, reelRope } from './gravity.js';
 import { gridOf, near as nearStars } from './grid.js';
+import { carUnder } from './tow.js';
 
 const _e = V3(), _d = V3(), _t = V3(), _o = V3(), _near = [];
 const eye = (s, out) => out.copy(s.pos).addScaledVector(s.up, EYE);
@@ -21,9 +22,10 @@ export function pickAnchor(s, w = W, grace = 0, side = 0) {
   eye(s, _e); _d.copy(s.aim); const range = ropeRangeOf(w) + grace, bodyRange = LINE.bodyRange + grace;
   let best = null; const under = rayEnv(_e, _d); let near = Math.min(under, range);
   for (const o of w.soldiers) {
-    if (o === s || o.dormant) continue; _t.subVectors(o.pos, _e); const d = _t.length(); if (d > bodyRange || d < 2 || d > near) continue;
+    if (o === s || o.dormant || o.drives && w.car.top !== undefined) continue; _t.subVectors(o.pos, _e); const d = _t.length(); if (d > bodyRange || d < 2 || d > near) continue;
     if (_t.dot(_d) / d >= LINE.bodyCone && los(_e, o.pos)) { near = d; best = { at: o.pos.clone(), body: o, star: null, dist: d }; }
   }
+  const car = w.car ? carUnder(w, s, _e, _d, near < under ? Math.min(near, range) : range) : null; if (car && car.dist < under + 0.5) return car; // (the police's flying car: tow.js)
   if (best) return best;
   if (aimed) return aimedAt(s, w, find.aim, under, range, grace, side);
   // (the stars are looked up in the grid, grid.js: those that meet the ray up to its end, then those within the range, each list in the order of the stars)
@@ -83,14 +85,15 @@ function upWall(w, A, under) {
 // the ways round the crosshair, every 15 degrees, up first
 const AROUND = [[0, 1], [0.2588, 0.9659], [0.5, 0.866], [0.7071, 0.7071], [0.866, 0.5], [0.9659, 0.2588], [1, 0], [0.9659, -0.2588], [0.866, -0.5], [0.7071, -0.7071], [0.5, -0.866], [0.2588, -0.9659], [0, -1]].flatMap(([x, y]) => x > 0 ? [[x, y], [-x, y]] : [[x, y]]);
 // frozen legs do not stop a rope, in any room: the hands fire it, and only frozen arms (or the whole suit) leave you without one
-export const canLine = s => W.lines !== false && !s.noHands && !s.full && !s.fr.arms && !s.carry && !s.block && !s.heldBy && !s.hold && !s.zombie && (W.gravity ? W.tick >= s.stunT : s.lines > 0); // (under gravity there is no count: a hand's wait and the tank are the limits, world.js and gravity.js)
+// (a flag takes both hands, but over a city (games.js) he who has it still swings home with it: his own tower is a rope's climb)
+export const canLine = s => W.lines !== false && !s.noHands && !s.full && !s.fr.arms && (!s.carry || !!W.games) && !s.block && !s.heldBy && !s.hold && !s.zombie && (W.gravity ? W.tick >= s.stunT : s.lines > 0); // (under gravity there is no count: a hand's wait and the tank are the limits, world.js and gravity.js)
 // an endless battle (createWorld's lines: 'endless'): a rope fired uses none up, so a soldier in flight is never out of them. Everything else about a rope is the same
 export const endlessLines = w => w.lines === 'endless';
 export function fireLine(s, side) {
   if (!canLine(s)) return false;
   const a = pickAnchor(s, W, LINE.grace, side); if (!a) return false;
   _d.subVectors(a.body ? a.body.pos : a.at, s.pos);
-  const l = { side, at: a.at, body: a.body, r: _d.length(), u: 0, t: 0, v0: lineSpeedOf(s, a.body) }; if (s.line) s.line2 = l; else s.line = l; if (a.body) a.body.hookedBy = s;
+  const l = { side, at: a.at, body: a.body, r: _d.length(), u: 0, t: 0, v0: lineSpeedOf(s, a.body) }; if (a.car) l.car = a.car; if (s.line) s.line2 = l; else s.line = l; if (a.body) a.body.hookedBy = s;
   if (W.gravity) { if (!W.mv.rope.reel) ropeKick(s, l); /* (a rope that winds catches as the weightless one does: with no kick) */ } else if (!endlessLines(W)) s.lines--;
   s.grab = false; s.crawl = null; s.absorb = null; s.run = null; s.swing = null; s.roll = null; s.pushCd = Math.max(s.pushCd, 0.2); s.whip = null;
   const ps = s.pilot != null ? W.pilots[s.pilot] : null; if (ps) ps.stats.lines++;

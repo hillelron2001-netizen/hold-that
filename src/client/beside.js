@@ -14,8 +14,8 @@ export const { initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportN
 // (reloadOk is asked in every build: a new build of the game is taken on the title, where a reload loses nothing)
 export const { NEWS, drawGet, getButton, updateNote, updateState, reloadOk } = S ? S.news : { NEWS: [], drawGet: nothing, getButton: () => null, updateNote: () => ({ hidden: true, text: '', button: null, busy: false }), updateState: () => null, reloadOk: s => !!s && s.mode === 'title' && !s.online && !s.watching && !s.inRoom && !s.recording };
 export const { startJourney } = S ? S.counts : { startJourney: () => new Proxy({}, { get: () => nothing }) };
-export const { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE, ORDER_KINDS, settleWords, plainWords, matchTyped, things, understand, sentences, woken } = S ? S.voice : {
+export const { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, holdToDictate, letGoDictated, hearSamples, voiceMore, talkDrop, earsOpen, FREE, ORDER_KINDS, settleWords, plainWords, matchTyped, things, understand, sentences, woken } = S ? S.voice : {
   VOICE: { state: 'off', got: 0, total: 0, heard: '', raw: '', live: '', level: 0, auto: false, onState: nothing }, FREE: { on: false, start: nothing, done: nothing },
-  voiceOn: nobody, voiceOff: nothing, voiceWords: nothing, holdToTalk: nobody, letGo: async () => null, hearSamples: async () => null, voiceMore: nothing, talkDrop: nothing, earsOpen: nothing,
+  voiceOn: nobody, voiceOff: nothing, voiceWords: nothing, holdToTalk: nobody, letGo: async () => null, holdToDictate: nobody, letGoDictated: async () => '', hearSamples: async () => null, voiceMore: nothing, talkDrop: nothing, earsOpen: nothing,
   ORDER_KINDS: [], settleWords: () => ({}), plainWords: () => '', matchTyped: () => null, things: () => [], understand: () => null, sentences: () => [], woken: () => null };
 export const { startExtras, extrasFrame, extrasStep, XAPPS } = S ? S.extras : { startExtras: nothing, extrasFrame: nothing, extrasStep: nothing, XAPPS: { lists: {}, ids: [], show: {}, rows: () => [] } };

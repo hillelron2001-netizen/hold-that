@@ -1,0 +1,19 @@
+Port 2222
+HostKey /home/room/.hub/ssh_host_ed25519_key
+AuthorizedKeysFile /etc/hub-keys/guest.pub
+# (the keys' folder is mounted read-only, and is of the host's user, whose number need not be this one's)
+StrictModes no
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+UsePAM no
+AllowUsers room
+AllowAgentForwarding no
+AllowTcpForwarding local
+X11Forwarding no
+PermitTunnel no
+MaxAuthTries 4
+PidFile none
+PrintMotd no
+Subsystem sftp internal-sftp

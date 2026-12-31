@@ -7,7 +7,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { tryRoutes, say } from '../tools/try.mjs';
 import { playScene, replayScene, sceneOpsFit, sceneFeeder, step, setCommand, emptyCommand, stateHash, sanitizeSbx, drainEvents, isActive, SPIN } from '../src/sim/index.js';
-import { CASES, caseById } from '../beside/testroom/cases.js';
+import { CASES, caseById, NEW, dayOf, byDay, stampOf, untried, firstSeen } from '../beside/testroom/cases.js';
 import { makeFrameLog, frameReport, causeOf, sayFrames, makeRec, logCommand, logHash, recording, savedLine, keyLine, placesFrom, KEEP } from '../beside/testroom/trylog.js'; import { startsAtOnce } from '../src/client/view.js';
 
 // play a case on from where the owner takes over, with a command a tick; each(w, events) after every step
@@ -112,4 +112,33 @@ test('the test room starts from the live game\'s settings, and from what it last
   const url = `http://127.0.0.1:${srv.address().port}/api/setup`, ask = async o => { const r = await fetch(url, o); return r.ok ? r.json() : r.status; };
   assert.deepEqual(await ask(), { setup: card, host: false }); up = false; assert.deepEqual(await ask(), { setup: card, host: false }); assert.equal(await ask({ method: 'PUT' }), 404, 'nothing is set through it'); handle = at(''); assert.equal(await ask(), 404, 'with no live game named it is left to the server behind');
   srv.close(); live.close(); srv.closeAllConnections(); live.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the list stands by days, the newest first, and every moment and every new thing is in it once', () => {
+  for (const c of [...CASES, ...NEW]) assert.match(dayOf(c), /^\d{4}-\d\d-\d\d$/, c.id);
+  const L = byDay(), days = L.map(d => d.day); assert.deepEqual(days, [...days].sort().reverse()); assert.equal(new Set(days).size, days.length);
+  assert.equal(L.reduce((n, d) => n + d.items.length, 0), CASES.length + NEW.length); assert.ok(L[0].items.some(c => c.id === 'talk'));
+  for (const d of L) { const t = d.items.map(c => c.time || ''); assert.deepEqual(t, [...t].sort().reverse(), d.day + ': the newest of a day stands first'); }
+  for (const c of [...CASES, ...NEW]) assert.ok(fs.existsSync(new URL(`../beside/testroom/pics/${c.id}.webp`, import.meta.url)), `${c.id} has no picture: node tools/try-pics.cjs <url> --only ${c.id}`);
+});
+
+test('an item is untried until its stamp is seen, a changed hour makes it untried again, and firstSeen leaves only the newest day untried', () => {
+  const sample = [
+    { id: 'old', day: '2026-12-29' },
+    { id: 'early', day: '2026-12-31', time: '01:15' },
+    { id: 'late', day: '2026-12-31', time: '09:30' },
+    { id: 'notime', day: '2026-12-31' },
+  ];
+  assert.equal(stampOf(sample[0]), '2026-12-29');
+  assert.equal(stampOf(sample[2]), '2026-12-31 09:30');
+  assert.deepEqual(untried({}, sample, []).map(c => c.id), ['late', 'early', 'notime', 'old'], 'newest day and hour first');
+  const seen = { late: stampOf(sample[2]), old: stampOf(sample[0]) };
+  assert.deepEqual(untried(seen, sample, []).map(c => c.id), ['early', 'notime']);
+  const updated = sample.map(c => c.id === 'late' ? { ...c, time: '10:00' } : c);
+  assert.deepEqual(untried(seen, updated, []).map(c => c.id), ['late', 'early', 'notime'], 'a new hour makes it untried again');
+  const first = firstSeen(sample, []);
+  assert.deepEqual(first, { old: '2026-12-29' });
+  assert.deepEqual(untried(first, sample, []).map(c => c.id), ['late', 'early', 'notime']);
+  const live = byDay();
+  assert.deepEqual(untried(firstSeen()).map(c => c.id), live[0].items.map(c => c.id), 'on real CASES and NEW, firstSeen leaves only the newest day untried');
 });

@@ -6,6 +6,7 @@ import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
+import { sayAloud, MAN } from './aloud.js';
 import { makeCar, sign, SEAT } from './copcar.js';
 import { makeStation, stationFrame } from './station.js';
 import { nearFade, NEAR } from './nearfade.js';
@@ -68,32 +69,39 @@ function struck(e) {
 let broken = false, line = null, lineT = 0, saidT = -9e9, shoutT = 0; // where the man a policeman is beating lies, or null when he is still on his feet (render.js arcPose: the rod comes down on him)
 const DOWN = V(), lying = (world, s) => { if (!s.cop || !s.cop.beat) return null; let at = null, least = 6; for (const p of world.pilots) { const m = p.soldier; if (m && m.prone && m.pos.distanceToSquared(s.pos) < least) { least = m.pos.distanceToSquared(s.pos); at = m; } } return at ? DOWN.set(at.pos.x, PLAY.floor + 0.3, at.pos.z).clone() : null; };
 const SAID = {}, DESK = { said: false };
-try { window.speechSynthesis?.getVoices(); } catch { /* (asked for once now: a browser has none ready the first time, and his first line was silent) */ }
 function speak(k) {
   const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.toggle('mate', k === 'mate' || k === 'hurt'); line.classList.toggle('me', k === 'sorry'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
-  const v = Math.min(1, SET.police / 25) * SET.sfx / 100, /* (the sirens are set low by default; he is a hand's width away) */ S = window.speechSynthesis; if (!S || !(v > 0) || Audio.muted || k === 'sorry') /* (his own words are his own to say) */ return; try { const u = new SpeechSynthesisUtterance(t), V = S.getVoices().filter(o => /^en/i.test(o.lang) && o.localService !== false); /* (a voice of this machine: nothing he hears is sent anywhere) */ if (!V.length) return; u.voice = V.find(o => /male|david|daniel|guy|george|fred|alex/i.test(o.name) && !/female/i.test(o.name)) || V[0]; u.lang = u.voice.lang; const low = k === 'look' || k === 'threat' || k === 'again'; u.pitch = low ? 0.35 : 0.6; u.rate = low ? 0.85 : 1.2; u.volume = Math.min(1, v); S.cancel(); S.speak(u); } catch { /* (no voice: it is written) */ }
+  const v = Math.min(1, SET.police / 25) * SET.sfx / 100, /* (the sirens are set low by default; he is a hand's width away) */ low = k === 'look' || k === 'threat' || k === 'again'; if (Audio.muted || k === 'sorry') /* (his own words are his own to say) */ return; sayAloud(t, { likes: MAN, pitch: low ? 0.35 : 0.6, rate: low ? 0.85 : 1.2, vol: v });
 }
 // while they are after him and near, one of them shouts at him, now and then
 function shout(L, me, now, live) {
   if (!live || !me || now < shoutT) return; let d = 28; for (const s of L) if (!s.gone && !s.full && !s.dormant) d = Math.min(d, s.pos.distanceTo(me.pos)); if (d >= 28) return; shoutT = now + rnd(4500, 7500); if (now - saidT > 2500) speak('stop');
 }
 // where he is made to look: the eyes of the one before his face, while they have him on the floor. Null: he looks where he likes
-export const stareAt = world => { const C = world && world.chase; if (!C || C.phase !== 'caught' || C.stage !== 'slam' && C.stage !== 'pin') return null; const L = C.holders, s = L[L.length > 2 ? 2 : L.length - 1]; return s && s.headAt ? s.headAt : null; };
+// with two players the police have one of them at a time (C.who): what is seen, heard and said of an arrest is that player's, and the other one's page goes on as it was. seatNow: whose page this is
+let seatNow = 0; const PRISON = new Set(['sorry', 'agreed', 'taken', 'released', 'landed', 'out', 'say', 'tackle', 'cuffs', 'broke', 'stage', 'thrown', 'blow', 'left', 'jail', 'warn', 'zap']);
+export const isHeld = (world, seat = seatNow) => { const C = world && world.chase; return !!C && (!C.men || C.who === seat); };
+const held1 = world => { const p = world.pilots[world.chase && world.chase.who || 0]; return p ? p.soldier : null; };
+export const stareAt = world => { const C = world && world.chase; if (!C || !isHeld(world) || C.phase !== 'caught' || C.stage !== 'slam' && C.stage !== 'pin') return null; const L = C.holders, s = L[L.length > 2 ? 2 : L.length - 1]; return s && s.headAt ? s.headAt : null; };
 // mine: in a chase of two, whose page this is (his soldier's id); null with one player
 export function chaseEvent(e, mine = null) {
   if (mine != null) {
+    if (PRISON.has(e.what) && was && !isHeld(was)) return;
     if (e.what === 'shock' && e.id !== mine) return; if (e.what === 'free') { Audio.chime(3); say('pair'); return; }
     if (e.what === 'lost') { Audio.slam(0.9, 0); say('lost'); return; } if (e.what === 'cuffed') { Audio.slam(0.8, 0); if (e.id === mine) flash(); say(e.id === mine ? 'cuffed' : 'mate'); if (e.id === mine) speak('cuffs'); return; } if (e.what === 'loose') { Audio.chime(2); if (e.id === mine) say('loose'); else end.hidden = true; shown = e.id === mine ? shown : ''; return; }
   }
   if (e.what === 'sorry') { SAID.sorry = e.n - 2; mouth = null; speak('sorry'); return; } if (e.what === 'agreed') { mouth = was && was.chase ? was.chase.guard : null; speak('agreed'); return; } if (e.what === 'taken') { Audio.slam(0.5, 0); Audio.thud(0.6, 0); return; }
   if (e.what === 'released') { unkeep(); broken = false; hurt = 0; Audio.slam(0.8, 0); Audio.whoosh(0.9); return; } if (e.what === 'landed') { Audio.thud(1, 0); Audio.hurt(0.8, 0, true); return; } if (e.what === 'out') { say('out'); return; } // (thrown out: nobody keeps him any more)
+  if (e.what === 'saw') { mouth = was && was.chase ? was.chase.cops.find(s => s.id === e.id) || null : null; Audio.whistle(1); speak('saw'); return; }
   if (e.what === 'again') { shown = ''; if (end) end.hidden = true; return; }
   if (e.what === 'say') { if (e.k === 'up' && performance.now() - saidT < 1500) return; /* (he has just been told he is under arrest) */ speak(e.k === 'threat' && e.n ? 'again' : e.k); return; } if (e.what === 'tackle') { Audio.slam(1, 0); Audio.hurt(1, 0, true); Audio.thud(1, 0); flash(); struck({ how: 'boot', legs: true, n: 1 }); speak('down'); return; }
   if (e.what === 'cuffs') { Audio.magIn ? Audio.clink(0.9, 0) : 0; Audio.slam(0.4, 0); speak('cuffs'); return; } if (e.what === 'broke') { Audio.whistle(0.9); Audio.whoosh(0.8); say('broke'); speak('broke'); return; }
   if (e.what === 'stage' && e.stage === 'walk') speak('walk'); else if (e.what === 'stage' && e.stage === 'fly') { RIDE.talk = 2.4; speak('ride'); } else if (e.what === 'thrown') speak('cell');
   if (e.what === 'blow') struck(e); else if (e.what === 'left') { Audio.whistle(0.3); setTimeout(() => { if (was && was.chase && was.chase.angry === 'out') { mouth = was.chase.guard; speak('left'); } }, 900); } else if (e.what === 'cop') Audio.whistle(0.5); else if (e.what === 'shock') { Audio.zap(1, 0, 0.7); if (e.disarmed) Audio.slam(0.5, 0); flash(); } else if (e.what === 'zap') { Audio.zap(0.8, 0, 0.9); flash(); } else if (e.what === 'gate') Audio.cellDoor(0.8); else if (e.what === 'thrown') Audio.slam(0.8, 0); else if (e.what === 'warn') Audio.whistle(0.4); else if (e.what === 'angry') { Audio.whistle(0.9); if (e.gang) Audio.siren(0.5, 0); BEAT.t = 1.6; BEAT.n = 0; mouth = was && was.chase ? was.chase.guard : null; speak('rope'); } else if (e.what === 'hands') { Audio.slam(1, 0); Audio.hurt(1, 0, true); flash(); keep('2'); broken = true; /* (what it means is said when they have gone: chaseFrame) */ } else if (e.what === 'stage' && e.stage === 'fly') Audio.whoosh(0.9); else if (e.what === 'car') Audio.whoosh(0.8); else if (e.what === 'board') Audio.slam(0.6, 0); else if (e.what === 'caught') Audio.slam(0.9, 0); else if (e.what === 'jail') { if (!e.put) Audio.cellDoor(1); keep('1'); say(e.put ? 'still' : 'jail'); } else if (e.what === 'free') { Audio.chime(3); say('free'); }
 }
-function say(k) { if (!end) boxes(); shown = k; const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
+// how long each stays, in seconds, as style.css fades it (#chaseEnd). Gone by the clock and not only by the fade, which begins again whenever the words are hidden and shown: they stood there for good
+const STAYS = { free: 3, caught: 2, broke: 2, hands: 3, lost: 7, pair: 7 }; let shownT = 0;
+function say(k) { if (!end) boxes(); shown = k; shownT = performance.now(); const [a, b] = WORDS.chase.end[k]; end.firstChild.textContent = a; end.lastChild.textContent = b; end.dataset.k = k; end.hidden = false; end.classList.remove('in'); void end.offsetWidth; end.classList.add('in'); }
 // where the other one is: his name over him, held at the edge of the picture when he is not in it
 let mate = null;
 function mateFrame(world, C, seat, live) {
@@ -117,8 +125,8 @@ function beatTalk(C, dt, live) { const low = C.angry === 'beat' && !!C.guard && 
 // what is said in the cell: the guard drags his rod along the bars as he passes and has a word for him, and the one who shares the cell talks, a line now and then, each once. Silent while they beat him
 const CELL = { of: null, t: 0, n: 0, hurt: 0, pass: 0, near: false };
 function cellTalk(world, C, dt, live) {
-  if (C.phase !== 'jail' || C.men) { CELL.of = null; return; } if (CELL.of !== world) Object.assign(CELL, { of: world, t: 7, n: 0, hurt: 0, pass: 9, near: true });
-  const me = world.pilots[0] && world.pilots[0].soldier, g = C.guard, W = WORDS.chase.says; if (!live || !me || C.angry || C.out) { if (C.angry) CELL.t = 6; return; } CELL.t -= dt; CELL.pass -= dt; const quiet = performance.now() > saidT + 2800;
+  if (C.phase !== 'jail' || !isHeld(world)) { CELL.of = null; return; } if (CELL.of !== world) Object.assign(CELL, { of: world, t: 7, n: 0, hurt: 0, pass: 9, near: true });
+  const me = held1(world), g = C.guard, W = WORDS.chase.says; if (!live || !me || C.angry || C.out) { if (C.angry) CELL.t = 6; return; } CELL.t -= dt; CELL.pass -= dt; const quiet = performance.now() > saidT + 2800;
   const by = !!g && !g.full && !g.dormant && Math.abs(g.pos.x - me.pos.x) < 1.5 && Math.abs(g.pos.z - me.pos.z) < 8; if (by && !CELL.near && CELL.pass <= 0 && quiet) { CELL.pass = 20; mouth = g; speak('pass'); for (let i = 0; i < 5; i++) setTimeout(() => { if (was === world) Audio.cellDoor(0.16); }, i * 170); } CELL.near = by;
   const k = C.hands ? 'mate' : 'hurt', n = C.hands ? CELL.n : CELL.hurt; if (CELL.t <= 0 && quiet && n < W[k].length && C.inmates[0] && !C.inmates[0].full) { CELL.t = rnd(11, 16); if (C.hands) CELL.n++; else CELL.hurt++; mouth = C.inmates[0]; SAID[k] = n - 1; speak(k); }
 }
@@ -126,7 +134,7 @@ function cellTalk(world, C, dt, live) {
 let plead = null; export const PLEAD = { press: () => { }, next: 0, on: false };
 function pleadFrame(world, C, live) {
   PLEAD.next = C.sorry | 0; const quiet = performance.now(); if (C.phase !== 'jail') PLEAD.from = 0; else PLEAD.from ||= quiet + 3500;
-  const on = PLEAD.on = live && !!world.rough && !C.men && C.phase === 'jail' && !C.angry && !C.out && PLEAD.next < 3 && quiet > PLEAD.from; if (!plead) { if (!on) return; plead = document.createElement('button'); plead.id = 'plead'; plead.type = 'button'; plead.tabIndex = -1; plead.innerHTML = '<small></small><b></b><span></span>'; plead.addEventListener('pointerdown', e => { e.preventDefault(); PLEAD.press(); }); document.body.append(plead); }
+  const on = PLEAD.on = live && !!world.rough && isHeld(world) && C.phase === 'jail' && !C.angry && !C.out && PLEAD.next < 3 && quiet > PLEAD.from; if (!plead) { if (!on) return; plead = document.createElement('button'); plead.id = 'plead'; plead.type = 'button'; plead.tabIndex = -1; plead.innerHTML = '<small></small><b></b><span></span>'; plead.addEventListener('pointerdown', e => { e.preventDefault(); PLEAD.press(); }); document.body.append(plead); }
   plead.hidden = !on; document.body.classList.toggle('pleads', on); if (!on) return; const t = WORDS.chase.says.sorry[PLEAD.next], k = WORDS.chase.sorry.key(); if (plead.t === t + k) return; plead.t = t + k; plead.children[0].textContent = WORDS.chase.sorry.ask; plead.children[1].textContent = t; plead.children[2].innerHTML = k;
 }
 // the policemen of any battle: the lamps on their helmets, the rod where the sword would be, and the siren of the nearest
@@ -170,7 +178,7 @@ function waysFrame(world, live, now, seat) {
 // their car, in any room: its nose the way it goes, its lamps by turns
 function callCar(Q, dt, now) {
   const A = Q && Q.car, on = !!A && Q.stage !== 'ring'; car.g.visible = on; if (!on) return; const beat = Math.floor(now / 170) % 2; car.beam.visible = car.man.visible = false; car.glass.visible = true; car.g.position.copy(A.pos); car.g.position.y += Math.sin(now / 400) * 0.12;
-  const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 6); } car.g.rotation.set(0, yaw, 0); lamps(beat, now);
+  const sp = Math.hypot(A.vel.x, A.vel.z); if (sp > 2) { const w = Math.atan2(A.vel.x, A.vel.z); let dy = w - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; yaw += dy * Math.min(1, dt * 6); } if (Q.down && Q.stage !== 'off' && A.pos.distanceTo(A.to) < 12) { const w = Math.atan2(-A.dir.z, A.dir.x); let dy = w - yaw; dy -= Math.round(dy / Math.PI) * Math.PI; yaw += dy * Math.min(1, dt * 7); } /* (its side to the one they came for, whichever is nearer) */ car.g.rotation.set(0, yaw, 0); lamps(beat, now);
 }
 function lamps(beat, now) { car.tell[0].material.color.setRGB(beat ? 3 : 0.3, 0.04, 0.04); car.tell[1].material.color.setRGB(0.04, beat ? 0.08 : 0.4, beat ? 0.4 : 3); car.red.material.color.setRGB(beat ? 4 : 0.5, 0.05, 0.05); car.blue.material.color.setRGB(0.05, beat ? 0.1 : 0.5, beat ? 0.6 : 4); const f = 2 + 0.5 * Math.sin(now / 60); for (const p of car.pads) p.material.color.setRGB(0.4 * f, 0.9 * f, f); }
 // police put into a battle that is no chase (sim/police.js): they and nothing else of the chase
@@ -179,18 +187,18 @@ function policeFrame(world, dt, now, live) {
   const L = world.police || []; if (free.world !== world || free.n !== L.length) { free.world = world; free.n = L.length; RODS.clear(); } drawCops(L.filter(s => !s.gone).slice(0, MOST), dt, now, live); { const p = world.pilots[free.seat], me = p && p.soldier; if (me && wantedNow(world) === me) shout(L, me, now, live); }
 }
 const free = { world: null, n: 0, seat: 0 };
-export function chaseFrame(world, dt, now, live, seat = 0) {
+export function chaseFrame(world, dt, now, live, seat = 0) { seatNow = seat;
   free.seat = seat; tagFrame(world, live, seat); cardFrame(world, live, seat); waysFrame(world, live, now, seat); const C = world && world.chase; if (!C && world && (world.call || world.police && world.police.length)) { policeFrame(world, dt, now, live); return; } if (!C) { if (plead) plead.hidden = true; PLEAD.on = false; document.body.classList.remove('pleads'); if (was) { was = null; if (kit) kit.g.visible = car.g.visible = cell.g.visible = cam.g.visible = false; hurt = 0; document.body.classList.remove('chase-beat'); bar.hidden = ring.hidden = end.hidden = true; shown = ''; RODS.clear(); if (mate) mate.hidden = true; if (line) line.hidden = true; document.body.classList.remove('chase-cuffs', 'chase-gray', 'chase-held', 'chase-taken', 'chase-jail'); FILMS.id = -1; if (dark) dark.classList.remove('on'); } return; }
-  if (felt) { const me = world.pilots[0] && world.pilots[0].soldier; if (me) me.fxBlow = { t: world.time, t0: me.fxBlow ? me.fxBlow.t0 : world.time, side: felt.n % 2 ? 1 : -1, k: felt.how === 'last' ? 1.4 : 1 }; felt = null; }
+  if (felt) { const me = held1(world); if (me) me.fxBlow = { t: world.time, t0: me.fxBlow ? me.fxBlow.t0 : world.time, side: felt.n % 2 ? 1 : -1, k: felt.how === 'last' ? 1.4 : 1 }; felt = null; }
   if (!kit) make(); if (!bar) boxes(); if (was !== world) { was = world; broken = false; shown = ''; end.hidden = true; wail = 0; RODS.clear(); } kit.g.visible = true;
   drawCops(C.cops, dt, now, live && C.phase === 'run'); if (C.phase === 'run') shout(C.cops, world.pilots[seat] && world.pilots[seat].soldier, now, live); const beat = Math.floor(now / 170) % 2;
   // the one who films: no rod in his hand but a phone held up before his face, its back to the beaten man, a red light that blinks and a lamp that glares
   const F = C.filmer && C.filmer.cop.film && !C.filmer.dormant && C.filmer.headAt ? C.filmer : null; cam.g.visible = !!F; FILMS.id = F ? F.id : -1; /* (render.js lifts his hand before his face for it) */
-  if (cam.g.visible) { const i = C.cops.indexOf(F); if (i >= 0 && i < MOST) { for (const m of kit.rod) { m.setMatrixAt(i, HIDE); m.instanceMatrix.needsUpdate = true; } } const me = world.pilots[0] && world.pilots[0].soldier, H = F.anim && F.anim.hand, h = H ? (H[0].y > H[1].y ? H[0] : H[1]) : null; if (me) _p.copy(me.pos); else camera.getWorldPosition(_p); _d.subVectors(_p, F.headAt).setY(0).normalize(); if (h && h.distanceToSquared(F.headAt) < 0.6) { cam.g.position.copy(h).addScaledVector(_d, 0.03); cam.g.position.y += 0.085; } else { cam.g.position.copy(F.headAt).addScaledVector(_d, 0.36); cam.g.position.y -= 0.03; } cam.g.lookAt(_p.x, cam.g.position.y - 0.25 * (cam.g.position.y - _p.y), _p.z); /* (in the hand he holds up before his visor, its back to the one he films) */ cam.rec.visible = Math.floor(now / 420) % 2 === 0; const f = 2.6 + 0.5 * Math.sin(now / 45); cam.lamp.material.color.setRGB(f, f, f * 0.95); const k = 0.55 + 0.06 * Math.sin(now / 45); cam.glare.scale.set(k, k, 1); }
+  if (cam.g.visible) { const i = C.cops.indexOf(F); if (i >= 0 && i < MOST) { for (const m of kit.rod) { m.setMatrixAt(i, HIDE); m.instanceMatrix.needsUpdate = true; } } const me = held1(world), H = F.anim && F.anim.hand, h = H ? (H[0].y > H[1].y ? H[0] : H[1]) : null; if (me) _p.copy(me.pos); else camera.getWorldPosition(_p); _d.subVectors(_p, F.headAt).setY(0).normalize(); if (h && h.distanceToSquared(F.headAt) < 0.6) { cam.g.position.copy(h).addScaledVector(_d, 0.03); cam.g.position.y += 0.085; } else { cam.g.position.copy(F.headAt).addScaledVector(_d, 0.36); cam.g.position.y -= 0.03; } cam.g.lookAt(_p.x, cam.g.position.y - 0.25 * (cam.g.position.y - _p.y), _p.z); /* (in the hand he holds up before his visor, its back to the one he films) */ cam.rec.visible = Math.floor(now / 420) % 2 === 0; const f = 2.6 + 0.5 * Math.sin(now / 45); cam.lamp.material.color.setRGB(f, f, f * 0.95); const k = 0.55 + 0.06 * Math.sin(now / 45); cam.glare.scale.set(k, k, 1); }
   // the one who films: his phone's shutter, now and then, for as long as they beat him
   if (C.angry === 'beat' && C.filmer && live) { snap -= dt; if (snap <= 0) { Audio.click(); snap = rnd(0.8, 2.1); } } else snap = 0.6;
   // beaten, he sees worse with every blow, and it clears slowly once they are gone
-  { const me = world.pilots[0] && world.pilots[0].soldier; if (me) me.fxAlone = C.phase === 'jail' && !C.hands && !C.angry; }
+  { const me = held1(world); if (me) me.fxAlone = C.phase === 'jail' && !C.hands && !C.angry; }
   if (broken && !C.angry && live) { broken = false; say('hands'); }
   if (!C.angry && hurt > 0) hurt = Math.max(0, hurt - dt * 0.05); if (C.phase === 'free' || C.phase === 'run' && !C.cuffed) hurt = 0; if (line && !line.hidden && (performance.now() > lineT || !live)) line.hidden = true; document.body.classList.toggle('chase-beat', hurt > 0.002); if (hit) { hit.style.setProperty('--hurt', hurt.toFixed(3)); } document.documentElement.style.setProperty('--hurt', hurt.toFixed(3));
   // the car: its nose the way it goes, its lamps by turns, its light on him while it looks for him
@@ -199,7 +207,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
     lamps(beat, now); if (riding) rideTalk(C, dt, live); else RIDE.next = 4.8; RIDE.talk = Math.max(0, RIDE.talk - dt); { const k = Math.min(1, dt * 7), H = car.other.head, on = riding && RIDE.talk > 0; H.rotation.y += ((on ? 2.35 : 0) - H.rotation.y) * k; H.rotation.x = on ? Math.sin(now / 90) * 0.07 : 0; car.drives.head.rotation.y = Math.sin(now / 1900) * 0.25; }
     const me = world.pilots[C.men ? Math.max(0, C.men.findIndex(m => !m.cuffed)) : 0]?.soldier, B = car.beam; B.visible = A.mode === 'follow' && !!me; if (B.visible) { _d.subVectors(me.pos, A.pos); _d.y -= 1; const l = _d.length(); B.quaternion.setFromUnitVectors(_r.set(0, -1, 0), _d.divideScalar(l)).premultiply(_q.copy(car.g.quaternion).invert()); B.scale.set(1, l, 1); } }
   // the station: the gate slides, a book for each who reads
-  cell.g.visible = true; { const me = world.pilots[0] && world.pilots[0].soldier; if (me) { bedFrame(me, dt); stationFrame(dt, me.pos); if (C.stage !== 'walk') DESK.said = false; else if (live && !DESK.said && C.in) { DESK.said = true; setTimeout(() => { if (was === world && C.stage === 'walk') speak('desk'); }, 700); } } } slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
+  cell.g.visible = true; { const me = held1(world); if (me) { bedFrame(me, dt); stationFrame(dt, me.pos); if (C.stage !== 'walk') DESK.said = false; else if (live && !DESK.said && C.in) { DESK.said = true; setTimeout(() => { if (was === world && C.stage === 'walk') speak('desk'); }, 700); } } } slid += ((C.gate ? 1 : 0) - slid) * Math.min(1, dt * 5); cell.gate.position.x = PLAY.jail.gate[0] + slid * (PLAY.jail.gate[1] - PLAY.jail.gate[0] - 0.1);
   C.inmates.forEach((s, i) => { const b = cell.books[i], m = s.inmate; if (!b) return; b.visible = m.pose === 'read' && !s.full && !m.watch; /* (he has put it down to look) */ if (!b.visible) return; const l = Math.hypot(m.face[0], m.face[2]) || 1, fx = m.face[0] / l, fz = m.face[2] / l; b.position.set(s.pos.x + fx * 0.46, s.pos.y - 0.12, s.pos.z + fz * 0.46); b.rotation.set(-0.5, Math.atan2(fx, fz), 0, 'YXZ'); });
   cellTalk(world, C, dt, live); beatTalk(C, dt, live); pleadFrame(world, C, live); const M = C.men ? C.men[seat] : null, O = C.men ? C.men[1 - seat] : null; if (M) mateFrame(world, C, seat, live);
   const run = C.phase === 'run' && live, held = (M ? M.grip : C.grip) > 0.02, hid = !held && C.hidden > 0.3; bar.hidden = !run || !hid; document.body.classList.toggle('chase-held', run && held); document.body.classList.toggle('chase-gray', C.stage === 'slam'); document.body.classList.toggle('chase-cuffs', !!C.cuffed); document.body.classList.toggle('chase-jail', live && C.phase === 'jail'); document.body.classList.toggle('chase-taken', live && (C.phase === 'caught' || !!C.angry || !!M && M.cuffed)); // (taken: no crosshair, no name plate, no hint and no weapons, style.css)
@@ -208,6 +216,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
   // (in cuffs, or at the other one's: the circle is how near he is to being out of them)
   if (M && run && (M.cuffed || O.cuffed && O.cut > 0 && !held)) { const u = M.cuffed ? M.cut : O.cut; ring.hidden = false; ring.classList.toggle('low', false); ring.style.setProperty('--p', Math.min(1, u)); ring.lastChild.textContent = u > 0 ? WORDS.chase.cutting : WORDS.chase.cuffed; } if (M) ring.classList.toggle('good', run && !held && ring.hidden === false); // (pulled at, it gives a little; never enough)
   if (!bar.hidden) { bar.dataset.k = 'hid'; bar.firstChild.textContent = WORDS.chase.hidden; bar.querySelector('u').style.width = Math.round(100 * Math.min(1, C.hidden / CHASE.lose)) + '%'; }
+  if (shown && performance.now() - shownT > (STAYS[shown] || 5) * 1000) { shown = ''; end.hidden = true; }
   if (!live) end.hidden = true; else if (shown) end.hidden = false;
 }
 
@@ -217,7 +226,7 @@ export function chaseFrame(world, dt, now, live, seat = 0) {
 export const RIDE = { on: false, eyes: true, at: V(), turn: 0, roll: 0, tip: 0, talk: 0, t: 0, in: 0, bang: 0 };
 function nose(A, dt) { const sp = Math.hypot(A.vel.x, A.vel.z); let dy = 0; if (sp > 2) { dy = Math.atan2(A.vel.x, A.vel.z) - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI; dy *= Math.min(1, dt * 2.2); yaw += dy; } const k = Math.min(1, dt * 3), w = dt > 0 ? dy / dt : 0; RIDE.roll += (Math.max(-0.22, Math.min(0.22, -w * 0.3)) - RIDE.roll) * k; RIDE.tip += (Math.min(0.09, sp * 0.0022) - RIDE.tip) * k; return dy; }
 export function rideFrame(world, dt, third) {
-  const C = world && world.chase, A = C && C.car, me = world && world.pilots[0] && world.pilots[0].soldier; RIDE.on = !!(A && me && C.phase === 'caught' && (C.stage === 'load' || C.stage === 'fly')); if (me && me.riding !== RIDE.on) { me.riding = RIDE.on; me.aside = RIDE.on; } if (!RIDE.on) { RIDE.t = RIDE.in = 0; return RIDE; } RIDE.in += dt;
+  const C = world && world.chase, A = C && C.car, me = world && held1(world); RIDE.on = !!(A && me && C.phase === 'caught' && (C.stage === 'load' || C.stage === 'fly')); if (me && !!me.riding !== RIDE.on) { me.riding = RIDE.on; me.aside = RIDE.on; } RIDE.on &&= isHeld(world); if (!RIDE.on) { RIDE.t = RIDE.in = 0; return RIDE; } RIDE.in += dt;
   RIDE.eyes = !third; RIDE.at.copy(me.rpos || me.pos); RIDE.at.y -= 0.7; RIDE.at.addScaledVector(C.tug, -0.8); /* (his pulling rocks it a little) */ RIDE.turn = nose(A, dt); if (C.stage === 'fly') RIDE.t += dt; return RIDE;
 }
 // the way its nose points, over the ground

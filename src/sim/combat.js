@@ -1,5 +1,7 @@
 // Flash guns: hit zones, per-part freezing, shots for pilots and the AI.
-import { shock } from './chase.js';
+import { shock, hitCop } from './chase.js';
+import { scare, EYES, personAlong, shootPerson } from './people.js';
+import { robotAlong, hitRobot } from './robot.js';
 import { rod, caught } from './police.js';
 import * as THREE from 'three';
 import { R, V3, FIGURE, EYE, CROUCH, PRONE, TUNE, TUCK, SHOT, MG, SHOTGUN, MASS, GATE_Z, GUARD, GRAV, M24, RANGE, STAR, BRACE, dcos, dacos } from './constants.js';
@@ -7,6 +9,7 @@ import { W, emit, gauss } from './ctx.js';
 import { braceK } from './brace.js';
 import { rayEnv, raySphere, applyImpulse, capSpin, anchored } from './physics.js';
 import { arenaOut, dropFlag } from './modes.js';
+import { spared } from './games.js';
 import { dropWeapons } from './loose.js';
 import { releaseLine } from './line.js';
 import { mineAlong, setOff } from './mine.js';
@@ -55,9 +58,9 @@ export const guards = (o, d) => o.guard && !o.full && o.aim.dot(d) < -guardCone(
 // and what lands at `at` inside that cover is stopped, whichever way it was travelling; what lands on the flank or the back is not. The Drift's claws and a whip still read guards (above)
 const _gc = V3();
 export const covers = (o, at) => o.guard && !o.full && _gc.subVectors(at, o.pos).normalize().dot(o.aim) > guardCone(o);
-// a cut from `by`, going in at `at`: covered as anything is, or when the guard faces the one who cuts and the blade goes in on the front of the body. (Chest to chest a blade comes in round the side, past the cone, and a guard held square at him stopped nothing. From one in front of him the side of the chest is the front too: as deep as the drawn torso's own radius)
+// a cut from `by`, going in at `at`: covered as anything is, or when the guard faces the one who cuts and the blade goes in on the front of the body. (Chest to chest a blade comes in round the side, past the cone, and a guard held square at him stopped nothing. From one in front of him the side of the chest is the front too: as deep as the drawn torso's own radius. The longsword's arc is wider and comes in from farther round: all of him, as long as he faces the man)
 const _gb = V3();
-export const coversCut = (o, by, at) => covers(o, at) || (o.guard && !o.full && _gb.subVectors(at, o.pos).dot(o.aim) > (W.crouch ? -0.23 : 0) && _gb.subVectors(by.pos, o.pos).normalize().dot(o.aim) > guardCone(o));
+export const coversCut = (o, by, at) => covers(o, at) || (o.guard && !o.full && _gb.subVectors(at, o.pos).dot(o.aim) > (W.longsword ? -0.5 : W.crouch ? -0.23 : 0) && _gb.subVectors(by.pos, o.pos).normalize().dot(o.aim) > guardCone(o));
 export const stops = (o, d, at) => covers(o, at);
 export function lowerGuard(s) { if (s.guard) { s.guard = false; s.guardDownT = W.time; } }
 // a guard stopped something (kind: 'shot', 'cut' or 'blade'). In its first moment that is a parry and the blade stays up; after that the blade is knocked down for a while. Returns whether it was a parry.
@@ -125,9 +128,13 @@ export function fireRay(shooter, origin, dir, cast, sentBack = false, m24 = fals
   // a mine before anything else along the shot (mine.js): the shot ends on it, and it goes off, whoever's it is
   const mn = W.mines && W.mines.length ? mineAlong(origin, d, c.t) : null;
   if (mn && through) { for (let i = through.length - 1; i >= 0; i--) if (rayHits(origin, d, through[i]) > mn.t) through.splice(i, 1); }
-  const end = origin.clone().addScaledVector(d, Math.min(mn ? mn.t : c.t, 400, most));
+  const pr = W.people ? personAlong(origin, d, Math.min(mn ? mn.t : c.t, 400, most), blast) : null; // (somebody in the street, before all of that: the shot ends on him)
+  const rb = W.robot ? robotAlong(origin, d, Math.min(pr ? pr.t : mn ? mn.t : c.t, 400, most)) : null; // (the companion robot, if nearer than everything else)
+  const end = origin.clone().addScaledVector(d, rb ? rb.t : pr ? pr.t : Math.min(mn ? mn.t : c.t, 400, most));
   if (countShot) shooter.shots++;
   const ps = pilotStats(shooter); if (ps && countShot) ps.shots++;
+  if (rb) { hitRobot(shooter.id, d, 'shot', blast); emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, robot: true, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: [] } : tag ? { weapon: tag } : null) }); return { hit: null, part: null, absorbed: false, full: false, end, robot: true }; }
+  if (pr) { shootPerson(pr.p, shooter.id, d, blast); emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, person: pr.p.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: [] } : tag ? { weapon: tag } : null) }); return { hit: null, part: null, absorbed: false, full: false, end }; }
   if (mn) { emit('shot', { id: shooter.id, army: shooter.army.id, from: origin.toArray(), to: end.toArray(), hit: -1, part: null, absorbed: false, full: false, mine: mn.m.id, ...(sentBack && { back: true }), ...(m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null) }); setOff(mn.m, shooter, 'shot'); return { hit: null, part: null, absorbed: false, full: false, end, mine: mn.m.id }; }
   const result = { hit: null, part: null, absorbed: false, full: false, end }, more = m24 ? { weapon: 'm24', through: through.map(s => s.id) } : tag ? { weapon: tag } : null;
   // a flash beam gives the shooter away: whoever it hits, or passes close to, knows where it came from
@@ -192,6 +199,8 @@ export function spreadDir(dir, deg, out) {
 // returns true if a new part froze
 export function freezePart(s, part, shooter) {
   if (W.chase && shooter && shooter.cop) return shock(s, shooter); // a policeman's rod freezes nobody (chase.js)
+  if (W.chase && W.chase.calm) hitCop(s, shooter);
+  if (W.games && !(W.brawl && (s.sbxBot || shooter && shooter.sbxBot)) && spared(s, shooter)) return false; // (nobody is hurt before the count is over: games.js; but by who the sandbox put in to fight, and he: sandbox.js, brawl)
   if (s.nabbed || caught(s, shooter)) return false; // (somebody the police hold, or have just reached)
   if (shooter && shooter.police && rod(s, shooter)) return false; // (and one put into any other battle takes the sword out of a hand first: police.js)
   if (W.chase && W.chase.men && shooter && shooter !== s && shooter.pilot != null && s.pilot != null) return false; // (two who run together do not cut each other)
@@ -212,6 +221,7 @@ export function freezePart(s, part, shooter) {
     for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); if (s.carry) dropFlag(s); } }
   if (s.fr.legs) s.grab = s.grab && !!s.contact;
   const wasOut = s.outT != null; if ((s.full || s.disabled) && !wasOut) s.outT = W.time;
+  if (W.people && shooter && shooter !== s) scare(s.pos.x, s.pos.z, EYES.fight);
   emit('freeze', { id: s.id, part, full: s.full, by: shooter ? shooter.id : -1, at: s.pos.toArray() });
   if (s.outT != null && !wasOut) { emit('out', { id: s.id, by: shooter ? shooter.id : -1, full: s.full }); if (W.arena) arenaOut(s, shooter); } // once, when it stops counting
   return true;

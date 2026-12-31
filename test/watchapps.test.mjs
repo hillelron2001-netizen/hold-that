@@ -1,7 +1,7 @@
 // The watch's apps: the player's own order and what is hidden, going in and out of the rings, taking hold of a level, carrying an app; and a picture for every one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME, INSIDE, gridStep, settleHome, trayOf, carry, makeApps } from '../src/client/watchapps.js';
+import { HOME, INSIDE, SAND, UNDER, gridStep, settleHome, trayOf, carry, makeApps } from '../src/client/watchapps.js';
 import { ICONS, HUE } from '../src/client/watchicons.js';
 import { PANELS } from '../src/client/hudlayout.js';
 import { ORDER_NAMES } from '../src/sim/index.js';
@@ -41,5 +41,28 @@ test('the arrows over the grid: across goes on to the next row, up and down keep
 });
 test('every app and row has a picture of its own, and every app a colour', () => {
   for (const id of HOME) { assert.ok(ICONS[id], id); assert.ok(HUE[id], id); }
-  for (const id of [...PANELS, ...Object.keys(ORDER_NAMES), ...MODE_IDS.map(k => 'mode-' + k), 'cops-on', 'cops-after', 'cops-off', 'freeze', 'thaw', 'ours', 'theirs', 'cloth', 'accent', 'plain', 'mags', 'bodies', 'mapRange', 'newroom', 'code', 'begin', 'side-0', 'side-1', 'out', 'with', 'against', 'skill', 'gravity', 'endless', 'clear', 'mend', 'nades', 'mines', 'sbx', ...['steel', 'sphere', 'dojo'].map(k => 'room-' + k), ...ARMS_IDS.map(k => 'arms-' + k), 'again', 'pause', 'resume', 'leave', 'all', 'preview', 'comic', 'motion', 'hints', 'mapTurn', 'quality', 'fov', 'sens', 'musicOn', 'music', 'sfx', 'arrange', '<', '|', ...['settings', 'help', 'modes', 'mp', 'first', 'train', 'practice', 'news'].map(k => 'to-' + k)]) assert.ok(ICONS[id], id);
+  for (const id of [...PANELS, ...Object.keys(ORDER_NAMES), ...MODE_IDS.map(k => 'mode-' + k), 'cops-on', 'cops-after', 'cops-off', 'freeze', 'thaw', 'ours', 'theirs', 'cloth', 'accent', 'plain', 'mags', 'bodies', 'mapRange', 'newroom', 'code', 'begin', 'side-0', 'side-1', 'out', 'with', 'against', 'skill', 'gravity', 'endless', 'clear', 'mend', 'nades', 'mines', ...['steel', 'sphere'].map(k => 'room-' + k), ...['cube', 'dojo', 'playground', 'city', 'opencity', 'rooftops'].map(k => 'place-' + k), ...['duel', 'team', 'flag', 'ride'].map(k => 'try-' + k), 'run', ...ARMS_IDS.map(k => 'arms-' + k), 'again', 'pause', 'resume', 'leave', 'all', 'preview', 'comic', 'motion', 'hints', 'mapTurn', 'quality', 'fov', 'sens', 'musicOn', 'music', 'sfx', 'arrange', '<', '|', ...['settings', 'help', 'modes', 'mp', 'first', 'train', 'practice', 'news'].map(k => 'to-' + k)]) assert.ok(ICONS[id], id);
+});
+
+/* ---------- the Sandbox: groups, one level up at a time, and a hand that stays on what it holds ---------- */
+function sandRig() {
+  let menu = null, g = 0, ends = false; const none = () => [], did = [];
+  const apps = makeApps({ words, open: m => { menu = m; }, get: () => null, set() { }, has: id => ['map', 'sand', 'set', 'kit', ...SAND].includes(id) && id !== 'try', lists: { places: () => [{ id: 'place-cube', label: 'Cube', run() { } }], people: () => [{ id: 'bodies', label: 'Bodies', level: 0, idle: true, nudge: () => did.push('bodies'), run: () => did.push('bodies') }], try: () => [{ id: 'try-duel', label: 'x', run() { } }], cops: none,
+    // (a row over the held one comes and goes with the number in the hand)
+    world: () => [...(g ? [] : [{ id: 'floats', label: 'Floats', run() { } }]), { id: 'gravity', label: 'Gravity', level: g / 5, stay: true, nudge: d => { g = Math.max(0, Math.min(5, g + d)); }, run() { } }, { id: 'endless', label: 'No end', on: ends, stay: true, turn: v => { ends = v; }, run: () => { ends = !ends; } }],
+    me: () => [{ id: 'mend', label: 'Mend', run: () => did.push('mend') }, { id: 'kit', label: 'Weapons', to: 'kit', more: true, mute: true }], kit: () => [{ id: 'arms-blades', label: 'Swords', stay: true, run: () => did.push('blades') }] } });
+  return { apps, did, get menu() { return menu; }, get g() { return g; }, get ends() { return ends; } };
+}
+const lit = r => r.menu.items[r.menu.sel].id;
+test('a level in the hand stays in the hand when a row beside it goes, and the click that lets go turns nothing else', () => {
+  const r = sandRig(); r.apps.app('world', 'gravity'); r.menu.pick('gravity'); r.menu.grab(-1); assert.equal(r.g, 1); assert.equal(lit(r), 'gravity'); r.menu.grab(-1); assert.equal(r.g, 2); assert.equal(lit(r), 'gravity'); r.menu.grab(1); r.menu.grab(1); assert.equal(r.g, 0); assert.equal(lit(r), 'gravity');
+  r.menu.grab(-1); r.menu.pick(lit(r)); assert.ok(!r.menu.grab); assert.equal(lit(r), 'gravity'); assert.equal(r.ends, false); r.menu.side(r.menu.sel, 1); assert.equal(r.g, 2); assert.equal(lit(r), 'gravity');
+});
+test('the Sandbox shows the groups with something in them, and Back goes one level up, to the row he came by', () => {
+  const r = sandRig(); r.apps.app('sand'); assert.deepEqual(r.menu.items.map(i => i.id), ['places', 'people', 'world', 'me', '<']); r.menu.pick('me'); r.menu.pick('kit'); assert.equal(r.menu.app, 'kit'); r.menu.pick('arms-blades'); assert.deepEqual(r.did, ['blades']); assert.equal(r.menu.app, 'kit');
+  r.menu.back(); assert.equal(r.menu.app, 'me'); assert.equal(lit(r), 'kit'); r.menu.back(); assert.equal(r.menu.app, 'sand'); assert.equal(lit(r), 'me'); r.menu.back(); assert.ok(r.menu.grid); for (const id of SAND) assert.ok(!HOME.includes(id) && UNDER[id] === 'sand', id);
+});
+test('a row that does nothing here is there, dim, and does nothing; what can be said is every group\'s rows but that one', () => {
+  const r = sandRig(); r.apps.app('people'); assert.equal(r.menu.items[0].tone, 'dim'); r.menu.pick('bodies'); assert.ok(!r.menu.grab); assert.equal(r.menu.side(0, 1), false); assert.deepEqual(r.did, []);
+  const said = r.apps.all(), ids = said.flatMap(a => a.items.map(i => i.id)); for (const id of ['place-cube', 'gravity', 'mend', 'arms-blades']) assert.ok(ids.includes(id), id); assert.ok(!ids.includes('bodies')); assert.ok(!said.some(a => a.id === 'try' || a.id === 'cops')); for (const id of [...SAND, 'kit', 'whom']) { assert.ok(ICONS[id], id); assert.ok(HUE[id], id); }
 });
