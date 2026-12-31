@@ -84,7 +84,8 @@ export const WORDS = {
     // a screen each: the second player's window, where it goes, and that it is waiting
     screens: ['One screen', 'Two screens'], open: 'Open the second screen', allow: 'If the browser asks to see your screens, choose Allow', place: 'Drag player 2\'s window to the other screen and click it', two: 'Player 2' },
   // two players on two computers (pair.js): the link, what is waited for, and why there is no session
-  pair: { far: 'Two computers', invite: 'Play here with a friend', send: 'Send this link to your friend. Only the two of you can come in.', copy: 'Copy', copied: 'Copied', wait: 'Waiting for your friend', here: 'Your friend is here. Either of you can start.', link: 'Connecting', away: 'Your friend is gone. The game waits.', paused: 'Your friend paused', fresh: 'A new session', reload: 'Load again',
+  pair: { talk: { hint: () => `Hold ${key('talk')} to talk to your friend`, you: 'You', listening: 'Listening', none: 'Heard nothing', far: 'Too far away to be heard', ask: 'Allow the microphone', nomic: 'No microphone allowed', plain: a => a ? `To talk, open ${a}` : 'To talk, open this page by its https address' },
+    far: 'Two computers', invite: 'Play here with a friend', send: 'Send this link to your friend. Only the two of you can come in.', copy: 'Copy', copied: 'Copied', wait: 'Waiting for your friend', here: 'Your friend is here. Either of you can start.', link: 'Connecting', away: 'Your friend is gone. The game waits.', paused: 'Your friend paused', fresh: 'A new session', reload: 'Load again',
     no: { full: 'Two are in this session already.', gone: 'This session is over.', busy: 'No room for another session now.', elsewhere: 'You opened this session on another page.', version: 'The two of you have different versions of the game.' } },
   title: { name: ['Hold', 'That'], play: 'Play', modes: 'Modes', mode: 'Mode', map: 'Map', prev: 'Previous', next: 'Next', multiplayer: 'Multiplayer', sandbox: 'Sandbox', sandboxLine: 'Alone in a small cube with every weapon, to try the keys', playground: 'Playground', chase: 'Run from the police', pair: 'Two players', city: 'City', cityLine: 'Swing between towers and climb them', training: 'Training', first: 'First flight', tutorial: 'Full training', practice: 'Practice', sword: 'Sword duel', swordLine: 'One against one in the Dojo, swords only', help: 'Help', lab: 'Bot Lab', board: 'Board', settings: 'Settings', teaser: 'Teaser',
     // the sub-lines under Training's and Extras' items: what each one starts, in a few words
@@ -576,6 +577,18 @@ export const WORDS = {
       by: 'Listener', builtIn: 'Built-in', own: 'Your own',
       tipOwn: { key: () => `Press ${key('talk')}, then dictate an order.`, pad: 'Needs a keyboard: press a key, then dictate an order.', touch: 'Tap Say in Orders, then the keyboard\'s microphone.' },
       byTip: 'Your own: your dictation types it. Voice Access and Voice Control can also press the order keys.', say: 'Say' },
+  },
+  // the annoying companion robot (src/sim/robot.js, src/client/robotplay.js): short, dry, polite remarks
+  robot: {
+    name: 'Unit 7',
+    greet: ['Unit 7 assigned. Try not to embarrass us.'],
+    block: ['Hello.', 'Just checking your posture.', 'Am I in the way? Good.', 'Eye contact builds trust.'],
+    miss: ['Close. Geometrically speaking.', 'The wall did not deserve that.', 'Have you tried aiming?', 'Bold warning shot.'],
+    idle: ['Take your time. Nobody is shooting at us.', 'Admiring the architecture?', 'I can wait. I have no lungs.'],
+    hit: ['I am trying to help.', 'Rude.', 'My warranty does not cover that.', 'Noted. Still staying.'],
+    hurt: ['That looked avoidable.', 'You are supposed to dodge those.', 'Not my best student.'],
+    kill: ['Acceptable.', 'I distracted them. You are welcome.', 'Lucky angle.'],
+    back: ['I am back. Do not do that again.', 'Missed me?', 'Returning to optimal annoyance range.'],
   },
 };
 /* The key card (Help), and the one list of what a player can do: every action once, with the two or three words that say what it does.

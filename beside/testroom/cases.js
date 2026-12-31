@@ -33,6 +33,8 @@ export const CASES = [
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
+  // the annoying robot companion (2026-12-30): floats beside you in space, photobombs your view, and comments on everything
+  { ...alone('robot', 'The annoying robot', 'It follows you in space, gets in your face, and comments on everything. Shoot or slash it to swat it away.', 'Companion', { map: 'sphere', robot: true }, { at: [0, 0, 14], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'Companion' },
   // the Open City (2026-12-30): every one of those places in one, a river between them
   { ...alone('open-city', 'The open city', 'The old town is over the river, the towers are to your left.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: OPEN.start.at, vel: [0, 0, 0], face: OPEN.start.face }, [0, 1]), room: 'The Open City' },
   // (these four are scenes of the game's own, which the watch's Try opens too)

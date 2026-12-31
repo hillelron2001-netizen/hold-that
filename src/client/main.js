@@ -22,6 +22,8 @@ import { weaponIcon, ROOM_IDS, ARMS_IDS, planSvg } from './chooser.js';
 import { MODE_IDS, modeFacts, modePic, startPlan, swordDuel, sizes, stepTeam, fightTeams, TEAM_MAX, bodyStays, bodiesRow, bodiesNormal, minesOpt, commandRoom, fireRateOf } from './setupscreen.js';
 import { riverEvent, riverFrame } from './riverplay.js';
 import { peopleFrame, personEvent } from './peopleplay.js';
+import { robotFrame, robotEvent } from './robotplay.js';
+import { pairTalk } from './pairtalk.js';
 import { viewFov, startsAtOnce } from './view.js'; import { cityRoom } from './citylook.js';
 import { turnSince, withoutRoll, heldSide, GRIP_VIEW, clearAlong, gripEase, gripOffset, HIDE_AT } from './heldview.js';
 import { newThird, stepThird, thirdOff, place as thirdPlace, depthOf, keepOn, narrowOf, strays, railGap, railsOf, ease as thirdEase } from './thirdcam.js';
@@ -39,7 +41,7 @@ import { flickBuffer, noteLook, flickOf, swingMove, FLICK, guardFlick } from './
 import { makeKeyLook } from './keylook.js'; import { keyGuard, helpReach, arrowOf } from './nomouse.js';
 import { MOUSE_ACTIONS, KEYBOARDS, LEFT_MOUSE, readyFor, settleKeyboard, playKeys, KEY, actionOf, actionsOn, means, quiet, actionsFor, SLOT_ACTIONS, SQUAD_ACTIONS, mirrorKey, isExtra, KEYS_V, keyboardOf, defaultKeys, bringKeys, ownKeys, keepKeys, followKeys, mapOf, plainMap, enterDoes, PAD_MAP, PAD_NOT, padActions, padPreset, padButtonName, padButtonOf, padPlace, padPlaceOf, putPad, setPad, takePad, padFromGroups, padDrop, setKeys, takers, held, keyName, kbd, padName, input, touchName } from './keys.js';
 import { BESIDE, updateNote, updateState, reloadOk, NEWS, drawGet, getButton, initBoard, boardHere, NOTE_LINK, initTell, openTell, closeTell, tellSend, tellKey, tellOn, reportNow, sendReport, tellKeeps, hasNotes, openNotes, TELL, startJourney, startExtras, extrasFrame, extrasStep, XAPPS } from './beside.js';
-import { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, hearSamples, voiceMore, talkDrop, earsOpen, FREE, things, understand, sentences, woken, ORDER_KINDS, settleWords, plainWords, matchTyped } from './beside.js';
+import { VOICE, voiceOn, voiceOff, voiceWords, holdToTalk, letGo, holdToDictate, letGoDictated, hearSamples, voiceMore, talkDrop, earsOpen, FREE, things, understand, sentences, woken, ORDER_KINDS, settleWords, plainWords, matchTyped } from './beside.js';
 import { WORDS, say, form, keyCard, keyLabel, gravHint, gravImpact, gravSay, gravityOn, sayIn, tookDown, gravSurfaceKey } from './words.js';
 import { creditLists } from './credits.js';
 import { lookFor, isLook, contextAct, GESTURE, fingerKind, isDouble, swipeDir, makeTeach, teachTick, learned, thumbSizes, floatStick, makeLookFinger, lookTake, lookMove, lookLift, AIM_FROM } from './touchlook.js';
@@ -215,8 +217,8 @@ function startBattle(n, opts = {}) {
     // opts.map names a development room, with a side's size, the arms and the ropes
     if (opts.world) { world = opts.world; state.field = null; } else {
     state.field = isArena(n) && !state.attract && roomOpt(opts.map) ? { map: opts.map, ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(Number.isInteger(opts.diff) ? { diff: opts.diff } : {}) } : null; // what Play again builds the same room with
-    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}), ...(opts.duo || {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
-    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}), ...(opts.duo || {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
+    if (isArena(n)) { state.side = opts.side ?? state.side ?? 0; world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: Number.isInteger(opts.diff) ? opts.diff : SET.diff, seats: state.attract ? [] : [state.side], ...matchSetup(n), ...(roomOpt(opts.map) ? { map: opts.map } : {}), ...(Number.isInteger(opts.team) ? { team: opts.team } : {}), ...(typeof opts.arms === 'string' ? { arms: opts.arms } : {}), ...(typeof opts.lines === 'boolean' ? { lines: opts.lines } : {}), ...(opts.botRespawn != null ? { botRespawn: opts.botRespawn } : {}), ...(opts.grenades === true ? { grenades: true } : {}), ...(opts.mines === true ? { mines: true } : {}), ...(opts.robot === true ? { robot: true } : {}), ...(opts.duo || {}) }); state.nades = opts.grenades === true; state.mines = opts.mines === true; } // (opts.botRespawn: Modes' Bodies stay; opts.diff: this battle's own bot level, not Settings'; opts.team: a side's size; opts.arms: what every suit carries; opts.lines: the ropes, whatever the menus say)
+    else world = makeOwn({ own: !state.attract, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, mind: GAME_MIND, ...(HANDS_TRY && !state.attract ? { hands: HANDS_TRY } : {}), battle: n, diff: SET.diff, pilots: state.attract ? 0 : 1, ...matchSetup(n), ...(n === 'command' ? { map: commandRoom(chosenMap()) } : {}), ...(n === 'train' && !opts.practice ? { arms: DEFAULT_ARMS, lines: true, swing: false } : {}), ...(opts.robot === true ? { robot: true } : {}), ...(opts.duo || {}) }); // the tutorial teaches the whole kit, whatever the menu has picked: it could not be finished without it
     }
     myPilot = DUO && DUO.on && !opts.attract ? DUO.seat : 0; if (myPilot && world.pilots[myPilot]) state.side = world.pilots[myPilot].soldier.army.side; if (net && !opts.attract) leaveOnline();
   }
@@ -864,8 +866,11 @@ $('dictate').addEventListener('keydown', e => { if (e.code === KEY.talk && e.rep
 $('dictate').addEventListener('blur', () => setTimeout(() => { if (DICT.open && document.activeElement !== $('dictate')) dictateClose(); }, 0));
 // the talk key with voice orders off turns them on (the built-in listener unless the player chose their own), rather than doing nothing
 function voiceByKey() { if (!BESIDE) return; SET.voice = 1; saveSettings(); renderKeymap(); if (voiceBy() === 'vosk') { TALK.asked = true; voiceOn(orderWords()); } voiceSays(VOICE); if (voiceBy() === 'own') talkDown(); }
-function talkDown() { ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; if (PLEAD.on) voiceMore(SORRY_WORDS); orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
-function talkUp() { if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
+// two on two computers who may talk: the key is for the friend then, and gives no order (pairtalk.js)
+const friendIs = () => world && world.pilots[1 - myPilot] ? world.pilots[1 - myPilot].soldier : null, PT = BESIDE && DUO && DUO.far ? pairTalk({ allowed: () => !!DUO.on && DUO.talk(), send: DUO.tell, https: DUO.https, hasKey: () => !!KEY.talk, name: () => label(friendIs()), away: () => { const f = friendIs(), m = mySoldier(); return f && m ? f.pos.distanceTo(m.pos) : 0; }, volume: () => Audio.muted ? 0 : SET.sfx / 100,
+  ears: { state: () => VOICE.state, why: () => voiceText(VOICE) || '', live: () => VOICE.live, load: ask => voiceOn(orderWords(), { ask }), hold: holdToDictate, letGo: letGoDictated } }) : null;
+function talkDown() { if (PT && PT.on()) { PT.down(); return; } ordersOpen(6); if (voiceBy() === 'own') { dictateOpen(); DICT.held = DICT.open; return; } if (TALK.on || VOICE.state !== 'ready') { if (!TALK.on) { unheard(); const t = voiceText(VOICE); if (t) flashStatus(t); if (['nomic', 'failed'].includes(VOICE.state)) { TALK.asked = true; voiceOn(orderWords()); } } return; } TALK.on = true; if (PLEAD.on) voiceMore(SORRY_WORDS); orderCue('hearing', true); talkBadge('listen'); holdToTalk().then(ok => { if (!ok && TALK.on) { TALK.on = false; unheard(); talkBadge('heard', null); } }); }
+function talkUp() { if (PT) PT.up(); if (DICT.open) { const h = DICT.held; DICT.held = false; if (h && $('dictate').value.trim()) dictateSend(); return; } if (!TALK.on) return; TALK.on = false; orderCue('hearing', false); talkBadge('wait'); letGo().then(m => { talkBadge('heard', m); voiceOrder(m); }); }
 // the badge in the middle of the screen: Listening with the microphone's level while the key is held, then what was heard and the order it gave, so a player talking sees he was heard
 function talkBadge(how, m) {
   const S = WORDS.set.voice, el = $('talkBadge'), says = $('talkSays'); clearTimeout(TALK.badgeT); cancelAnimationFrame(TALK.raf);
@@ -930,7 +935,7 @@ function handleEvents() {
     handEvent(HC, e, mine.id, performance.now() / 1000); // your catch, slip and guard, for the cue by the crosshair (handcue.js)
     sfxMine = mine !== NOBODY && [e.id, e.by, e.hit, e.a, e.b, e.from].includes(mine.id);
     if (e.type === 'sbx' && e.ok) sandboxed(e); if (e.type === 'sbx' && e.op === 'cop' && !e.ok) flashStatus(e.why);
-    if (e.type === 'person' && live) personEvent(e, camera.position); if (e.type === 'splash' && live) riverEvent(e, camera.position); if (e.type === 'police' && live) policeEvent(e); if (e.type === 'game' && live) gameEvent(e, mySide()); if (e.type === 'car' && live && world.car) { const m = mySoldier(); driveEvent(e, m ? Math.max(0, 1 - m.pos.distanceTo(world.car.pos) / 60) : 0); }
+    if (e.type === 'person' && live) personEvent(e, camera.position); if (e.type === 'robot' && live) robotEvent(e, camera.position); if (e.type === 'splash' && live) riverEvent(e, camera.position); if (e.type === 'police' && live) policeEvent(e); if (e.type === 'game' && live) gameEvent(e, mySide()); if (e.type === 'car' && live && world.car) { const m = mySoldier(); driveEvent(e, m ? Math.max(0, 1 - m.pos.distanceTo(world.car.pos) / 60) : 0); }
     if (e.type === 'chase' && live && !(e.what === 'shock' && !world.chase && e.id !== mine.id)) { chaseEvent(e, world.chase && world.chase.men ? mine.id : null); if (e.what === 'jail' && e.put && mine !== NOBODY && isHeld(world, myPilot)) { P.bodyQ.setFromAxisAngle(Y_AXIS, Math.PI); freshView(mine); } } // (one who begins in the cell looks at its gate; thrown in, he looks where he looked)
     switch (e.type) {
       // your own beam leaves the muzzle of the gun you see, wherever the view model holds it: at the side, or in the middle between the knees of a frozen-leg shield
@@ -1555,7 +1560,7 @@ function keyDoes(act, e) {
   if (SQUAD_ACTIONS.includes(act)) { const n = SQUAD_ACTIONS.indexOf(act); P.selected = n === 5 ? 'all' : n; renderToons(); updateOrdersUI(); Audio.click(); }
   if (ORDER_ACTIONS.includes(act)) orderFromPlayer(act);
   if (act === 'orders') ordersKey();
-  if (act === 'talk') { if (SET.voice) talkDown(); else if (!isExtra('talk')) voiceByKey(); } // (a key he gave it turns Voice orders on; the one it comes with does nothing till they are)
+  if (act === 'talk') { if (SET.voice || PT && PT.on()) talkDown(); else if (!isExtra('talk')) voiceByKey(); } // (a key he gave it turns Voice orders on; the one it comes with does nothing till they are)
   if (act === 'watch') { e.preventDefault(); if (!e.repeat) wristDown(); } // (the wheel's press is the kick; the watch's key brings the phone, whoever plays)
 }
 // the moments a shared key asks about
@@ -1929,7 +1934,7 @@ function padDoes(id, at) {
   else if (id === 'blade') { if (!freeRope('LT', -1)) bladeDown(0); } else if (id === 'push') { if (!(out && stick)) pushDown(); } else if (id === 'grab') padGrabOn = true; else if (id === 'reload') padReload = true; else if (id === 'kick') kickDown();
   else if (id === 'watch') { if (wristHook.can()) { Audio.init(); wrist.tap(); } } else if (id === 'nade') { if (nadeCarried()) throwNade(); } else if (id === 'help') { if (cardUp()) closeHelp(); else openHelp('play'); } else if (id === 'view') thirdSwitch(); else if (id === 'mute') toggleMute(); else if (id === 'replay') lkQuick(); else if (id === 'ghost') { if (ghostMay()) ghostOut(); }
   else if (id === 'map') $('mapbox').hidden = !$('mapbox').hidden; else if (id === 'mapRange') { SET.mapRange = nextRange(SET.mapRange); saveSettings(); $('mapbox').hidden = false; } else if (id === 'restart') { if (!state.online) restartOnSpot(); }
-  else if (id === 'squadNext') { P.selected = P.selected === 'all' ? 0 : P.selected === 4 ? 'all' : P.selected + 1; renderToons(); updateOrdersUI(); Audio.click(); } else if (id === 'talk') (SET.voice ? talkDown : voiceByKey)(); else if (id === 'turnBack') KL.K.turnRound(now); else if (id === 'levelView') KL.K.level(P.pitch, now);
+  else if (id === 'squadNext') { P.selected = P.selected === 'all' ? 0 : P.selected === 4 ? 'all' : P.selected + 1; renderToons(); updateOrdersUI(); Audio.click(); } else if (id === 'talk') (SET.voice || PT && PT.on() ? talkDown : voiceByKey)(); else if (id === 'turnBack') KL.K.turnRound(now); else if (id === 'levelView') KL.K.level(P.pitch, now);
   else keyDoes(id, PAD_PRESS);
 }
 const PAD_PRESS = { repeat: false, preventDefault() { } };
@@ -2697,7 +2702,7 @@ function frameBody(now) {
   pollGamepad(dt); if (!input.pad) menuLit(); if (KL.on) keyFrame(dt); if (CB.busy && state.mode === 'play' && !state.paused) CB.tick(Math.min(dt, 0.1)); stopDraw(dt);
   if (wrist.held && !MW.up && (state.mode !== 'play' || state.paused)) wrist.release(true); // paused, or the battle is over: what was said so far goes
   if (wrist.menu && state.mode !== 'play' && !MW.up) wrist.close();
-  earsOpen(!!SET.voice && voiceBy() === 'vosk' && !document.hidden && document.hasFocus()); hearFree();
+  earsOpen((!!SET.voice && voiceBy() === 'vosk' || !!PT && PT.on()) && !document.hidden && document.hasFocus()); hearFree();
   MW.draw(); /* a finger has no key for it: the tab at the edge (the test room has its own body to tap) */
   PHONE.draw(state.mode === 'play' || MW.up ? { seconds: wrist.seconds, talk: wrist.talking, live: wrist.talking ? liveWords() : null, free: wrist.free, level: ear ? ear.level() : Math.min(1, VOICE.level * 8), kept: tellKeeps(), face: wrist.face, menu: wrist.menu, word: wrist.word, clock: hourNow(), map: mapOnWatch() && fighting() ? mapC : null, tab: phoneTab(), hint: isTouch || SET.watchUsed >= 3 ? '' : input.pad ? 'pad' : document.pointerLockElement ? 'key' : '' } : { face: 'rest', tab: phoneTab() }, performance.now());
   document.body.classList.toggle('watchup', armUp()); document.body.classList.toggle('norings', !SET.preview); // (the screen's own map gives way to the watch)
@@ -2770,6 +2775,7 @@ function frameBody(now) {
   riverFrame(state.mode === 'play' ? world : null, camera.position, performance.now() / 1000); // (the river: riverplay.js)
   gameFrame(world, state.paused ? 0 : dt, state.mode === 'play'); // (the games on the roofs: gameplay.js)
   peopleFrame(state.mode === 'play' ? world : null, camera.position, now, state.paused ? 0 : dt); // (the people in the streets: peopleplay.js)
+  robotFrame(state.mode === 'play' ? world : null, camera, now, state.paused ? 0 : dt); // (the annoying robot companion: robotplay.js)
   chaseFrame(world, state.paused ? 0 : dt, now, state.mode === 'play', myPilot); // (the police: chaseplay.js)
   if (drawHook && world && !skip) drawHook(world); // a tool's own hook, just before the picture is drawn
   // (asked again here: the cut is made further up in this very frame, and its first picture is the one that must wait)
@@ -3629,7 +3635,7 @@ if (LINK.code) enterByLink();
 { const code = WATCH_LINK; if (code) openMp().then(connectOnce).then(() => { if (net) watchCode(code); }); }
 
 /* ================= debug hook (used by the headless browser tests) ================= */
-window.__holdthat = { putPad, get watchApps() { return watchApps; }, get padMap() { return PAD_MAP; },
+window.__holdthat = { pairTalk: PT, putPad, get watchApps() { return watchApps; }, get padMap() { return PAD_MAP; },
   vmLens: VM_LENS, // the first-person arm's own lens (render.js): .value is (d, at, k, c)
   // Voice orders: its state, and a recording heard as if said into the microphone (samples: -1..1 at rate Hz), the order given as speech gives it
   voice: { get state() { return VOICE.state; }, get live() { return VOICE.live; }, hear: (samples, rate) => hearSamples(samples instanceof Float32Array ? samples : Float32Array.from(samples), rate).then(m => { voiceOrder(m); return m; }),
@@ -3691,8 +3697,8 @@ if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump
   const when = () => { if (bootDrawn && titleFrames >= 2) JUMP.build(); else requestAnimationFrame(when); }; when(); });
 // one half of a game for two (duoseat.js): the page round it holds the clock and starts the battle, once the first pictures are drawn
 if (DUO) { window.__noDock = true; if (DUO.seat && !DUO.far) MUSIC_HERE.on = false;
-  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase && !(world.chase.calm && world.chase.phase === 'free') ? world.chase.phase : null, /* (a city at peace is not a chase that is over) */ keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v),
-    start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; } };
+  const api = { ready: () => state.mode === 'play' && !state.paused && !WAIT.on && !LT.on, paused: () => state.mode !== 'play' && state.mode !== 'intro', ask: buildCommand, step: simStep, at: v => { acc = v; }, rate: () => chaseRate(world), hash: () => stateHash(world), phase: () => world.chase && !(world.chase.calm && world.chase.phase === 'free') ? world.chase.phase : null, /* (a city at peace is not a chase that is over) */ keys: () => ({ ...KEY }), says: v => document.body.classList.toggle('duokeys', v), hear: t => PT && PT.hear(t),
+    start({ scene, battle, opts }) { DUO.on = true; Audio.init(); setPadMode(false); /* (on, for a player with no mouse) */ if (scene) { enterScene(SCENE[scene], true, true); myPilot = DUO.seat; P.bodyQ.identity(); freshView(mySoldier()); } else { startBattle(battle, opts); skipIntro(); } /* (a battle has turned each to the room from their own gate already) */ SBX.rec = null; if (DUO.hands() === 'mouse') { waitFor(); lockMouse(); } else WAIT.on = false; if (PT) PT.began(); } };
   const when = () => { if (bootDrawn && titleFrames >= 2) DUO.join(api); else requestAnimationFrame(when); }; when(); }
 // the test room (tryroom.js, mise run try): only its own build has it, and not in the frame the Bot Lab opens to jump in, nor in a half of a game for two
 if (import.meta.env.VITE_TRY && !LAB_ASKS && !DUO) import('../../beside/testroom/tryroom.js').then(m => { TRY = m; FR = m.makeFrameLog(); m.startTryRoom({ b: window.__holdthat, frames: FR, hz: () => screenHz(0), lockMouse, isTouch, say: t => log(t, 'gold'), waitFor, waiting: () => WAIT.on }); });

@@ -15,7 +15,7 @@ import { askToHear, hearing } from '../../../src/client/voice.js';
 const TAIL_MS = 200, BEFORE = 5, FINAL_MS = 2500, CHUNK = 4096;
 // state: off, getting (the model, got and total in bytes), starting, ready, nomic, missing (a build with no model), failed. onState(V) is told every change
 export const V = { state: 'off', got: 0, total: 0, heard: '', raw: '', live: '', level: 0, auto: false, onState: () => { } };
-let client = null, rec = null, words = null, more = [], sent = 0, answered = 0, texts = [], finish = null, mic = null, run = 0;
+let client = null, rec = null, words = null, more = [], sent = 0, answered = 0, texts = [], finish = null, mic = null, run = 0, free = false; // free: any words at all, for the one time the key is held (holdToDictate)
 const set = (state, o) => { Object.assign(V, { state }, o); V.onState(V); };
 
 // the model's bytes, from the cache, or fetched (with progress) and checked before they are kept
@@ -37,7 +37,7 @@ async function model() {
 // the recogniser, made again whenever the words change: it may hear those phrases and nothing else
 function listenFor() {
   if (!client) return; if (rec) { try { rec.remove(); } catch { } }
-  rec = new client.KaldiRecognizer(16000, JSON.stringify([...new Set([...grammar(words), ...more])])); sent = answered = 0;
+  rec = free ? new client.KaldiRecognizer(16000) : new client.KaldiRecognizer(16000, JSON.stringify([...new Set([...grammar(words), ...more])])); sent = answered = 0;
   const r = rec, heard = m => { if (r !== rec) return; answered++; const t = m && m.result; if (t && t.text) texts.push(t.text); if (mic || finish) V.live = [...texts, (t && t.partial) || ''].join(' ').replace(/\[unk\]/g, ' ').replace(/\s+/g, ' ').trim(); if (finish && answered >= sent) finish(); };
   rec.on('result', heard); rec.on('partialresult', heard); rec.on('error', heard);
 }
@@ -121,6 +121,9 @@ export async function letGo() {
   const m = mic; if (!m) return null; if (!m.ears) { drop(); return null; }
   m.live = false; m.tail = true; await new Promise(r => setTimeout(r, TAIL_MS)); m.tail = false; if (mic !== m) return null; const done = end(); drop(); return done;
 }
+// the same key held to say anything at all (to a friend, src/client/pairtalk.js): a recogniser with no list of phrases, for this once, and then the orders' again. What comes back is the words, '' for none
+export async function holdToDictate() { if (V.state !== 'ready') return false; if (mic && mic.auto) drop(); if (mic) return false; free = true; listenFor(); if (await holdToTalk()) return true; free = false; listenFor(); return false; }
+export async function letGoDictated() { try { await letGo(); return V.heard; } finally { free = false; listenFor(); } }
 function drop() { const m = mic; mic = null; V.auto = false; if (m) m.live = m.tail = false; if (!wanted) shutEars(); }
 
 // a recording instead of the microphone (the browser checks, and a person trying it with a file): the same path from the samples on

@@ -1927,6 +1927,16 @@ body:is(.padmode,.keymode) #pause .pause-acts>.btn:focus{outline:none!important}
 #gameSay b{display:block;font-weight:900;font-size:var(--callout-size);line-height:1;letter-spacing:var(--ls-3)}
 #gameSay span{display:block;margin-top:8px;font-weight:700;font-size:var(--fs-d5);letter-spacing:var(--ls-3)}
 #gameSay.in b{animation:chasein .25s ease-out both}
+#robotSay{position:fixed;left:50%;top:82%;transform:translate(-50%,-100%);z-index:11;pointer-events:none;text-align:center;color:var(--callout-ink);padding:7px 14px 8px;border-radius:6px;background:rgba(5,8,14,.84);border:1px solid rgba(68,232,255,.35);max-width:300px;transition:left .08s linear,top .08s linear}
+#robotSay[hidden]{display:none}
+#pairSay{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(560px,80vw);text-align:center;color:var(--text)}
+#pairSay p{margin:0;padding:7px 14px;border-radius:6px;background:rgba(5,8,14,.86);font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+#pairSay p.mine{font-size:14px;opacity:.85}
+#pairSay p[hidden]{display:none}
+#pairSay b{color:var(--ours);margin-right:8px}
+#pairSay b:empty{display:none}
+#robotSay b{display:block;font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#44e8ff;margin-bottom:2px}
+#robotSay span{display:block;font-size:13px;line-height:1.3}
 #chaseEnd:not([hidden]){padding:12px 26px 13px;border-radius:6px;background:rgba(5,8,14,.8);text-shadow:none}
 #chaseEnd span:empty{display:none}
 #chaseEnd.in{animation:chaseout 5s linear both}

@@ -21,6 +21,7 @@ import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { createRooms } from './rooms.mjs';
 import { createPairs } from './pair.mjs';
+import { knows, parsePeople } from './known.mjs';
 import { openServices } from './beside.mjs';
 import { PROTOCOL } from '../src/net/protocol.js';
 import { createSetup } from './setup.mjs'; import { cleanShare, forEveryone } from '../src/net/share.js';
@@ -96,7 +97,7 @@ const forwarded = (req, trusted = trustedPeer) => { const fwd = req.headers['x-f
 
 export function createGameServer({
   dist = path.join(ROOT, 'dist'), multiplayer = true, diagnostics = false, logDir = path.join(ROOT, 'logs'), logMaxMb = 20, logStdout = false, logsToken = '',
-  maxRooms, maxClients, allowedOrigins = [], events = false, statusToken = '', board = '', hosted = false, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, extras = null, trustedProxies = [], ...theirs // theirs: the settings of what stands beside the game (beside/services/): inbox, journey and the limits
+  maxRooms, maxClients, allowedOrigins = [], events = false, statusToken = '', board = '', hosted = false, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, extras = null, trustedProxies = [], talkFor = '', secure = () => null, ...theirs // theirs: the settings of what stands beside the game (beside/services/): inbox, journey and the limits
 } = {}) {
   const trusted = trusting(trustedProxies); // hosted: whoever has the page open is its host (the test room, on the owner's own network)
   dist = path.resolve(dist);
@@ -119,7 +120,7 @@ export function createGameServer({
   const beside = openServices({ statusToken, board, extras, ...theirs }, { SECURITY, serverLog, logFile, clean, stamp, root: ROOT, facts: () => facts() });
   // everyone's default settings (setup.mjs) are kept in the Board's folder, and only while the Board has it open
   const everyone = beside.board ? createSetup(path.resolve(board)) : null;
-  const pairs = multiplayer ? createPairs({ allowedOrigins, log: serverLog }) : null; // two players on two computers (pair.mjs)
+  const pairs = multiplayer ? createPairs({ allowedOrigins, log: serverLog, known: knows(parsePeople(talkFor)), secure }) : null; // two players on two computers (pair.mjs)
   const rooms = multiplayer ? createRooms({ maxRooms, maxClients, maxClientsPerIp, maxRoomsPerIp, maxSoldiers, maxSoldiersPerIp, holdMs, allowedOrigins, version: PKG.version, log: serverLog, health: beside.watched, extras }) : null;
 
   function serveStatic(req, res, url) {

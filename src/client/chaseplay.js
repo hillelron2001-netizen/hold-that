@@ -6,6 +6,7 @@ import { scene, camera, RODS, FILMS, knifeDrawn } from './render.js';
 import { Audio } from './audio.js';
 import { WORDS } from './words.js';
 import { SET } from './settings.js';
+import { sayAloud, MAN } from './aloud.js';
 import { makeCar, sign, SEAT } from './copcar.js';
 import { makeStation, stationFrame } from './station.js';
 import { nearFade, NEAR } from './nearfade.js';
@@ -68,10 +69,9 @@ function struck(e) {
 let broken = false, line = null, lineT = 0, saidT = -9e9, shoutT = 0; // where the man a policeman is beating lies, or null when he is still on his feet (render.js arcPose: the rod comes down on him)
 const DOWN = V(), lying = (world, s) => { if (!s.cop || !s.cop.beat) return null; let at = null, least = 6; for (const p of world.pilots) { const m = p.soldier; if (m && m.prone && m.pos.distanceToSquared(s.pos) < least) { least = m.pos.distanceToSquared(s.pos); at = m; } } return at ? DOWN.set(at.pos.x, PLAY.floor + 0.3, at.pos.z).clone() : null; };
 const SAID = {}, DESK = { said: false };
-try { window.speechSynthesis?.getVoices(); } catch { /* (asked for once now: a browser has none ready the first time, and his first line was silent) */ }
 function speak(k) {
   const L = WORDS.chase.says[k], n = SAID[k] = (SAID[k] ?? -1) + 1, t = L[n % L.length]; if (!line) { line = document.createElement('div'); line.id = 'copSay'; document.body.append(line); } line.textContent = t; line.hidden = false; line.classList.toggle('near', k === 'look' || k === 'threat' || k === 'again'); line.classList.toggle('mate', k === 'mate' || k === 'hurt'); line.classList.toggle('me', k === 'sorry'); line.classList.remove('in'); void line.offsetWidth; line.classList.add('in'); saidT = performance.now(); lineT = saidT + 2300;
-  const v = Math.min(1, SET.police / 25) * SET.sfx / 100, /* (the sirens are set low by default; he is a hand's width away) */ S = window.speechSynthesis; if (!S || !(v > 0) || Audio.muted || k === 'sorry') /* (his own words are his own to say) */ return; try { const u = new SpeechSynthesisUtterance(t), V = S.getVoices().filter(o => /^en/i.test(o.lang) && o.localService !== false); /* (a voice of this machine: nothing he hears is sent anywhere) */ if (!V.length) return; u.voice = V.find(o => /male|david|daniel|guy|george|fred|alex/i.test(o.name) && !/female/i.test(o.name)) || V[0]; u.lang = u.voice.lang; const low = k === 'look' || k === 'threat' || k === 'again'; u.pitch = low ? 0.35 : 0.6; u.rate = low ? 0.85 : 1.2; u.volume = Math.min(1, v); S.cancel(); S.speak(u); } catch { /* (no voice: it is written) */ }
+  const v = Math.min(1, SET.police / 25) * SET.sfx / 100, /* (the sirens are set low by default; he is a hand's width away) */ low = k === 'look' || k === 'threat' || k === 'again'; if (Audio.muted || k === 'sorry') /* (his own words are his own to say) */ return; sayAloud(t, { likes: MAN, pitch: low ? 0.35 : 0.6, rate: low ? 0.85 : 1.2, vol: v });
 }
 // while they are after him and near, one of them shouts at him, now and then
 function shout(L, me, now, live) {
