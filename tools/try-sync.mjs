@@ -1,5 +1,5 @@
 // The same test room on two machines. Each asks the other every few seconds what it holds and takes in what it lacks: the Board, its pictures and recordings, and the verdicts. Nobody is in charge: what is written on either side reaches the other,
-// and one that was off has all of it a few seconds after it is back. The code is not brought over: that is git's (both serve `features`).
+// and one that was off has all of it a few seconds after it is back. The code is not brought over: that is git's (both serve `main`).
 //   GET /try/sync            what this one holds: { board, verdicts: [{ k, w }] }, 204 to ?h=<the hash of what was last read>. Only for somebody Tailscale knows
 //   GET /try/sync/v?k=<k>    one verdict whole, with its picture
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';

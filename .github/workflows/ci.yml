@@ -4,22 +4,22 @@ name: CI
 # the quick way before a merge; a step added to one is added to the other.
 on:
   pull_request:
-  push: { branches: [main] }
+  push: { branches: [main, release] }
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 
 jobs:
-  # main is what players have: it takes a pull request from this repository's branch `release` and from nowhere else, and only with a version that is not out yet (release.yml publishes it at the merge)
-  from-release:
-    name: Comes from the release branch
-    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
+  # release is what players have: it takes a pull request from this repository's branch `main` and from nowhere else, and only with a version that is not out yet (release.yml publishes it at the merge)
+  from-main:
+    name: A release comes from main
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'release' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: The branch
         run: |
-          [ "$HEAD" = release ] && [ "$FROM" = "$GITHUB_REPOSITORY" ] || { echo "::error::main takes only the branch release. Open this pull request on features instead."; exit 1; }
+          [ "$HEAD" = main ] && [ "$FROM" = "$GITHUB_REPOSITORY" ] || { echo "::error::release takes only the branch main. Open this pull request on main instead."; exit 1; }
         env: { HEAD: "${{ github.head_ref }}", FROM: "${{ github.event.pull_request.head.repo.full_name }}" }
       - uses: actions/checkout@v7
       - name: The version

@@ -81,7 +81,7 @@ One line each. The flags, the timings and the caveats are in "Commands in full" 
 | `mise run itch [--push]` | The game as itch.io takes it, into `dist-itch/`, checked and played; `--push` uploads it |
 | `mise run itch-page [--applied]` | The page on itch.io, kept in `beside/shops/itch/`: checked against itch's rules, and what is still to change by hand |
 | `mise run web [--deploy]` | The solo browser game at `omershachar.com/hold-that`, **the one place people are sent to play**; GitHub puts it there at every release; `--deploy` does it from here, from a release's tag, for when GitHub cannot |
-| `mise run ship [patch\|minor\|major] [--merge]` | **A release**: bumps the version on `features`, brings `release` up to it and opens its pull request to `main`. The merge is the release (`release.yml`). Only when the owner asks |
+| `mise run ship [patch\|minor\|major] [--merge]` | **A release**: bumps the version on `main` and opens its pull request to `release`. The merge is the release (`release.yml`). Only when the owner asks |
 | `node tools/installer-art.cjs` | Draws the Windows installer's pictures again from `desktop/art/kick.png`; commit what changed |
 | `mise run health [--json] [--e2e <url>] [--tests]` | **What is broken, ranked**, each with its evidence and its age. Reads only, in seconds. The first command of any stabilising |
 | `mise run tidy` | What could be cleaned up: unused files and exports, code written twice, merged branches. It only lists; run it after a release |
@@ -152,9 +152,9 @@ Settings has a switch ("Play moments", on); a browser that sends Do Not Track or
 - `src/client/everyone.js`, the default for copies with no server, is written before a release by `node tools/everyone.mjs <url of the live game>`.
 - The Content-Security-Policy is written three times, in `server/app.mjs`, `desktop/main.cjs` and `front/Caddyfile` (which also holds the game's content types, cache rules and pictures' name rule).
 - Node's version is named in `mise.toml`/`mise.lock`, the `Dockerfile` and the four workflows.
-- `mise-tasks/ci` and `.github/workflows/ci.yml` run the same four jobs (security, tests, Docker, desktop): a step added to one is added to the other. (`ci.yml` has one more, "Comes from the release branch", which only means something on a pull request to `main`.) The ruleset "Checks before main" on GitHub names the jobs of `ci.yml`: a job renamed or removed there is changed in the ruleset too, or nothing can be merged.
+- `mise-tasks/ci` and `.github/workflows/ci.yml` run the same four jobs (security, tests, Docker, desktop): a step added to one is added to the other. (`ci.yml` has one more, "A release comes from main", which only means something on a pull request to `release`.) The ruleset "Checks before release" on GitHub names the jobs of `ci.yml`: a job renamed or removed there is changed in the ruleset too, or nothing can be merged.
 - `.gitignore` and `.dockerignore` list the same build outputs.
-- Dependabot's small npm updates go into `features` by themselves (`.github/workflows/dependabot-merge.yml`; the rules are `tools/dependabot-gate.mjs`): minor and patch, every version out for 7 days, every check green, never `three` or playwright. `CHECKS` there names the jobs of `ci.yml`: a job renamed or added is changed there too.
+- Dependabot's small npm updates go into `main` by themselves (`.github/workflows/dependabot-merge.yml`; the rules are `tools/dependabot-gate.mjs`): minor and patch, every version out for 7 days, every check green, never `three` or playwright. `CHECKS` there names the jobs of `ci.yml`: a job renamed or added is changed there too.
 
 ## Tests
 
@@ -171,8 +171,8 @@ Settings has a switch ("Play moments", on); a browser that sends Do Not Track or
 
 - Dense code: long lines, several statements a line, module-level scratch vectors (`_v`, `_q`) reused instead of allocating in the tick. Match the file you are in.
 - Comments say why, in plain sentences. Test names are full sentences describing the behaviour.
-- Commit subjects are plain sentences about what changed for the player or the contributor. `main` takes only a pull request whose checks passed (the ruleset "Checks before main" on GitHub), so no commit carries `[skip ci]`: the checks, or the release, would never come.
-- Three branches, here and on GitHub, and no others. `features`: all work starts and lands here, pushed freely, and pull requests from outside are opened on it. `release`: what goes out next, `features` as it was when the owner asked for a release; it only moves forward. `main`: what players have. It takes a pull request from `release` and from nothing else, merged with a merge commit (never squashed, or the branches part), and that merge publishes: the installer, the GitHub release with its tag, then `omershachar.com/hold-that`. What must not go out yet is not left in `features` when a release is cut. The checkout the live game runs from stays on `main`; `features` is a worktree beside it (`../hold-that-features`), and the test room runs from there. After a release main is merged into `features` (`mise run ship` does it at the next one).
+- Commit subjects are plain sentences about what changed for the player or the contributor. `release` takes only a pull request whose checks passed (the ruleset "Checks before release" on GitHub), so no commit carries `[skip ci]`: the checks, or the release, would never come.
+- Two branches, here and on GitHub, and no others. `main`: all work starts and lands here, pushed freely, and pull requests from outside are opened on it. `release`: what players have. It takes a pull request from `main` and from nothing else, merged with a merge commit (never squashed, or the branches part), and that merge publishes: the installer, the GitHub release with its tag, then `omershachar.com/hold-that`. What must not go out yet is not left in `main` when a release is cut. `main` is checked out in the worktree `../hold-that-features` (its folder kept its old name), and the test room runs from there; `../hold-that` stays on `release`. A branch of somebody's own lives on until its pull request is merged, no longer.
 
 ## Agents
 
