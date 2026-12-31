@@ -28,13 +28,13 @@ const staged = (id, look, room) => { const { title, world, tick, ops } = SCENE[i
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
-  // the graphics upgrade (2026-12-31): Pack A (per-arena comic palettes, interior ink, distance fade, Standard room grades) + Pack B (glowing gun inlays, kinetic bolts, slash smears, cryo blasts, taut ropes & optical scope)
-  { ...fight('gfx-upgrade', 'Graphics upgrade', 'Per-arena comic palettes, interior ink, glowing gun inlays, kinetic bolts, slash smears, cryo blasts & scope.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '11:30', gfxUpgrade: true },
   // the chase (2026-12-27): the police are after you
   { ...play('chase', 'Run from the police', 'Stay out of their sight, or they get you.', { moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', chase: true }), room: 'The chase' },
   // the Playground (2026-12-26): a loop with a place for every move, and the same place without gravity
   play('play-ground', 'The Playground', 'A street, a long wall, an alley, ledges and a roof.', { moves: 'weight', wind: true }),
   play('play-space', 'The Playground, no gravity', 'The same place with no gravity.', { gravity: 0 }),
+  // the graphics upgrade (2026-12-31): Pack A (per-arena comic palettes, interior ink, distance fade, Standard room grades) + Pack B (glowing gun inlays, kinetic bolts, slash smears, cryo blasts, taut ropes & optical scope)
+  { ...fight('gfx-upgrade', 'Graphics upgrade', 'Per-arena comic palettes, interior ink, glowing gun inlays, kinetic bolts, slash smears, cryo blasts & scope.', { battle: 'tdm', map: 'sphere', arms: 'all', diff: 1, team: 4 }, 6 * S), room: 'Graphics', day: '2026-12-31', time: '11:30', gfxUpgrade: true },
   // the annoying robot companion (2026-12-30): floats beside you in space, photobombs your view, and comments on everything
   { ...alone('robot', 'The annoying robot', 'It follows you in space, gets in your face, and comments on everything. Shoot or slash it to swat it away.', 'Companion', { map: 'sphere', robot: true }, { at: [0, 0, 14], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'Companion' },
   // the Open City (2026-12-30): every one of those places in one, a river between them
