@@ -13,7 +13,7 @@ import { swingFight, swingLevel } from './sword.js';
 // ahead: squares of the way he looks along. far: metres before a wall that he sends his rope up it, tall walls from farther. most: seconds one rope is held. off: metres he keeps from the next man
 // fight: metres inside which, while he has his sword, they go at him with the rod; step: how near they come for it
 // ring: metres from him at which the ones whose turn it is not wait, round: how hard they walk round him there (a share of the sideways key)
-const COP = { fight: 5, step: 1.7, ahead: 9, far: [5, 20], most: 6, off: 3.2, direct: 14, ring: 4, round: 0.35 };
+const COP = { fight: 5, step: 1.7, ahead: 9, far: [5, 20], most: 6, off: 3.2, direct: 14, ring: 4, round: 0.35, car: [3.4, 7] };
 const _to = V3(), _p = V3(), _e = V3(), _d = V3();
 export const look = (s, c, x, y, z) => { const l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-6) return; c.aim[0] = x / l; c.aim[1] = y / l; c.aim[2] = z / l; };
 // the body stands upright and faces the way he looks over the ground (a command's q is a camera's, looking along -Z)
@@ -118,6 +118,9 @@ export function walkWay(s, m, cost, me, mates, pace) {
   let x = gx, z = gz; if (gl > 1e-3) { x /= gl; z /= gl; }
   // not all in one place: a little away from the next man
   if (flat > 5) for (const o of mates) { if (o === s || !o.cop && !o.gamer) continue; const ox = s.pos.x - o.pos.x, oz = s.pos.z - o.pos.z, d = Math.sqrt(ox * ox + oz * oz); if (d < COP.off && d > 1e-3 && Math.abs(o.pos.y - s.pos.y) < 3) { const k = 0.5 * (1 - d / COP.off) / d; x += ox * k; z += oz * k; } }
+  // a car that stands in his way is on no map (ways.js): round it, on the side he is on already
+  const C = W.car; if (C && C.vel.lengthSq() < 1 && Math.abs(C.pos.y - s.pos.y) < 2) { const ox = C.pos.x - s.pos.x, oz = C.pos.z - s.pos.z, d = Math.sqrt(ox * ox + oz * oz), l = Math.sqrt(x * x + z * z) || 1, on = (ox * x + oz * z) / l, by = (x * oz - z * ox) / l;
+    if (on > 0 && d < COP.car[1] && d < flat && Math.abs(by) < COP.car[0]) { const k = by > 0 ? 1 : -1, out = d < COP.car[0] ? 0.35 : 0; x = k * oz / d - out * ox / d; z = -k * ox / d - out * oz / d; } }
   look(s, c, x, 0, z); stand(c); c.sprint = true; c.move[1] = pace;
   return false;
 }

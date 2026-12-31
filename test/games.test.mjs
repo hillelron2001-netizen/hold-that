@@ -102,6 +102,13 @@ test('bots alone play it over the whole city: both sides capture, and nobody sta
   assert.ok(caps[0] && caps[1], `${caps}`); assert.ok(worst < 14, `${worst} s in one place`);
 });
 
+test('a car that stands in the way: who sprints into it is stopped, not thrown, and a man who runs for a flag goes round it', () => {
+  const { w } = begun(1, true), y = -44.95, C = w.car, he = runners(w).find(s => s.army.side === 1 && s.gamer.k === 0); for (const s of w.soldiers) if (s !== he) s.dormant = true; // (the roof of the battle that found it, 32 m by 32, the car across his way to the west)
+  run(w, 3); C.pos.set(-5.2, y + 0.05, 29.9); C.vel.set(0, 0, 0); he.pos.set(9, y, 29.1); he.vel.set(0, 0, 0); let hits = 0, west = 9, near = 9;
+  for (let i = 0; i < 60 * 5; i++) { step(w); for (const e of drainEvents(w)) if (e.type === 'car' && e.what === 'hit' && e.id === he.id) hits++; west = Math.min(west, he.pos.x); near = Math.min(near, he.pos.distanceTo(C.pos)); }
+  assert.ok(near < 7, `the car was in his way: ${near}`); assert.equal(hits, 0, 'a parked car throws nobody'); assert.ok(west < -10, `he came no farther west than ${west.toFixed(1)}`);
+});
+
 test('Capture the Flag steps to the same hash twice, and running away does not end it', () => {
   const [a, b] = [0, 1].map(() => { const { w, me } = begun(5); me.pos.set(0, ROOFS.floor + 1, 100); run(w, 12); return w; }); assert.equal(a.games.phase, 'fight'); assert.equal(stateHash(a), stateHash(b));
 });

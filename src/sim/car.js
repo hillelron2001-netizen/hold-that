@@ -115,8 +115,8 @@ export function carStep(dt) {
     if (s === by || s.drives || s.dormant || s.gone || s.heldBy) continue; _o.subVectors(s.pos, C.pos); if (Math.abs(_o.y - 0.5) > hy + 0.4 || _o.x * _o.x + _o.z * _o.z > 16) continue;
     const x = _o.x * cs - _o.z * sn, z = _o.x * sn + _o.z * cs, r = R * 0.7, ox = hx + r - Math.abs(x), oz = hz + r - Math.abs(z); if (ox <= 0 || oz <= 0) continue;
     if (ox < oz) _w.set(Math.sign(x || 1) * cs, 0, -Math.sign(x || 1) * sn); else _w.set(Math.sign(z || 1) * sn, 0, Math.sign(z || 1) * cs); s.pos.addScaledVector(_w, Math.min(ox, oz));
-    const rel = _o.copy(v).sub(s.vel).dot(_w); if (rel <= 0) continue; s.vel.addScaledVector(_w, rel);
-    if (rel > DRIVE.hit && !towed(s)) { for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); s.vel.y = Math.max(s.vel.y, DRIVE.up); s.contact = s.crawl = s.absorb = s.run = s.ledge = null; s.grab = false; s.stunT = Math.max(s.stunT, W.tick + Math.round(DRIVE.stun * 60)); emit('car', { what: 'hit', id: s.id, by: C.by ?? -1, speed: rel }); if (W.chase && by) hitCop(s, by); }
+    const comes = v.dot(_w), rel = _o.copy(v).sub(s.vel).dot(_w); if (rel <= 0) continue; s.vel.addScaledVector(_w, rel);
+    if (rel > DRIVE.hit && comes > 1 && /* (one that stands throws nobody: who runs into it is only stopped) */ !towed(s)) { for (const l of [s.line2, s.line]) if (l) releaseLine(s, false, l); s.vel.y = Math.max(s.vel.y, DRIVE.up); s.contact = s.crawl = s.absorb = s.run = s.ledge = null; s.grab = false; s.stunT = Math.max(s.stunT, W.tick + Math.round(DRIVE.stun * 60)); emit('car', { what: 'hit', id: s.id, by: C.by ?? -1, speed: rel }); if (W.chase && by) hitCop(s, by); }
   }
 }
 export function carMix(w, mix) { const C = w.car; mix(-29); mix(C.by ?? -1); mix(C.yaw); for (const v of [C.pos, C.vel]) { mix(v.x); mix(v.y); mix(v.z); } if (shared(C)) { mix(C.mate ?? -1); mix(C.top ?? -1); mix(C.hang); } }
