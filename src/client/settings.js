@@ -16,8 +16,9 @@ export const DEFAULTS = Object.freeze({ nades: false, mines: false, mags: 3, fir
   mapTurn: 1, mapRange: 'mid', ordersOpen: 1, hud: null,
   // watchOn: the watch, on the wrist in a battle and over the menus, off unless asked for (the owner, 2026-12-18); watch, watchUsed: how its pictures lie and how often it was used
   // wardrobe: the colours of the two armies (wardrobe.js)
-  watchOn: 0, exp: Object.freeze({}), signs: 0, shotLines: 0, third: 0, surface: 0, journey: 1, watch: null, watchUsed: 0, comic: 1, gfxUpgrade: 0, wardrobe: null,
+  watchOn: 0, exp: Object.freeze({}), signs: 0, shotLines: 0, third: 0, surface: 0, journey: 1, watch: null, watchUsed: 0, comic: 1, gfxUpgrade: 0, robot: 0, wardrobe: null,
   // signs: a sign's light (a line to the enemy pointed at, a ring round the star, ribbons, pulses) is drawn; off (the default) none of it is, only the arm shows the sign
+  // gfxUpgrade: Hillel's new look (render.js setGfxUpgrade). robot: Hillel's robot comes along in a battle of your own (newBattle in main.js), never in the tutorial, for two or online
   // shotLines: a shot draws its line of light from gun to target; off (the default) only its flash and where it lands show
   // third: the view stands behind your shoulder (main.js TP); off (the default) you look through your own eyes
   // surface: your up is the surface you are on (surfaceview.js). Off (the default) in every room, the City too since 2026-12-25; a stored null is off
