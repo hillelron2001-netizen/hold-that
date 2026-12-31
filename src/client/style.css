@@ -772,6 +772,11 @@ body.touch .iconbtn{width:46px;height:46px}
 #hud #netstat b{grid-column:1/-1;font-size:var(--fs-micro);letter-spacing:var(--ls-5);text-transform:uppercase;color:var(--freeze);margin-bottom:2px}
 #hud #netstat span:nth-of-type(odd){color:var(--dim)}#hud #netstat span:nth-of-type(even){text-align:right}#hud #netstat .wait{grid-column:1/-1}
 #map{display:block;width:200px;height:200px}
+body.gfx-mat #map{border-radius:50%;box-shadow:0 0 0 1px rgba(175,215,240,.34),0 0 0 4px rgba(8,12,18,.78),0 0 0 5px rgba(130,185,220,.18),0 6px 20px rgba(0,0,0,.52),inset 0 0 14px rgba(110,195,255,.16);background:radial-gradient(circle at 50% 45%,rgba(16,26,38,.72),rgba(7,11,17,.88))}
+body.gfx-mat #cross{box-shadow:0 0 0 1px rgba(221,228,232,.42),0 0 0 2.5px rgba(6,10,15,.82);filter:drop-shadow(0 0 1.4px rgba(4,8,12,.95))}
+body.gfx-mat #cross::before,body.gfx-mat #cross::after{box-shadow:0 0 0 1px rgba(5,9,14,.85)}
+body.gfx-mat.pale #cross{box-shadow:0 0 0 1px rgba(16,19,22,.65),0 0 0 2.5px rgba(255,255,255,.72);filter:drop-shadow(0 0 1.2px rgba(255,255,255,.88))}
+body.gfx-mat.pale #cross::before,body.gfx-mat.pale #cross::after{box-shadow:0 0 0 1px rgba(255,255,255,.75)}
 #mapbox .k{font-size:var(--fs-micro);letter-spacing:var(--ls-5);text-transform:uppercase;color:var(--dim);margin-top:1px;text-shadow:0 0 3px #000}
 #killfeed{display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:min(300px,45vw)}
 #killfeed div{font-size:var(--fs-micro);letter-spacing:var(--ls-2);background:var(--glass-70);padding:2px var(--sp-2);border-right:2px solid var(--line);opacity:.95;transition:opacity .6s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

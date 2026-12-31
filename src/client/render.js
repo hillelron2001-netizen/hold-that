@@ -16,10 +16,12 @@ import { makeWatch, WATCH_AT } from './wristdraw.js'; import { makeHand, handGeo
 import { fuseBlink } from './scope.js';
 import { SET } from './settings.js';
 import { dlog } from './diag.js';
-import { buildHullShip } from './hull.js';
-import { buildCityRoom } from './cityroom.js';
+import { buildHullShip, HULL_MAT } from './hull.js';
+import { buildCityRoom, CITY_MAT } from './cityroom.js';
+import { setCarMatUp } from './copcar.js';
+import { setStationMatUp } from './station.js';
 import { cityRoom } from './citylook.js'; import { clearOfEye } from './ownbody.js';
-import { buildSphereRoom, HULL_SUN, starGeometry, starMaterial, orbDarkMaps, orbLitMap, lightOf, tintAt, STAR_NEON } from './sphere.js';
+import { buildSphereRoom, gateShaft, HULL_SUN, starGeometry, starMaterial, orbDarkMaps, orbLitMap, lightOf, tintAt, STAR_NEON } from './sphere.js';
 import { onHilt, edgeArm, ownArm, swordArm, gunArm, handing, hipping, freeOf, ropeSeat, mirX, mirQ, newEase, startEase, stepEase, easeTo } from './gunside.js'; import { HANG as SWUNG, clearHead, hangLean, inFist, letGo, newRope, newTail, ropeArm, startRope, stepFree, stepRope, stepTail, handBends, ROPE } from './ropelook.js'; import { solveArm, poseLegs, HIP, LEG, swordHands, SHIELD, shielding, PRONE_LEGS } from './rig.js'; import { CLIMB, climbs, newClimb, stepClimb, climbEdge, climbLimb, climbToBody } from './climbpose.js'; import { ROLLPOSE, ROLLBODY, rollNow, rollLeft, rollTuck, rollLow, rollWay, rollQuat, rollBody, newRoll } from './rollpose.js';
 import { RUNH, runHand, swingOf, carryOf } from './runhands.js'; import { LEDGE, onEdge, ledgeSword, ledgeArms, ledgeGun, ledgeHand, newReach, stepReach } from './ledgepose.js'; import { newFeet, stepFeet, leaps, ruled } from './limbcap.js'; import { flowEdge, fallsAnyway, FLOW, newFlow, flowMode, besideWall, slackOf, stepFlow, flowTrunk, flowLegs, flowTake, flowOver, flowHand, flowElbow } from './flowpose.js'; import { HELD, heldRole, calledRole, newHeld, stepHeld, heldFace, heldBend, heldHand, heldPole, heldGrip, holderArm, holderHand } from './heldpose.js'; import { groundMode, ledOnFoot, atWall, groundBusy, newGround, stepGround, groundTrunk, groundLean, groundHand, groundElbow, groundBlade, groundLow } from './groundpose.js'; import { newWeight, stepWeight, weightCross, weightGun, CROSS_Q, GAIT_W } from './weightgait.js'; const crossOf = (A, s) => A && A.ground && A.ground.W && (s.hand === 'gun' || s.hand === 'm24') ? weightCross(A.ground.W) * groundLow(A.ground) : 0; const _wo = { pos: null, vel: null, q: null, mode: null, pace: 0, crouch: 0 }, _down = new THREE.Vector3(0, -1, 0), _gpQ = new THREE.Quaternion(), _gpU = new THREE.Quaternion(), _rbQ = new THREE.Quaternion(), _flQ = new THREE.Quaternion(), _flU = new THREE.Quaternion(), _flI = new THREE.Quaternion(), _fwas = [new THREE.Vector3(), new THREE.Vector3()], busyHands = groundBusy, ROLLGUN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3().fromArray(ROLLBODY.gun.to).normalize());
 import { haloFade } from './reel.js';
@@ -68,7 +70,7 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
-let gfxUp = !!SET.gfxUpgrade, gfxMat = !!SET.gfxMaterials, lookKeyNow = 'sphere'; composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = gfxMat ? 1 : 0;
+let gfxUp = !!SET.gfxUpgrade, gfxMat = !!SET.gfxMaterials, lookKeyNow = 'sphere'; composer.setUpgrade(gfxUp); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = gfxMat ? 1 : 0; setCarMatUp(gfxMat); setStationMatUp(gfxMat); if (typeof document !== 'undefined') document.body.classList.toggle('gfx-mat', gfxMat);
 export const gfxUpgradeOn = () => gfxUp;
 export const gfxMaterialsOn = () => gfxMat;
 export function setGfxUpgrade(on) {
@@ -80,10 +82,16 @@ export function setGfxUpgrade(on) {
 }
 export function setGfxMaterials(on) {
   gfxMat = !!on; SET.gfxMaterials = gfxMat ? 1 : 0;
-  FIG_MAT.uUp.value = gfxMat ? 1 : 0;
+  FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = gfxMat ? 1 : 0;
+  setCarMatUp(gfxMat); setStationMatUp(gfxMat);
+  if (typeof document !== 'undefined') document.body.classList.toggle('gfx-mat', gfxMat);
   vmGuardMat.roughness = gfxMat ? 0.3 : 0.55; vmGuardMat.metalness = gfxMat ? 0.58 : 0.35;
   vmLeatherMat.roughness = gfxMat ? 0.9 : 0.85;
   wristWatch.setMatUp(gfxMat);
+  for (const r of Object.values(roundRooms)) if (r.setMatUp) r.setMatUp(gfxMat);
+  for (const k in gateVisuals) if (gateVisuals[k].shaft) gateVisuals[k].shaft.visible = gfxMat;
+  if (hullShip) hullShip.setMatUp(gfxMat);
+  if (dustMesh) dustMesh.visible = gfxMat && !cityOn && !dojoOn;
   return gfxMat;
 }
 // res: the share of the level's own scale it is drawn at: 1, but for what auto quality took off (autoquality.js stepDown)
@@ -170,8 +178,9 @@ function makeGate(z, colorHex, key) {
   const endLight = new THREE.Mesh(new THREE.PlaneGeometry(GATE_HALF * 1.6, GATE_HALF * 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(2.5), side: THREE.DoubleSide }));
   endLight.position.set(0, 0, z + dir * (CORRIDOR - 0.1)); g.add(endLight);
   const pl = new THREE.PointLight(colorHex, 60, 34, 1.6); pl.position.set(0, 0, z - dir * 2); g.add(pl);
+  const shaft = gateShaft(GATE_HALF * 1.15, 22, z, dir, colorHex); shaft.visible = gfxMat; g.add(shaft);
   const corners = CORNERS.map(([cx, cy]) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x9aa4ac })); m.position.set(cx, cy, z - dir * 0.5); g.add(m); return m; });
-  steelRoom.add(g); gateVisuals[key] = { group: g, corners, color: colorHex, glowMat, endLight, pl };
+  steelRoom.add(g); gateVisuals[key] = { group: g, corners, color: colorHex, glowMat, endLight, pl, shaft };
   return g;
 }
 // gates are keyed by the side that enters through them: gate 0 is the +z wall, gate 1 the -z wall
@@ -186,7 +195,18 @@ makeGate(GATE_Z[0], 0x4f9fd8, 0); makeGate(GATE_Z[1], 0xc8431f, 1);
 // the round rooms are built the first time they are needed, each to its own size
 const roundRooms = {}; let round = null;
 const gatesOf = gate => [gateVisuals[gate], ...Object.values(roundRooms).map(r => r.gates[gate])];
-export function setGateColor(gate, hex) { for (const gv of gatesOf(gate)) { gv.color = hex; gv.glowMat.color.setHex(hex).multiplyScalar(2.2); gv.endLight.material.color.setHex(hex).multiplyScalar(2.5); gv.pl.color.setHex(hex); } lightOf(hex, gateLight[gate]); tintRooms(); }
+export function setGateColor(gate, hex) { for (const gv of gatesOf(gate)) { gv.color = hex; gv.glowMat.color.setHex(hex).multiplyScalar(2.2); gv.endLight.material.color.setHex(hex).multiplyScalar(2.5); gv.pl.color.setHex(hex); if (gv.shaft) gv.shaft.material.uniforms.uCol.value.setHex(hex); } lightOf(hex, gateLight[gate]); tintRooms(); }
+// drifting zero-G dust motes (Pack D, toggled with Graphic material upgrade): 160 soft points animated in the vertex shader, zero CPU per-frame work
+const dustU = { uTime: { value: 0 }, uHalf: { value: new THREE.Vector3(60, 60, 60) } };
+const dustMesh = (() => {
+  const N = 160, pos = new Float32Array(N * 3), ph = new Float32Array(N * 3), rd = mulberry(313);
+  for (let i = 0; i < N; i++) { pos[i * 3] = rd() * 2 - 1; pos[i * 3 + 1] = rd() * 2 - 1; pos[i * 3 + 2] = rd() * 2 - 1; ph[i * 3] = rd() * 6.283; ph[i * 3 + 1] = 0.25 + rd() * 0.55; ph[i * 3 + 2] = 1.6 + rd() * 2.4; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 3));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: dustU,
+    vertexShader: 'attribute vec3 aPh; uniform float uTime; uniform vec3 uHalf; varying float vA; void main(){ vec3 p = position * uHalf * 0.88; float t = uTime * aPh.y + aPh.x; p += vec3(sin(t), cos(t * 0.77 + aPh.x), sin(t * 0.63 + aPh.x * 1.7)) * 1.8; vec4 mv = modelViewMatrix * vec4(p, 1.0); float d = -mv.z; vA = smoothstep(2.0, 9.0, d) * (1.0 - smoothstep(42.0, 88.0, d)) * (0.45 + 0.35 * sin(t * 1.6)); gl_PointSize = clamp(aPh.z * 95.0 / max(d, 1.0), 1.2, 6.0); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.08, r) * vA * 0.42; if (a < 0.004) discard; gl_FragColor = vec4(0.84, 0.93, 1.0, a); }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; scene.add(pts); return pts;
+})();
 // everything that follows the gates' colours is baked here, only when they change
 const gateLight = [lightOf(0x4f9fd8), lightOf(0xc8431f)], _tint = new THREE.Color();
 function tintRooms() {
@@ -283,8 +303,14 @@ export function renderEdits(world) {
 const EDIT_MAX = 1024, _eq = new THREE.Quaternion(), _e0 = new THREE.Vector3(0, 0, 0), _es = new THREE.Vector3();
 const editMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), undefined, EDIT_MAX); // (its material: the room's stars', set as it is drawn)
 editMesh.count = 0; editMesh.visible = false; editMesh.frustumCulled = false; scene.add(editMesh);
-function cityShades(list, mesh) {
-  let n = 0; for (const s of list) { if (s.dormant || n >= CITY_SHADES) continue; const p = s.rpos || s.pos, k = 0.45 + clamp((p.y + HY) / 60, 0, 1) * 0.9; _shadeM.compose(_shadeP.set(p.x, -HY + 0.04, p.z), _shadeQ, _shadeS.set(k, 1, k)); mesh.setMatrixAt(n++, _shadeM); }
+function cityShades(list, mesh, world) {
+  let n = 0; const stars = gfxMat && world && world.stars;
+  for (const s of list) {
+    if (s.dormant || n >= CITY_SHADES) continue;
+    const p = s.rpos || s.pos; let gy = -HY;
+    if (stars && p.y > -HY + 1.5) for (const b of stars) if (b.part !== 'gone' && b.max && b.max.y > gy && b.max.y <= p.y + 0.3 && p.x >= b.min.x - 0.35 && p.x <= b.max.x + 0.35 && p.z >= b.min.z - 0.35 && p.z <= b.max.z + 0.35) gy = b.max.y;
+    const k = 0.45 + clamp((p.y - gy) / 60, 0, 1) * 0.9; _shadeM.compose(_shadeP.set(p.x, gy + 0.04, p.z), _shadeQ, _shadeS.set(k, 1, k)); mesh.setMatrixAt(n++, _shadeM);
+  }
   mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
 }
 // the City (src/sim/city.js) and the Playground (playground.js), drawn by cityroom.js: built again when a battle brings other boxes
@@ -299,8 +325,9 @@ export function setRoom(map, beads = null) {
   const rm = map === 'cube' || (isArenaRoom(map) && !ARENAS[map].round) ? 'steel' : cityRoom(map) ? 'city' : map; // (an arena is the Steel Cube's room drawn to its size: the same walls, gates and light, its own boxes)
   const on = rm !== 'steel' && rm !== 'dojo' && rm !== 'city', lookKey = rm === 'hull' ? 'hull' : on ? 'sphere' : rm, k = ROOM_LOOK[lookKey]; lookKeyNow = lookKey; setRoomSize(map); cityOn = rm === 'city'; if (cityNow) cityNow.group.visible = cityOn; hullOn = map === 'hull'; dojoOn = map === 'dojo'; scene.fog = cityOn ? cityFog : null; [cityFog.near, cityFog.far] = HAZE[map] || [130, 760];
   for (const r of Object.values(roundRooms)) r.group.visible = false;
-  round = null; if (on) { round = roundRooms[map] || (roundRooms[map] = buildSphereRoom(scene, hullOn)); round.group.visible = true; round.setBeads(beads); }
+  round = null; if (on) { round = roundRooms[map] || (roundRooms[map] = buildSphereRoom(scene, hullOn)); round.group.visible = true; round.setBeads(beads); round.setMatUp(gfxMat); }
   steelRoom.visible = rm === 'steel'; steelRoom.scale.set(HX / 60, HY / 60, H / 60); if (dojoOn && !dojoRoom) dojoRoom = buildDojo(); if (dojoRoom) dojoRoom.visible = dojoOn;
+  dustU.uHalf.value.set(HX, HY, H); dustMesh.visible = gfxMat && !cityOn && !dojoOn;
   plainOn = isArenaRoom(map) && ARENAS[map].paint != null && !ARENAS[map].round; if (plainOn) arenaMat.color.setHex(ARENAS[map].paint); starMesh.material = plainOn ? arenaMat : dojoOn ? dojoStarMat : starMat; setInk(dojoOn || cityOn || plainOn);
   scene.background.setHex(k.bg); ambient.color.setHex(k.ambient[0]); ambient.intensity = k.ambient[1]; sun.color.setHex(k.sun[0]); sun.intensity = k.sun[1]; sun2.color.setHex(k.sun2[0]); sun2.intensity = k.sun2[1]; hemi.intensity = k.hemi;
   hemi.position.set(0, cityOn ? 1 : 0, cityOn ? 0 : 1); tintRooms(); // (a room with gravity is lit from its sky; the others along their axis, gate to gate)
@@ -323,7 +350,7 @@ let starsNow = [], hullOn = false, hullShip = null, hullKey = '';
 const octaOnly = stars => hullOn ? stars.filter(s => s.s) : stars;
 function setHull(stars) {
   const pieces = stars.filter(s => !s.s), key = pieces.map(p => `${p.part}:${p.c.x},${p.c.y},${p.c.z},${p.h.x},${p.h.y},${p.h.z}`).join('|'); if (key === hullKey) return;
-  if (hullShip) { scene.remove(hullShip.group); hullShip.dispose(); } hullKey = key; hullShip = buildHullShip(pieces); scene.add(hullShip.group); hullShip.tint(gateLight[0], gateLight[1]);
+  if (hullShip) { scene.remove(hullShip.group); hullShip.dispose(); } hullKey = key; hullShip = buildHullShip(pieces); scene.add(hullShip.group); hullShip.tint(gateLight[0], gateLight[1]); hullShip.setMatUp(gfxMat);
 }
 const starHalves = stars => { const octa = !!(stars[0] && stars[0].s), parts = octa ? octaMesh : [starMesh]; return { octa, parts, of: s => octa && (s.c.z === 0 ? s.i % 2 : s.c.z < 0) ? 1 : 0 }; };
 // a star leans to the colour of the half it is in, and the big ones lean further
@@ -490,7 +517,10 @@ export function updateFx(dt) {
   // gate rims breathe
   const pulse = 1.9 + Math.sin(performance.now() / 600) * 0.4;
   for (const k in gateVisuals) { gateVisuals[k].glowMat.color.setHex(gateVisuals[k].color).multiplyScalar(pulse); if (round) round.gates[k].glowMat.color.setHex(round.gates[k].color).multiplyScalar(pulse); }
-  if (round) round.update(performance.now() / 1000);
+  const nowSec = performance.now() / 1000;
+  if (round) round.update(nowSec);
+  if (hullOn && hullShip) hullShip.tick(nowSec, gfxMat);
+  if (dustMesh.visible) dustU.uTime.value = nowSec;
 }
 
 /* player view model: gun and knees */
@@ -1925,7 +1955,7 @@ export function renderSoldiers(world, hide, allySide, selected, dt = 0, me = nul
   orbDark.count = od; orbLit.count = ol; orbDark.instanceMatrix.needsUpdate = orbLit.instanceMatrix.needsUpdate = true;
   markFill.count = markEdge.count = mi; markFill.instanceMatrix.needsUpdate = markEdge.instanceMatrix.needsUpdate = true; if (markFill.instanceColor) markFill.instanceColor.needsUpdate = true;
   beaconMesh.count = bi; beaconMesh.instanceMatrix.needsUpdate = true; if (beaconMesh.instanceColor) beaconMesh.instanceColor.needsUpdate = true;
-  if (cityOn) cityShades(list, cityShade);
+  if (cityOn) cityShades(list, cityShade, world);
 }
 
 /* thrown blades: tumbling end over end in flight, half buried in the steel where they stopped */
