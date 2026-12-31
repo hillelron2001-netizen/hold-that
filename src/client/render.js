@@ -70,7 +70,9 @@ const hemi = new THREE.HemisphereLight(0xb6c3cf, 0x2a3138, 0.6); hemi.position.s
 // bloom, tone mapping and the room's grade (the Steel Cube has one): post.js. `composer` is its name in the debug hook
 export const composer = makePost(renderer, scene, camera, QUALITY[GFX.level].msaa);
 const bloom = composer.bloom; composer.setComic(COMIC); // (Settings, Display, Comic; or ?look=comic for one visit)
-let gfxUp = true, gfxMat = true, lookKeyNow = 'sphere'; composer.setUpgrade(true); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1; setCarMatUp(true); setStationMatUp(true); if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
+let sharedEnv = null;
+function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return sharedEnv; }
+let gfxUp = true, gfxMat = true, lookKeyNow = 'sphere'; composer.setUpgrade(true); composer.setComicLook(lookKeyNow); FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1; setCarMatUp(true, getEnv()); setStationMatUp(true, getEnv()); if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
 export const gfxUpgradeOn = () => true;
 export const gfxMaterialsOn = () => true;
 export function setGfxUpgrade() {
@@ -83,7 +85,7 @@ export function setGfxUpgrade() {
 export function setGfxMaterials() {
   gfxMat = true; SET.gfxMaterials = 1;
   FIG_MAT.uUp.value = CITY_MAT.uUp.value = HULL_MAT.uUp.value = 1;
-  setCarMatUp(true); setStationMatUp(true);
+  setCarMatUp(true, getEnv()); setStationMatUp(true, getEnv());
   if (typeof document !== 'undefined') document.body.classList.add('gfx-mat');
   vmGuardMat.roughness = 0.3; vmGuardMat.metalness = 0.58;
   vmLeatherMat.roughness = 0.9;
@@ -149,30 +151,33 @@ const roomPool = (() => { const p = room.geometry.attributes.position, q = new F
   });
   steelRoom.add(new THREE.Mesh(mergeGeometries(planes), new THREE.MeshStandardMaterial({ map: atlas, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })));
 }
-// light strips along the twelve edges: harsh institutional lighting (HDR colour so they bloom)
+// light strips along the twelve edges: harsh institutional lighting (HDR colour so they bloom), merged into one draw call
 {
-  const stripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.4, 2.6) });
-  const addStrip = (sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), stripMat); m.position.set(x, y, z); steelRoom.add(m); };
+  const stripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.4, 2.6) }), strips = [];
+  const addStrip = (sx, sy, sz, x, y, z) => strips.push(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z));
   for (const a of [-1, 1]) for (const b of [-1, 1]) {
     addStrip(L - 4, 0.5, 0.5, 0, a * (H - 0.4), b * (H - 0.4));
     addStrip(0.5, L - 4, 0.5, a * (H - 0.4), 0, b * (H - 0.4));
     addStrip(0.5, 0.5, L - 4, a * (H - 0.4), b * (H - 0.4), 0);
   }
+  steelRoom.add(new THREE.Mesh(mergeGeometries(strips), stripMat));
 }
 const gateVisuals = {};
 function makeGate(z, colorHex, key) {
   const g = new THREE.Group(); const dir = Math.sign(z);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x5c666f, roughness: 0.5, metalness: 0.6 });
   const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(2.2) });
-  const outer = GATE_HALF + 1.2, inner = GATE_HALF, d = 1.2;
+  const outer = GATE_HALF + 1.2, inner = GATE_HALF, d = 1.2, frames = [], glows = [];
   for (const [sx, sy, px, py] of [[outer * 2, outer - inner, 0, (outer + inner) / 2], [outer * 2, outer - inner, 0, -(outer + inner) / 2], [outer - inner, inner * 2, (outer + inner) / 2, 0], [outer - inner, inner * 2, -(outer + inner) / 2, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, d), frameMat); m.position.set(px, py, z - dir * d / 2 + dir * 0.6); g.add(m);
+    frames.push(new THREE.BoxGeometry(sx, sy, d).translate(px, py, z - dir * d / 2 + dir * 0.6));
   }
+  g.add(new THREE.Mesh(mergeGeometries(frames), frameMat));
   for (const [sx, sy, px, py] of [[inner * 2 + 0.3, 0.15, 0, inner + 0.08], [inner * 2 + 0.3, 0.15, 0, -inner - 0.08], [0.15, inner * 2, inner + 0.08, 0], [0.15, inner * 2, -inner - 0.08, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.2), glowMat); m.position.set(px, py, z - dir * 0.2); g.add(m);
+    glows.push(new THREE.BoxGeometry(sx, sy, 0.2).translate(px, py, z - dir * 0.2));
   }
   // chevrons on the wall around the gate so it reads from across the room
-  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(outer * 2 + 4 + i * 3, 0.25, 0.1), glowMat); m.position.set(0, (i % 2 ? -1 : 1) * (outer + 3 + Math.floor(i / 2) * 2), z - dir * 0.1); g.add(m); }
+  for (let i = 0; i < 4; i++) glows.push(new THREE.BoxGeometry(outer * 2 + 4 + i * 3, 0.25, 0.1).translate(0, (i % 2 ? -1 : 1) * (outer + 3 + Math.floor(i / 2) * 2), z - dir * 0.1));
+  g.add(new THREE.Mesh(mergeGeometries(glows), glowMat));
   const cor = new THREE.Mesh(new THREE.BoxGeometry(GATE_HALF * 2, GATE_HALF * 2, CORRIDOR), new THREE.MeshStandardMaterial({ color: 0x9aa4ac, map: starTex, roughness: 0.9, metalness: 0.2, side: THREE.BackSide }));
   cor.position.set(0, 0, z + dir * CORRIDOR / 2); g.add(cor);
   const endLight = new THREE.Mesh(new THREE.PlaneGeometry(GATE_HALF * 1.6, GATE_HALF * 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(2.5), side: THREE.DoubleSide }));
@@ -254,9 +259,10 @@ function buildDojo() {
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: grid, color: DOJO_WALL, vertexColors: true, side: THREE.DoubleSide })));
-  // a gate is a dark outline round its opening, and nothing else
-  const dark = new THREE.MeshBasicMaterial({ color: 0x23282d }), w = 0.22;
-  for (const sg of [-1, 1]) for (const [sx, sy, px, py] of [[G * 2 + w * 2, w, 0, G + w / 2], [G * 2 + w * 2, w, 0, -G - w / 2], [w, G * 2, G + w / 2, 0], [w, G * 2, -G - w / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.08), dark); m.position.set(px, py, sg * (H - 0.04)); g.add(m); }
+  // a gate is a dark outline round its opening, merged into one mesh
+  const dark = new THREE.MeshBasicMaterial({ color: 0x23282d }), w = 0.22, trims = [];
+  for (const sg of [-1, 1]) for (const [sx, sy, px, py] of [[G * 2 + w * 2, w, 0, G + w / 2], [G * 2 + w * 2, w, 0, -G - w / 2], [w, G * 2, G + w / 2, 0], [w, G * 2, -G - w / 2, 0]]) trims.push(new THREE.BoxGeometry(sx, sy, 0.08).translate(px, py, sg * (H - 0.04)));
+  g.add(new THREE.Mesh(mergeGeometries(trims), dark));
   scene.add(g); return g;
 }
 const SKY_HAZE = 0xcad9e2, SKY_ZENITH = 0x5f93c9, SKY_LIGHT = new THREE.Color(0xc4daf0), CITY_SHADES = 64, CITY_SUN = new THREE.Vector3(50, 110, -35).normalize(), SUN_STEEL = new THREE.Vector3(30, 80, 20);
@@ -420,7 +426,7 @@ const BACK_BODY = [V3(0.16, 0.72, BACK_Z), V3(0.1, 0.58, BACK_Z), V3(-0.14, -0.2
 let bodyOn = false, BODY_LOOK = null; const bodyInst = { iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
 function bodyLook(on) {
   if (on === bodyOn) return; bodyOn = on; for (const k of ['head', 'torso', ...RIG]) if (!SUIT_LOOK[k]) SUIT_LOOK[k] = { geo: partMeshes[k].geometry, mat: partMeshes[k].material };
-  if (on && !BODY_LOOK) { const P = bodyParts(), pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture, mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; pm.dispose(); Object.values(mats).forEach(nearFade);
+  if (on && !BODY_LOOK) { const P = bodyParts(), env = getEnv(), mats = { head: bodyMaterial(0, env), torso: bodyMaterial(1, env), limb: bodyMaterial(3, env) }; Object.values(mats).forEach(nearFade);
     for (const k in P) for (const a in bodyInst) P[k].setAttribute(a, bodyInst[a]); BODY_LOOK = {}; for (const k of ['head', 'torso', ...RIG]) BODY_LOOK[k] = { geo: P[k.replace(/[LR]$/, '')], mat: mats[k] || mats.limb }; }
   for (const k of ['head', 'torso', ...RIG]) { const m = partMeshes[k]; if (on) { m.geometry = BODY_LOOK[k].geo; m.material = BODY_LOOK[k].mat; } else { m.geometry = SUIT_LOOK[k].geo; m.material = SUIT_LOOK[k].mat; } }
   partMeshes.visor.visible = !on; vmPilot(false, on);
@@ -2075,7 +2081,7 @@ let gunsAsked = false; export function startGuns() { if (gunsAsked) return; guns
     { const m = vmNadeOne, r = 0.2; for (const c of m.children) c.visible = c === vmNadeLamp; m.add(new THREE.Mesh(g.clone().scale(r / 0.2 * 0.9, r / 0.2 * 0.9, r / 0.2 * 0.9), mat)); } vmNadeLamp.position.set(0, 0.075, 0.035); vmNadeLamp.scale.setScalar(0.5);
     nadeBody.geometry = g.clone().scale(9, 9, 9); nadeBody.material = mat; nadeReal = true; }, () => {});
   loadMine().then(g => { mineBody.geometry = g.clone().scale(2.45, 2.45, 2.45); mineBody.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.3, emissive: 0x10161a }); mineReal = true; }, () => {}); // (2.45: as tall as the rules' mine is wide)
-  loadGuns(renderer).then(G => {
+  loadGuns(renderer, getEnv()).then(G => {
   GUNS = G; for (const [kind, parent] of [['gun', vmFlash], ['m24', vmRifle], ['pistol', vmPistol]]) {
     for (const c of parent.children) if (c.name !== 'mag' && c.name !== 'count' && c !== vmLamp && c !== vmBolt) c.visible = false;
     const m = new THREE.Mesh(G[kind].gun, G[kind].mat); m.name = 'model'; parent.add(m);

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+const noGit = (() => { try { execFileSync('git', ['--version'], { stdio: 'ignore' }); return false; } catch { return 'there is no git here (the image the game is built in has none)'; } })();
 const dirs = [], rooms = []; after(() => { for (const r of rooms) r.kill('SIGKILL'); for (const d of dirs) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 }); });
 // stands for tools/try.mjs: the same rule about main, a build that is one file, and a page that says what was built
 const TRY = `import fs from 'node:fs'; import http from 'node:http'; import { execFileSync } from 'node:child_process';
@@ -19,7 +20,7 @@ if (process.argv[2] === 'build') { git('fetch', '--quiet', 'origin', 'main'); co
 const freePort = () => new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
 const until = async (f, what) => { const end = Date.now() + 20e3; for (; ;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error(`never: ${what()}`); await new Promise(r => setTimeout(r, 50)); } };
 
-test('a guest\'s room builds a fork\'s branch when it comes, measured against our main, and keeps the last good build up until then', { skip: process.platform !== 'linux' && 'a room is a Linux container' }, async () => {
+test('a guest\'s room builds a fork\'s branch when it comes, measured against our main, and keeps the last good build up until then', { skip: process.platform !== 'linux' ? 'a room is a Linux container' : noGit }, async () => {
   const D = fs.mkdtempSync(path.join(os.tmpdir(), 'room-')), at = n => path.join(D, n), work = at('work'), ours = at('ours.git'), fork = at('fork.git'), home = at('home'); dirs.push(D); fs.mkdirSync(home);
   const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: work, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const commit = what => { fs.writeFileSync(path.join(work, 'what'), what); git('add', '.'); git('commit', '-qm', what); };

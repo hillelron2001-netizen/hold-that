@@ -2,12 +2,12 @@
 // those they are after, painted walls, lights, a number on each cell, and what stands in the cell itself. Drawn only: nothing here stops anybody. chaseplay.js makes it with a chase and calls stationFrame
 import * as THREE from 'three';
 import { PLAY } from '../sim/index.js';
-import { officer, sign } from './copcar.js';
+import { officer, sign, mergeStatic } from './copcar.js';
 
-const J = PLAY.jail, Y = PLAY.floor, V = () => new THREE.Vector3(), ST_MATS = []; let stMatUp = false;
+const J = PLAY.jail, Y = PLAY.floor, V = () => new THREE.Vector3(), ST_MATS = []; let stMatUp = false, stEnv = null;
 const ST_SPEC = { paint: [0.3, 0.14], steel: [0.34, 0.62], dark: [0.5, 0.22], wood: [0.36, 0.06], chrome: [0.16, 0.88], mirror: [0.06, 0.92] };
-const applyStMat = (m, k) => { const [r, mt] = stMatUp ? ST_SPEC[k] : [1, 0]; m.roughness = r; m.metalness = mt; };
-export function setStationMatUp(on) { stMatUp = !!on; for (const [m, k] of ST_MATS) applyStMat(m, k); }
+const applyStMat = (m, k) => { const [r, mt] = stMatUp ? ST_SPEC[k] : [1, 0]; m.roughness = r; m.metalness = mt; m.envMap = stMatUp ? stEnv : null; };
+export function setStationMatUp(on, env = stEnv) { stMatUp = !!on; stEnv = env; for (const [m, k] of ST_MATS) applyStMat(m, k); }
 const paint = (c, k = 'paint') => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0 }); applyStMat(m, k); ST_MATS.push([m, k]); return m; };
 const glow = c => new THREE.MeshBasicMaterial({ color: c }), box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const flat = (map, clear = true) => new THREE.MeshLambertMaterial({ map, transparent: clear, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -32,10 +32,11 @@ export function makeStation() {
   for (const z of [dz[0] - 1, dz[1] + 1]) { put(box(0.3, 0.1, 0.16), dark, out - 0.12, 2.35, z); put(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 14), lampB, out - 0.26, 2.66, z); put(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 14), dark, out - 0.26, 2.92, z); put(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 14), dark, out - 0.26, 2.4, z); }
   { const m = new THREE.MeshLambertMaterial({ color: 0xf2f4f8, polygonOffset: true, polygonOffsetFactor: -2 }), b = new THREE.MeshLambertMaterial({ color: 0x2f62c8, polygonOffset: true, polygonOffsetFactor: -2 }); put(new THREE.RingGeometry(4.1, 4.5, 48).rotateX(-W), m, J.pad[0], 0.03, J.pad[1]); put(new THREE.RingGeometry(3.5, 3.75, 48).rotateX(-W), b, J.pad[0], 0.03, J.pad[1]); }
   // the walls of the lobby and the corridor painted to the shoulder, with a line over it
-  const band = (len, x, z, ry) => { const h = 1.35, m = (hh, col, y) => put(new THREE.PlaneGeometry(len, hh), new THREE.MeshLambertMaterial({ color: col, polygonOffset: true, polygonOffsetFactor: -2 }), x, y, z, ry); m(h, 0x2f5c86, h / 2); m(0.09, 0xf0b52c, h + 0.05); };
+  const wallBlue = new THREE.MeshLambertMaterial({ color: 0x2f5c86, polygonOffset: true, polygonOffsetFactor: -2 }), line = new THREE.MeshLambertMaterial({ color: 0xf0b52c, polygonOffset: true, polygonOffsetFactor: -2 });
+  const band = (len, x, z, ry) => { const h = 1.35; put(new THREE.PlaneGeometry(len, h), wallBlue, x, h / 2, z, ry); put(new THREE.PlaneGeometry(len, 0.09), line, x, h + 0.05, z, ry); };
   const L = J.lobby, H = J.hall; band(L.z[1] - L.z[0], L.x[1] - 0.02, (L.z[0] + L.z[1]) / 2, -W); band(L.x[1] - L.x[0], (L.x[0] + L.x[1]) / 2, L.z[1] - 0.02, Math.PI); band(L.z[1] - dz[1], L.x[0] + 0.02, (L.z[1] + dz[1]) / 2, W); band(dz[0] - H.z[0], L.x[0] + 0.02, (dz[0] + H.z[0]) / 2, W); band(H.z[1] - H.z[0], H.x[1] - 0.02, (H.z[0] + H.z[1]) / 2, -W);
   // a yellow line on the floor from the door to his gate
-  const GX = (J.gate[0] + J.gate[1]) / 2, line = new THREE.MeshLambertMaterial({ color: 0xf0b52c, polygonOffset: true, polygonOffsetFactor: -2 }); put(new THREE.PlaneGeometry(GX - west + 0.07, 0.14).rotateX(-W), line, (GX + west) / 2, 0.02, mid); put(new THREE.PlaneGeometry(0.14, mid - J.z[1] - 0.4).rotateX(-W), line, GX, 0.02, (mid + J.z[1] + 0.4) / 2);
+  const GX = (J.gate[0] + J.gate[1]) / 2; put(new THREE.PlaneGeometry(GX - west + 0.07, 0.14).rotateX(-W), line, (GX + west) / 2, 0.02, mid); put(new THREE.PlaneGeometry(0.14, mid - J.z[1] - 0.4).rotateX(-W), line, GX, 0.02, (mid + J.z[1] + 0.4) / 2);
   // lights in the ceiling
   const strip = (x, z, along) => { put(box(along ? 2.4 : 0.34, 0.08, along ? 0.34 : 2.4), lampW, x, J.h - 0.08, z); put(box(along ? 2.6 : 0.5, 0.05, along ? 0.5 : 2.6), steel, x, J.h - 0.03, z); }; strip(81.8, -87.2, false); strip(81.8, -94.6, false); for (let x = 81.8; x < 105; x += 5.8) strip(x, (H.z[0] + H.z[1]) / 2, true); strip((J.x[0] + J.x[1]) / 2 + 0.4, -105.4, true);
   // the desk, and who sits at it
@@ -54,6 +55,7 @@ export function makeStation() {
   { const x = J.x[0] + 0.95, z = J.z[1] - 1; put(new THREE.CylinderGeometry(0.23, 0.16, 0.4, 16), chrome, x + 0.1, 0.2, z); put(new THREE.TorusGeometry(0.2, 0.045, 8, 20).rotateX(W), chrome, x + 0.1, 0.42, z); put(new THREE.CircleGeometry(0.17, 16).rotateX(-W), dark, x + 0.1, 0.41, z); put(box(0.18, 0.75, 0.5), chrome, x - 0.22, 0.4, z); }
   { const x = 82.55, z = J.z[0] + 0.02; put(box(0.5, 0.16, 0.4), chrome, x, 0.92, z + 0.2); put(new THREE.CircleGeometry(0.15, 16).rotateX(-W), dark, x, 1.006, z + 0.22); put(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), chrome, x, 1.07, z + 0.06); put(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), steel, x, 0.45, z + 0.1); put(box(0.44, 0.56, 0.02), steel, x, 1.78, z + 0.01); put(new THREE.PlaneGeometry(0.38, 0.5), paint(0xa9d2dc, 'mirror'), x, 1.78, z + 0.025); }
   put(new THREE.PlaneGeometry(1.5, 0.75), flat(tally()), 84.05, 2.15, J.z[0] + 0.02); put(new THREE.CircleGeometry(0.16, 16).rotateX(-W), dark, 82, 0.015, -105.2);
+  mergeStatic(s, new Set([desk.g, post.g]));
   return s;
 }
 // the two who only look: at whoever is led past, as far as a neck turns

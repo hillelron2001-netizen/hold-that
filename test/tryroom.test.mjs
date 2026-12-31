@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { tryRoutes, say } from '../tools/try.mjs';
+import { tryRoutes, say, whoIs } from '../tools/try.mjs';
 import { playScene, replayScene, sceneOpsFit, sceneFeeder, step, setCommand, emptyCommand, stateHash, sanitizeSbx, drainEvents, isActive, SPIN } from '../src/sim/index.js';
 import { CASES, caseById, NEW, dayOf, byDay, stampOf, untried, firstSeen } from '../beside/testroom/cases.js';
 import { makeFrameLog, frameReport, causeOf, sayFrames, makeRec, logCommand, logHash, recording, savedLine, keyLine, placesFrom, KEEP } from '../beside/testroom/trylog.js'; import { startsAtOnce } from '../src/client/view.js';
@@ -141,4 +141,16 @@ test('an item is untried until its stamp is seen, a changed hour makes it untrie
   assert.deepEqual(untried(first, sample, []).map(c => c.id), ['late', 'early', 'notime']);
   const live = byDay();
   assert.deepEqual(untried(firstSeen()).map(c => c.id), live[0].items.map(c => c.id), 'on real CASES and NEW, firstSeen leaves only the newest day untried');
+});
+
+test('two play in one test room: a verdict carries the name Tailscale gives, each sees his own marks, and a page cannot name itself from another machine', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'try-who-')), dist = fs.mkdtempSync(path.join(os.tmpdir(), 'try-dist-')); fs.writeFileSync(path.join(dist, 'build.json'), JSON.stringify({ id: 'b1', note: '' }));
+  const from = (ip, login) => ({ socket: { remoteAddress: ip, localAddress: '100.1.1.1' }, headers: login ? { 'tailscale-user-login': login } : {} });
+  assert.equal(whoIs(from('127.0.0.1', 'ann@example.com')), 'ann'); assert.equal(whoIs(from('127.0.0.1')), null);
+  assert.equal(whoIs(from('100.9.9.1', 'ann@example.com'), () => 'bob@example.com'), 'bob', 'from another machine the header is not believed'); assert.equal(whoIs(from('100.9.9.2'), () => { throw new Error('nobody'); }), null);
+  const routes = tryRoutes({ dir, dist, cases: [CASES[0].id] }), srv = http.createServer((q, s) => { if (!routes(q, s)) s.end(); }); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const at = `http://127.0.0.1:${srv.address().port}`, as = l => ({ 'tailscale-user-login': l + '@example.com' });
+  try { const p = await fetch(at + '/try/report', { method: 'POST', headers: { 'content-type': 'application/json', origin: at, ...as('ann') }, body: JSON.stringify({ case: CASES[0].id, verdict: 'good', build: 'b1', by: 'bob' }) }); assert.equal(p.status, 200);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, '1.json'), 'utf8')).by, 'ann');
+    const marks = async l => (await (await fetch(at + '/try/state', { headers: as(l) })).json()).verdicts; assert.deepEqual(await marks('ann'), { [CASES[0].id]: 'good' }); assert.deepEqual(await marks('bob'), {});
+  } finally { srv.close(); for (const d of [dir, dist]) fs.rmSync(d, { recursive: true, force: true }); }
 });

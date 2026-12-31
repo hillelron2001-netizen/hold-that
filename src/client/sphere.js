@@ -80,13 +80,27 @@ function ribs() {
   return { group: g, tint };
 }
 
-/* a hub: the flat disc the gate sits in, with panel rings, lamps, the gate's throat and the light at the end of it */
-const hubTex = canvasTex(2048, 2048, (g, S) => {
-  const c = S / 2, R = S / 2, rd = mulberry(9); g.fillStyle = '#10181f'; g.fillRect(0, 0, S, S);
-  for (const [f, col, w] of [[1, '#28333d', 22], [0.88, '#1b242c', 10], [0.72, '#2c3843', 20], [0.56, '#1b242c', 8], [0.42, '#303d48', 26], [0.3, '#171f26', 6]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, R * f - w, 0, 7); g.stroke(); }
-  g.strokeStyle = 'rgba(70,90,105,0.5)'; g.lineWidth = 3;
-  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r0 = R * (0.3 + (i % 3) * 0.14), r1 = R * 0.98; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke(); }
-  for (let i = 0; i < 200; i++) { const a = rd() * 6.283, r = R * (0.3 + rd() * 0.68); g.fillStyle = `rgba(150,175,195,${0.05 + rd() * 0.1})`; g.fillRect(c + Math.cos(a) * r, c + Math.sin(a) * r, 8 + rd() * 44, 4 + rd() * 10); }
+/* a hub: the flat disc the gate sits in, with machined panel rings, radial seams, hatches, lamps, the gate's throat and the light at the end of it */
+const hubTex = canvasTex(1024, 1024, (g, S) => {
+  const c = S / 2, R = S / 2, rd = mulberry(9); g.fillStyle = '#111920'; g.fillRect(0, 0, S, S);
+  // subtle concentric plate tone bands
+  for (const [r1, r0, col] of [[0.99, 0.88, '#172129'], [0.88, 0.72, '#131c24'], [0.72, 0.56, '#18232c'], [0.56, 0.42, '#141d25'], [0.42, 0.28, '#1a252f']]) {
+    g.strokeStyle = col; g.lineWidth = (r1 - r0) * R; g.beginPath(); g.arc(c, c, (r0 + r1) * 0.5 * R, 0, 7); g.stroke();
+  }
+  // crisp machined bulkhead rings with dark recessed grooves
+  for (const [f, col, w] of [[1, '#2a3641', 12], [0.88, '#0c1218', 5], [0.87, '#2d3a46', 2], [0.72, '#2d3a46', 11], [0.56, '#0c1218', 4], [0.55, '#33424f', 2], [0.42, '#344350', 14], [0.3, '#0c1218', 4]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, R * f - w * 0.5, 0, 7); g.stroke(); }
+  // radial panel seams and fine measurement ticks
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, major = i % 6 === 0, r0 = R * (major ? 0.28 : 0.3 + (i % 3) * 0.14), r1 = R * 0.98;
+    g.strokeStyle = major ? 'rgba(95,120,140,0.6)' : 'rgba(65,84,98,0.42)'; g.lineWidth = major ? 2.5 : 1.5; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke();
+    const tx0 = c + Math.cos(a) * R * 0.45, ty0 = c + Math.sin(a) * R * 0.45, tx1 = c + Math.cos(a) * R * (major ? 0.5 : 0.475), ty1 = c + Math.sin(a) * R * (major ? 0.5 : 0.475);
+    g.strokeStyle = 'rgba(155,185,205,0.28)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tx0, ty0); g.lineTo(tx1, ty1); g.stroke();
+  }
+  // radial maintenance hatches aligned to the deck geometry instead of scattered rectangles
+  for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * Math.PI * 2, r = R * (i % 2 ? 0.64 : 0.8), w = 16 + rd() * 14, h = 10 + rd() * 8;
+    g.save(); g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); g.rotate(a);
+    g.fillStyle = 'rgba(120,148,170,0.12)'; g.fillRect(-h / 2, -w / 2, h, w);
+    g.strokeStyle = 'rgba(10,14,18,0.55)'; g.lineWidth = 1.5; g.strokeRect(-h / 2, -w / 2, h, w); g.restore();
+  }
 });
 const throatTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#39454f'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#dfeef8' : '#1a2229'; g.fillRect(0, i * h / 8 + 8, w, h / 8 - 44); } });
 function hub(z, colorHex) {
@@ -144,19 +158,21 @@ function starField(rd, count, clouds, size = 1.4) {
 
 /* outside the glass: the station's decks crossing behind the room, and space */
 function outside() {
-  const g = new THREE.Group(), rd = mulberry(77), hull = new THREE.MeshBasicMaterial({ color: 0x0d0b0c }), winPos = [], winCol = [], k66 = SPHERE_R / 66;
+  const g = new THREE.Group(), rd = mulberry(77), hull = new THREE.MeshBasicMaterial({ color: 0x0d0b0c }), decks = [], winPos = [], winCol = [], k66 = SPHERE_R / 66;
   // the decks are lit in districts: some stretches amber, most the cold working white
   const window_ = x => { const warm = rd() < (Math.sin(x / (34 * k66)) > 0.35 ? 0.72 : 0.08), f = 0.5 + rd() * 0.9; winCol.push((warm ? 1.35 : 0.8) * f, (warm ? 0.62 : 0.9) * f, (warm ? 0.22 : 1.1) * f); };
   for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) {
     const y = [-7, 2, 11][k] * k66, d = 12 + k * 3, x0 = (84 + k * 6) * k66, x1 = 300 * k66;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 5 + k, d), hull); deck.position.set(sx * (x0 + x1) / 2, y, 0); g.add(deck);
+    decks.push(new THREE.BoxGeometry(x1 - x0, 5 + k, d).translate(sx * (x0 + x1) / 2, y, 0));
     for (let i = 0; i < 260; i++) { const x = x0 + rd() * (x1 - x0); winPos.push(sx * x, y + (rd() - 0.5) * (4 + k), (rd() < 0.5 ? -1 : 1) * (d / 2 + 0.1)); window_(x); }
   }
   // and the decks that cross behind the gates: the band of lit windows on the horizon, seen through the lattice
   for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) {
-    const y = [-8, 1, 10][k] * k66, z = sz * (98 + k * 7) * k66, deck = new THREE.Mesh(new THREE.BoxGeometry(620 * k66, 5 + k, 8), hull); deck.position.set(0, y, z); g.add(deck);
+    const y = [-8, 1, 10][k] * k66, z = sz * (98 + k * 7) * k66;
+    decks.push(new THREE.BoxGeometry(620 * k66, 5 + k, 8).translate(0, y, z));
     for (let i = 0; i < 520; i++) { const x = (rd() - 0.5) * 600 * k66; winPos.push(x, y + (rd() - 0.5) * (4 + k), z - sz * 4.1); window_(x + sz * 40); }
   }
+  g.add(new THREE.Mesh(mergeGeometries(decks), hull));
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(winPos, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(winCol, 3));
   g.add(new THREE.Points(wg, new THREE.PointsMaterial({ size: 0.8 * k66, vertexColors: true, sizeAttenuation: true, depthWrite: false })));
   g.add(starField(rd, 1600, CLOUDS));

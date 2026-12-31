@@ -16,8 +16,9 @@ import nadeUrl from './models/grenade.glb?url'; import mineUrl from './models/mi
 // the grenade, from the same kit: one shape with its colours in its points (tools/prop-bake.py)
 export const loadGrenade = () => loadProp(nadeUrl), loadMine = () => loadProp(mineUrl); // the mine stands on three legs, its button up (+Y)
 async function loadProp(url) { const f = await new GLTFLoader().loadAsync(url); let geo = null; f.scene.traverse(m => { if (m.isMesh) geo = m.geometry; }); return geo; }
-export async function loadGuns(renderer) {
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); const tl = new THREE.TextureLoader(), gl = new GLTFLoader();
+export async function loadGuns(renderer, sharedEnv = null) {
+  let env = sharedEnv; if (!env) { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
+  const tl = new THREE.TextureLoader(), gl = new GLTFLoader();
   const got = new Map(), one = async (url, srgb) => { const t = await tl.loadAsync(url); t.flipY = false; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, out = {};
   const tex = (url, srgb) => got.get(url) || (got.set(url, one(url, srgb)), got.get(url)); // (a picture two guns share is read once)
   await Promise.all(Object.entries(FILES).map(async ([kind, [model, c, n, o]]) => {
