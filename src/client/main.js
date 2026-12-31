@@ -1393,7 +1393,7 @@ const watchApps = (() => {
       return [...(at === 'mp' ? [] : [to('help', T.help, from => openHelp(from))]), ...(at === 'title' ? [to('modes', T.modes, () => openModes()), to('mp', T.multiplayer, () => openMp()), to('first', T.first, () => playFirst()), to('train', T.tutorial, () => $('trainBtn').click()), to('practice', T.practice, () => $('practiceBtn').click()), ...(import.meta.env.VITE_TRY ? [to('lab', T.lab, () => $('labBtn').click())] : []), ...(BESIDE ? [to('news', WORDS.news.open, () => openNews())] : [])] : [])]; },
     // what stands on the glass: all of it at once, or one at a time
     screen: () => { const some = PANELS.some(id => !HUDED.isOff(id)); return [{ id: 'all', label: W.all, mark: onOff(some), stay: true, every: true, on: some, turn: v => HUDED.show(PANELS, v), run: () => HUDED.show(PANELS, !some) }, ...PANELS.map(id => ({ id, label: WORDS.set.hud.panels[id], mark: onOff(!HUDED.isOff(id)), stay: true, place: panelPlace(id), on: !HUDED.isOff(id), turn: v => HUDED.show([id], v), run: () => HUDED.show([id], HUDED.isOff(id)) })), flip('sPreview', 'preview', WORDS.set.rings)]; },
-    look: () => [flip('sComic', 'comic', WORDS.set.comic), flip('sMotion', 'motion', WORDS.set.motion), flip('sHints', 'hints', WORDS.set.hints), flip('sMapTurn', 'mapTurn', WORDS.set.map + ' ' + WORDS.set.mapTurns.toLowerCase()), reachRow(),
+    look: () => [flip('sComic', 'comic', WORDS.set.comic), flip('sNewLook', 'gfxUpgrade', WORDS.set.newLook), flip('sGfxMaterials', 'gfxMaterials', WORDS.set.gfxMaterials), flip('sMotion', 'motion', WORDS.set.motion), flip('sHints', 'hints', WORDS.set.hints), flip('sMapTurn', 'mapTurn', WORDS.set.map + ' ' + WORDS.set.mapTurns.toLowerCase()), reachRow(),
       { id: 'quality', label: WORDS.set.quality, mark: SET.quality < 0 ? 'Auto' : QUALITY[SET.quality].name, level: (SET.quality + 1) / 3, stay: true, nudge: d => press('sQuality', Math.max(-1, Math.min(2, SET.quality + d))), run: () => press('sQuality', SET.quality >= 2 ? -1 : SET.quality + 1) }, slide('sFov', 'fov', W.view, [60, 70, 80, 90, 100, 110]), KL.on ? { ...slide('sTurn', 'turnSpeed', WORDS.set.noMouse.turn, [60, 100, 140, 180, 220, 260, 300]), id: 'sens' } : slide('sSens', 'sens', W.aim, [0.4, 0.6, 0.8, 1, 1.2, 1.5, 2, 2.5])],
     sound: () => [...(!BESIDE ? [] : [{ id: 'free', label: W.free, mark: onOff(SET.voiceFree), on: !!SET.voiceFree, stay: !!SET.voiceFree || VOICE.state === 'ready', turn: v => { SET.voiceFree = v ? 1 : 0; saveSettings(); if (v && VOICE.state !== 'ready') talkTurnOn(); }, run() { this.turn(!SET.voiceFree); } }]), flip('sMusicOn', 'musicOn', W.music), slide('sMusic', 'music', W.volume, [0, 20, 40, 60, 80, 100]), slide('sSfx', 'sfx', W.sfx, [0, 20, 40, 60, 80, 100])],
     tell: () => [{ id: 'note', label: W.tell, run: () => tellNow() }],
@@ -3265,7 +3265,7 @@ for (const [id, act] of [['tkSwap', 'swap'], ['tkUndo0', 'undo'], ['tkUndo', 'un
 window.addEventListener('resize', () => { keysOn(); KEYED.redraw(); }); keysOn();
 function applyChosenQuality() { GFX.auto = SET.quality < 0; GFX.lowStreak = GFX.highStreak = 0; GFX.before = 0; GFX.moot = false; applyQuality(SET.quality < 0 ? AUTO_START : SET.quality, 'settings'); }
 // the rows shown (Motion is SET.motion, the motion-sickness switch). Callouts, auto-catch, trim, the roll keys and the real swing are no longer shown: each keeps what is stored (or its default)
-const SEGS = [['sInvert', 'invert'], ['sKeyAim', 'keyAim'], ['sAutoGrab', 'autoCatch'], ['sLefty', 'lefty'], ['sStickSwap', 'stickSwap'], ['sMouseLeft', 'mouseLeft'], ['sDiff', 'diff'], ['sQuality', 'quality'], ['sMotion', 'motion'], ['sComic', 'comic'], ['sSigns', 'signs'], ['sShotLines', 'shotLines'], ['sThird', 'third'], ['sSurface', 'surface'], ['sPreview', 'preview'], ['sHints', 'hints'], ['sMusicOn', 'musicOn'], ['sMapTurn', 'mapTurn'], ['sOrdersOpen', 'ordersOpen'], ['sWatch', 'watchOn'], ['sJourney', 'journey'], ['sTeaser', 'teaser']];
+const SEGS = [['sInvert', 'invert'], ['sKeyAim', 'keyAim'], ['sAutoGrab', 'autoCatch'], ['sLefty', 'lefty'], ['sStickSwap', 'stickSwap'], ['sMouseLeft', 'mouseLeft'], ['sDiff', 'diff'], ['sQuality', 'quality'], ['sMotion', 'motion'], ['sComic', 'comic'], ['sNewLook', 'gfxUpgrade'], ['sGfxMaterials', 'gfxMaterials'], ['sSigns', 'signs'], ['sShotLines', 'shotLines'], ['sThird', 'third'], ['sSurface', 'surface'], ['sPreview', 'preview'], ['sHints', 'hints'], ['sMusicOn', 'musicOn'], ['sMapTurn', 'mapTurn'], ['sOrdersOpen', 'ordersOpen'], ['sWatch', 'watchOn'], ['sJourney', 'journey'], ['sTeaser', 'teaser']];
 $('sSens').addEventListener('input', e => { SET.sens = +e.target.value; $('sSensV').textContent = SET.sens.toFixed(1); });
 $('sTurn').addEventListener('input', e => { SET.turnSpeed = +e.target.value; $('sTurnV').textContent = SET.turnSpeed; });
 $('sPadLook').addEventListener('input', e => { SET.padLook = +e.target.value; $('sPadLookV').textContent = SET.padLook.toFixed(1); });
@@ -3276,7 +3276,7 @@ $('sPolice').addEventListener('input', e => { SET.police = +e.target.value; $('s
 $('sSfx').addEventListener('input', e => { SET.sfx = +e.target.value; $('sSfxV').textContent = SET.sfx; Audio.applyVolumes(); Audio.click(); });
 $('sJourney').addEventListener('click', () => store.set('journeyChosen', true)); // the player's own choice from now on, whatever the browser's Do Not Track says
 $('sMapRange').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.mapRange = b.dataset.v; saveSettings(); syncSettingsUI(); Audio.click(); });
-for (const [id, key] of SEGS) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET[key] = +b.dataset.v; if (key === 'musicOn') Audio.applyVolumes(); if (key === 'quality') applyChosenQuality(); if (key === 'comic') composer.setComic(!!SET.comic); if (key === 'swing') renderKeymap(); if (key === 'diff') renderPicks(); if (key === 'lefty' || key === 'mouseLeft') { keySaid = ''; readyKeys(); } syncSettingsUI(); if (key === 'lefty' && SET.lefty) $('mouseIn').scrollIntoView({ block: 'center' }); /* (the question that follows, in sight on a short window too) */ Audio.click(); });
+for (const [id, key] of SEGS) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET[key] = +b.dataset.v; if (key === 'musicOn') Audio.applyVolumes(); if (key === 'quality') applyChosenQuality(); if (key === 'comic') composer.setComic(!!SET.comic); if (key === 'gfxUpgrade') { setGfxUpgrade(!!SET.gfxUpgrade); saveSettings(); } if (key === 'gfxMaterials') { setGfxMaterials(!!SET.gfxMaterials); saveSettings(); } if (key === 'swing') renderKeymap(); if (key === 'diff') renderPicks(); if (key === 'lefty' || key === 'mouseLeft') { keySaid = ''; readyKeys(); } syncSettingsUI(); if (key === 'lefty' && SET.lefty) $('mouseIn').scrollIntoView({ block: 'center' }); /* (the question that follows, in sight on a short window too) */ Audio.click(); });
 /* Settings > Keys, Voice: the switch (turning it on is the one place the browser asks for the microphone, and fetches the model the first time), what it is doing,
    and a field for each order's words (saved as the keys are; empty gives the order's name back) */
 const orderWords = () => settleWords(store.get('voiceWords', {}), WORDS.set.voice.orders);
@@ -3330,6 +3330,7 @@ function resetTab(tab) {
   if (tab === 'keys' && settingsDev === 'voice') { store.set('voiceWords', {}); if (!SET.voice) voiceOff(); renderVoice(); }
   if (tab === 'sound' && Audio.muted) toggleMute();
   if (keys.includes('touchLook')) { TL.look = SET.touchLook; tlookShow(); keysOn(); }
+  composer.setComic(!!SET.comic); setGfxUpgrade(!!SET.gfxUpgrade); setGfxMaterials(!!SET.gfxMaterials);
   Audio.applyVolumes(); applyChosenQuality(); camera.fov = fitFov(); camera.updateProjectionMatrix();
   if (chosenMap() !== wasMap && settingsReturn === 'title') startTitle();
   renderKeymap(); renderPadmap(); renderOrderKeys(); renderPlayLine(); syncSettingsUI();
@@ -3340,6 +3341,7 @@ const keepGroups = reset => { const { groups: g, slot } = cleanKeys(SET.touchKey
 function resetToDefaults() {
   const wasMap = chosenMap(); keepGroups(resetSettings); TL.look = SET.touchLook; keysOn(); plainKeys(); setPad('standard'); renderPadmap(); store.set('voiceWords', {}); voiceOff(); renderVoice();
   if (Audio.muted) toggleMute();
+  composer.setComic(!!SET.comic); setGfxUpgrade(!!SET.gfxUpgrade); setGfxMaterials(!!SET.gfxMaterials);
   Audio.applyVolumes(); applyChosenQuality(); camera.fov = fitFov(); camera.updateProjectionMatrix();
   // the room behind the title menu follows the setting; a battle under the pause menu keeps its room
   if (chosenMap() !== wasMap && settingsReturn === 'title') startTitle();
@@ -3347,7 +3349,7 @@ function resetToDefaults() {
 }
 /* Your settings, shared (sharepage.js, src/net/share.js). A card puts on what it lists and nothing else; its keys only for who plays with the kind of keyboard they were made for, and then as a whole map */
 function settingsTaken() {
-  readyNow = isTouch ? null : readyFor(SET); noMouseOn(); saveSettings(); TL.look = SET.touchLook; tlookShow(); keysOn(); composer.setComic(!!SET.comic);
+  readyNow = isTouch ? null : readyFor(SET); noMouseOn(); saveSettings(); TL.look = SET.touchLook; tlookShow(); keysOn(); composer.setComic(!!SET.comic); setGfxUpgrade(!!SET.gfxUpgrade); setGfxMaterials(!!SET.gfxMaterials);
   Audio.applyVolumes(); camera.fov = fitFov(); camera.updateProjectionMatrix(); renderKeymap(); renderPadmap(); renderOrderKeys(); renderMatch(); renderPicks(); renderPlayLine(); syncSettingsUI();
 }
 const copyOf = v => v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v, sharedNow = () => Object.fromEntries(Object.keys(SHARED).map(k => [k, copyOf(SET[k])]));
@@ -3702,7 +3704,7 @@ window.__holdthat = { pairTalk: PT, putPad, get watchApps() { return watchApps; 
     const c = shotCam(kind, subjectOf(s), { t, center: middle(world.soldiers.filter(m => !m.gone && !m.dormant).map(m => (m.rpos || m.pos).toArray())), look: s.fwd.toArray(), prev: HOOKSHOT.prev, was: HOOKSHOT.was });
     HOOKSHOT.prev = c.p; HOOKSHOT.was = kind; freecam = { p: V3(...c.p), t: V3(...c.t), u: c.up ? V3(...c.up) : null, hide: c.hide ? s : null }; return c; },
   get inspect() { return { on: INS.on, shot: INS.shot, dist: INS.dist, filming: !!INS.rec }; },
-  get wakeLock() { return wakeLock; }, get gfxUpgrade() { return gfxUpgradeOn(); }, setGfxUpgrade(on) { const v = setGfxUpgrade(on); saveSettings(); return v; }, get gfxMaterials() { return gfxMaterialsOn(); }, setGfxMaterials(on) { const v = setGfxMaterials(on); saveSettings(); return v; }, camera, renderer, composer, beams, fx, Music, Audio, stateHash: () => stateHash(world), get lastShot() { return lastShot; },
+  get wakeLock() { return wakeLock; }, get gfxUpgrade() { return gfxUpgradeOn(); }, setGfxUpgrade(on) { const v = setGfxUpgrade(on); saveSettings(); syncSettingsUI(); return v; }, get gfxMaterials() { return gfxMaterialsOn(); }, setGfxMaterials(on) { const v = setGfxMaterials(on); saveSettings(); syncSettingsUI(); return v; }, camera, renderer, composer, beams, fx, Music, Audio, stateHash: () => stateHash(world), get lastShot() { return lastShot; },
 };
 // the Bot Lab's Jump in, once the first pictures are drawn (a room built before the first picture is drawn compiles its instanced materials wrong): the battle up to its second, you in the body, looking where he looked, and time standing still until you do something
 if (import.meta.env.VITE_TRY && LAB_ASKS) import('./jumpin.js').then(({ makeJump }) => { JUMP = makeJump(LAB_ASKS, { words: WORDS.jump, device: () => isTouch ? 'touch' : input.pad ? 'pad' : 'key', playing: () => state.mode === 'play' && !state.paused, looking: () => !!document.pointerLockElement || P.dragLook,
