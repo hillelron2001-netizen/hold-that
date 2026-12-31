@@ -7,6 +7,17 @@ export const PARTS = { board: /\bboard\b|\bnotes?\b/i, watch: /\bwatch\b(?! (the
   arms: /\bguns?\b|\bswords?\b|\bblades?\b|\brifle\b|\bgrenades?\b|\bmagazines?\b|\bshots?\b|\bropes?\b/i, look: /\bcomic\b|\bsuits?\b|\bdressing\b|\bcolours?\b|\blooks?\b/i, menu: /\btitle\b|\bmenu\b|\bsettings\b|\bkeys?\b|\bkey card\b/i, friends: /\bfriends?\b|\bmultiplayer\b|\banother person\b/i };
 export function touches(n) { const text = n.items.join(' '), at = Object.entries(PARTS).map(([k, re]) => [k, text.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return at.slice(0, 4).map(([k]) => k); }
 export const NEWS = [
+  { v: '0.86.0', date: '2026-12-31', items: [
+    'The sword is a longsword: a longer reach, both hands on it, and a full cut that lands. Click again just as a cut ends and the next one is faster.',
+    'A stopped sword is thrown back as hard as it was swung.',
+    'A soldier in the air holds himself like a fighter, and his hands no longer tremble as he turns.',
+    'Two players on one machine can play every mode in every room, together or against each other.',
+    'The Rooftops and the Open City are open to two players: duels, team games and the flag on the roofs, people in the streets, a river, and a police car you can fly.',
+    'Two players on two computers, over one link, where somebody hosts the game. Where the host allows it, hold V and your friend hears your words.',
+    'The Sandbox on the watch is in six short groups.',
+    'Empty hands run and climb the fastest everywhere, and aiming slows you wherever you are, as Hillel made them.',
+    'The city draws faster.',
+  ] },
   { v: '0.85.0', date: '2026-12-30', items: [
     'A shotgun, made by Hillel: two barrels, nine pellets a shot, deadly close and nothing past 15 metres. It loads shell by shell, and a shot cuts the loading short. It is in All weapons, on 6.',
     'Every gun has a range now, the bots\' too. Hillel again: the handgun reaches 35 metres, the gun 65, the rifle 120.',
