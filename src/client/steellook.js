@@ -3,11 +3,12 @@
 
 // the grade: sharpen, saturation, teal shadows and warm highlights, an S-curve of contrast, a vignette and a little grain. It runs after the output pass,
 // on the picture already toned and in the screen's colours. `on` 0 passes the picture through untouched
-// GLSL for the last pass (post.js), which gives it toned(uv), the finished picture at a point, and px, the size of a pixel of it: graded(uv) is that picture with the grade on
+// GLSL for the last pass (post.js), which gives it tone1(rgb), tScene, tGlow and px: graded(uv) sharpens linear scene colour once before running ACES + sRGB a single time per pixel
 export const GRADE_GLSL = `uniform float t, sharpen, sat, con, teal, warm, vig, grain;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + t) * 43758.5453); }
-  vec3 graded(vec2 uv){ vec3 c = toned(uv), n = toned(uv + vec2(px.x,0.)) + toned(uv - vec2(px.x,0.)) + toned(uv + vec2(0.,px.y)) + toned(uv - vec2(0.,px.y));
-    c = clamp(c + (c - n * .25) * sharpen, 0., 1.);
+  vec3 graded(vec2 uv){ vec3 s = texture2D(tScene, uv).rgb; vec4 g = texture2D(tGlow, uv);
+    if (sharpen > .001) { vec3 n = texture2D(tScene, uv + vec2(px.x,0.)).rgb + texture2D(tScene, uv - vec2(px.x,0.)).rgb + texture2D(tScene, uv + vec2(0.,px.y)).rgb + texture2D(tScene, uv - vec2(0.,px.y)).rgb; s = max(vec3(0.), s + (s - n * .25) * sharpen); }
+    vec3 c = tone1(s + g.rgb * g.a);
     float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat);
     c += mix(vec3(-.012,.012,.022) * teal, vec3(.03,.012,-.02) * warm, smoothstep(.15,.75,l));
     c = mix(c, c*c*(3.-2.*c), con);
