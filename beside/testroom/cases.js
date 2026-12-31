@@ -2,7 +2,7 @@
 // A case is { id, title, look: what should happen, in one plain sentence, scene }. The scene is staged by the rules' own ops (src/sim/scenes.js says how), so what was played replays
 // to the same hashes from the scene and the commands alone. `tick` is where the owner takes over: a fight starts in its middle, not at its gates.
 // A change adds or rewrites the cases that show it; a case nobody needs any more is deleted.
-import { PLAY, GAME_GUNS, ROOFS, OPEN } from '../../src/sim/index.js';
+import { PLAY, GAME_GUNS, ROOFS, OPEN, SCENE } from '../../src/sim/index.js';
 const S = 60;
 const every = (from, step, until, ops) => { const o = {}; for (let t = from, k = 0; t <= until; t += step, k++) o[t] = ops(k); return o; };
 const fight = (id, title, look, world, tick, ops = {}) => ({ id, title, name: title, room: 'Battles', look, scene: { id: 'case-' + id, title, world: { seats: [0], seed: 11, crouch: true, freeHands: true, handgun: true, ...GAME_GUNS, roll: true, lines: 'endless', sandbox: true, ...world }, tick, ops, log: [] } });
@@ -23,8 +23,8 @@ const float = () => [{ at: [0, 0, -3] }, { at: [-4, 2, -8] }, { at: [4, -2, -8] 
 
 // a place to move about in: nobody in it but you, every weapon, ropes without end. The room's own row of moves.js says how a body moves there, or `moves` does by its name
 const alone = (id, title, look, room, world, me, keep = [0]) => ({ ...fight(id, title, look, { battle: 'duel', arms: 'all', diff: 1, ...world }, S, { [S]: [{ op: 'clear', keep }, { op: 'endless' }, { op: 'set', id: 0, ...me }] }), room });
-// the same with a bot at the wheel of the car
-const driven = c => { c.scene.ops[S].push({ op: 'wheel' }); return c; };
+// a moment that is a scene of the game's own (src/sim/scenes.js), played as it is
+const staged = (id, look, room) => { const { title, world, tick, ops } = SCENE[id]; return { id, title, name: title, room, look, scene: { id: 'case-' + id, title, world, tick, ops, log: [] } }; };
 const play = (id, title, look, more = {}) => alone(id, title, look, 'Playground', { map: 'playground', ...more }, { at: PLAY.stops[0].at, vel: [0, 0, 0], face: PLAY.stops[0].face });
 const city = (id, title, look, me) => alone(id, title, look, 'City', { map: 'city', moves: 'weight', wind: true }, { face: [0, 0, -1], ...me });
 export const CASES = [
@@ -37,9 +37,8 @@ export const CASES = [
   { ...alone('robot', 'The annoying robot', 'It follows you in space, gets in your face, and comments on everything. Shoot or slash it to swat it away.', 'Companion', { map: 'sphere', robot: true }, { at: [0, 0, 14], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'Companion' },
   // the Open City (2026-12-30): every one of those places in one, a river between them
   { ...alone('open-city', 'The open city', 'The old town is over the river, the towers are to your left.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: OPEN.start.at, vel: [0, 0, 0], face: OPEN.start.face }, [0, 1]), room: 'The Open City' },
-  ...[['open-duel', 'A duel in the open city', 'He waits on the roof before you.', 0, [0, 14.5], [0, 0, -1]], ['open-team', 'Team Deathmatch in the open city', 'Step into the ring. Your side is one short.', 1, [-17, 0], [1, 0, 0]], ['open-flag', 'Capture the Flag in the open city', 'Your flag is before you, theirs is on the far tower.', 2, [-12, 0], [1, 0, 0]]].map(([id, title, look, k, [x, z], face]) =>
-    ({ ...alone(id, title, look, 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [OPEN.spots[k].at[0] + x, OPEN.spots[k].at[1], OPEN.spots[k].at[2] + z], vel: [0, 0, 0], face }, [0, 1]), room: 'The Open City' })),
-  { ...driven(alone('open-ride', 'Ride the police car', 'He drives. Use gets you in, or hold on to its roof.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, arms: 'blades', car: 'shared' }, { at: [OPEN.start.at[0] + 2, OPEN.start.at[1], OPEN.start.at[2]], vel: [0, 0, 0], face: [1, -0.1, 0.3] }, [0])), room: 'The Open City' },
+  // (these four are scenes of the game's own, which the watch's Try opens too)
+  ...[['open-duel', 'He waits on the roof before you.'], ['open-team', 'Step into the ring. Your side is one short.'], ['open-flag', 'Your flag is before you, theirs is on the far tower.'], ['open-ride', 'He drives. Use gets you in, or hold on to its roof.']].map(([id, look]) => staged(id, look, 'The Open City')),
   { ...alone('open-police', 'The police at their station', 'Nobody is after you. Hit one and they are. Say sorry in the cell and you are back in the city.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [PLAY.east.x - 11, PLAY.floor + 1.07, (PLAY.jail.door.z[0] + PLAY.jail.door.z[1]) / 2 + 2.8], vel: [0, 0, 0], face: [1, 0, 0] }, [0, 1]), room: 'The Open City' },
   { ...alone('open-people', 'People in the streets', 'Take the car and go down to the street. A slow bump makes one angry, a hard hit kills.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'blades', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [OPEN.car.at[0] + 1.2, OPEN.start.at[1], OPEN.car.at[2] + 2.5], vel: [0, 0, 0], face: [0, 0, -1] }, [0, 1]), room: 'The Open City' },
   { ...alone('shotgun', 'The shotgun in the street', 'A blast, close only. Hold the right button: its sight. R: a shell at a time. 1 to 6: every weapon.', 'The Open City', { map: 'opencity', moves: 'weight', wind: true, rough: true, footwork: true, arms: 'all', games: true, car: 'shared', people: true, chase: 'calm' }, { at: [...PLAY.stops[0].at], vel: [0, 0, 0], face: [0, 0, 1], hand: 'shotgun' }, [0, 1]), room: 'The Open City' },

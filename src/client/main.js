@@ -71,7 +71,7 @@ import { shotCam, subjectOf, middle } from './shots.js';
 import { makeGhost, leave as ghostLeave, reel as ghostReel, TIMES, MIND } from './ghost.js';
 import { crateAt, hasCrates, looseNear, canPick, LOOSE, kitOf, magNear, canReclaim, gunInReach } from '../sim/index.js';
 import { flagSwing, renderLoose, addTake, magLeft, vmTakeAt, render as drawFrame, gunPlace, canvas as glCanvas, startGuns, VM_LENS, FP_OFF, FP_EYE } from './render.js'; import { FEED, sameLine } from './feedline.js';
-import { makeWrist } from './wrist.js'; import { makeApps, gridStep } from './watchapps.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
+import { makeWrist } from './wrist.js'; import { makeApps, gridStep, UNDER } from './watchapps.js'; import { tailnetPage } from './tailnet.js'; import { makePhone } from './phone.js'; import { HUE, iconOf } from './watchicons.js';
 import { listen, hearing, askToHear } from './voice.js';
 import { esc, canRecord } from './util.js';
 import { sorryHeard, SORRY_WORDS } from './sorry.js';
@@ -162,7 +162,7 @@ const NOBODY = Object.freeze({}); // who `mine` is with no pilot: equal to no so
 
 /* ================= battle lifecycle ================= */
 // the staged battle (a scene of src/sim/scenes.js or beside/testroom/cases.js): scene, rec every command your seat was given since it began, feed the scene's own ops still to come; last the battle Restart builds again when it is none
-const SBX = { scene: null, rec: null, feed: null, last: null, seat: false };
+const SBX = { scene: null, rec: null, feed: null, last: null, seat: false, kit: null }; // (kit: what he last chose to carry on the watch, as the op `kit` takes it: carried into every place of the Sandbox he opens after, while the page is open)
 // the test room (beside/testroom/) and its frame log: only a build made for it has them (mise run try, the last lines here), so a released game measures nothing and records nothing
 let TRY = null, FR = null;
 // a moment of the test room opened with the pointer free: drawn, and its world on its tick until the press that starts it, which does nothing else (tryroom.js asks for it; in the game itself it is never on)
@@ -1295,6 +1295,8 @@ function leaveMenu(to) { const m = state.mode; if (m === 'settings') { closeSett
 // where a panel stands on the screen, as parts of it, for the watch's small picture of it: as it is now, or where it was made to be while it is put away
 const PLACES = { left: [0.02, 0.05, 0.16, 0.2], compass: [0.3, 0.02, 0.4, 0.06], gatehud: [0.4, 0.1, 0.2, 0.12], mapbox: [0.02, 0.62, 0.18, 0.34], killfeed: [0.8, 0.05, 0.18, 0.16], suit: [0.23, 0.74, 0.1, 0.22], rounds: [0.8, 0.8, 0.18, 0.16], orders: [0.78, 0.5, 0.2, 0.26], wstrip: [0.4, 0.88, 0.2, 0.08], feed: [0.36, 0.72, 0.28, 0.1] };
 const panelPlace = id => { const r = $(id) && $(id).getBoundingClientRect(); return r && r.width > 4 && r.height > 4 && state.mode === 'play' ? [r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight].map(v => +Math.max(0, Math.min(0.97, v)).toFixed(3)) : PLACES[id]; };
+// what is not released yet is on the watch only on our own network, or on this machine
+const UNRELEASED = tailnetPage(location);
 const watchApps = (() => {
   const W = WORDS.watch.apps, onOff = v => v ? W.on : W.off, press = (id, v) => { const b = [...$(id).querySelectorAll('button')].find(x => +x.dataset.v === v); if (b) b.click(); saveSettings(); };
   const flip = (id, key, label) => ({ id: key, label, mark: onOff(SET[key]), stay: true, on: !!SET[key], turn: v => press(id, v ? 1 : 0), run: () => press(id, SET[key] ? 0 : 1) });
@@ -1305,35 +1307,54 @@ const watchApps = (() => {
   const mine = () => fighting() && own() && !!world && !!(world.own || world.sandbox) && !state.training && !!me(), change = (...ops) => { OPS.push(...ops); while (OPS.length) simStep(); };
   // a room with friends is its server's: the host may stop everyone in it, where the server knows how
   const hosting = () => state.online && !state.watching && fighting() && !!world && !!net && !!net.room && net.room.host === net.id && net.room.players.filter(p => p.connected).length === 1 && (net.room.can || []).includes('still'), stand = on => { if (state.online) net.send({ t: 'still', on }); else change({ op: 'still', on }); };
-  const men = side => world.soldiers.filter(s => s.army.side === side && !s.gone && !(s.dormant && s.zombie)), planOf = id => { const p = modePlan(id, 'tdm'); p.toJSON = () => id; return p; }; // (toJSON: the dial asks whether what it shows has changed, and a room has not)
-  // where the next man appears: in front of you, each a turn further round, and never inside a star
-  function spot(far) { const s = mySoldier(), f = aimForward(V3()), u = V3(0, 1, 0).applyQuaternion(P.bodyQ), r = V3().crossVectors(f, u).normalize(); u.crossVectors(r, f);
-    for (let i = 0; ; i++) { const k = men(0).length + men(1).length + i * 3, a = k * 2.39996, d = 2.5 + 1.1 * Math.sqrt(k % 40), p = s.pos.clone().addScaledVector(f, far).addScaledVector(r, Math.cos(a) * d).addScaledVector(u, Math.sin(a) * d); if (i > 20 || !world.stars.some(st => Math.abs(p.x - st.c.x) < st.h.x + 1 && Math.abs(p.y - st.c.y) < st.h.y + 1 && Math.abs(p.z - st.c.z) < st.h.z + 1)) return p.toArray(); } }
-  function moreMen(side, d, far) { const all = men(side); if (d > 0) { if (all.length < 40) change({ op: 'bot', at: spot(far), side, level: SET.diff }); return; }
+  // who fights on a side, but you: no policeman, nobody in the cells, and not the men who wait at a city's games, who fight in those and nowhere else
+  const men = side => world.soldiers.filter(s => s.army.side === side && !s.gone && !(s.dormant && s.zombie) && !s.cop && !s.police && !s.inmate && !s.gamer && s !== mySoldier()), planOf = id => { const p = modePlan(id, 'tdm'); p.toJSON = () => id; return p; }; // (toJSON: the dial asks whether what it shows has changed, and a room has not)
+  // where the next man appears: in front of you, each a turn further round, and never inside a star. Where there is weight he stands on what you stand on, if there is room on it
+  const within = (st, p, m) => Math.abs(p.x - st.c.x) < st.h.x + m && Math.abs(p.y - st.c.y) < st.h.y + m && Math.abs(p.z - st.c.z) < st.h.z + m, over = p => world.stars.some(st => Math.abs(p.x - st.c.x) < st.h.x - 0.4 && Math.abs(p.z - st.c.z) < st.h.z - 0.4 && p.y - st.max.y > 0 && p.y - st.max.y < 2.5) || !!world.groundAt && p.y - world.groundAt(p.x, p.z) < 2.5 || p.y + HY < 2.5;
+  function spot(far) { const s = mySoldier(), f = aimForward(V3()), u = V3(0, 1, 0).applyQuaternion(P.bodyQ), r = V3().crossVectors(f, u).normalize(), n = men(0).length + men(1).length; u.crossVectors(r, f);
+    if (world.gravity > 0) { const yaw = Math.atan2(f.x, f.z) + n * 0.31 % 0.35; /* before him, nearer if need be, and only then round him */ for (const m of [5, 18]) for (const k of [1, 0.75, 0.5, 0.3]) for (let i = 0; i < m; i++) { const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35, d = far * k, p = V3(s.pos.x + Math.sin(a) * d, s.pos.y + 0.3, s.pos.z + Math.cos(a) * d);
+      if (over(p) && !world.stars.some(st => within(st, p, 0.55)) && !world.soldiers.some(o => !o.gone && o.pos.distanceToSquared(p) < 1.5)) return p.toArray(); } }
+    for (let i = 0; ; i++) { const k = n + 1 + i * 3, a = k * 2.39996, d = 2.5 + 1.1 * Math.sqrt(k % 40), p = s.pos.clone().addScaledVector(f, far).addScaledVector(r, Math.cos(a) * d).addScaledVector(u, Math.sin(a) * d); if (i > 20 || !world.stars.some(st => within(st, p, 1))) return p.toArray(); } }
+  function moreMen(side, d, far) { const all = men(side); if (d > 0) { if (all.length < 40) change({ op: 'bot', at: spot(far), side, level: SET.diff, ...(world.games ? { brawl: true } : {}) }); return; }
     const from = mySoldier().pos, last = all.filter(s => s.pilot == null).sort((a, b) => b.pos.distanceToSquared(from) - a.pos.distanceToSquared(from))[0]; if (last) change({ op: 'remove', id: last.id }); }
   // a side's size: in a battle the men themselves, anywhere else what the next one starts with
-  const sideRow = (id, label, i, far) => { const live = mine(), side = live ? (i ? 1 - mySide() : mySide()) : i, n = live ? men(side).length : sizes(MSEL.mode, SET.teams)[i ? 'theirs' : 'ours'], most = live ? 40 : TEAM_MAX, d1 = d => { if (live) moreMen(side, d, far); else { SET.teams[i] = stepTeam(SET.teams[i], d); saveSettings(); } };
+  const sideRow = (id, label, i, far) => { const live = mine(), side = live ? (i ? 1 - mySide() : mySide()) : i, n = live ? men(side).length : sizes(MSEL.mode, SET.teams)[i ? 'theirs' : 'ours'] - (i ? 0 : 1), most = live ? 40 : TEAM_MAX - (i ? 0 : 1), d1 = d => { if (live) moreMen(side, d, far); else { SET.teams[i] = stepTeam(SET.teams[i], d); saveSettings(); } };
     return { id, label, hue: i ? HUE.tell : HUE.orders, mark: String(n), men: n, level: n / most, stay: true, nudge: d1, run: () => d1(1) }; };
   const G = [0, 1.6, 3.7, 9.8, 14, 25];
   // one of a few choices, as a level: at, how many, what each is called
   const steps = (id, label, n, at, mark, to) => ({ id, label, mark, level: n > 1 ? at / (n - 1) : 0, stay: true, nudge: d => { const i = Math.max(0, Math.min(n - 1, at + d)); if (i !== at) to(i); }, run: () => to((at + 1) % n) });
+  // what he carries, changed: now, if a battle of his own is on, and in every place of the Sandbox after it; Start again keeps it too
+  const carry = (on, o) => { SBX.kit = { ...SBX.kit, ...o }; if (!on) return; if (!SBX.scene && SBX.last) SBX.last.opts = { ...SBX.last.opts, ...(o.arms ? { arms: o.arms } : {}), ...(o.grenades != null ? { grenades: o.grenades } : {}), ...(o.mines != null ? { mines: o.mines } : {}) }; change({ op: 'kit', ...o }); };
   // the magazines each gun has, the endless gun the most of all; how long the frozen float about
-  const magRow = on => { const L = [...MAGS.filter(Boolean), 0], n = on ? (world.ammo == null ? 0 : world.ammo + 1) : magsOf(SET.mags), at = Math.max(0, L.indexOf(n)); return steps('mags', WORDS.modes.mags, L.length, at, n ? String(n) : W.endlessMags, i => { SET.mags = L[i]; saveSettings(); if (on) change({ op: 'kit', mags: L[i] - 1 }); }); };
-  const bodyRow = on => { const mode = on ? world.battle : MSEL.mode, L = bodyStays(mode), s = L.includes(SET.bodies) ? SET.bodies : null; return steps('bodies', WORDS.modes.bodies, L.length, L.indexOf(s), WORDS.modes.bodiesOpts({ s, normal: bodiesNormal(mode) }), i => { SET.bodies = L[i]; saveSettings(); if (on) change({ op: 'bodies', s: L[i] }); }); };
+  const magRow = on => { const L = [...MAGS.filter(Boolean), 0], n = on ? (world.ammo == null ? 0 : world.ammo + 1) : magsOf(SET.mags), at = Math.max(0, L.indexOf(n)); return steps('mags', WORDS.modes.mags, L.length, at, n ? String(n) : W.endlessMags, i => { SET.mags = L[i]; saveSettings(); carry(on, { mags: L[i] - 1 }); }); };
+  // (always there: dim where nobody floats about, and in a mode that has no choice of it)
+  const bodyRow = on => { const mode = on ? world.battle : MSEL.mode; if (!bodiesRow(mode) || on && world.gravity > 0) return { id: 'bodies', label: WORDS.modes.bodies, level: 0, idle: true, nudge() { }, run() { } };
+    const L = bodyStays(mode), s = L.includes(SET.bodies) ? SET.bodies : null; return steps('bodies', WORDS.modes.bodies, L.length, L.indexOf(s), WORDS.modes.bodiesOpts({ s, normal: bodiesNormal(mode) }), i => { SET.bodies = L[i]; saveSettings(); if (on) change({ op: 'bodies', s: L[i] }); }); };
   const reachRow = () => steps('mapRange', W.reach, RANGES.length, Math.max(0, RANGES.indexOf(SET.mapRange)), W.reaches[RANGES.includes(SET.mapRange) ? SET.mapRange : 'mid'], i => { SET.mapRange = RANGES[i]; saveSettings(); });
+  // the scene he is in, and a place opened from wherever the watch is
+  const here = () => fighting() && SBX.scene ? SBX.scene.id : null, enter = id => { Audio.init(); if (state.mode !== 'play') leaveMenu('title'); loadScene(id); lockMouse(); };
   const lists = {
-    cops: () => [{ id: 'cops-on', label: W['cops-on'], mark: String(copsNow(world)), stay: true, run: () => { callCops(); if (!DUO) while (OPS.length) simStep(); } }, (() => { const L = tagList(), at = Math.max(0, L.findIndex(s => s && s.id === world.wanted)); return steps('cops-after', W['cops-after'], L.length, at, tagName(L[at]), i => { if (L[i]) callCops(L[i]); else copsOnMe(); if (!DUO) while (OPS.length) simStep(); }); })(), ...(world.police && copsNow(world) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); if (!DUO) while (OPS.length) simStep(); } }] : [])],
+    // (where they are after him already, in the chase, they go when they lose him: nobody sends them away)
+    cops: () => { const on = fighting() && copsMay(), n = on ? policeAfter() : 0, now = () => { if (!DUO) while (OPS.length) simStep(); };
+      return [...(on ? [{ id: 'cops-on', label: W['cops-on'], mark: n ? String(n) : '', stay: true, run: () => { copsOnMe(); now(); } }, ...(lists.whom().length ? [{ id: 'whom', label: W.whom, more: true, to: 'whom', mute: true, run() { } }] : []), ...(!world.chase && (n || world.call) ? [{ id: 'cops-off', label: W['cops-off'], stay: true, run: () => { askCops({ op: 'cop', off: true }); now(); } }] : [])] : []), ...(DUO ? [] : [{ id: 'run', label: W.run, now: here() === 'chase', run: () => enter('chase') }])]; },
+    // everybody they can be sent after, the nearest first
+    whom: () => fighting() && copsMay() ? tagList().filter(s => s && (world.chase ? s.pilot != null : mayCall(s))).map(s => ({ id: 'who-' + s.id, as: 'cops-after', label: tagName(s), mark: world.wanted === s.id || world.call && world.call.id === s.id ? '' : W.metres({ n: Math.round(s.pos.distanceTo(mySoldier().pos)) }), mute: true, now: world.wanted === s.id || !!world.call && world.call.id === s.id, run: () => { callCops(s); if (!DUO) while (OPS.length) simStep(); } })) : [],
     freeze: () => world && world.still ? [{ id: 'thaw', label: W.thaw, now: true, run: () => stand(false) }] : [{ id: 'freeze', label: W.freeze, now: false, run: () => stand(true) }],
     // a room is its own picture from above; the ones with weather are places to fly in, yours alone until you put men in them
-    room: () => [...ROOM_IDS.map(id => ({ id: 'room-' + id, label: MAPS[id], plan: planOf(id), now: fighting() ? world.map === id : chosenMap() === id, run: () => { const F = modeFacts(MSEL.mode); if ((F.room && F.room !== id) || (F.rooms && !F.rooms.includes(id))) { MSEL.mode = 'tdm'; store.set('modesPick', MSEL); } SET.map = id; saveSettings(); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })),
-      ...[['dojo', W.duel, 'duel-swing']].map(([id, label, sc]) => ({ id: 'room-' + id, label, now: fighting() && world.map === id, run: () => { Audio.init(); if (state.mode !== 'play') leaveMenu('title'); loadScene(sc); lockMouse(); } }))],
-    sand: () => { const on = mine(), lv = v => { press('sDiff', v); SET.diff = v; saveSettings(); if (on) change({ op: 'rule', key: 'bots.0', value: v }, { op: 'rule', key: 'bots.1', value: v }); }, g = on ? world.gravity : 0, at = G.reduce((b, v, i) => Math.abs(v - g) < Math.abs(G[b] - g) ? i : b, 0), grav = i => change({ op: 'gravity', g: G[Math.max(0, Math.min(G.length - 1, i))] });
-      const rows = [{ id: 'sbx', label: W.sbx, run: () => { if (state.mode !== 'play') leaveMenu('title'); enterSandbox(); } }, sideRow('against', W.against, 1, 16), sideRow('with', W.with, 0, 11), { id: 'skill', label: W.skill, mark: WORDS.set.levels[SET.diff], level: SET.diff / 2, stay: true, nudge: d => lv(Math.max(0, Math.min(2, SET.diff + d))), run: () => lv((SET.diff + 1) % 3) }]; if (bodiesRow(on ? world.battle : MSEL.mode) && !(on && world.gravity > 0)) rows.push(bodyRow(on)); if (!on) return rows;
-      rows.push({ id: 'gravity', label: W.gravity, mark: g ? (g / 9.8).toFixed(1) + ' g' : '0', level: at / (G.length - 1), stay: true, nudge: d => grav(at + d), run: () => grav((at + 1) % G.length) });
-      if (world.arena && !world.sv && (world.limits || Number.isFinite(world.def.timeLimit))) rows.push({ id: 'endless', label: W.endless, mark: onOff(!!world.limits), on: !!world.limits, stay: true, turn: v => change({ op: 'endless', on: !!v }), run: () => change({ op: 'endless', on: !world.limits }) });
-      rows.push({ id: 'mend', label: W.mend, run: () => { const s = mySoldier(); if (s) change({ op: 'set', id: s.id, whole: true }); } }); if (world.arena && !world.sv) rows.push({ id: 'clear', label: W.clear, run: () => change({ op: 'clear', keep: [] }) }); return rows; },
-    kit: () => { const on = mine() && !world.sv, now = on ? world.arms : Object.hasOwn(LOADOUTS, SET.arms) ? SET.arms : DEFAULT_ARMS, sw = (id, key, label, has) => { const is = on ? !!world[has] : !!SET[key], to = v => { SET[key] = v; saveSettings(); if (on) change({ op: 'kit', [id === 'mines' ? 'mines' : 'grenades']: v }); }; return { id, label, mark: onOff(is), on: is, stay: true, turn: to, run: () => to(!is) }; };
-      return [...ARMS_IDS.map(id => ({ id: 'arms-' + id, label: LOADOUTS[id].name, now: now === id, stay: true, run: () => { SET.arms = id; saveSettings(); document.body.dataset.arms = id; if (on) { armSent = null; change({ op: 'kit', arms: id }); } } })), sw('nades', 'nades', W.nades, 'grenadesOn'), sw('mines', 'mines', W.mines, 'minesOn'), magRow(on)]; },
+    room: () => [...ROOM_IDS.map(id => ({ id: 'room-' + id, label: MAPS[id], plan: planOf(id), now: fighting() ? world.map === id : chosenMap() === id, run: () => { const F = modeFacts(MSEL.mode); if ((F.room && F.room !== id) || (F.rooms && !F.rooms.includes(id))) { MSEL.mode = 'tdm'; store.set('modesPick', MSEL); } SET.map = id; saveSettings(); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } }))],
+    /* the Sandbox: places, people, the world, you, the police (cops, above), and on our own network what is not released yet (tailnet.js) */
+    places: () => DUO ? [] : [['cube', 'sandbox', 'cube'], ['dojo', 'duel-swing', 'dojo'], ['playground', 'playground', 'playground'], ['city', 'city3', 'city'], ...(UNRELEASED ? [['opencity', 'opencity', 'opencity'], ['rooftops', 'rooftops', 'rooftops']] : [])].map(([id, scene, map]) => ({ id: 'place-' + id, label: W.placed[id], now: fighting() && world.map === map, run: () => enter(scene) })),
+    try: () => DUO || !UNRELEASED ? [] : ['duel', 'team', 'flag', 'ride'].map(id => ({ id: 'try-' + id, label: W.tries[id], now: here() === 'open-' + id, run: () => enter('open-' + id) })),
+    people: () => { const on = mine(), lv = v => { press('sDiff', v); SET.diff = v; saveSettings(); if (on) change({ op: 'rule', key: 'bots.0', value: v }, { op: 'rule', key: 'bots.1', value: v }); };
+      return [sideRow('against', W.against, 1, 16), sideRow('with', W.with, 0, 11), { id: 'skill', label: W.skill, mark: WORDS.set.levels[SET.diff], level: SET.diff / 2, stay: true, nudge: d => lv(Math.max(0, Math.min(2, SET.diff + d))), run: () => lv((SET.diff + 1) % 3) }, bodyRow(on), ...(on && world.arena && !world.sv ? [{ id: 'clear', label: W.clear, stay: true, run: () => change({ op: 'clear', keep: [], all: true }) }] : [])]; },
+    world: () => { if (!mine()) return []; const g = world.gravity, at = G.reduce((b, v, i) => Math.abs(v - g) < Math.abs(G[b] - g) ? i : b, 0), grav = i => change({ op: 'gravity', g: G[Math.max(0, Math.min(G.length - 1, i))] });
+      return [{ id: 'gravity', label: W.gravity, mark: g ? (g / 9.8).toFixed(1) + ' g' : '0', level: at / (G.length - 1), stay: true, nudge: d => grav(at + d), run: () => grav((at + 1) % G.length) },
+        ...(world.arena && !world.sv && (world.limits || Number.isFinite(world.def.timeLimit)) ? [{ id: 'endless', label: W.endless, mark: onOff(!!world.limits), on: !!world.limits, stay: true, turn: v => change({ op: 'endless', on: !!v }), run: () => change({ op: 'endless', on: !world.limits }) }] : []),
+        { ...lists.freeze()[0], mute: true, stay: true }]; },
+    me: () => { const live = mine(), on = live && !world.sv, sw = (id, op, label, has) => { const is = on ? !!world[has] : !!SET[id], to = v => { SET[id] = v; saveSettings(); carry(on, { [op]: !!v }); }; return { id, label, mark: onOff(is), on: is, stay: true, turn: to, run: () => to(!is) }; };
+      return [...(live ? [{ id: 'mend', label: W.mend, run: () => { const s = mySoldier(); if (s) change({ op: 'set', id: s.id, whole: true }); } }] : []), { id: 'kit', label: W.kit, more: true, to: 'kit', mute: true, run() { } }, sw('nades', 'grenades', W.nades, 'grenadesOn'), sw('mines', 'mines', W.mines, 'minesOn'), magRow(on)]; },
+    kit: () => { const on = mine() && !world.sv, now = on ? world.arms : Object.hasOwn(LOADOUTS, SET.arms) ? SET.arms : DEFAULT_ARMS;
+      return ARMS_IDS.map(id => ({ id: 'arms-' + id, label: LOADOUTS[id].name, now: now === id, stay: true, run: () => { SET.arms = id; saveSettings(); document.body.dataset.arms = id; if (on) armSent = null; carry(on, { arms: id }); } })); },
     orders: () => ORDER_ACTIONS.map(k => ({ id: k, label: WORDS.set.voice.orders[k], run: () => { orderFromPlayer(k); Audio.click(); } })),
     play: () => [...(own() && fighting() ? [{ id: 'again', label: W.again, run: () => { if (state.mode !== 'play') leaveMenu('pause'); restartOnSpot(); } }] : []), ...(fighting() ? [state.mode === 'play' ? { id: 'pause', label: W.pause, run: () => togglePause(true) } : { id: 'resume', label: W.resume, run: () => { leaveMenu('pause'); togglePause(false); lockMouse(); } }] : []),
       ...(own() ? MODE_IDS.map(k => ({ id: 'mode-' + k, label: modeWord(k), now: MSEL.mode === k, run: () => { MSEL.mode = k; store.set('modesPick', MSEL); if (state.mode !== 'play') leaveMenu('title'); playChosen(); skipIntro(); } })) : []), ...(fighting() ? [{ id: 'leave', label: W.leave, tone: 'live', run: () => { if (state.mode !== 'play') leaveMenu('pause'); toTitle(); } }] : [])],
@@ -1364,7 +1385,7 @@ const watchApps = (() => {
     exp: () => EXPERIMENTS.map(({ id }) => { const is = on(id); return { id: 'exp-' + id, label: WORDS.exp.names[id], mark: onOff(is), on: is, stay: true, turn: v => expTurn(id, v), run: () => expTurn(id, !is) }; }),
   };
   // (a menu opened by the press itself is returned to it; any later one is put up here)
-  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'cops' ? fighting() && copsMay() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || id === 'kit' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : id === 'tell' ? BESIDE : id === 'go' ? menuBase() !== 'mp' : true, extra: () => wristHook.more ? wristHook.more() : [] });
+  return makeApps({ words: W, lists: new Proxy(lists, { get: (t, k) => t[k] || XAPPS.lists[k] }), open: m => { if (m.app === 'friends') friendsLook(); if (watchOpening) watchMenu = m; else wrist.open({ ...m, ms: PHONE_MS }); }, get: () => SET.watch, set: v => { SET.watch = v; saveSettings(); }, has: id => XAPPS.ids.includes(id) ? XAPPS.show[id]() : id === 'map' ? fighting() : id === 'freeze' ? mine() || hosting() : id === 'room' || id === 'sand' || UNDER[id] && UNDER[id] !== 'set' ? own() && menuBase() !== 'mp' && !(state.training && fighting()) : id === 'suit' ? state.mode !== 'dress' && !state.training : id === 'friends' ? friendsHere() : id === 'orders' ? state.mode === 'play' : id === 'play' ? menuBase() !== 'mp' : id === 'tell' ? BESIDE : id === 'go' ? menuBase() !== 'mp' : true, extra: () => wristHook.more ? wristHook.more() : [] });
 })();
 // over the title and the menus it is the same phone (phone.js), for everybody: the watch's key brings it, and puts it away. Not over the form, nor where a key is being chosen, nor in a room online with a fight going on under it
 const menuPhone = () => MENUS.includes(state.mode) && !state.watching;
@@ -1398,7 +1419,7 @@ const STOP = { k: 0 };
 function stopDraw(dt) { const to = world && world.still && !LK.play ? 1 : 0; if (STOP.k !== to) { STOP.k = to ? Math.min(1, STOP.k + dt / 0.55) : Math.max(0, STOP.k - dt / 0.3); composer.setIce(STOP.k); } }
 /* Police, anywhere and at any moment of a battle of your own (sim/police.js): the key, a button of the player's, the pause and the phone all come here. Under the pause it is done at once, as the phone's hands on a battle are; not in a game for two, whose clock is the page round it */
 const copsMay = () => !!world && !state.online && !state.attract && !!(world.own || world.sandbox) && !!me();
-function askCops(op = { op: 'cop' }) { if (!copsMay()) return; OPS.push(op); if (state.paused && !DUO) while (OPS.length) simStep(); }
+function askCops(op = { op: 'cop' }) { if (!copsMay()) return; OPS.push(world.games && !world.chase ? { ...op, brawl: true } : op); if (state.paused && !DUO) while (OPS.length) simStep(); }
 /* The key calls the police on whoever you look at (or, looking at nobody, on the one they are after, else the nearest enemy); held (TAG.hold ms) they come after you. In a chase they are there already: a tap is one more, or sets them on your friend if you look at them. Whoever is nearest the middle of the picture within TAG.cone counts */
 const TAG = { hold: 350, cone: 0.97, t: 0 }, _tagD = V3();
 function tagSeen() {
@@ -1407,11 +1428,14 @@ function tagSeen() {
 }
 function callWho() { const s = tagSeen(); if (s) return s; const w = wantedNow(world), mine = mySoldier(); if (w && w !== mine) return w; if (!mine) return null; let best = null, bd = Infinity; for (const o of world.soldiers) if (o.army.side !== mine.army.side && mayCall(o) && !o.dormant && !o.army.inert) { const d = o.pos.distanceToSquared(mine.pos); if (d < bd) { bd = d; best = o; } } return best; }
 function callCops(s = callWho()) { if (world.chase) { const o = s && s !== mySoldier() && s.pilot != null ? s : null; askCops(o ? { op: 'cop', after: o.id } : { op: 'cop' }); } else if (s && s !== mySoldier()) askCops({ op: 'cop', call: s.id, cuff: true }); else copsOnMe(); }
-function copsOnMe() { if (world.wanted != null) askCops({ op: 'cop', after: null }); if (!world.chase || world.wanted == null) askCops(); }
+// (whoever they were called on is let go first: else the next one goes after him too)
+function copsOnMe() { if (world.wanted != null || world.call) askCops({ op: 'cop', after: null }); if (!world.chase || world.wanted == null) askCops(); }
 function copsDown() { if (!copsMay()) return; clearTimeout(TAG.t); TAG.t = setTimeout(() => { TAG.t = 0; if (copsMay()) copsOnMe(); }, TAG.hold); }
 function copsUp(cancelled) { if (!TAG.t) return; clearTimeout(TAG.t); TAG.t = 0; if (!cancelled && copsMay()) callCops(); }
 // everybody they can be sent after, you first and then the nearest, for the phone's row
 const tagList = () => { const me0 = mySoldier(); return [null, ...world.soldiers.filter(s => s !== me0 && !s.gone && !s.dormant && !s.orb && !s.police && !s.cop && !s.inmate).sort((a, b) => a.pos.distanceToSquared(me0.pos) - b.pos.distanceToSquared(me0.pos)).slice(0, 20)]; };
+// how many are after somebody, or on their way: those at their posts in a city at peace are after nobody
+const policeAfter = () => { const C = world.chase; return C ? (C.phase === 'free' ? 0 : copsNow(world)) + (C.owed | 0) : copsNow(world); };
 const tagName = s => !s || s === mySoldier() ? WORDS.chase.you : label(s);
 const copsLabel = () => { $('pauseCops').hidden = !copsMay() || state.watching; $('pauseCops').textContent = WORDS.pause.cops(copsMay() ? copsNow(world) : 0); };
 $('pauseCops').addEventListener('click', () => { Audio.click(); callCops(); copsLabel(); resumeGame(); });
@@ -2798,16 +2822,17 @@ function enterScene(scene, soon = true, seat = false) {
   const w = playScene(scene, [], { old: sbxWorld() && sbxWorld().sandbox ? sbxWorld() : null }); drainEvents(w); // (what happened before you came in is over: not ten seconds of shots and sounds in your first frame)
  
   startBattle(scene.world.battle ?? 0, { world: w, staged: scene.id.startsWith('case-') }); SBX.scene = scene; SBX.seat = seat === true; SBX.rec = TRY && TRY.makeRec(); SBX.feed = sceneFeeder(scene); if (soon) skipIntro();
+  if (SBX.kit && !DUO && !w.sv && !scene.id.startsWith('case-') && !(w.chase && w.chase.phase === 'jail')) { OPS.push({ op: 'kit', ...SBX.kit }); if (SBX.kit.arms) document.body.dataset.arms = SBX.kit.arms; }
   const s = mySoldier(); faceScene(scene, s); if (soon && !seat && s && s.pos.lengthSq() > 250 * 250 && !(cityRoom(world.map) && s.pos.lengthSq() < 600 * 600)) spectateOwn(true); // a scene that holds your seat out of the way is watched
 }
-// a test moment that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
+// a test moment, or one of the Open City's, that says which way he faces (its first `set` of your seat) opens with him looking that way: once, as it opens, and never again
 function faceScene(scene, s) {
-  if (!s || !scene.id.startsWith('case-')) return; let f = null; for (const t of Object.keys(scene.ops || {}).sort((a, b) => a - b)) { const o = scene.ops[t].find(q => q.op === 'set' && q.id === s.id && q.face); if (o) { f = o.face; break; } }
+  if (!s || !/^(case|open)-/.test(scene.id)) return; let f = null; for (const t of Object.keys(scene.ops || {}).sort((a, b) => a - b)) { const o = scene.ops[t].find(q => q.op === 'set' && q.id === s.id && q.face); if (o) { f = o.face; break; } }
   if (!f || Math.hypot(f[0], f[2]) < 1e-3) return; P.bodyQ.setFromAxisAngle(Y_AXIS, Math.atan2(-f[0], -f[2])); freshView(s);
 }
 function loadScene(id, seat = false) { if (DUO && id !== DUO.scene) return; const sc = typeof id === 'string' ? SCENE[id] : id; if (!sc || state.online) return; if (state.watching) spectateOwn(false); enterScene(sc, true, seat === true); }
-/* the Sandbox (the title's button, the watch's row): the duel in the Dojo, the white room, a battle of your own with nothing else on screen */
-function enterSandbox() { Audio.init(); loadScene('duel-swing'); lockMouse(); }
+/* the Sandbox (the title's button; Cube, on the watch): the small cube, every weapon and two dummies, a battle of your own with nothing else on screen */
+function enterSandbox() { Audio.init(); loadScene('sandbox'); lockMouse(); }
 function enterPlayground() { Audio.init(); loadScene('playground'); lockMouse(); }
 function enterCity() { Audio.init(); loadScene('city3'); lockMouse(); }
 /* the behaviour experiments (rules in sbxbehave.js): each in any battle of your own (never online, never the title's), and only while it is on in the watch's Experiments.
