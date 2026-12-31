@@ -213,6 +213,17 @@ async function watchChecks({ browser, url, check, watch }) {
   check('watch: the player\'s end screen is still their own, with the debrief of their battle', await shows(h3, 'end', 30000) && await h3.evaluate(() => !document.getElementById('debrief').hidden && !document.querySelector('#end .rankline').hidden));
   await e3.click('#retryBtn'); check('watch: leaving it goes to the Multiplayer screen', shown.retry === 'Back to Multiplayer' && await shows(e3, 'mpLobby') && await e3.evaluate(() => __holdthat.state.mode === 'mp'));
   await e3.context().close(); await h3.context().close(); await app.close();
+
+  /* ---------- the watch on your wrist: its Sandbox, by keys alone ---------- */
+  const sb = await open(), wrong = []; sb.on('pageerror', e => wrong.push(e.message));
+  const lit = () => sb.evaluate(() => { const m = __holdthat.wrist.menu; return m ? { app: m.app, id: m.items[m.sel].id, held: !!m.grab, mark: m.items[m.sel].mark } : null; }), g = () => sb.evaluate(() => __holdthat.world.gravity);
+  const press = async k => { await sb.keyboard.press(k); await sb.waitForTimeout(80); }, walk = async id => { for (let i = 0; i < 20 && (await lit() || {}).id !== id; i++) await press((await lit() || {}).app ? 'ArrowDown' : 'ArrowRight'); return (await lit() || {}).id === id; }, into = async (...ids) => { for (const id of ids) { if (!await walk(id)) return false; await press('Enter'); } return true; };
+  await sb.click('#trainMenu'); await sb.click('#sandboxBtn'); await until(sb, () => __holdthat.state.mode === 'play' && __holdthat.sandbox.scene === 'sandbox');
+  await press('b'); const there = await into('sand', 'world', 'gravity'), held = await lit(), g0 = await g(); await press('ArrowUp'); await press('ArrowUp'); const more = await lit(), g1 = await g(); await press('ArrowDown'); await press('ArrowDown'); const down = await lit(), g2 = await g(); await press('Enter'); const let_ = await lit();
+  check('watch: B, Sandbox, World: gravity goes up and down again in the hand, which stays on it, and letting go changes nothing else', there && held.held && g0 === 0 && g1 > 0 && g2 === 0 && [more, down, let_].every(m => m && m.id === 'gravity') && !let_.held && await sb.evaluate(() => !!__holdthat.world.limits) && !wrong.length, { there, held, g0, g1, g2, more, down, let_, wrong });
+  await press('b'); await press('b'); const went = await into('sand', 'places', 'place-opencity');
+  check('watch: B, Sandbox, Places, Open City opens it', went && await until(sb, () => __holdthat.state.mode === 'play' && __holdthat.world.map === 'opencity' && __holdthat.sandbox.scene === 'opencity', 30000) && !wrong.length, { went, wrong });
+  await sb.context().close();
 }
 
 module.exports = { watchChecks };
