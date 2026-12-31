@@ -234,8 +234,8 @@ export const ARC = { wind: 2, chainWind: 0, counterWind: 0, counterPad: 0.5, cou
 // How hard it lands is the speed (m/s) of the edge where it touches, against the body, and the speed the two close at on top (one: times as much with one hand on the hilt). graze: under it the edge only slides off: a shove. deep: from it on it cuts through whatever it lands on and the whole suit freezes.
 // turn: the most the arc turns after his look in a tick (4 degrees)
 // shove: the share of the edge's speed the struck body leaves at. reel: seconds a man who was cut and is still in the fight cannot strike. cd: seconds after the follow-through before a fresh cut
-export const LONG = { len: 1.3, hip: 0.15, lean: 0.5, angle: 150, back: 35, skew: 0.3, follow: 0, followTicks: 4, recover: 14, fresh: [5, 14], flow: [3, 11], drag: [8, 21], counter: 3, open: 0.72, grace: 0.22, chain: 3, graze: 13, deep: 42, one: 0.8, turn: 0.07, shove: 0.08, reel: 0.35, cd: 0.1,
-  heavy: { wind: 16, ticks: 14, angle: 150 } };
+export const LONG = { len: 1.3, hip: 0.15, lean: 0.5, angle: 150, back: 25, skew: 0.12, follow: 0, followTicks: 2, recover: 11, fresh: [3, 10], flow: [2, 8], drag: [6, 17], counter: 2, open: 0.65, grace: 0.22, chain: 3, graze: 17, deep: 52, one: 0.8, turn: 0.07, shove: 0.05, reel: 0.35, cd: 0.1,
+  heavy: { wind: 12, ticks: 12, angle: 150 } };
 // What a sword touches and how hard (touch.js). pad: metres round a body's part that still count as touching it: the blade's own width and a hair of kindness. steel: how near two blades must pass for one to strike a sword held still.
 // The momenta are in kg m/s. bite: the least that cuts a body. tap: the least a wall answers. own: a sword struck this hard is driven back into the man who holds it, if he is in its way. arm: kg behind a stab. two: times as much with both hands.
 // left: the share of its speed a blade keeps after it has knocked a loose sword aside (2.5 kg of arm and blade on 1 kg of sword: 2.5 / 3.5). sword: metres of blade past the hilt. bounce: how much of its speed a wall gives back.

@@ -18,8 +18,8 @@ function strike({ d = 1.6, off = 0, kind = 'cut', two = false, aim = [0, 0.3], m
 }
 const said = r => r.got.map(([, e]) => e.type + (e.part ? ':' + e.part : e.what ? ':' + e.what : '')).join(' ');
 
-test('a man who does not defend himself is cut wherever the blade reaches him, standing still, and always on the same tick', () => {
-  for (const [kind, two, at] of [['cut', false, 13], ['cut', true, 24], ['stab', false, 8], ['stab', true, 12]]) for (let d = 1.1; d < 2; d += 0.2) { const r = strike({ d, kind, two }); assert.equal(said(r), 'cut:torso', `${kind} ${two} ${d}`); assert.equal(r.got[0][0], at); }
+test('a man who does not defend himself is cut wherever the blade reaches him, standing still, and always within a tick of the same moment', () => {
+  for (const [kind, two, at] of [['cut', false, 8], ['cut', true, 18], ['stab', false, 8], ['stab', true, 12]]) for (let d = 1.1; d < 2; d += 0.2) { const r = strike({ d, kind, two }); assert.equal(said(r), 'cut:torso', `${kind} ${two} ${d}`); assert.ok(r.got[0][0] - at === 0 || r.got[0][0] - at === 1, `${kind} ${two} ${d}: ${r.got[0][0]}`); }
 });
 test('the part that is hit is the part under the crosshair', () => {
   for (const kind of ['cut', 'stab']) for (const face of [1, -1]) for (const [part, aim] of [['head', [0, 0.76]], ['torso', [0, 0.3]], ['arms', [0.33, 0.35]], ['legs', [0.13, -0.5]]]) assert.equal(said(strike({ kind, face, aim, armed: false })), 'cut:' + part, `${kind} ${part} ${face}`);

@@ -151,7 +151,8 @@ const rateOf = (a, dt) => Math.max(0, a.th - a.th0) / dt, _rate = [0];
 function thAt(a, k, N, dt) { const e = W.tick - a.t0 - 1, t1 = arcAngle(a, e + k / N); _rate[0] = Math.max(0, t1 - arcAngle(a, e + (k - 1) / N)) * N / dt; return t1; }
 // The reaction: nothing outside pushes a swinger in the air, so what the arm and knife gain in turn about the shoulder the body loses. dw: the change of the blade's turn (rad/s) along the arc's axis (a x d);
 // the body gets -I dw / s.I, I the rod's (ARC.mass, the shoulder to the point: m L^2 / 3). Holding a surface or a body, or held, the hold takes it; a frozen arm swings nothing
-function react(s, a, dw) { if (!dw || a.stab || s.full || s.orb || s.hold || s.heldBy || anchored(s)) return; const L = swordOf(W), k = -ARC.mass * L * L / 3 * dw / (s.I || SPIN.normal);
+// (the longsword: both hands and the hips take it, and he is not turned: the owner saw his man shaken from side to side by his own cuts, 2026-12-31)
+function react(s, a, dw) { if (!dw || a.stab || a.long || s.full || s.orb || s.hold || s.heldBy || anchored(s)) return; const L = swordOf(W), k = -ARC.mass * L * L / 3 * dw / (s.I || SPIN.normal);
   s.spin.x += k * (a.a[1] * a.d[2] - a.a[2] * a.d[1]); s.spin.y += k * (a.a[2] * a.d[0] - a.a[0] * a.d[2]); s.spin.z += k * (a.a[0] * a.d[1] - a.a[1] * a.d[0]); capSpin(s); }
 // the blade's turn (rad/s) on this tick of its curve, wind-up and release (the follow and the recovery are drawn, not ruled: the release ends still)
 const turnOf = (a, dt) => { const e = W.tick - a.t0; return e > ticksOf(a) ? 0 : (swingAngle(a, e) - swingAngle(a, e - 1)) / dt; };

@@ -20,8 +20,8 @@ test('a cut from 2.2 m lands on a man who stands there, whatever keys are held, 
   assert.equal(cutAt(2.2, [0, 0], { longsword: false }), null);
 });
 
-test('the cut starts on the press and is across the look within a quarter of a second, and all of it takes under half a second', () => {
-  const { w, a } = duel(9); tick(w, { slash: true }); assert.ok(a.arc, 'on the tick of the press'); let n = 1; while (a.arc) { tick(w); n++; } assert.ok(n >= 18 && n <= 27, n + ' ticks'); const c = cutAt(2, [0, 0]); assert.ok(c.tick >= 8 && c.tick <= 15, 'landed after ' + c.tick);
+test('the cut starts on the press and is across the look in about a seventh of a second, and all of it takes under a third', () => {
+  const { w, a } = duel(9); tick(w, { slash: true }); assert.ok(a.arc, 'on the tick of the press'); let n = 1; while (a.arc) { tick(w); n++; } assert.ok(n >= 12 && n <= 20, n + ' ticks'); const c = cutAt(2, [0, 0]); assert.ok(c.tick >= 6 && c.tick <= 10, 'landed after ' + c.tick);
 });
 
 const pressing = rule => { const { w, a } = duel(9), kinds = [], dirs = []; let was = null; for (let i = 0; i < 150; i++) { tick(w, { slash: rule(a, w, i) }); if (a.arc && a.arc !== was) { was = a.arc; kinds.push(a.arc.kind); dirs.push(a.arc.d.slice()); } } return { kinds, dirs }; };
