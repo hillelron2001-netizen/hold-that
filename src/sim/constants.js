@@ -199,7 +199,7 @@ export const BLADE = { deep: 0.22, out: 1.4, hilt: 0.88, bounce: 0.35, pickup: 2
 // knife: metres from the shoulder (the rules' grip) to the point, the one melee blade everyone fights with; len: the blade itself, hilt to point, the length the rules hit with and the page draws: the hand is knife - len (0.75, an arm) out from the shoulder. claws: how far the Drift's claws reach (not a blade: they rake on the press)
 // how far the blade reaches, from the grip to the point: the long knife (the owner, 2026-12-22: one weapon for everyone), BLADE.knife in every room and battle. It takes the world so callers need not change if a room ever has its own again
 // a world may carry its own blade length (`blade`, metres hand to point: the test room's options); the arm, shoulder to hand, is the same for all
-export const bladeOf = w => w && w.blade > 0 ? w.blade : BLADE.len;
+export const bladeOf = w => w && w.blade > 0 ? w.blade : w && w.longsword ? LONG.len : BLADE.len;
 export const swordOf = w => BLADE.knife - BLADE.len + bladeOf(w);
 // how far a whip reaches in world `w`: WHIP.reach, past the knife's own length
 // the rope's reach in world `w`, and the trim's m/s2 (the push's share: moves.js): a room with gravity has its own, every other room the tables' as they were
@@ -223,6 +223,19 @@ export const GUARD = { cone: 0.64, two: 0.34, window: 0.2, drop: 0.6, stagger: 0
 // counterWind: the wind-up of a swing started into an enemy's that is winding up at you (his arc pointed within counterCone, a cosine, and you within his reach and counterPad m): a counter, which skips most of the wind-up as Chivalry 2's does, so the two blades meet
 // mass: kg of arm and knife swung about the shoulder (a rod from the shoulder to the point, swordOf long): its moment of inertia against the body's own (SPIN.normal, s.I) is how far a swing in the air turns the swinger the other way
 export const ARC = { wind: 2, chainWind: 0, counterWind: 0, counterPad: 0.5, counterCone: 0.3, ticks: 7, angle: 110, weight: 0.7, chain: 3, samples: 4, gap: 0.5, drop: 0.25, side: 0.2, back: 30, hold: 0, follow: 25, followTicks: 4, recover: 9, mass: 2.5, weak: 5, strong: 16, fly: 2, stagger: 0.45, shove: 0.08, thick: 0.3, even: 0.2, cd: 0.15, dead: 0.3, chainFrom: 0.4, chainRec: 0.05, grace: 0.15 };
+// The longsword (the owner, 2026-12-31: "like swinging a sword, not waving a stick"), in a world made with `longsword`: everything the game makes asks for it (GAME_GUNS), and a world that does not has the sword above, so every recording made before plays on.
+// A policeman's rod (s.cop) stays what it was: ARC, and BLADE.len of it.
+// len: metres from the hand to the point (1.15 m of it past the guard). hip: metres the sword shoulder comes forward as the hips and shoulders turn into the cut, most at the look.
+// The cut goes from over the sword's shoulder down across the look, `lean` its share of down (30 degrees). A side key makes it level and says the side, back makes it rise; forward is the plain cut, for a man who runs in holds that key all the time, and an upright cut is as narrow as the blade is.
+// angle, back: the arc, and how far behind its start the blade is drawn. The release starts slow, is fastest a little before the look and still quick past it, and what is left of it is the follow-through (skew: how much later than halfway the fastest is; none is added after, but followTicks to stand).
+// Three cuts, [wind, ticks], in 60ths of a second; the shorter the release, the faster the blade, and nothing else makes one hit harder than another:
+//   fresh: from rest. flow: pressed as the last cut was ending (from `open` of its release until `grace` s after it), or within STAB.riposte s of a parry: the sword's speed goes on into it. drag: pressed before that: the arms pull against a blade still on its way, slow and late.
+// A cut that follows another comes back from where that one ended, whatever the keys say. chain: cuts before the speed is spent and the next is a fresh one again. A press in a cut is never lost.
+// How hard it lands is the speed (m/s) of the edge where it touches, against the body, and the speed the two close at on top (one: times as much with one hand on the hilt). graze: under it the edge only slides off: a shove. deep: from it on it cuts through whatever it lands on and the whole suit freezes.
+// turn: the most the arc turns after his look in a tick (4 degrees)
+// shove: the share of the edge's speed the struck body leaves at. reel: seconds a man who was cut and is still in the fight cannot strike. cd: seconds after the follow-through before a fresh cut
+export const LONG = { len: 1.3, hip: 0.15, lean: 0.5, angle: 150, back: 35, skew: 0.3, follow: 0, followTicks: 4, recover: 14, fresh: [5, 14], flow: [3, 11], drag: [8, 21], counter: 3, open: 0.72, grace: 0.22, chain: 3, graze: 13, deep: 42, one: 0.8, turn: 0.07, shove: 0.08, reel: 0.35, cd: 0.1,
+  heavy: { wind: 16, ticks: 14, angle: 150 } };
 // What a sword touches and how hard (touch.js). pad: metres round a body's part that still count as touching it: the blade's own width and a hair of kindness. steel: how near two blades must pass for one to strike a sword held still.
 // The momenta are in kg m/s. bite: the least that cuts a body. tap: the least a wall answers. own: a sword struck this hard is driven back into the man who holds it, if he is in its way. arm: kg behind a stab. two: times as much with both hands.
 // left: the share of its speed a blade keeps after it has knocked a loose sword aside (2.5 kg of arm and blade on 1 kg of sword: 2.5 / 3.5). sword: metres of blade past the hilt. bounce: how much of its speed a wall gives back.
@@ -275,7 +288,8 @@ export const PISTOL = { cd: 0.3, burst: 3, gap: 1 / 30, spread: 2.2, climb: 0.9,
 export const M24 = { cd: 1.5, braced: 0, loose: 0.6, perSpeed: 0.2, perSpin: 0.3, stagger: 0.75, recoil: 0.8 };
 // the weapons as Hillel remade them (2026-12-29), each its own option of createWorld, all asked for by everything the game makes: the shotgun in All weapons; a most range for every firearm (RANGE, m); the pace of a walk and a sprint by what is in the hand (MOVE_SPEED);
 // a sight at the eye that makes the shot tighter (the command's `sight`); a magazine in every firearm, and a reload, where the spares never end (`clips`). A world that does not ask has none of them, so every recording made before plays on
-export const GAME_GUNS = { shotgun: true, ranges: true, pace: true, sights: true, clips: true };
+// and the longsword (LONG)
+export const GAME_GUNS = { shotgun: true, ranges: true, pace: true, sights: true, clips: true, longsword: true };
 export const RANGE = { shotgun: 15, pistol: 35, gun: 65, m24: 120 };
 export const MOVE_SPEED = { none: 1.22, pistol: 1.0, blade: 1.0, gun: 0.8, shotgun: 0.8, m24: 0.58 };
 export const SHOTGUN = { cd: 0.75, pellets: 9, spread: 9, aimSpread: 4.2, recoil: 0.6 };

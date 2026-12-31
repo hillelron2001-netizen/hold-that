@@ -3,9 +3,9 @@
 //   whether the blow is enough is Newton: the momentum at the place it touches (blow), the mass the arm puts behind that place times the speed the two close at
 // Only a world with `crouch` (every one the game makes today) is played by it: a recording made before keeps the ball round each suit it was made with
 import * as THREE from 'three';
-import { R, V3, ARC, TOUCH, PRONE, clamp, swordOf } from './constants.js';
+import { R, V3, ARC, BLADE, TOUCH, PRONE, clamp, swordOf, bladeOf } from './constants.js';
 import { drawnQ, hitR, zoneOf } from './combat.js';
-import { twoHands, mainHand } from './twohand.js';
+import { twoHands, bothOn, mainHand } from './twohand.js';
 import { W } from './ctx.js';
 
 // the suit as the page draws it, measured there (body frame: +x its left, y up, z ahead): capsules, each [part, end, end, radius]
@@ -18,7 +18,7 @@ export function guardLine(g, hand, dir, hd = 1) { const gx = g[0], gy = g[1]; le
 const _h = V3(), _gd = V3();
 export function heldSword(s, from, dir) {
   if (!armed(s) || s.arc) return false; const k = s.scale || 1, y = -sinkOf(s), hd = mainHand(s);
-  if (s.guard) { guardLine(s.guardG, _h, dir, hd); _h.y += y; from.copy(_h).addScaledVector(dir, 0.14); } else if (twoHands(s)) { from.set(-0.13 * hd, 0.41 + y, 0.53); dir.set(-0.17 * hd, 0.87, 0.31).normalize(); } else { from.set(-0.25 * hd, 0.34 + y, 0.74); dir.set(0.1 * hd, 0.18, 0.93).normalize(); }
+  if (s.guard) { guardLine(s.guardG, _h, dir, hd); _h.y += y; from.copy(_h).addScaledVector(dir, 0.14); } else if (twoHands(s) || bothOn(s)) { from.set(-0.13 * hd, 0.41 + y, 0.53); dir.set(-0.17 * hd, 0.87, 0.31).normalize(); } else { from.set(-0.25 * hd, 0.34 + y, 0.74); dir.set(0.1 * hd, 0.18, 0.93).normalize(); }
   drawnQ(s, _q); from.multiplyScalar(k).applyQuaternion(_q).add(s.pos); dir.applyQuaternion(_q); return true;
 }
 // a man lying flat (the prone experiment): on his chest on the floor, head the way he looks, arms ahead of it, legs behind
@@ -39,6 +39,9 @@ export function bodyCaps(s) {
   drawnQ(s, _q); for (const c of caps) { c.a.multiplyScalar(k).applyQuaternion(_q).add(s.pos); c.b.multiplyScalar(k).applyQuaternion(_q).add(s.pos); }
   return caps;
 }
+// metres of a held sword past its hilt, and metres from the shoulder to the point of the one `s` swings: a policeman's rod is as long as it always was
+export const heldLen = s => TOUCH.sword + (s.cop ? 0 : bladeOf(W) - BLADE.len);
+export const reachOf = s => s.cop && W.longsword ? BLADE.knife : swordOf(W);
 // the gap between two segments (a to b, and from p along unit d for len); how far along the second in near[0], the nearest point of the first in `on`
 export const near = [0], on = V3(); const _ab = V3(), _w = V3();
 export function segGap(a, b, p, d, len) {

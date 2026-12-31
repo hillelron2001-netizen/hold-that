@@ -100,6 +100,11 @@ export const Audio = (() => {
   function thud(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.4);
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
     const g = ctx.createGain(); env(g, t, 0.005, 0.35 * vol, 0.2); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.3); burst(t, 0.08, 'lowpass', 900, 0.1 * vol, p); }
+  // a longsword going in: the edge's short hiss, and a blow to the body under it, lower and longer the harder it struck (k, 0 to 1)
+  function cleave(vol = 1, pan = 0, k = 0.5) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.5);
+    burst(t, 0.05, 'highpass', 2400, 0.2 * vol, p); burst(t, 0.1 + 0.1 * k, 'lowpass', 900 - 350 * k, 0.3 * vol, p);
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150 - 45 * k, t); o.frequency.exponentialRampToValueAtTime(48 - 14 * k, t + 0.14 + 0.1 * k);
+    const g = ctx.createGain(); env(g, t, 0.004, 0.42 * vol, 0.18 + 0.14 * k); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.45); }
   // into water: the slap, the rush of it closing, and drops coming down
   function splash(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.6); burst(t, 0.09, 'lowpass', 700, 0.4 * vol, p); burst(t + 0.02, 0.55, 'bandpass', 900, 0.32 * vol, p, 0.7); burst(t + 0.12, 0.9, 'highpass', 2600, 0.1 * vol, p); }
   function bump(vol = 1, pan = 0) { if (!ok() || vol < 0.02) return; const t = soon(), p = out(pan, 0.7);
@@ -277,6 +282,6 @@ export const Audio = (() => {
     else if (kind === 'dry') { o.frequency.setValueAtTime(520, t); o.frequency.setValueAtTime(360, t + 0.07); env(g, t, 0.004, 0.16 * vol, 0.15); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.19); }
     else { o.frequency.setValueAtTime(720, t); o.frequency.setValueAtTime(840, t + 0.05); env(g, t, 0.004, 0.15 * vol, 0.12); o.connect(g); g.connect(p); o.start(t); o.stop(t + 0.16); }
   }
-  return { get muted() { return muted; }, splash, siren, dial, mumble, whistle, cellDoor, chirp, health, hear, hold, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
+  return { get muted() { return muted; }, splash, siren, dial, mumble, whistle, cellDoor, chirp, health, hear, hold, tap, untap, init, wind, zap, pop, rifle, shotgun, mg, mgHit, jam, bolt, magOut, magIn, magReady, lob, tick, iceBurst, freeze, hurt, thud, cleave, bump, crawlTick, click, chime, radio, fanfare, whoosh, slash, clink, shatter, growl, horn, lineFire, lineOff, ropeCut, snag, whip, whipLand, slam, handCatch, airStart, air, airStop, breath, toggleMute, applyVolumes, pageShown, far, Music, sfxLevel: () => levelOf(sfxBus), outLevel: () => levelOf(sfxOut), get farStage() { return farStage; }, get muted() { return muted; }, get ready() { return !!ctx; }, get state() { return ctx ? ctx.state : null; } };
 })();
 export const Music = Audio.Music;

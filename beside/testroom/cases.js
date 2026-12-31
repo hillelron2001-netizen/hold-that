@@ -70,6 +70,7 @@ export const CASES = [
   // space is the main game (2026-12-22): its fights come first. The sword is tried in small rooms, where you are at each other at once
   white('sword-floor', 'Sword, standing', 'Hold the right button to block, then W and click: a stab. Your block is open until the sword is back.', { map: 'cube', secs: 5, first: [you([0, -12.95, 3], { hand: 'blade', vel: [0, 0, 0] })],
     men: () => [{ at: [0, -12.95, 0], hand: 'blade', cmd: { grab: true } }, { at: [-3, -12.95, -1], hand: 'blade', cmd: { grab: true } }, { at: [3, -11.5, -1], hand: 'blade' }] }),
+  { ...duel('new-sword', 'The new sword', 'Click to cut. Click again just as it ends: the next is faster. The end of the blade hits hardest. Clicking nonstop is slow.', 'cube'), day: '2026-12-31' },
   duel('sword-small', 'Sword duel, small room', 'Right button blocks, the mouse turns the sword. Both hands across the cut hold; anything less is knocked aside.', 'cube'),
   duel('duel', 'Sword duel in space', 'Your sword and arm look right as you fly, turn and cut, and a cut lands when you are close enough.', 'steel'),
   duel('duel-sphere', 'Sword duel in the glass ball', 'The same sword, with stars to push off and nothing square around you.', 'sphere'),

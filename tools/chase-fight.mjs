@@ -10,16 +10,16 @@ import fs from 'node:fs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const root = arg('--root', null), at = f => root ? pathToFileURL(path.resolve(root, f)).href : '../' + f;
-const { createWorld, step, setCommand, emptyCommand, drainEvents, sideOf, STEP, R, EYE, BLADE } = await import(at('src/sim/index.js')), { SCENE, sceneFeeder } = await import(at('src/sim/scenes.js'));
+const { createWorld, step, setCommand, emptyCommand, drainEvents, sideOf, STEP, R, EYE, BLADE, swordOf } = await import(at('src/sim/index.js')), { SCENE, sceneFeeder } = await import(at('src/sim/scenes.js'));
 const seeds = Number(arg('--seeds', 20)), secs = Number(arg('--seconds', 90)), from = Number(arg('--from', 1)), react = Number(arg('--react', 0.2)), json = arg('--json', null);
-const NEAR = 5, REACH = R + BLADE.knife + 0.5, CUT = 2.1, CHEST = 0.25;
+const NEAR = 5, REACH = R + BLADE.knife + 0.5, CHEST = 0.25;
 const mid = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : NaN, f1 = x => Number.isFinite(x) ? x.toFixed(1) : '-', pc = x => Math.round(100 * x) + '%';
 const up = s => !s.full && !s.dormant && !s.disabled;
 // the body upright, facing the way he looks over the ground (a command's q is a camera's, looking along -Z)
 function look(c, x, y, z) { const l = Math.hypot(x, y, z); if (l < 1e-6) return; c.aim = [x / l, y / l, z / l]; const g = Math.hypot(x, z); if (g < 1e-6) return; const cos = -z / g, yy = Math.sqrt(Math.max(0, (1 - cos) / 2)); c.q = [0, x > 0 ? -yy : yy, 0, Math.sqrt(Math.max(0, (1 + cos) / 2))]; }
 
 function fight(seed) {
-  const scene = SCENE.chase, w = createWorld({ ...scene.world, seed }), feed = sceneFeeder(scene), me = () => w.pilots[0].soldier, seen = new Map();
+  const scene = SCENE.chase, w = createWorld({ ...scene.world, seed }), CUT = swordOf(w) + 0.35, feed = sceneFeeder(scene), me = () => w.pilots[0].soldier, seen = new Map();
   const r = { seed, t0: null, lost: null, caught: null, cut: 0, blows: 0, blocked: 0, parried: 0, worst: 0, end: 0 }; let pressed = false;
   while (w.time < 400 && w.chase.phase === 'run' && (r.t0 == null || w.time - r.t0 < secs)) {
     feed(w); const s = me(), cops = w.chase.cops.filter(up).map(o => ({ o, d: o.pos.distanceTo(s.pos) })).sort((a, b) => a.d - b.d), near = cops.filter(x => x.d < NEAR).length;

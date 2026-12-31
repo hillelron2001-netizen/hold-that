@@ -42,7 +42,7 @@ test('caught, in the cell, sorry, out: he is in the same city, a game begins the
   const { w, me } = begin(); street(me); provoke(w, me); assert.ok(go(w, 100, {}, () => w.chase.phase === 'jail'), 'he is in the cell'); go(w, 3);
   let i = 0; assert.ok(go(w, 60, () => ({ use: i++ % 80 === 0 }), () => w.chase.phase === 'free'), 'he is out: ' + w.chase.sorry + ' ' + w.chase.out);
   go(w, 5); assert.ok(!me.noHands && me.blade); const S = w.games.spots[0]; put(me, S.at[0], S.at[1] + 0.02, S.at[2]); go(w, 3); assert.equal(w.games.phase, 'fight');
-  street(me); go(w, 12); assert.equal(w.games.phase, 'wait'); assert.equal(posted(w).length, 2); provoke(w, me); go(w, 3); assert.equal(w.chase.phase, 'run');
+  street(me); go(w, 16); assert.equal(w.games.phase, 'wait'); assert.equal(posted(w).length, 2); provoke(w, me); go(w, 3); assert.equal(w.chase.phase, 'run');
 });
 
 test('an arrest in the middle of a game ends the game', () => {

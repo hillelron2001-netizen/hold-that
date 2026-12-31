@@ -20,7 +20,7 @@ import { LocalSession, RemoteSession } from './session.js';
 import { observe, asciiMap, label, aimPoint } from './agent.js';
 import { MAPS, rayAABB, bind, canTakeover, isActive, EYE, GATE_Z, TAKEOVER_DELAY, CHARGE_TIME, KICK_POWER, isKick, enemyGateZ, V3, gunGap, GRENADE, MIXED, isMixed, SLOTS, kitOf, canReclaim, GUARD, swordOf } from '../../src/sim/index.js';
 
-const REACH = swordOf({}).toFixed(2); // metres from the shoulder to the sword's point
+const REACH = swordOf({ longsword: true }).toFixed(2); // metres from the shoulder to the sword's point
 const PKG = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 const INSTRUCTIONS = `You are a soldier in Hold That, in the floating room: 120 m of zero gravity, gate to gate (a glass ball, or with map: steel a steel cube). Two armies of forty in flash suits, five toons of eight each. You lead toon 1 of Kestrel Army (or a toon of Condor in versus) and the AI flies everyone nobody pilots.

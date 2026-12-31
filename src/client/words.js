@@ -512,8 +512,8 @@ export const WORDS = {
     holdBody: all(a => a.contact ? `${kbd('grab')} drop it` : `${kbd('push')} throw · ${kbd('grab')} drop`),
     clinch: { key: a => `${kbd('push')} throw off · ${cutKey(a)} cut`, pad: a => `${kbd('push')} throw off · ${cutPad(a)} cut`, touch: a => `${kbd('push')} throw off${cutTouch(a)}` },
     // the sword out: what Grab does with it, and the two ways to strike forward
-    swordOne: { key: () => `${kbd('grab')} both hands · hold ${chip(FIXED.blade)} block`, pad: () => `${kbd('grab')} both hands`, touch: () => `${kbd('grab')} both hands` },
-    swordTwo: { key: a => `Both hands · ${kbd('forward')} + ${cutKey(a)} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Both hands · forward + ${cutPad(a)} long strike`, touch: () => 'Both hands · wider block' },
+    swordOne: { key: () => `${kbd('grab')} heavy cut · hold ${chip(FIXED.blade)} block`, pad: () => `${kbd('grab')} heavy cut`, touch: () => `${kbd('grab')} heavy cut` },
+    swordTwo: { key: a => `Heavy cut · ${kbd('forward')} + ${cutKey(a)} long strike · hold ${chip(FIXED.blade)} block`, pad: a => `Heavy cut · forward + ${cutPad(a)} long strike`, touch: () => 'Heavy cut · wider block' },
     replay: { key: () => KEY.replay ? `${kbd('replay')} replay` : '', pad: () => '', touch: () => '' },
     noBlade: 'Take a sword off a frozen body',
     inReach: all(() => `${kbd('push')} kick off · ${kbd('grab')} grab`),

@@ -13,7 +13,7 @@ import { isActive } from './combat.js';
 import { canLine, ropeOn } from './line.js';
 import { gridOf, near } from './grid.js';
 import { swingFight, faceBody, swingLevel, sweepKeys, BOT_SWING } from './ai.js';
-import { lookTicks, chainOpen, fromShoulder } from './blade.js';
+import { swingsLong, windTicks, lookTicks, chainOpen, fromShoulder } from './blade.js';
 import { anchorOf } from './gravity.js';
 
 /* Three numbers in a row are by level (ai.level, or the world's difficulty), easiest first, as BOT_SWING's.
@@ -173,7 +173,7 @@ export function gravityThink(s, dt) {
   // the fight: the real swing's timing, guard and chain
   _aim[0] = c.aim[0]; _aim[1] = c.aim[1]; _aim[2] = c.aim[2]; swingFight(s);
   // a swing that landed: on a roll of its own (`chain`), the next of the chain goes within ARC.grace if they are still in reach (with no keys it comes back the way that one went)
-  if (t && !stunned && W.arena === 'duel' && chainOpen(s)) { const t0 = s.arcEnd.a.t0; if (F.chainT0 !== t0) { F.chainT0 = t0; F.chainGo = rand() < B.chain[k]; }
+  if (t && !stunned && W.arena === 'duel' && chainOpen(s) && (!s.arcEnd.a.long || s.arcEnd.a.spent)) { const t0 = s.arcEnd.a.t0; if (F.chainT0 !== t0) { F.chainT0 = t0; F.chainGo = rand() < B.chain[k]; }
     if (F.chainGo && !c.slash && !c.guard) { _m.copy(t.pos).addScaledVector(t.vel, B.chainLead).addScaledVector(s.vel, -B.chainLead); _m.x -= s.pos.x; _m.y -= s.pos.y + EYE - ARC.drop; _m.z -= s.pos.z; fromShoulder(s, _m); const d = _m.length();
       if (d > 1e-3 && d < swordOf(W) + R) { F.chainGo = false; _m.divideScalar(d); c.aim[0] = _m.x; c.aim[1] = _m.y; c.aim[2] = _m.z; c.move[0] = c.move[1] = 0; c.slash = true; } } }
   if (F.firedNow) { F.firedNow = false; c.slash = false; c.aim[0] = _aim[0]; c.aim[1] = _aim[1]; c.aim[2] = _aim[2]; } // one look a tick: a rope going out has it, and the cut waits
@@ -193,7 +193,7 @@ function reelOf(s, t, B) { if (s.gas < B.reelGas) return 0; const l = s.line && 
   _u.copy(s.vel).addScaledVector(_v, -s.vel.dot(_v)); return _u.dot(_p) > 0 && _u.lengthSq() > 25 ? -1 : 0; } // (moving round toward them at 5 m/s or more: the swing gets there)
 // the keys for a cut shaped to how it comes in, at the middle of the swing (blade.startArc reads them): over them by `chopOver` m the chop (W), under them the rising cut (S), else a level slash. The sweep it had (sweepKeys:
 // the edge leads its flight past them, so the two speeds add) is only squared to the shape whose way it already went, by `shapeWith` of the keys at least: a chop across its flight would add nothing. Drifting together, the shape alone
-function shapeKeys(s, t, k, c) { const at = (ARC.wind + lookTicks(T.passAt[k])) * STEP, dy = s.pos.y + s.vel.y * at - t.pos.y - t.vel.y * at, still = _v.subVectors(t.vel, s.vel).lengthSq() < BOT_SWING.drift * BOT_SWING.drift, x = c.move[0], y = c.move[1];
+function shapeKeys(s, t, k, c) { const at = (windTicks(s) + lookTicks(T.passAt[k], swingsLong(s))) * STEP, dy = s.pos.y + s.vel.y * at - t.pos.y - t.vel.y * at, still = _v.subVectors(t.vel, s.vel).lengthSq() < BOT_SWING.drift * BOT_SWING.drift, x = c.move[0], y = c.move[1];
   if (dy > T.chopOver) { if (still || y > T.shapeWith) { c.move[0] = 0; c.move[1] = 1; } } else if (dy < -T.chopOver) { if (still || y < -T.shapeWith) { c.move[0] = 0; c.move[1] = -1; } }
   else if (Math.abs(y) < Math.abs(x)) { c.move[0] = x < 0 ? -1 : 1; c.move[1] = 0; } }
 /* The look turns at a pilot's rate: everything above wrote the look it wants into the command's aim, and what goes out is the last tick's look turned toward it by F.turn at most.
@@ -233,7 +233,7 @@ function pass(s, t, k, F, dt) {
     _m.multiplyScalar(1 - B.miss[k] / miss); const need = _m.length() / Math.max(ts, 0.15); _m.normalize();
     c.trim = true; c.aim[0] = _m.x; c.aim[1] = _m.y; c.aim[2] = _m.z; c.move[0] = 0; c.move[1] = Math.min(1, need / (GRAV.air * dt));
   }
-  const across = lookTicks(B.passAt[k]), at = (ARC.wind + across) * STEP;
+  const across = lookTicks(B.passAt[k], swingsLong(s)), at = (windTicks(s) + across) * STEP;
   // its own swing winding up: the look follows where they will be when the blade is across them (the swing goes along the look of its release)
   if (s.arc && !s.arc.out && !F.firedNow) { const rem = (s.arc.t0 - W.tick + across) * STEP; _m.copy(t.pos).addScaledVector(_rv, rem).sub(s.pos); _m.y -= EYE - ARC.drop; if (vv < B.legsUnder * B.legsUnder) _m.addScaledVector(t.up, -B.legsAt); _m.normalize(); c.aim[0] = _m.x; c.aim[1] = _m.y; c.aim[2] = _m.z; return; }
   if (s.arc || s.slashCd > 0 || W.time < s.staggerT || W.tick < s.stunT || s.guard || F.firedNow || miss > swordOf(W) + 2 * R) return;
