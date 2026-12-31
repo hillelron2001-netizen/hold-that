@@ -104,4 +104,9 @@ export const NEW = [
 /* the list by days, the newest first: [{ day, items }], what is new before the moments */
 // in a day the newest stands first, by `time` (when it came to the test room); those with none come after, in the order they are written in
 export function byDay(cases = CASES, news = NEW) { const m = new Map(); for (const c of [...news, ...cases]) { const d = dayOf(c); if (!m.has(d)) m.set(d, []); m.get(d).push(c); } return [...m].sort(([a], [b]) => a < b ? 1 : -1).map(([day, items]) => ({ day, items: items.sort((a, b) => (b.time || '').localeCompare(a.time || '')) })); }
+// what identifies a version of a moment or new item: its day, plus its hour when it has one; changing either makes it untried again
+export const stampOf = c => `${dayOf(c)} ${c.time || ''}`.trim();
+export function untried(seen = {}, cases = CASES, news = NEW) { return byDay(cases, news).flatMap(d => d.items).filter(c => !seen || seen[c.id] !== stampOf(c)); }
+// a browser's first visit: every item from before the newest day counts as already seen, so only the newest day's items show NEW
+export function firstSeen(cases = CASES, news = NEW) { const o = {}; for (const d of byDay(cases, news).slice(1)) for (const c of d.items) o[c.id] = stampOf(c); return o; }
 export const caseById = id => CASES.find(c => c.id === id) || null;
