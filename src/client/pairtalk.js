@@ -1,3 +1,4 @@
+// Alone, in a game of his own on our own network, the same key says his words aloud to himself (main.js, ALONE).
 // Two players on two computers talk (pair.js): one holds the talk key and speaks, his own computer turns it into words (voiceorders.js), the words go to the other page, and that says them aloud, louder the nearer the two stand, and writes them.
 // Only where the server said both are people it knows (server/known.mjs). Nothing here touches the battle: no command, nothing in the world, so the two pages stay the same battle.
 import { cleanSay } from '../net/pairsay.js';
@@ -23,11 +24,11 @@ export function pairTalk(H) {
     if (!held) return; const up = new Promise(ok => { let_go = ok; }); if (!await T.ears.hold()) { mine(W.none); return; }
     const show = () => mine(T.ears.live() || W.listening, 0), n = setInterval(show, 120); show(); if (held) await up; clearInterval(n);
     const text = cleanSay(await T.ears.letGo()); if (!text || !H.allowed()) { mine(W.none, 2000); return; }
-    H.send(text); mine(H.away() < FAR ? text : W.far, lasts(text), W.you);
+    H.send(text); mine(H.away() < FAR ? text : W.far, lasts(text), W.you); const vol = H.volume(); if (vol > 0) sayAloud(text, { likes: MAN, vol, keep: true }); // (his own words too, as loud as beside him, however far his friend is: he hears what was understood)
   }
   T.down = () => {
     if (held) return; if (!window.isSecureContext) { mine(W.plain(H.https()), 8000); return; } // (a browser gives no microphone to a page that is not)
-    held = true; if (T.ears.state() !== 'ready') { load(true); return; } turn = turn.then(once).catch(e => { console.warn('pair talk:', e); mine(W.none); });
+    held = true; if (T.ears.state() !== 'ready') { load(true).then(async () => { while (held && ['getting', 'starting'].includes(T.ears.state())) { mine(T.ears.why() || W.ask); await new Promise(ok => setTimeout(ok, 200)); } if (held && T.ears.state() === 'ready') turn = turn.then(once).catch(() => mine(W.none)); }); return; } /* (still held when they are ready: he may speak) */ turn = turn.then(once).catch(e => { console.warn('pair talk:', e); mine(W.none); });
   };
   T.up = () => { held = false; if (let_go) { let_go(); let_go = null; } };
   // what the other one said
@@ -36,6 +37,6 @@ export function pairTalk(H) {
     line('', H.name(), text, lasts(text)); if (vol > 0) sayAloud(text, { likes: MAN, vol, keep: true });
   };
   // a battle began: the key is named once, and the ears are made ready if the microphone was allowed before (it asks nothing here, in a fight)
-  T.began = () => { if (told || !H.allowed()) return; told = true; if (H.hasKey()) mine(W.hint(), 7000); if (window.isSecureContext && T.ears.state() !== 'ready') load(false); };
+  T.began = () => { if (told) return; told = true; if (H.hasKey()) mine(W.hint(), 7000); if (window.isSecureContext && T.ears.state() !== 'ready') load(false); };
   return T;
 }
