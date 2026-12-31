@@ -293,7 +293,7 @@ export function setRoom(map, beads = null) {
   plainOn = isArenaRoom(map) && ARENAS[map].paint != null && !ARENAS[map].round; if (plainOn) arenaMat.color.setHex(ARENAS[map].paint); starMesh.material = plainOn ? arenaMat : dojoOn ? dojoStarMat : starMat; setInk(dojoOn || cityOn || plainOn);
   scene.background.setHex(k.bg); ambient.color.setHex(k.ambient[0]); ambient.intensity = k.ambient[1]; sun.color.setHex(k.sun[0]); sun.intensity = k.sun[1]; sun2.color.setHex(k.sun2[0]); sun2.intensity = k.sun2[1]; hemi.intensity = k.hemi;
   hemi.position.set(0, cityOn ? 1 : 0, cityOn ? 0 : 1); tintRooms(); // (a room with gravity is lit from its sky; the others along their axis, gate to gate)
-  renderer.toneMappingExposure = k.exposure; bloom.strength = k.bloom[0]; bloom.threshold = k.bloom[1]; composer.setGrade(k.grade || (gfxUp ? k.upGrade : null)); composer.setComicLook(lookKey); scene.environmentIntensity = cityOn || dojoOn ? 0.3 : 0.55;
+  renderer.toneMappingExposure = k.exposure; bloom.strength = k.bloom[0]; bloom.threshold = k.bloom[1]; composer.setGrade(k.grade || (gfxUp ? k.upGrade : null)); composer.setComicLook(lookKey);
   sun.position.copy(cityOn ? _sp.copy(CITY_SUN).multiplyScalar(100) : hullOn ? _sp.copy(HULL_SUN).multiplyScalar(100) : SUN_STEEL); if (hullShip) hullShip.group.visible = hullOn; speedLines.visible = false;
   starMesh.visible = !on && !cityOn; for (const m of octaMesh) m.visible = on;
 }
@@ -380,7 +380,7 @@ const BACK_BODY = [V3(0.16, 0.72, BACK_Z), V3(0.1, 0.58, BACK_Z), V3(-0.14, -0.2
 /* the suits of the weightless rooms (bodies.js): pieces that go together, chosen a soldier at a time by number-per-soldier buffers every mesh shares: iTwo and iThree
    (his second colour and his accent). Made the first time a room wants them. */
 let sharedEnv = null;
-function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = sharedEnv; } return sharedEnv; }
+function getEnv() { if (!sharedEnv) { const pm = new THREE.PMREMGenerator(renderer); sharedEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return sharedEnv; }
 let bodyOn = false, BODY_LOOK = null; const bodyInst = { iTwo: instAttr(3), iThree: instAttr(3), iBuild: instAttr(2) }, _sc2 = new THREE.Color();
 function bodyLook(on) {
   if (on === bodyOn) return; bodyOn = on; for (const k of ['head', 'torso', ...RIG]) if (!SUIT_LOOK[k]) SUIT_LOOK[k] = { geo: partMeshes[k].geometry, mat: partMeshes[k].material };
